@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bundles a Luau file and the modules it requires into one script on stdout.
 
-The host resolves `require("./x.luau")`; the `luau` command line does not, so tests and benchmarks
+The host resolves `require("./x.luau")`; the `luau` command line does not, so tests
 are bundled first. `.tools/host_stub.luau` stands in for the host globals.
 """
 

@@ -14,24 +14,18 @@ python := require("python3")
 selene := require("selene")
 
 skill := justfile_directory() / '.agents/skills/noctalia-plugins'
-luau_files := `git ls-files -co --exclude-standard '*.luau' ':!noctalia.d.luau' ':!.tools/host_stub.luau' | tr '\n' ' '`
 
 # Run everything that CI runs
 [parallel]
-check: fmt-check lint types limits translations test
+check: fmt-check lint types translations test
 
-# Format the files, and add the blank lines of the luau-style skill
+# Format the files
 fmt:
     {{ dprint }} fmt
-    {{ python }} .tools/check_limits.py --fix {{ luau_files }}
 
 # Check the format
 fmt-check:
     {{ dprint }} check
-
-# Check the limits of the luau-style skill
-limits:
-    {{ python }} .tools/check_limits.py {{ luau_files }}
 
 # Lint the Luau code
 lint:

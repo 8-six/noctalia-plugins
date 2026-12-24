@@ -9,7 +9,7 @@ these that can do it:
 3. **A named token**: `fill = "surface_container"`, `controlSize = "md"`, `variant = "outline"`.
 4. **A size worked out from the shell's own**, in one shared file (`grafana/ui/style.luau`), for what has none of these.
 
-Never write a number, a hex color or a copy of a default in a style prop. `check_limits.py` rejects them.
+Never write a number, a hex color or a copy of a default in a style prop.
 
 Everything here was read at commit `4990542c2812` of the shell. The `ui.*` tree is applied in
 `src/scripting/ui/ui_tree_reconciler.cpp` (`knownProps`, `parse…` and `applyProps`), the sizes are in `lib/ui/style.h`

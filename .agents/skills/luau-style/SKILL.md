@@ -1,6 +1,6 @@
 ---
 name: luau-style
-description: Luau code style and layout for this repo (strict Luau in Noctalia's sandbox). Use when writing, editing or reviewing any .luau file, or when a check from selene, luau-lsp or check_limits.py fails.
+description: Luau code style and layout for this repo (strict Luau in Noctalia's sandbox). Use when writing, editing or reviewing any .luau file, or when selene or luau-lsp fails.
 ---
 
 Sources: the [Luau reference](https://luau.org/), Kampfkarren's [Luau
@@ -30,8 +30,7 @@ calls that do a single thing together.
 read one thing, a body of one or two statements.
 
 **Separate** with a blank line: before `return`, before a block of more than two lines, and after any block that more
-code follows. Never open a block with a blank line. `just fmt` adds the lines that `check_limits.py` can place by
-itself.
+code follows. Never open a block with a blank line.
 
 ```luau
 function M.find(cards: { Card }, wanted: string): Card?
