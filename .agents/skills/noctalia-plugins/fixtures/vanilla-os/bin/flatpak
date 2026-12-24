@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Pretends to be Flatpak 1.18 with the apps of /run/fake/apps, one "id name size" per line. An app
+# named Broken cannot be updated.
+set -uo pipefail
+
+apps=/run/fake/apps
+
+list() {
+  local id name size separator=
+  sleep 1
+  echo '['
+  while IFS=$'\t' read -r id name size; do
+    printf '%s{"application_id":"%s","name":"%s","ref":"app/%s/x86_64/stable","download_size":"%s"}\n' \
+      "$separator" "$id" "$name" "$id" "$size"
+    separator=,
+  done <"$apps"
+  echo ']'
+}
+
+update() {
+  local ref=${*: -1}
+  local id=${ref#app/}
+  id=${id%%/*}
+  sleep 4
+  if [[ $ref != app/* ]]; then
+    grep Broken "$apps" >"$apps.new"
+  else
+    grep -v "^$id" "$apps" >"$apps.new"
+  fi
+  if grep -q Broken "$apps" && { [[ $ref != app/* ]] || [[ $id == *Broken* ]]; }; then
+    [[ $ref == app/* ]] || mv "$apps.new" "$apps"
+    echo "error: Failed to update org.example.Broken" >&2
+    exit 1
+  fi
+  mv "$apps.new" "$apps"
+}
+
+case $1 in
+remote-ls) list ;;
+update) update "$@" ;;
+*) exit 1 ;;
+esac

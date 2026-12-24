@@ -9,3 +9,11 @@ install -m 755 bin/* /usr/local/bin/
 mkdir -p /etc/vso
 echo '{"updates":{"schedule":"weekly","smart":true}}' >/etc/vso/config.json
 fake "${NOX_SCENARIO:-available}"
+{
+  printf 'org.mozilla.firefox\tFirefox\t92.4 MB\n'
+  printf 'com.github.tchx84.Flatseal\tFlatseal\t1.1 MB\n'
+  printf 'org.gimp.GIMP\tGNU Image Manipulation Program\t148.0 MB\n'
+  printf 'com.valvesoftware.Steam\tSteam\t12.3 MB\n'
+  printf 'org.videolan.VLC\tVLC\t38.9 MB\n'
+  printf 'org.example.Broken\tBroken\t2.0 MB\n'
+} >/run/fake/apps

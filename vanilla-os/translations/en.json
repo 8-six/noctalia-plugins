@@ -4,7 +4,7 @@
   "phase": {
     "unsupported": "ABRoot was not found",
     "unknown": "Not checked yet",
-    "current": "Up to date",
+    "current": "System up to date",
     "available": "Update available",
     "downloading": "Downloading the update",
     "installing": "Installing the update",
@@ -39,7 +39,7 @@
     "details": "Details"
   },
   "action_detail": {
-    "check": "Look for a newer system image",
+    "check": "Look for updates of the system and the apps",
     "update": "Install in the background",
     "cancel": "Stop before anything is installed",
     "restart": "Asks first",
@@ -94,7 +94,7 @@
   },
   "schedule": {
     "title": "Automatic updates",
-    "detail": "Password needed to change",
+    "detail": "Only the system. Needs a password",
     "saving": "Waiting for your password…",
     "never": "Never",
     "daily": "Daily",
@@ -120,10 +120,29 @@
     "always_show": {
       "label": "Always show the icon",
       "description": "Keep the icon in the bar when the system is up to date."
+    },
+    "show_apps": {
+      "label": "Show app updates",
+      "description": "Show the icon when Flatpak apps have an update."
     }
   },
   "restarting": {
     "title": "Restarting",
     "detail": "The programs are closing."
+  },
+  "apps": {
+    "title": "Apps",
+    "current": "Up to date",
+    "updating": "Updating…",
+    "available": {
+      "one": "{count} update",
+      "other": "{count} updates"
+    },
+    "update_all": "Update all",
+    "update_all_apps": "Update all apps",
+    "update_one": "Update {name}",
+    "failed": "Some apps were not updated",
+    "failed_detail": "Open the panel to try again.",
+    "not_updated": "Could not update"
   }
 }

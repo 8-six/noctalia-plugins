@@ -39,7 +39,7 @@
     "details": "Detalhes"
   },
   "action_detail": {
-    "check": "Procurar uma imagem mais nova do sistema",
+    "check": "Procurar atualizações do sistema e dos aplicativos",
     "update": "Instalar em segundo plano",
     "cancel": "Parar antes que algo seja instalado",
     "restart": "Pergunta antes",
@@ -94,7 +94,7 @@
   },
   "schedule": {
     "title": "Atualizações automáticas",
-    "detail": "Mudar pede sua senha",
+    "detail": "Só do sistema. Pede sua senha",
     "saving": "Esperando sua senha…",
     "never": "Nunca",
     "daily": "Diária",
@@ -120,10 +120,29 @@
     "always_show": {
       "label": "Sempre mostrar o ícone",
       "description": "Mantém o ícone na barra quando o sistema está atualizado."
+    },
+    "show_apps": {
+      "label": "Mostrar atualizações de aplicativos",
+      "description": "Mostra o ícone quando há atualização de aplicativos Flatpak."
     }
   },
   "restarting": {
     "title": "Reiniciando",
     "detail": "Os programas estão sendo fechados."
+  },
+  "apps": {
+    "title": "Aplicativos",
+    "current": "Tudo atualizado",
+    "updating": "Atualizando…",
+    "available": {
+      "one": "{count} atualização",
+      "other": "{count} atualizações"
+    },
+    "update_all": "Atualizar todos",
+    "update_all_apps": "Atualizar todos os aplicativos",
+    "update_one": "Atualizar {name}",
+    "failed": "Alguns aplicativos não foram atualizados",
+    "failed_detail": "Abra o painel para tentar de novo.",
+    "not_updated": "Não foi possível atualizar"
   }
 }

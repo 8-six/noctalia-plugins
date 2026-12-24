@@ -2,6 +2,7 @@
 -- How each phase looks and reads in the bar, the panel and the launcher.
 
 local actions = require("../lib/actions.luau")
+local flatpak = require("../lib/flatpak.luau")
 local snapshot = require("../lib/snapshot.luau")
 
 export type Look = { glyph: string, color: string, fill: string, onFill: string }
@@ -104,6 +105,24 @@ function M.version(version: snapshot.Version): string
   end
 
   return `{noctalia.formatTime("%x", version.installedAt)} · {digest}`
+end
+
+function M.apps(apps: flatpak.Apps): string
+  if apps.updating then
+    return noctalia.tr("apps.updating")
+  elseif flatpak.hasFailed(apps) then
+    return noctalia.tr("apps.not_updated")
+  elseif #apps.list > 0 then
+    return noctalia.trp("apps.available", #apps.list)
+  elseif apps.isChecking then
+    return noctalia.tr("check.running")
+  end
+
+  if apps.hasCheckFailed then
+    return noctalia.tr("check.failed")
+  end
+
+  return noctalia.tr(if apps.hasChecked then "apps.current" else "check.never")
 end
 
 return table.freeze(M)

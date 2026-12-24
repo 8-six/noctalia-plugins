@@ -5,17 +5,25 @@
 local style = require("../ui/style.luau")
 local tokens = require("../lib/tokens.luau")
 
-export type Motion = { shown: string?, shownAt: number, elapsedMs: number, sweepMs: number }
+export type Motion = {
+  shown: string?,
+  shownAt: number,
+  elapsedMs: number,
+  sweepMs: number,
+  rows: number?,
+  rowsAt: number,
+}
 
 local SWEEP_MS = 4 * tokens.ANIMATION_MS.slow
 local DOUBLE_CLICK_MS = 400
+local ROWS_MS = 800 -- time to see that another row is there now
 local FIRST_OPACITY = 0.35 -- an empty card would flash
 local MAX_FRAME_MS = 64 -- a long frame is a pause, not a jump
 
 local M = {}
 
 function M.new(): Motion
-  return { shown = nil, shownAt = 0, elapsedMs = 0, sweepMs = 0 }
+  return { shown = nil, shownAt = 0, elapsedMs = 0, sweepMs = 0, rows = nil, rowsAt = 0 }
 end
 
 -- Starts the slide when `content` is not what the card showed. The first content is there at once.
@@ -31,6 +39,18 @@ end
 -- there for the first.
 function M.takesClicks(motion: Motion): boolean
   return noctalia.nowMs() - motion.shownAt >= DOUBLE_CLICK_MS
+end
+
+-- The same for a list, whose rows move up when one goes.
+function M.showRows(motion: Motion, count: number)
+  if motion.rows ~= count then
+    motion.rowsAt = if motion.rows == nil then 0 else noctalia.nowMs()
+    motion.rows = count
+  end
+end
+
+function M.takesRowClicks(motion: Motion): boolean
+  return noctalia.nowMs() - motion.rowsAt >= ROWS_MS
 end
 
 function M.tick(motion: Motion, deltaMs: number)
@@ -50,6 +70,11 @@ function M.entrance(motion: Motion): number
   end
 
   return 1 - (1 - motion.elapsedMs / tokens.ANIMATION_MS.normal) ^ 3
+end
+
+-- One turn, from 0 to 1, at an even speed.
+function M.turn(motion: Motion): number
+  return motion.sweepMs / SWEEP_MS
 end
 
 function M.opacity(entrance: number): number

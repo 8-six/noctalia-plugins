@@ -3,11 +3,15 @@
 
 local actions = require("./lib/actions.luau")
 local client = require("./lib/client.luau")
+local flatpak = require("./lib/flatpak.luau")
 local snapshot = require("./lib/snapshot.luau")
 local text = require("./ui/text.luau")
 
 local STATUS = "status"
 local STATUS_SCORE = 100
+local APP_PREFIX = "app:"
+local APP_SCORE = 50
+local ORDER_WEIGHT = 0.01
 
 local function statusResult(current: snapshot.Snapshot): LauncherResult
   return {
@@ -17,6 +21,39 @@ local function statusResult(current: snapshot.Snapshot): LauncherResult
     glyph = text.look(current.phase).glyph,
     score = STATUS_SCORE,
   }
+end
+
+local function appResults(wanted: string): { LauncherResult }
+  local apps = client.apps()
+  local list: { LauncherResult } = {}
+
+  if apps == nil or apps.updating or #apps.list == 0 then
+    return list
+  end
+
+  local function add(target: string, title: string, subtitle: string, icon: string?)
+    local score = if wanted == "" then APP_SCORE - #list * ORDER_WEIGHT else noctalia.fuzzyScore(wanted, title)
+
+    if score then
+      table.insert(list, {
+        id = `{APP_PREFIX}{target}`,
+        title = title,
+        subtitle = subtitle,
+        icon = icon,
+        glyph = if icon then nil else "package",
+        score = score,
+      })
+    end
+  end
+
+  add(flatpak.ALL, noctalia.tr("apps.update_all_apps"), text.apps(apps), nil)
+
+  for _, app in apps.list do
+    local icon = if app.icon ~= "" then app.icon else nil
+    add(app.ref, noctalia.tr("apps.update_one", { name = app.name }), app.size, icon)
+  end
+
+  return list
 end
 
 local function results(typed: string): { LauncherResult }
@@ -44,6 +81,9 @@ local function results(typed: string): { LauncherResult }
     end
   end
 
+  local apps = appResults(wanted)
+  table.move(apps, 1, #apps, #list + 1, list)
+
   return list
 end
 
@@ -54,6 +94,11 @@ end
 function onActivate(id: string)
   if id == STATUS then
     client.openPanel()
+    return
+  end
+
+  if string.sub(id, 1, #APP_PREFIX) == APP_PREFIX then
+    client.send("update_app", string.sub(id, #APP_PREFIX + 1))
     return
   end
 

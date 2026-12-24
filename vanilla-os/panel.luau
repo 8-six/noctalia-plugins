@@ -1,7 +1,8 @@
 --!strict
--- [[panel]] The state of the system, its two versions and how often it updates by itself.
+-- [[panel]] The state of the system, its two versions, the apps with an update and how often it updates by itself.
 
 local actions = require("./lib/actions.luau")
+local appsCard = require("./panel/apps.luau")
 local client = require("./lib/client.luau")
 local hero = require("./panel/hero.luau")
 local keys = require("./lib/keys.luau")
@@ -77,12 +78,20 @@ local function cards(current: snapshot.Snapshot): { UiNode }
       client.send("schedule", picked)
     end)
 
+  local programs = appsCard.draw(client.apps(), state, WIDTH, function(target)
+    client.send("update_app", target)
+  end)
+
   if both then
     table.insert(children, both)
   end
 
   if updates then
     table.insert(children, updates)
+  end
+
+  if programs then
+    table.insert(children, programs)
   end
 
   return children
@@ -104,11 +113,13 @@ function draw()
   local children = { header() }
 
   if current then
-    table.move(cards(current), 1, 3, 2, children)
+    table.move(cards(current), 1, 4, 2, children)
   end
 
   panel.render(ui.column({ gap = style.SPACE.md, align = "stretch" }, children))
-  panel.setNeedsFrameTick(style.motionSpeed() > 0 and (hero.isRunning(current) or motion.isSliding(state)))
+  local apps = client.apps()
+  local isRunning = hero.isRunning(current) or (apps ~= nil and apps.updating ~= nil)
+  panel.setNeedsFrameTick(style.motionSpeed() > 0 and (isRunning or motion.isSliding(state)))
 end
 
 local function takeRequest(request: client.View?)
@@ -157,4 +168,5 @@ function update()
 end
 
 noctalia.state.watch(keys.SNAPSHOT, draw)
+noctalia.state.watch(keys.APPS, draw)
 noctalia.state.watch(keys.PANEL_VIEW, takeRequest)

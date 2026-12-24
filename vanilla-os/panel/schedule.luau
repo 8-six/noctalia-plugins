@@ -35,7 +35,7 @@ function M.draw(current: snapshot.Snapshot, width: number, onPick: (string) -> (
           fontSize = TYPE.mini,
           color = "on_surface_variant",
           maxWidth = room,
-          maxLines = 2,
+          maxLines = 3,
         }),
       }),
       ui.column({ key = "select", width = select, align = "stretch" }, {

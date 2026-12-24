@@ -6,7 +6,7 @@ Personal plugins for [Noctalia](https://github.com/noctalia-dev/noctalia), laid 
 | Plugin | What it does |
 | --- | --- |
 | [`8-six/grafana`](grafana/) | Grafana dashboards in the shell: cards, bar and desktop widgets, launcher |
-| [`8-six/vanilla-os`](vanilla-os/) | System updates of Vanilla OS: check, install, restart and go back |
+| [`8-six/vanilla-os`](vanilla-os/) | System and Flatpak updates of Vanilla OS: check, install, restart and go back |
 
 ## Install
 
