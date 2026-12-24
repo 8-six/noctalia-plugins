@@ -37,8 +37,8 @@ tags = ["bar", "launcher", "panel", "service", "system", "utility"]
 [[plugin]]
 id = "8-six/headphones"
 name = "Headphones"
-version = "0.1.0"
-updated_at = 1798132389
+version = "0.2.0"
+updated_at = 1798134213
 added_at = 1798132389
 author = "8-six"
 license = "MIT"
