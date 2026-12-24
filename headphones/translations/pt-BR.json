@@ -24,7 +24,7 @@
     "away": "Nenhum conectado",
     "missing": {
       "title": "Falta uma parte",
-      "detail": "O headphonesd fala com o fone, e é compilado aqui a partir do código do plugin. Sem o Go, ele é baixado (70 MB) e removido no fim."
+      "detail": "O headphonesd fala com o fone. Ele é compilado aqui a partir do código do plugin, com o Go do seu sistema."
     },
     "starting": {
       "title": "Procurando fones",
@@ -40,10 +40,15 @@
     },
     "install": "Instalar",
     "installing": "Instalando",
-    "not_installed": {
+    "no_go": {
+      "title": "O Go não está instalado",
+      "detail": "Instale o Go 1.27 ou mais novo e tente de novo."
+    },
+    "failed": {
       "title": "Não foi possível instalar",
-      "detail": "Verifique a internet e tente de novo. O log do Noctalia tem o motivo."
-    }
+      "detail": "O Go baixa as bibliotecas, então verifique a internet. O log do Noctalia tem o motivo."
+    },
+    "building": "Leva alguns segundos."
   },
   "reason": {
     "connecting": {
@@ -215,9 +220,5 @@
   "notify": {
     "low": "{name}: bateria baixa",
     "low_detail": "Restam {level}%."
-  },
-  "step": {
-    "download": "Baixando o Go (70 MB). Pode levar um minuto.",
-    "build": "Compilando o headphonesd."
   }
 }

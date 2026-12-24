@@ -6,12 +6,11 @@ local keys = require("./keys.luau")
 
 -- missing: headphonesd is not installed. stopped: it ended, and the service starts it again.
 export type Program = "missing" | "installing" | "starting" | "running" | "stopped"
-export type Step = "download" | "build"
+export type Problem = "no_go" | "failed" -- of an installation
 
 export type Snapshot = {
   program: Program,
-  step: Step?, -- of an installation
-  hasInstallFailed: boolean?,
+  problem: Problem?,
   headsets: { headset.Headset },
   refused: string?, -- the last setting the headphones did not take, for a moment
 }

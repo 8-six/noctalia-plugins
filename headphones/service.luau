@@ -26,8 +26,7 @@ local function publish()
 
   local snapshot: client.Snapshot = {
     program = runner.program,
-    step = runner.step,
-    hasInstallFailed = runner.hasInstallFailed,
+    problem = runner.problem,
     headsets = changes.applied(runner.changes, runner.headsets),
     refused = runner.refused,
   }

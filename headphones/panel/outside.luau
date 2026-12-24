@@ -47,19 +47,19 @@ local function known(list: { headset.Headset }, width: number): UiNode
   return style.card("known", rows)
 end
 
-local function missing(hasFailed: boolean, width: number): UiNode
-  local reason = if hasFailed then "not_installed" else "missing"
+local function missing(problem: client.Problem?, width: number): UiNode
+  local reason = problem or "missing"
 
   return notice.draw({
     key = "missing",
     glyph = "download",
-    isError = hasFailed,
+    isError = problem == "failed",
     title = noctalia.tr(`outside.{reason}.title`),
     detail = noctalia.tr(`outside.{reason}.detail`),
     buttons = {
       {
         key = "install",
-        label = noctalia.tr(if hasFailed then "resume.failed" else "outside.install"),
+        label = noctalia.tr(if problem then "resume.failed" else "outside.install"),
         isMain = true,
         onClick = client.install,
       },
@@ -67,13 +67,13 @@ local function missing(hasFailed: boolean, width: number): UiNode
   }, width)
 end
 
-local function installing(step: client.Step, turn: number, width: number): UiNode
+local function installing(turn: number, width: number): UiNode
   return notice.draw({
     key = "installing",
     glyph = "loader-2",
     turn = turn,
     title = noctalia.tr("outside.installing"),
-    detail = noctalia.tr(`step.{step}`),
+    detail = noctalia.tr("outside.building"),
   }, width)
 end
 
@@ -101,8 +101,8 @@ function M.page(snapshot: client.Snapshot, turn: number, width: number): { UiNod
   return {
     header.plain("headphones", noctalia.tr("title"), noctalia.tr("outside.away"), width),
     if program == "missing"
-      then missing(snapshot.hasInstallFailed == true, width)
-      elseif program == "installing" then installing(snapshot.step or "build", turn, width)
+      then missing(snapshot.problem, width)
+      elseif program == "installing" then installing(turn, width)
       else plain(if program == "running" then "none" else program, width),
   }
 end

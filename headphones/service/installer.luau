@@ -5,6 +5,7 @@ local client = require("../lib/client.luau")
 local shell = require("../lib/shell.luau")
 
 local PROGRAM = "headphonesd"
+local NO_GO = 3 -- the exit code of install.sh
 
 local M = {}
 
@@ -31,8 +32,8 @@ function M.isOwn(path: string): boolean
   return path == own()
 end
 
--- Does nothing when the program is already of this source. False when it could not start.
-function M.run(onStep: (client.Step) -> (), onDone: (boolean) -> ()): boolean
+-- Builds nothing when the program is already of this source. False when it could not start.
+function M.run(onBuild: () -> (), onDone: (client.Problem?) -> ()): boolean
   local path, folder = own(), noctalia.pluginDir()
 
   if path == nil or folder == nil then
@@ -44,10 +45,10 @@ function M.run(onStep: (client.Step) -> (), onDone: (boolean) -> ()): boolean
 
     if type(decoded) ~= "table" then
       noctalia.log(`headphones: install: {line}`)
-    elseif decoded.step then
-      onStep(decoded.step)
+    elseif decoded.isBuilding then
+      onBuild()
     elseif decoded.exit then
-      onDone(decoded.exit == 0)
+      onDone(if decoded.exit == 0 then nil elseif decoded.exit == NO_GO then "no_go" else "failed")
     end
   end)
 end

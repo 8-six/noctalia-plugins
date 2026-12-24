@@ -24,7 +24,7 @@
     "away": "None connected",
     "missing": {
       "title": "One part is missing",
-      "detail": "headphonesd talks to the headphones, and is built here from the source of the plugin. If there is no Go, it is downloaded (70 MB) and removed at the end."
+      "detail": "headphonesd talks to the headphones. It is built here from the source of the plugin, with the Go of your system."
     },
     "starting": {
       "title": "Looking for headphones",
@@ -40,10 +40,15 @@
     },
     "install": "Install",
     "installing": "Installing",
-    "not_installed": {
+    "no_go": {
+      "title": "Go is not installed",
+      "detail": "Install Go 1.27 or newer and try again."
+    },
+    "failed": {
       "title": "It could not be installed",
-      "detail": "Check the internet connection and try again. The log of Noctalia has the reason."
-    }
+      "detail": "Go downloads the libraries, so check the internet connection. The log of Noctalia has the reason."
+    },
+    "building": "This takes a few seconds."
   },
   "reason": {
     "connecting": {
@@ -215,9 +220,5 @@
   "notify": {
     "low": "{name}: low battery",
     "low_detail": "{level}% left."
-  },
-  "step": {
-    "download": "Downloading Go (70 MB). This can take a minute.",
-    "build": "Building headphonesd."
   }
 }

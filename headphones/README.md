@@ -13,12 +13,12 @@ battery, without the app on the phone.
 ## Requirements
 
 - Headphones paired over Bluetooth, with BlueZ.
-- `bash`, `curl`, `sha256sum` and `tar`, which most systems have.
+- [Go](https://go.dev/dl/) 1.27 or newer.
+- `bash`, `sed`, `sha256sum` and `sort`, which every distribution has.
 
 The panel offers to install `headphonesd`, the program in [`headphonesd/`](headphonesd/) that talks to the headphones.
-**Install** builds it from the source that comes with the plugin. If there is no Go that can do it, Go is downloaded
-from `go.dev` (70 MB), checked against its checksum, and removed at the end. A `headphonesd` in the `PATH` of Noctalia is
-used instead, if there is one.
+**Install** builds it with your Go from the source that comes with the plugin, and never downloads Go itself. A
+`headphonesd` in the `PATH` of Noctalia is used instead, if there is one.
 
 ## Usage
 
@@ -62,4 +62,4 @@ noctalia msg plugin 8-six/headphones:service all resume
 - The service runs `headphonesd run` while the plugin is on, and `headphonesd send` for each change. They only use
   Bluetooth, through the system D-Bus, and save nothing.
 - `install.sh` runs when you press **Install**, and again when an update of the plugin changes the source. The program is
-  in the data directory of the plugin. Without a connection, the one that is there goes on.
+  in the data directory of the plugin. When that fails, the one that is there goes on.

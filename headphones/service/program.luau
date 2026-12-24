@@ -13,8 +13,7 @@ export type Runner = {
   program: client.Program,
   path: string, -- of the program that runs
   isChecked: boolean, -- the program is of the source that this plugin has
-  step: client.Step?,
-  hasInstallFailed: boolean,
+  problem: client.Problem?,
   headsets: { Headset }, -- as the program last wrote them
   changes: { changes.Change },
   refused: string?,
@@ -38,7 +37,6 @@ function M.new(onChange: () -> ()): Runner
     program = "starting",
     path = PROGRAM,
     isChecked = false,
-    hasInstallFailed = false,
     headsets = {},
     changes = {},
     refusedUntil = 0,
@@ -88,18 +86,17 @@ function M.install(self: Runner)
 
   local before = self.program
   self.startAt = math.huge
-  local isAccepted = installer.run(function(step)
-    self.program, self.step = "installing", step
+  local isAccepted = installer.run(function()
+    self.program = "installing"
     self.onChange()
-  end, function(isDone)
-    self.program, self.step = if isDone then "starting" else before, nil
-    self.isChecked, self.hasInstallFailed = true, not isDone
-    self.startAt = 0
+  end, function(problem)
+    self.program = if problem then before else "starting"
+    self.startAt, self.isChecked, self.problem = 0, true, problem
     self.onChange()
   end)
 
   if not isAccepted then
-    self.startAt, self.isChecked, self.hasInstallFailed = 0, true, true
+    self.startAt, self.isChecked, self.problem = 0, true, "failed"
   end
 
   self.onChange()
