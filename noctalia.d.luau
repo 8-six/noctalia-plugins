@@ -8,7 +8,7 @@
 -- luau-lsp *definition file*: it declares the host-injected globals (noctalia.*,
 -- barWidget.*, shortcut.*, launcher.*, desktopWidget.*, panel.*, layer.*, ui.*) so authors
 -- get autocomplete and typo diagnostics. Annotations are a runtime no-op.
--- See README.md ("Editor setup") for pointing luau-lsp at this file.
+-- `.zed/settings.json` and the justfile point luau-lsp at this file.
 --
 -- Prop tables are exhaustive: the host logs and skips any prop not listed here.
 -- "API n" marks the plugin_api level a member requires.

@@ -1,5 +1,5 @@
 std = "luau+noctalia"
-exclude = ["types/**", ".nox/**"]
+exclude = ["noctalia.d.luau", ".nox/**"]
 
 [config]
 high_cyclomatic_complexity = { maximum_complexity = 12 }

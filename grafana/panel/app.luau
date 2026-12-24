@@ -2,9 +2,9 @@
 -- The panel: which screen shows, how it moves in, and what the host's callbacks do.
 
 local add = require("./add.luau")
+local cardView = require("./card.luau")
 local cardlib = require("../lib/card.luau")
 local cardmenu = require("./cardmenu.luau")
-local cardView = require("./card.luau")
 local chrome = require("./chrome.luau")
 local connections = require("./connections.luau")
 local context = require("./context.luau")

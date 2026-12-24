@@ -26,7 +26,7 @@ jobs:
           fetch-depth: 0
 
       - name: Rebuild catalog
-        run: python3 .github/workflows/scripts/update-catalog.py
+        run: python3 .github/scripts/update-catalog.py
 
       - name: Commit and push changes
         run: |

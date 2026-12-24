@@ -24,7 +24,7 @@ check: fmt-check lint typecheck limits translations test
 [group('check')]
 fmt:
     {{ stylua }} .
-    {{ python }} .tools/check_limits.py --fix $(git ls-files -co --exclude-standard '*.luau' ':!types' ':!.tools/host_stub.luau')
+    {{ python }} .tools/check_limits.py --fix $(git ls-files -co --exclude-standard '*.luau' ':!noctalia.d.luau' ':!.tools/host_stub.luau')
 
 # Check the formatting
 [group('check')]
@@ -39,13 +39,13 @@ lint:
 # Check the types in strict mode
 [group('check')]
 typecheck:
-    {{ luau_lsp }} analyze --definitions=@noctalia=types/noctalia.d.luau --platform=standard \
-        --base-luaurc=.luaurc $(git ls-files -co --exclude-standard '*.luau' ':!types' ':!.tools/host_stub.luau' ':!.claude/*/tests/*')
+    {{ luau_lsp }} analyze --definitions=@noctalia=noctalia.d.luau --platform=standard \
+        --base-luaurc=.luaurc $(git ls-files -co --exclude-standard '*.luau' ':!noctalia.d.luau' ':!.tools/host_stub.luau' ':!.claude/*/tests/*')
 
-# Check function size, complexity and the other limits in AGENTS.md
+# Check function size, complexity and the other limits of the luau-style skill
 [group('check')]
 limits:
-    {{ python }} .tools/check_limits.py $(git ls-files -co --exclude-standard '*.luau' ':!types' ':!.tools/host_stub.luau')
+    {{ python }} .tools/check_limits.py $(git ls-files -co --exclude-standard '*.luau' ':!noctalia.d.luau' ':!.tools/host_stub.luau')
 
 # Check that translations match the code and each other
 [group('check')]
@@ -85,4 +85,4 @@ new name:
 # Rebuild catalog.toml (CI does this on every push to main)
 [group('release')]
 catalog:
-    {{ python }} .github/workflows/scripts/update-catalog.py
+    {{ python }} .github/scripts/update-catalog.py

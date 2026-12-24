@@ -15,8 +15,9 @@ cp -r "$here/../template" "$repo/$name"
 mv "$repo/$name/plugin.toml.in" "$repo/$name/plugin.toml"
 find "$repo/$name" -type f -exec sed -i "s/__NAME__/$name/g; s/__TITLE__/$title/g" {} +
 
-mkdir -p "$repo/dev/$name"
-cat >"$repo/dev/$name/noctalia.toml" <<TOML
+fixture=$(realpath --relative-to="$repo" "$here/../fixtures")/$name
+mkdir -p "$repo/$fixture"
+cat >"$repo/$fixture/noctalia.toml" <<TOML
 [plugins]
 enabled = ["8-six/$name"]
 
@@ -28,4 +29,4 @@ end = ["under_test", "control-center"]
 [widget.under_test]
 type = "8-six/$name:widget"
 TOML
-echo "created $name/ and dev/$name/; next: just up $name"
+echo "created $name/ and $fixture/; next: just up $name"

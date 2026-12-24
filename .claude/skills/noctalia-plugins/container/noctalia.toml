@@ -1,4 +1,4 @@
-# Base shell config for the test container. Fixtures add to it from dev/<plugin>/noctalia.toml.
+# Base shell config for the test container. Fixtures add to it from fixtures/<plugin>/noctalia.toml.
 [shell]
 setup_wizard_enabled = false
 telemetry_enabled = false

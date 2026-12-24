@@ -28,7 +28,7 @@ if [[ -d /data ]]; then
   cp -r /data/. "$data/$id/"
 fi
 
-fixture=/plugins/dev/${NOX_PLUGIN:-}
+fixture=/plugins/.claude/skills/noctalia-plugins/fixtures/${NOX_PLUGIN:-}
 if [[ -n ${NOX_PLUGIN:-} && -d $fixture ]]; then
   [[ -f $fixture/noctalia.toml ]] && cp "$fixture/noctalia.toml" "$HOME/.config/noctalia/10-fixture.toml"
   # Seeds data and starts mock servers; must return (background anything long-lived).

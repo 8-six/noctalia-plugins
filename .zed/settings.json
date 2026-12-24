@@ -1,0 +1,24 @@
+// Project settings for Zed, with its Luau extension (zed-luau): https://github.com/4teapo/zed-luau
+{
+  "languages": {
+    "Luau": {
+      "tab_size": 2,
+      "preferred_line_length": 120,
+      "formatter": {
+        "external": { "command": "stylua", "arguments": ["--respect-ignores", "--stdin-filepath", "{buffer_path}", "-"] }
+      }
+    }
+  },
+  "lsp": {
+    "luau-lsp": {
+      "settings": {
+        "roblox": { "enabled": false },
+        "luau-lsp": {
+          "sourcemap": { "enabled": false },
+          "types": { "definitionFiles": ["noctalia.d.luau"] },
+          "ignoreGlobs": ["**/*.d.luau"]
+        }
+      }
+    }
+  }
+}

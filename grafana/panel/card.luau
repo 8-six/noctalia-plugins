@@ -2,8 +2,8 @@
 -- One card of the grid: frame, title, what Grafana changed, and its body.
 
 local body = require("../ui/body.luau")
-local cards = require("../lib/card.luau")
 local cardmenu = require("./cardmenu.luau")
+local cards = require("../lib/card.luau")
 local context = require("./context.luau")
 local interaction = require("../lib/interaction.luau")
 local layout = require("../lib/layout.luau")

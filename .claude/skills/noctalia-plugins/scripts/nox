@@ -152,7 +152,7 @@ case ${1:-help} in
   help | *)
     cat <<'H'
 nox build                          (re)build the image
-nox up <plugin> [scenario]         start Noctalia with the plugin and its dev/<plugin> fixture
+nox up <plugin> [scenario]         start Noctalia with the plugin and its fixture
 nox down                           remove the container
 nox msg <noctalia msg args>        e.g. nox msg panel-toggle 8-six/grafana:dashboard
 nox shot [file] ["x,y WxH"]        screenshot (logical px, screen is 2560x1440)

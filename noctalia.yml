@@ -1,5 +1,5 @@
 ---
-# selene standard library: the globals Noctalia injects. Types live in types/noctalia.d.luau.
+# selene standard library: the globals Noctalia injects. Types live in noctalia.d.luau.
 globals:
   noctalia:
     any: true
