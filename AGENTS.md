@@ -35,3 +35,4 @@ These need a written reason in the review:
 ## Commits
 
 Commit to `main` once the check passes. Conventional commit with only a subject, unsigned, without trailers.
+The author is the owner, `Mauricio Braz <82123955+mauriciobraz@users.noreply.github.com>`, also when an agent commits.
