@@ -38,7 +38,24 @@ noctalia msg panel-toggle 8-six/grafana:expanded
      units, thresholds and transformations of the panel.
    - **Write a query**: choose a data source, write SQL, PromQL or another language, run it and choose how to draw it:
      lines, columns, stat, gauge, bars, donut or table.
-3. **Arrange.** Drag a card by its handle. The ⋮ menu has everything else, and a deleted card can be undone.
+3. **Arrange.** Drag a card by its handle to move it, by its right edge to make it wider and by its bottom edge to make the
+   row taller. The compact and the large panel keep their own widths. The ⋮ menu has everything else, and a deleted card
+   can be undone.
+
+The panel is as tall as its cards. When they reach the edge of the screen their rows shrink to fit, and the grid scrolls only
+once they would be too small to read. The setting `panel_height` changes that.
+
+### Charts
+
+| Do this | To |
+| --- | --- |
+| Point at a chart | See its values. The other time charts mark the same moment |
+| Click a chart | Keep the values on screen, and compare other moments with them. Click again to let go |
+| Drag over the times under a chart | Open that range. **Previous range** goes back |
+| Click a name in the legend | See that series alone, on its own scale. Click again to see all |
+| Point at a name beside a donut | See its share. Click to keep it |
+| Click the title of a column in a table | Sort by it: descending, ascending, and back |
+| Click the card outside the chart | Open the card in full |
 
 ![Writing a query](docs/query.webp)
 
@@ -58,6 +75,60 @@ In the launcher, `/gf latency` finds cards and shows their current values, and a
 | `min_refresh_seconds` | `int` | `10` | No card refreshes more often than this, in seconds. |
 | `cache_max_mb` | `int` | `32` | Limit for the responses kept in memory and on disk, in MB. |
 | `sync_check_hours` | `int` | `6` | How often imported cards check their panel in Grafana, in hours. |
+
+How everything looks. A change shows at once, also with the panel open. A card can choose its own line style, fill,
+legend, shares and gauge under **Edit**.
+
+Cards:
+
+| Setting | Type | Default | Description |
+| --- | --- | --- | --- |
+| `card_outline` | `bool` | `true` | Gives each card the same outline as the panel. |
+| `card_outline_width` | `int` | `0` | In pixels. 0 follows the panel. From 0 to 6. |
+| `card_outline_color` | `color` | empty | Empty follows the panel. |
+| `card_background` | `select` | `filled` | `filled`, `soft`, `clear`. How much the cards stand out from the panel. |
+| `card_radius` | `int` | `20` | Radius in pixels, under the corner scale of the shell. From 0 to 40. |
+| `card_gap` | `int` | `12` | In pixels. From 0 to 40. |
+| `card_padding` | `int` | `16` | In pixels. From 4 to 32. |
+| `show_card_age` | `bool` | `true` | Old data is always marked. |
+| `card_actions` | `select` | `hover` | `hover`, `always`. When the buttons of a card show. |
+| `text_scale` | `double` | `1.0` | 1 is the normal size. From 0.85 to 1.2. |
+| `animations` | `bool` | `true` | Also follows the animation setting of the shell. |
+
+Panel:
+
+| Setting | Type | Default | Description |
+| --- | --- | --- | --- |
+| `panel_height` | `select` | `fit` | `fit`, `content`, `fixed`. Fit grows with the cards and shrinks them at the edge of the screen, so nothing scrolls while they fit. Content keeps their size and scrolls past the screen. |
+| `panel_max_height` | `int` | `860` | In pixels. Past it, the panel scrolls. From 400 to 4000. |
+| `row_height` | `int` | `184` | Height of the content of a medium card, in pixels. Low and tall cards follow it. From 90 to 600. |
+| `fill_rows` | `bool` | `true` | The last card of a row takes the room that is left. A card alone keeps its width. |
+
+Charts:
+
+| Setting | Type | Default | Description |
+| --- | --- | --- | --- |
+| `palette` | `select` | `theme` | `theme`, `cool`, `warm`, `mono`. For cards that use the colors of the theme. |
+| `line_style` | `select` | `smooth` | `smooth`, `linear`, `step`. How the samples are joined. |
+| `line_width` | `int` | `2` | In pixels. From 1 to 5. |
+| `line_fill` | `select` | `single` | `none`, `single`, `all`. Many filled series can hide each other. |
+| `fill_opacity` | `double` | `0.24` | From 0 to 0.8. |
+| `show_grid` | `bool` | `true` | Lines at the values of the axis. |
+| `show_axis` | `bool` | `true` | Values and times around the chart. A range is dragged over the times. |
+| `show_thresholds` | `bool` | `true` | The limits set in Grafana, on charts, gauges and bars. |
+| `show_points` | `bool` | `false` | Marks each sample when they are far enough apart. |
+| `legend` | `select` | `top` | `top`, `bottom`, `hidden`. A chart with one series shows its value instead. |
+| `legend_rows` | `int` | `2` | At most. The chart always keeps its share of the card. From 1 to 6. |
+| `legend_value` | `select` | `last` | `last`, `min`, `max`, `none`. Left out when that lets more series show. |
+| `tooltip` | `select` | `all` | `all`, `single`, `none`. What shows when you point at a chart. |
+| `shared_crosshair` | `bool` | `true` | The other time charts mark the same moment. |
+| `chart_click` | `select` | `inspect` | `inspect`, `open`. Pinning keeps the values on screen and compares other moments with them. |
+| `column_radius` | `int` | `4` | In pixels. From 0 to 12. |
+| `show_column_values` | `bool` | `true` | Written above columns wide enough for them. |
+| `pie_style` | `select` | `donut` | `donut`, `bar`. How a pie chart is drawn. |
+| `gauge_style` | `select` | `arc` | `arc`, `ring`. An arc shows the ends of its scale. |
+| `show_sparkline` | `bool` | `true` | A small line of the period under single values. |
+| `show_change` | `bool` | `true` | The percentage beside single values. |
 
 Bar widget:
 
