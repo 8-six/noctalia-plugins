@@ -16,6 +16,14 @@ export type Phase =
 
 export type Version = { root: string, digest: string, installedAt: number? }
 
+export type System = {
+  kernel: string,
+  arguments: string,
+  added: { string }, -- packages, like the next two
+  removed: { string },
+  pending: { string }, -- changes that wait for the next update
+}
+
 export type Snapshot = {
   phase: Phase,
   isChecking: boolean,
@@ -25,6 +33,7 @@ export type Snapshot = {
   checkedAt: number?, -- milliseconds
   failure: string?, -- ABRoot's own words
   version: Version?,
+  system: System?,
   schedule: string?,
   isSavingSchedule: boolean,
 }
@@ -73,6 +82,10 @@ end
 
 function M.isBusy(phase: Phase): boolean
   return phase == "downloading" or phase == "installing" or phase == "stopping" or phase == "switching"
+end
+
+function M.otherRoot(version: Version): string
+  return if version.root == "A" then "B" else "A"
 end
 
 return table.freeze(M)

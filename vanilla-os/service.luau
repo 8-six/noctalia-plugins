@@ -1,9 +1,10 @@
 --!strict
--- [[service]] The only entry that talks to ABRoot and Flatpak. It watches ABRoot's files, runs the commands and
--- publishes one snapshot for the other entries.
+-- [[service]] The only entry that talks to ABRoot, Flatpak and VSO. It watches ABRoot's files, runs
+-- the commands and publishes what the other entries show.
 
 local apps = require("./service/app.luau")
 local client = require("./lib/client.luau")
+local containers = require("./service/containers.luau")
 local flatpak = require("./lib/flatpak.luau")
 local flatpaks = require("./service/flatpaks.luau")
 local keys = require("./lib/keys.luau")
@@ -14,9 +15,10 @@ local CHECK_SCAN_MS = 60000
 
 local app = apps.new()
 local flatpakState = flatpaks.new()
+local containerState = containers.new()
 local nextScan = noctalia.nowMs() + FIRST_CHECK_MS
 
--- Also `noctalia msg plugin 8-six/vanilla-os:service all <check | update | cancel | update_apps>`.
+-- Also `noctalia msg plugin 8-six/vanilla-os:service all <command>`.
 local COMMANDS: { [string]: (() -> ())? } = {
   check = function()
     apps.check(app)
@@ -25,11 +27,18 @@ local COMMANDS: { [string]: (() -> ())? } = {
   update = function()
     apps.update(app)
   end,
+  update_all = function()
+    apps.update(app)
+    flatpaks.update(flatpakState, flatpak.ALL)
+  end,
   cancel = function()
     apps.cancel(app)
   end,
   update_apps = function()
     flatpaks.update(flatpakState, flatpak.ALL)
+  end,
+  update_packages = function()
+    containers.update(containerState)
   end,
 }
 
@@ -52,6 +61,7 @@ end
 function update()
   apps.tick(app)
   flatpaks.tick(flatpakState)
+  containers.tick(containerState)
 
   if noctalia.nowMs() >= nextScan then
     nextScan = noctalia.nowMs() + CHECK_SCAN_MS
@@ -87,3 +97,4 @@ noctalia.state.watch(keys.COMMAND, onCommand)
 apps.publish(app)
 flatpaks.publish(flatpakState)
 apps.readSystem(app)
+containers.find(containerState)

@@ -36,11 +36,12 @@
     "restart": "Reiniciar",
     "back": "Voltar",
     "keep": "Manter versão",
-    "details": "Detalhes"
+    "details": "Detalhes",
+    "update_all": "Atualizar tudo"
   },
   "action_detail": {
     "check": "Procurar atualizações do sistema e dos aplicativos",
-    "update": "Instalar em segundo plano",
+    "update": "Instalar a nova imagem do sistema em segundo plano",
     "cancel": "Parar antes que algo seja instalado",
     "restart": "Pergunta antes",
     "back": "Iniciar a versão anterior pelo menu de inicialização",
@@ -86,11 +87,10 @@
     }
   },
   "versions": {
-    "in_use": "Em uso",
-    "previous": "Outra versão",
-    "next": "Versão nova, após reiniciar",
-    "current": "Versão mais nova",
-    "writing": "Recebendo a versão nova"
+    "in_use": "Versão em uso",
+    "back": "Voltar para {root}",
+    "next": "{root}: versão nova",
+    "newer": "{root}: mais nova"
   },
   "schedule": {
     "title": "Atualizações automáticas",
@@ -134,15 +134,61 @@
     "title": "Aplicativos",
     "current": "Tudo atualizado",
     "updating": "Atualizando…",
-    "available": {
-      "one": "{count} atualização",
-      "other": "{count} atualizações"
-    },
-    "update_all": "Atualizar todos",
     "update_all_apps": "Atualizar todos os aplicativos",
     "update_one": "Atualizar {name}",
     "failed": "Alguns aplicativos não foram atualizados",
     "failed_detail": "Abra o painel para tentar de novo.",
-    "not_updated": "Não foi possível atualizar"
+    "not_updated": "Não foi possível atualizar",
+    "count": {
+      "one": "{count} aplicativo",
+      "other": "{count} aplicativos"
+    },
+    "show": "Mostrar os aplicativos",
+    "hide": "Ocultar os aplicativos"
+  },
+  "container": {
+    "title": "Pacotes do apt",
+    "detail": "O que você instalou no terminal",
+    "update_all": "Atualizar pacotes do apt",
+    "failed": "A atualização falhou",
+    "failed_detail": "Abra o painel para tentar de novo.",
+    "updated_now": "Atualizados agora",
+    "updated_ago": "Atualizados há {time}"
+  },
+  "details": {
+    "title": "Ajustes e detalhes",
+    "back": "Voltar",
+    "none": "Nenhum",
+    "kernel": "Kernel",
+    "arguments": "Parâmetros do kernel",
+    "added": "Pacotes adicionados ao sistema",
+    "removed": "Pacotes removidos do sistema",
+    "pending": "Esperando a próxima atualização"
+  },
+  "updates": {
+    "title": "Atualizações"
+  },
+  "band": {
+    "count": {
+      "one": "{count} atualização",
+      "other": "{count} atualizações"
+    },
+    "both": "Sistema e aplicativos",
+    "apps": "Aplicativos",
+    "updating_apps": "Atualizando os aplicativos"
+  },
+  "system": {
+    "title": "Sistema",
+    "update_one": "Atualizar só o sistema",
+    "unknown": "Ainda não verificado",
+    "current": "Atualizado",
+    "available": "Nova versão disponível",
+    "downloading": "Baixando a nova versão",
+    "installing": "Instalando a nova versão",
+    "stopping": "Parando",
+    "ready": "Nova versão instalada",
+    "failed": "Não atualizado",
+    "previous": "Na versão anterior",
+    "switching": "Mantendo esta versão"
   }
 }

@@ -41,6 +41,10 @@ function M.read(): Files
   }
 end
 
+function M.kernel(): string
+  return noctalia.string.trim(noctalia.readFile("/proc/sys/kernel/osrelease") or "")
+end
+
 function M.schedule(): string?
   local content = if noctalia.fileExists(CONFIG) then noctalia.readFile(CONFIG) else nil
 

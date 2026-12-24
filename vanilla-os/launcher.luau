@@ -11,6 +11,8 @@ local STATUS = "status"
 local STATUS_SCORE = 100
 local APP_PREFIX = "app:"
 local APP_SCORE = 50
+local PACKAGES_ID = "packages"
+local PACKAGES_SCORE = 10
 local ORDER_WEIGHT = 0.01
 
 local function statusResult(current: snapshot.Snapshot): LauncherResult
@@ -56,6 +58,19 @@ local function appResults(wanted: string): { LauncherResult }
   return list
 end
 
+-- VSO's container has one action, and nobody checks whether it has something to do.
+local function packagesResult(wanted: string): LauncherResult?
+  local packages = client.container()
+  local title = noctalia.tr("container.update_all")
+  local score = if wanted == "" then PACKAGES_SCORE else noctalia.fuzzyScore(wanted, title)
+
+  return if packages
+      and not packages.isUpdating
+      and score
+    then { id = PACKAGES_ID, title = title, subtitle = noctalia.tr("container.detail"), glyph = "box", score = score }
+    else nil
+end
+
 local function results(typed: string): { LauncherResult }
   local current = client.snapshot()
 
@@ -83,6 +98,7 @@ local function results(typed: string): { LauncherResult }
 
   local apps = appResults(wanted)
   table.move(apps, 1, #apps, #list + 1, list)
+  table.insert(list, packagesResult(wanted) :: any)
 
   return list
 end
@@ -94,6 +110,11 @@ end
 function onActivate(id: string)
   if id == STATUS then
     client.openPanel()
+    return
+  end
+
+  if id == PACKAGES_ID then
+    client.send("update_packages")
     return
   end
 

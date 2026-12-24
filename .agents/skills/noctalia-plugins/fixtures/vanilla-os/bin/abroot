@@ -11,7 +11,7 @@ status() {
   local present=a future=b
   [[ $scenario != previous ]] || { present=b future=a; }
   cat <<J
-{"present":"vos-$present","future":"vos-$future","cpu":"Fake","gpu":["Fake"],"memory":"16 GB","abimage":{"digest":"sha256:5a60e8c485803f1c9d2b7a6e4f80c1d2e3b4a5968778695a4b3c2d1e0f102132","timestamp":"2026-12-01T09:30:00.123456789-03:00","image":"ghcr.io/vanilla-os/desktop:main"},"kargs":"quiet","pkgsAdd":null,"pkgsRm":null,"pkgsUnstg":null,"pkgMngStatus":2,"pkgMngAg":true}
+{"present":"vos-$present","future":"vos-$future","cpu":"Fake","gpu":["Fake"],"memory":"16 GB","abimage":{"digest":"sha256:5a60e8c485803f1c9d2b7a6e4f80c1d2e3b4a5968778695a4b3c2d1e0f102132","timestamp":"2026-12-01T09:30:00.123456789-03:00","image":"ghcr.io/vanilla-os/desktop:main"},"kargs":"quiet splash lsm=integrity amd_pstate=active","pkgsAdd":["htop","tailscale"],"pkgsRm":[],"pkgsUnstg":["htop"],"pkgMngStatus":2,"pkgMngAg":true}
 J
 }
 

@@ -13,4 +13,10 @@ check("going back asks first", actions.confirmation("back"), "back")
 check("keeping a version asks first", actions.confirmation("keep"), "keep")
 check("an update does not ask", actions.confirmation("update"), nil)
 
+check("one button for the system and the apps", actions.main("available", true), "update_all")
+check("without apps it is the system's", actions.main("available", false), "update")
+check("the apps alone have it too", actions.main("current", true), "update_all")
+check("a restart comes before the apps", actions.main("ready", true), "restart")
+check("nothing to do, no button", actions.main("current", false), nil)
+
 testing.finish()

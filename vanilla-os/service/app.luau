@@ -16,6 +16,7 @@ export type App = {
   files: files.Files,
   isSupported: boolean,
   version: snapshot.Version?,
+  system: snapshot.System?,
   isPrevious: boolean,
   isChecking: boolean,
   hasCheckFailed: boolean,
@@ -42,6 +43,7 @@ function M.new(): App
     files = files.read(),
     isSupported = noctalia.commandExists("abroot") and noctalia.commandExists("pkexec"),
     version = nil,
+    system = nil,
     isPrevious = false,
     isChecking = false,
     hasCheckFailed = false,
@@ -94,6 +96,7 @@ function M.publish(app: App)
     checkedAt = app.memory.checkedAt,
     failure = app.failure,
     version = app.version,
+    system = app.system,
     schedule = app.savingSchedule or schedule,
     isSavingSchedule = app.savingSchedule ~= nil,
   }
@@ -117,14 +120,15 @@ end
 
 local function readVersion(app: App)
   noctalia.runAsync(abrootCommand("status", "--json"), function(result)
-    local version = if result.exitCode == 0 then abroot.version(noctalia.json.decode(result.stdout)) else nil
+    local status = if result.exitCode == 0 then noctalia.json.decode(result.stdout) else nil
+    local version = abroot.version(status)
 
     if version == nil then
       noctalia.log(`vanilla-os: no answer from abroot status ({result.exitCode}): {result.stderr}`)
       return
     end
 
-    app.version = version
+    app.version, app.system = version, abroot.system(status, files.kernel())
     forgetOldCheck(app)
     M.publish(app)
   end, COMMAND_TIMEOUT_MS)

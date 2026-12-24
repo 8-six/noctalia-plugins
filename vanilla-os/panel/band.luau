@@ -1,8 +1,9 @@
 --!strict
--- The main card: what the system is doing and the button for it, or a question before something that
--- restarts the computer.
+-- The band at the top: what is new or under way, or a question before something that restarts the
+-- computer. With nothing to say it is not there.
 
 local actions = require("../lib/actions.luau")
+local flatpak = require("../lib/flatpak.luau")
 local motion = require("./motion.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
@@ -15,8 +16,7 @@ type Button = { key: string, label: string, glyph: string?, variant: Variant, is
 type Content = {
   key: string,
   glyph: string,
-  fill: string,
-  onFill: string,
+  color: string,
   title: string,
   detail: string,
   note: string?,
@@ -25,32 +25,18 @@ type Content = {
 }
 
 local SPACE, TYPE = style.SPACE, style.TYPE
-local BADGE = style.CONTROL.lg
+local ICON = SPACE.lg + SPACE.sm
 local SLIDE = SPACE.sm
 local TRACK = SPACE.xs
 local SWEEP_PART = 0.35 -- of the track, for the piece that runs along it
-local LEAST_WORDS = 2 * TYPE.title + 3 * TYPE.caption -- a title and two lines
+local LEAST_WORDS = 48 -- a title and one line
+local TINT = 0.14
 local MAX_LINES = 5
 local MAX_NOTE_LINES = 3
-local UNDER_WAY: { [snapshot.Phase]: actions.Action? } = {
-  installing = "cancel",
-  stopping = "cancel",
-  switching = "keep",
-}
+-- What to do about the version itself is here. The other actions are in the card of updates.
+local OWN: { [snapshot.Phase]: { actions.Action }? } = { previous = { "keep", "restart" } }
 
 local M = {}
-
-local function badge(content: Content): UiNode
-  return ui.column({
-    key = "badge",
-    width = BADGE,
-    height = BADGE,
-    radius = style.round(BADGE),
-    fill = content.fill,
-    align = "center",
-    justify = "center",
-  }, { ui.glyph({ name = content.glyph, size = TYPE.header, color = content.onFill }) })
-end
 
 local function buttonRow(buttons: { Button }, state: motion.Motion): UiNode
   local children: { UiNode } = {}
@@ -102,14 +88,13 @@ local function runningBar(state: motion.Motion, width: number): UiNode
 end
 
 local function question(confirmation: actions.Confirmation, current: snapshot.Snapshot, handlers: Handlers): Content
-  local other = if current.version and current.version.root == "A" then "B" else "A"
+  local other = if current.version then snapshot.otherRoot(current.version) else ""
   local look = text.look(if confirmation == "restart" then "ready" else "previous")
 
   return {
     key = `confirm:{confirmation}`,
     glyph = text.actionGlyph(confirmation),
-    fill = look.fill,
-    onFill = look.onFill,
+    color = look.color,
     title = noctalia.tr(`confirm.{confirmation}.title`, { root = other }),
     detail = noctalia.tr(`confirm.{confirmation}.detail`, { root = other }),
     buttons = {
@@ -125,73 +110,79 @@ local function question(confirmation: actions.Confirmation, current: snapshot.Sn
   }
 end
 
--- A button that shows what is under way. It keeps the running bar and the cards in place.
-local function spent(action: actions.Action, phase: snapshot.Phase): Button
-  return {
-    key = action,
-    label = text.action(action, phase),
-    glyph = text.actionGlyph(action),
-    variant = "secondary",
-    isEnabled = false,
-    onClick = function() end,
-  }
-end
-
-local function restarting(phase: snapshot.Phase): Content
+local function restarting(): Content
   local look = text.look("ready")
 
   return {
     key = "restarting",
     glyph = text.actionGlyph("restart"),
-    fill = look.fill,
-    onFill = look.onFill,
+    color = look.color,
     title = noctalia.tr("restarting.title"),
     detail = noctalia.tr("restarting.detail"),
-    buttons = { spent("restart", phase) },
+    buttons = {},
     isRunning = true,
   }
 end
 
-local function status(current: snapshot.Snapshot, handlers: Handlers): Content
-  local phase = current.phase
-  local look = text.look(phase)
-  local buttons: { Button } = {}
+local function buttons(phase: snapshot.Phase, handlers: Handlers): { Button }
+  local own: { actions.Action } = OWN[phase] or {}
+  local list: { Button } = {}
 
-  for _, action in actions.list(phase) do
-    -- Going back has its place beside the other version, and checking gives way to a real task.
-    if action == "back" or (action == "check" and #buttons > 0) then
-      continue
-    end
-
-    local isMain = #buttons == 0 and action ~= "cancel" and phase ~= "current"
-    local variant: Variant = if isMain then "primary" else "secondary"
-    table.insert(buttons, {
+  for i, action in own do
+    local variant: Variant = if i == 1 then "primary" else "secondary"
+    list[i] = {
       key = action,
       label = text.action(action, phase),
       glyph = text.actionGlyph(action),
       variant = variant,
-      isEnabled = not (action == "check" and current.isChecking),
       onClick = function()
         handlers.run(action)
       end,
-    })
+    }
   end
 
-  local under = UNDER_WAY[phase]
+  return list
+end
 
-  if under then
-    table.insert(buttons, spent(under, phase))
+-- Without an update of the system, the apps have the band.
+local function ofApps(apps: flatpak.Apps?): Content?
+  if apps == nil or #apps.list == 0 then
+    return nil
   end
+
+  local isUpdating = apps.updating ~= nil
+
+  return {
+    key = "apps",
+    glyph = "apps",
+    color = "primary",
+    title = if isUpdating then noctalia.tr("band.updating_apps") else noctalia.trp("band.count", #apps.list),
+    detail = noctalia.tr(if isUpdating then "detail.downloading" else "band.apps"),
+    buttons = {},
+    isRunning = isUpdating,
+  }
+end
+
+local function status(current: snapshot.Snapshot, apps: flatpak.Apps?, handlers: Handlers): Content?
+  local phase = current.phase
+  local look = text.look(phase)
+  local isResting = phase == "current" or phase == "unknown"
+
+  if isResting and not (current.isBlocked and phase == "current") then
+    return ofApps(apps)
+  end
+
+  local count = if apps then #apps.list else 0
+  local hasBoth = phase == "available" and count > 0
 
   return {
     key = phase,
     glyph = look.glyph,
-    fill = look.fill,
-    onFill = look.onFill,
-    title = text.title(phase),
-    detail = text.detail(current),
+    color = look.color,
+    title = if hasBoth then noctalia.trp("band.count", count + 1) else text.title(phase),
+    detail = if hasBoth and not current.isBlocked then noctalia.tr("band.both") else text.detail(current),
     note = if phase == "failed" and current.failure ~= "" then current.failure else nil,
-    buttons = buttons,
+    buttons = buttons(phase, handlers),
     isRunning = snapshot.isBusy(phase),
   }
 end
@@ -239,53 +230,58 @@ end
 
 function M.draw(
   current: snapshot.Snapshot,
+  apps: flatpak.Apps?,
   confirmation: actions.Confirmation?,
   state: motion.Motion,
   width: number,
   handlers: Handlers
-): UiNode
-  local content = status(current, handlers)
+): UiNode?
+  local content = status(current, apps, handlers)
 
   if current.isRestarting then
-    content = restarting(current.phase)
+    content = restarting()
   elseif confirmation then
     content = question(confirmation, current, handlers)
   end
 
+  motion.show(state, if content then content.key else "nothing")
+
+  if content == nil then
+    return nil
+  end
+
   local room = width - 2 * SPACE.lg
-  motion.show(state, content.key)
   local entrance = motion.entrance(state)
-
-  local footer: { UiNode } = {}
-
-  -- Without motion the bar would be an empty track, which reads as no progress at all.
-  if content.isRunning and style.motionSpeed() > 0 then
-    table.insert(footer, runningBar(state, room))
-  end
-
-  if #content.buttons > 0 then
-    table.insert(footer, buttonRow(content.buttons, state))
-  end
-
   local children = {
     ui.row({ key = "head", gap = SPACE.md, align = "center" }, {
-      badge(content),
-      words(content, room - BADGE - SPACE.md),
+      ui.glyph({ key = "glyph", name = content.glyph, size = ICON, color = content.color }),
+      words(content, room - ICON - SPACE.md),
     }),
   }
 
-  if #footer > 0 then
-    table.insert(children, ui.column({ key = "footer", gap = SPACE.lg, align = "stretch" }, footer))
+  -- Without motion the bar would be an empty track, which reads as no progress at all.
+  if content.isRunning and style.motionSpeed() > 0 then
+    table.insert(children, runningBar(state, room))
   end
 
-  return style.card("hero", {
+  if #content.buttons > 0 then
+    table.insert(children, buttonRow(content.buttons, state))
+  end
+
+  return ui.column({
+    key = "band",
+    padding = SPACE.lg,
+    radius = style.radius(style.RADIUS.xl),
+    fill = if content.color == "on_surface" then "surface_container_highest" else `{content.color}/{TINT}`,
+    align = "stretch",
+  }, {
     ui.column({
       key = content.key,
-      -- The same height in every state, so that the cards below stay where they are.
-      minHeight = if #footer > 0 then style.text(LEAST_WORDS) + SPACE.lg + style.CONTROL.md else 0,
-      gap = SPACE.lg,
+      -- Room for the bar, so that the cards below stay where they are when an update starts.
+      minHeight = style.text(LEAST_WORDS) + SPACE.md + TRACK,
+      gap = SPACE.md,
       align = "stretch",
-      justify = "space_between",
+      justify = "center",
       opacity = motion.opacity(entrance),
       translateY = (1 - entrance) * SLIDE,
     }, children),

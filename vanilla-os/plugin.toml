@@ -2,14 +2,14 @@
 # what it publishes and ask it to act.
 id = "8-six/vanilla-os"
 name = "Vanilla OS"
-version = "0.2.0"
+version = "0.3.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
 icon = "versions"
-description = "System and Flatpak updates of Vanilla OS in your shell: check, install, restart and go back."
+description = "System, Flatpak and apt updates of Vanilla OS in your shell: check, install, restart and go back."
 tags = ["bar", "launcher", "panel", "service", "system", "utility"]
-dependencies = ["abroot", "env", "flatpak", "pkexec", "sh", "systemctl", "vso"]
+dependencies = ["abroot", "env", "flatpak", "podman", "pkexec", "sh", "systemctl", "vso"]
 
 [[setting]]
 key = "check_hours"

@@ -1,78 +1,23 @@
 --!strict
--- The two system partitions: the version in use, and the other one with the way back to it.
+-- The version in use, with the way back to the one in the other partition.
 
 local actions = require("../lib/actions.luau")
+local line = require("./line.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 
-local SPACE, TYPE = style.SPACE, style.TYPE
-local LETTER = style.CONTROL.sm
+local BACK_WIDTH, OTHER_WIDTH = 112, 104 -- of the longest translations
+
+-- What the other partition holds, in the phases that change it or start from it.
+local OTHER: { [snapshot.Phase]: string? } = {
+  installing = "versions.next",
+  ready = "versions.next",
+  previous = "versions.newer",
+  switching = "versions.newer",
+}
 
 local M = {}
-
--- What the other partition holds, which changes when an update is written over it.
-local function otherKey(phase: snapshot.Phase): string
-  if phase == "ready" then
-    return "versions.next"
-  elseif phase == "previous" or phase == "switching" then
-    return "versions.current"
-  elseif phase == "installing" then
-    return "versions.writing"
-  end
-
-  return "versions.previous"
-end
-
-local function row(
-  letter: string,
-  isInUse: boolean,
-  title: string,
-  detail: string?,
-  trailing: UiNode?,
-  width: number
-): UiNode
-  local lines = { ui.label({ key = "title", text = title, fontWeight = "medium", maxWidth = width, maxLines = 2 }) }
-
-  if detail then
-    table.insert(
-      lines,
-      ui.label({
-        key = "detail",
-        text = detail,
-        fontSize = TYPE.mini,
-        color = "on_surface_variant",
-        maxWidth = width,
-        maxLines = 1,
-      })
-    )
-  end
-
-  local children = {
-    ui.column({
-      key = "letter",
-      width = LETTER,
-      height = LETTER,
-      radius = style.radius(style.RADIUS.lg),
-      fill = if isInUse then "primary" else "surface_container_highest",
-      align = "center",
-      justify = "center",
-    }, {
-      ui.label({
-        text = letter,
-        fontWeight = "bold",
-        color = if isInUse then "on_primary" else "on_surface_variant",
-      }),
-    }),
-    ui.column({ key = "lines", flexGrow = 1, align = "start" }, lines),
-  }
-
-  if trailing then
-    table.insert(children, trailing)
-  end
-
-  return ui.row({ key = letter, gap = SPACE.md, align = "center" }, children)
-end
 
 function M.draw(current: snapshot.Snapshot, width: number, canAsk: boolean, onBack: () -> ()): UiNode?
   local version = current.version
@@ -81,29 +26,41 @@ function M.draw(current: snapshot.Snapshot, width: number, canAsk: boolean, onBa
     return nil
   end
 
-  local room = width - 2 * SPACE.lg - LETTER - SPACE.md
-  local canGoBack = actions.has(current.phase, "back")
-  local back = if canGoBack
-    then ui.button({
+  local other = snapshot.otherRoot(version)
+  local trailing: UiNode? = nil
+  local trailingWidth = style.text(BACK_WIDTH)
+  local otherKey = OTHER[current.phase]
+
+  if actions.has(current.phase, "back") then
+    trailing = ui.button({
       key = "back",
-      text = text.action("back", current.phase),
+      text = noctalia.tr("versions.back", { root = other }),
       variant = "outline",
       controlSize = "sm",
       enabled = canAsk,
       onClick = onBack,
     })
-    else nil
+  elseif otherKey then
+    trailingWidth = style.text(OTHER_WIDTH)
+    trailing = ui.label({
+      key = "other",
+      text = noctalia.tr(otherKey, { root = other }),
+      fontSize = style.TYPE.mini,
+      color = "tertiary",
+      maxWidth = trailingWidth,
+      maxLines = 2,
+    })
+  end
 
   return style.card("versions", {
-    row(version.root, true, noctalia.tr("versions.in_use"), text.version(version), nil, room),
-    row(
-      if version.root == "A" then "B" else "A",
-      false,
-      noctalia.tr(otherKey(current.phase)),
-      nil,
-      back,
-      if canGoBack then room / 2 else room
-    ),
+    line.draw({
+      key = "version",
+      badge = line.badge("primary", ui.label({ text = version.root, fontWeight = "bold", color = "on_primary" })),
+      title = noctalia.tr("versions.in_use"),
+      detail = text.version(version),
+      trailing = trailing,
+      trailingWidth = trailingWidth,
+    }, width - 2 * style.SPACE.lg),
   })
 end
 

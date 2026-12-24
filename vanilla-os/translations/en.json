@@ -36,11 +36,12 @@
     "restart": "Restart",
     "back": "Go back",
     "keep": "Keep this version",
-    "details": "Details"
+    "details": "Details",
+    "update_all": "Update all"
   },
   "action_detail": {
     "check": "Look for updates of the system and the apps",
-    "update": "Install in the background",
+    "update": "Install the new system image in the background",
     "cancel": "Stop before anything is installed",
     "restart": "Asks first",
     "back": "Start the previous version from the boot menu",
@@ -86,11 +87,10 @@
     }
   },
   "versions": {
-    "in_use": "In use",
-    "previous": "Other version",
-    "next": "New version, after a restart",
-    "current": "Newer version",
-    "writing": "Receiving the new version"
+    "in_use": "Version in use",
+    "back": "Go back to {root}",
+    "next": "{root}: new version",
+    "newer": "{root}: newer version"
   },
   "schedule": {
     "title": "Automatic updates",
@@ -134,15 +134,61 @@
     "title": "Apps",
     "current": "Up to date",
     "updating": "Updating…",
-    "available": {
-      "one": "{count} update",
-      "other": "{count} updates"
-    },
-    "update_all": "Update all",
     "update_all_apps": "Update all apps",
     "update_one": "Update {name}",
     "failed": "Some apps were not updated",
     "failed_detail": "Open the panel to try again.",
-    "not_updated": "Could not update"
+    "not_updated": "Could not update",
+    "count": {
+      "one": "{count} app",
+      "other": "{count} apps"
+    },
+    "show": "Show the apps",
+    "hide": "Hide the apps"
+  },
+  "container": {
+    "title": "apt packages",
+    "detail": "What you installed in the terminal",
+    "update_all": "Update apt packages",
+    "failed": "The update failed",
+    "failed_detail": "Open the panel to try again.",
+    "updated_now": "Updated just now",
+    "updated_ago": "Updated {time} ago"
+  },
+  "details": {
+    "title": "Settings and details",
+    "back": "Back",
+    "none": "None",
+    "kernel": "Kernel",
+    "arguments": "Kernel parameters",
+    "added": "Packages added to the system",
+    "removed": "Packages removed from the system",
+    "pending": "Waiting for the next update"
+  },
+  "updates": {
+    "title": "Updates"
+  },
+  "band": {
+    "count": {
+      "one": "{count} update",
+      "other": "{count} updates"
+    },
+    "both": "System and apps",
+    "apps": "Apps",
+    "updating_apps": "Updating the apps"
+  },
+  "system": {
+    "title": "System",
+    "update_one": "Update only the system",
+    "unknown": "Not checked yet",
+    "current": "Up to date",
+    "available": "New version available",
+    "downloading": "Downloading the new version",
+    "installing": "Installing the new version",
+    "stopping": "Stopping",
+    "ready": "New version installed",
+    "failed": "Not updated",
+    "previous": "In the previous version",
+    "switching": "Keeping this version"
   }
 }

@@ -62,6 +62,29 @@ function M.version(status: any): snapshot.Version?
   }
 end
 
+local function strings(value: any): { string }
+  local list: { string } = {}
+
+  if type(value) == "table" then
+    for _, entry in value do
+      table.insert(list, tostring(entry))
+    end
+  end
+
+  return list
+end
+
+-- From the same answer, with the kernel that runs.
+function M.system(status: any, kernel: string): snapshot.System
+  return {
+    kernel = kernel,
+    arguments = string.match(tostring(status.kargs or ""), "^%s*(.-)%s*$") or "",
+    added = strings(status.pkgsAdd),
+    removed = strings(status.pkgsRm),
+    pending = strings(status.pkgsUnstg),
+  }
+end
+
 -- Whether `abroot upgrade --check-only` found an update; nil when the check itself failed. The exit
 -- code is 1 both without an update and after an error, so the text decides.
 function M.hasUpdate(exitCode: number, output: string): boolean?

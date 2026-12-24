@@ -1,18 +1,20 @@
 --!strict
--- The Flatpak apps with an update, each with a button of its own, and one button for all.
+-- The Flatpak apps with an update: one line for all of them, and the list that opens below it.
 
 local flatpak = require("../lib/flatpak.luau")
+local line = require("./line.luau")
 local motion = require("./motion.luau")
+local spinner = require("./spinner.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local tokens = require("../lib/tokens.luau")
 
+export type Handlers = { updateApp: (string) -> (), toggleList: () -> () }
+
 local SPACE, TYPE = style.SPACE, style.TYPE
 local ROW = style.CONTROL.sm
-local ICON_ROOM = style.CONTROL.sm -- as wide as the letters of the versions, so the names line up
+local ICON_ROOM = line.BADGE -- so the names line up with the titles
 local ICON = TYPE.header + SPACE.xs
-local MAX_ROWS = 3
-local DEGREES = 360
 
 local M = {}
 
@@ -21,13 +23,7 @@ local function icon(path: string?): UiNode
     then ui.image({ key = "image", path = path, width = ICON, height = ICON, fit = "contain" })
     else ui.glyph({ key = "glyph", name = "package", size = ICON, color = "on_surface_variant" })
 
-  return ui.row({ key = "icon", width = ICON_ROOM }, { picture })
-end
-
-local function spinner(state: motion.Motion): UiNode
-  return ui.column({ key = "spinner", width = ROW, height = ROW, align = "center", justify = "center" }, {
-    ui.glyph({ name = "loader-2", color = "primary", rotation = motion.turn(state) * DEGREES }),
-  })
+  return ui.row({ key = "icon", width = ICON_ROOM, justify = "center" }, { picture })
 end
 
 local function row(
@@ -39,7 +35,7 @@ local function row(
 ): UiNode
   local size = style.text(TYPE.mini * 5)
   local trailing = if apps.updating == app.ref
-    then spinner(state)
+    then spinner.draw(state)
     else ui.button({
       key = "update",
       glyph = "download",
@@ -69,8 +65,14 @@ local function row(
   })
 end
 
-local function rows(apps: flatpak.Apps, state: motion.Motion, width: number, onUpdate: (string) -> ()): UiNode
-  local isScrolling = #apps.list > MAX_ROWS
+function M.list(
+  apps: flatpak.Apps,
+  state: motion.Motion,
+  width: number,
+  maxRows: number,
+  onUpdate: (string) -> ()
+): UiNode
+  local isScrolling = #apps.list > maxRows
   local room = if isScrolling then width - tokens.SCROLL_GUTTER else width
   local children: { UiNode } = {}
 
@@ -85,7 +87,7 @@ local function rows(apps: flatpak.Apps, state: motion.Motion, width: number, onU
   -- Half a row more shows that there is something below. The scroll keeps a margin of its own, so it
   -- starts further left and higher to line up with the title and with a list that does not scroll.
   local inset, insetTop = tokens.SCROLL_INSET, tokens.SCROLL_INSET_TOP
-  local height = (ROW + SPACE.xs) * MAX_ROWS + ROW / 2
+  local height = (ROW + SPACE.xs) * maxRows + ROW / 2
 
   return ui.column({
     key = "view",
@@ -100,51 +102,73 @@ local function rows(apps: flatpak.Apps, state: motion.Motion, width: number, onU
   })
 end
 
-function M.draw(apps: flatpak.Apps?, state: motion.Motion, width: number, onUpdate: (string) -> ()): UiNode?
-  if apps == nil then
-    return nil
+-- What is at the end of the line. `hasButton` when no other button in the card updates all apps.
+local function ending(
+  apps: flatpak.Apps,
+  state: motion.Motion,
+  isOpen: boolean,
+  hasButton: boolean,
+  handlers: Handlers
+): { UiNode }
+  if #apps.list == 0 then
+    return if apps.updating
+      then { spinner.draw(state) }
+      elseif apps.hasChecked and not apps.hasCheckFailed then { line.done() }
+      else {}
   end
 
-  local room = width - 2 * SPACE.lg
-  local isFailed = flatpak.hasFailed(apps)
-  motion.showRows(state, #apps.list)
-  local words = ui.column({ key = "words", flexGrow = 1, align = "start" }, {
-    ui.label({ key = "title", text = noctalia.tr("apps.title"), fontWeight = "medium", maxLines = 1 }),
-    ui.label({
-      key = "detail",
-      text = text.apps(apps),
-      fontSize = TYPE.mini,
-      color = if isFailed then "error" else "on_surface_variant",
-      maxLines = 1,
-    }),
+  local toggle = ui.button({
+    key = "toggle",
+    glyph = if isOpen then "chevron-up" else "chevron-down",
+    variant = "ghost",
+    controlSize = "sm",
+    tooltip = noctalia.tr(if isOpen then "apps.hide" else "apps.show"),
+    onClick = handlers.toggleList,
   })
-  local head = { words }
 
   if apps.updating == flatpak.ALL then
-    table.insert(head, spinner(state))
-  elseif #apps.list > 0 then
-    table.insert(
-      head,
-      ui.button({
-        key = "all",
-        text = noctalia.tr("apps.update_all"),
-        variant = "outline",
-        controlSize = "sm",
-        enabled = apps.updating == nil,
-        onClick = function()
-          onUpdate(flatpak.ALL)
-        end,
-      })
-    )
+    return { spinner.draw(state), toggle }
+  elseif not hasButton then
+    return { toggle }
   end
 
-  local children = { ui.row({ key = "head", minHeight = ROW, gap = SPACE.md, align = "center" }, head) }
+  return {
+    ui.button({
+      key = "all",
+      glyph = "download",
+      variant = "ghost",
+      controlSize = "sm",
+      tooltip = noctalia.tr("apps.update_all_apps"),
+      enabled = apps.updating == nil,
+      onClick = function()
+        handlers.updateApp(flatpak.ALL)
+      end,
+    }),
+    toggle,
+  }
+end
 
-  if #apps.list > 0 then
-    table.insert(children, rows(apps, state, room, onUpdate))
-  end
+function M.line(
+  apps: flatpak.Apps,
+  state: motion.Motion,
+  width: number,
+  isOpen: boolean,
+  hasButton: boolean,
+  handlers: Handlers
+): UiNode
+  local count = #apps.list
+  local buttons = ending(apps, state, isOpen, hasButton, handlers)
+  motion.showRows(state, count)
 
-  return style.card("apps", children)
+  return line.draw({
+    key = "apps",
+    badge = line.glyph("apps"),
+    title = if count > 0 then noctalia.trp("apps.count", count) else noctalia.tr("apps.title"),
+    detail = text.apps(apps),
+    isError = apps.updating == nil and flatpak.hasFailed(apps),
+    trailing = if #buttons > 0 then ui.row({ key = "buttons" }, buttons) else nil,
+    trailingWidth = #buttons * style.CONTROL.sm,
+  }, width)
 end
 
 return table.freeze(M)

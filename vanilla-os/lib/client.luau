@@ -2,6 +2,7 @@
 -- How an entry reads the service's snapshot, asks it to act and brings up the panel.
 
 local actions = require("./actions.luau")
+local container = require("./container.luau")
 local flatpak = require("./flatpak.luau")
 local keys = require("./keys.luau")
 local snapshot = require("./snapshot.luau")
@@ -18,6 +19,10 @@ end
 
 function M.apps(): flatpak.Apps?
   return noctalia.state.get(keys.APPS)
+end
+
+function M.container(): container.Container?
+  return noctalia.state.get(keys.CONTAINER)
 end
 
 function M.send(op: string, value: string?)

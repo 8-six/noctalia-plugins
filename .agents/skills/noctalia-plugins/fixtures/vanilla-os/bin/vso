@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
-# Pretends to be `vso config set updates.schedule VALUE`.
-[[ "$1 $2 $3" == "config set updates.schedule" ]] || exit 1
-sed -i "s/\"schedule\":\"[a-z]*\"/\"schedule\":\"$4\"/" /etc/vso/config.json
+# Pretends to be `vso config set updates.schedule VALUE` and `vso native run`. The container cannot
+# update while /run/fake/broken-packages exists.
+case "$1 $2" in
+"config set") sed -i "s/\"schedule\":\"[a-z]*\"/\"schedule\":\"$4\"/" /etc/vso/config.json ;;
+"native run")
+  sleep 2
+  [[ ! -e /run/fake/broken-packages ]]
+  ;;
+*) exit 1 ;;
+esac

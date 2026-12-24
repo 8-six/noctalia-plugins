@@ -39,6 +39,11 @@ check(
     installedAt = 1796083200,
   }
 )
+check(
+  "what was changed in the system",
+  abroot.system({ kargs = " quiet splash\n", pkgsAdd = { "htop" }, pkgsUnstg = { "htop" } }, "6.12.1"),
+  { kernel = "6.12.1", arguments = "quiet splash", added = { "htop" }, removed = {}, pending = { "htop" } }
+)
 check("another answer is no version", abroot.version({ error = "no root" }), nil)
 
 check("VSO's schedule", abroot.schedule({ updates = { schedule = "weekly", smart = true } }), "weekly")

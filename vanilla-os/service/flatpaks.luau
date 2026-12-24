@@ -5,6 +5,7 @@
 local flatpak = require("../lib/flatpak.luau")
 local jobs = require("./jobs.luau")
 local keys = require("../lib/keys.luau")
+local notices = require("./notices.luau")
 
 export type State = { apps: flatpak.Apps?, checkedAt: number?, published: string, icons: { [string]: string? } }
 
@@ -148,10 +149,7 @@ function M.tick(state: State)
 
   if hasFailed then
     noctalia.log(`vanilla-os: flatpak update ended with {result.exitCode}: {noctalia.string.trim(result.output)}`)
-
-    if noctalia.state.get(keys.PANEL_OPEN) ~= true and noctalia.getConfig("notifications") ~= false then
-      noctalia.notifyError(noctalia.tr("apps.failed"), noctalia.tr("apps.failed_detail"))
-    end
+    notices.other("apps")
   end
 
   M.check(state)

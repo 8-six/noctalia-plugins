@@ -1,5 +1,5 @@
 --!strict
--- The two notifications. The memory holds the last one, so a restart of the shell or a failure that
+-- The notifications. The memory holds the last one about the system, so a restart of the shell or a failure that
 -- VSO repeats every hour does not send it again.
 
 local keys = require("../lib/keys.luau")
@@ -10,6 +10,11 @@ local ACTION = "open"
 
 local M = { ACTION = ACTION }
 
+-- The panel already shows what a notification would say.
+local function isWanted(): boolean
+  return noctalia.getConfig("notifications") ~= false and noctalia.state.get(keys.PANEL_OPEN) ~= true
+end
+
 local function once(memory: store.Memory, id: string): boolean
   if memory.notified == id then
     return false
@@ -18,8 +23,7 @@ local function once(memory: store.Memory, id: string): boolean
   memory.notified = id
   store.save(memory)
 
-  -- The panel already shows it.
-  return noctalia.getConfig("notifications") ~= false and noctalia.state.get(keys.PANEL_OPEN) ~= true
+  return isWanted()
 end
 
 local function options(labelKey: string, context: string): NotifyOptions
@@ -47,6 +51,13 @@ function M.failed(memory: store.Memory)
       noctalia.tr("notify.failed_detail"),
       options("action.details", "")
     )
+  end
+end
+
+-- `what` is apps or container.
+function M.other(what: string)
+  if isWanted() then
+    noctalia.notifyError(noctalia.tr(`{what}.failed`), noctalia.tr(`{what}.failed_detail`))
   end
 end
 

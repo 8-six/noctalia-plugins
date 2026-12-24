@@ -1,23 +1,29 @@
 --!strict
--- [[panel]] The state of the system, its two versions, the apps with an update and how often it updates by itself.
+-- [[panel]] What is new, the updates of the system, the apps and the packages, the version in use, and
+-- a page with the rest.
 
 local actions = require("./lib/actions.luau")
-local appsCard = require("./panel/apps.luau")
+local band = require("./panel/band.luau")
 local client = require("./lib/client.luau")
-local hero = require("./panel/hero.luau")
+local details = require("./panel/details.luau")
+local header = require("./panel/header.luau")
 local keys = require("./lib/keys.luau")
 local motion = require("./panel/motion.luau")
+local rooms = require("./panel/room.luau")
 local schedule = require("./panel/schedule.luau")
 local snapshot = require("./lib/snapshot.luau")
 local style = require("./ui/style.luau")
 local text = require("./ui/text.luau")
 local tokens = require("./lib/tokens.luau")
+local updates = require("./panel/updates.luau")
 local versions = require("./panel/versions.luau")
 
 local WIDTH = 400 - 2 * tokens.PANEL_PADDING -- of the manifest
 local FRESH_REQUEST_MS = 3000
 
 local isOpen = false
+local isInDetails = false
+local isListOpen = false
 local confirmation: actions.Confirmation? = nil
 local state = motion.new()
 local lastCheck = ""
@@ -25,7 +31,12 @@ local lastCheck = ""
 local draw: () -> ()
 
 local function ask(view: actions.Confirmation?)
-  confirmation = view
+  confirmation, isInDetails = view, false
+  draw()
+end
+
+local function showDetails(isShown: boolean)
+  isInDetails = isShown
   draw()
 end
 
@@ -39,7 +50,7 @@ local function run(action: actions.Action)
   end
 end
 
-local handlers: hero.Handlers = {
+local handlers: band.Handlers = {
   run = run,
   confirm = function()
     if confirmation then
@@ -53,48 +64,127 @@ local handlers: hero.Handlers = {
   end,
 }
 
-local function header(): UiNode
-  return ui.column({ key = "header", align = "start" }, {
-    ui.label({ text = noctalia.tr("title"), fontSize = style.TYPE.header, fontWeight = "bold", maxLines = 1 }),
-    ui.label({
-      key = "check",
-      text = lastCheck,
-      fontSize = style.TYPE.caption,
-      color = "on_surface_variant",
-      maxLines = 1,
-      visible = lastCheck ~= "",
-    }),
-  })
+local updateHandlers: updates.Handlers = {
+  run = run,
+  updateApp = function(target)
+    client.send("update_app", target)
+  end,
+  updatePackages = function()
+    client.send("update_packages")
+  end,
+  toggleList = function()
+    isListOpen = not isListOpen
+    draw()
+  end,
+}
+
+local function top(current: snapshot.Snapshot, width: number): UiNode
+  local check = {
+    isEnabled = actions.has(current.phase, "check") and not current.isChecking,
+    onClick = function()
+      run("check")
+    end,
+  }
+  local page = {
+    isEnabled = confirmation == nil and not current.isRestarting,
+    onClick = function()
+      showDetails(true)
+    end,
+  }
+
+  return header.draw(
+    lastCheck,
+    width,
+    if current.phase ~= "unsupported" then check else nil,
+    if details.has(current) then page else nil
+  )
 end
 
-local function cards(current: snapshot.Snapshot): { UiNode }
-  local children = { hero.draw(current, confirmation, state, WIDTH, handlers) }
-  local both = versions.draw(current, WIDTH, confirmation == nil and not current.isRestarting, function()
-    run("back")
-  end)
-  local updates = if current.phase == "unsupported"
-    then nil
-    else schedule.draw(current, WIDTH, function(picked)
+local function cards(current: snapshot.Snapshot, width: number, appRows: number): { UiNode }
+  if isInDetails and details.has(current) then
+    local automatic = schedule.draw(current, width, function(picked)
       client.send("schedule", picked)
     end)
 
-  local programs = appsCard.draw(client.apps(), state, WIDTH, function(target)
-    client.send("update_app", target)
-  end)
-
-  if both then
-    table.insert(children, both)
+    return details.page(current.system, automatic, width, function()
+      showDetails(false)
+    end)
   end
 
-  if updates then
-    table.insert(children, updates)
+  local children = { top(current, width) }
+  local canAct = confirmation == nil and not current.isRestarting
+
+  local function add(card: UiNode?)
+    if card then
+      table.insert(children, card)
+    end
   end
 
-  if programs then
-    table.insert(children, programs)
-  end
+  add(band.draw(current, client.apps(), confirmation, state, width, handlers))
+  add(
+    updates.draw(
+      { current = current, apps = client.apps(), packages = client.container() },
+      canAct,
+      isListOpen,
+      appRows,
+      state,
+      width,
+      updateHandlers
+    )
+  )
+  add(versions.draw(current, width, canAct, function()
+    run("back")
+  end))
 
   return children
+end
+
+-- As tall as what it shows or, on a screen too short for that, a page that scrolls.
+local function content(current: snapshot.Snapshot): UiNode
+  local isPage = isInDetails and details.has(current)
+  local room = if isPage
+    then rooms.ofPage(current.system)
+    else rooms.of(current.phase, client.apps(), client.container(), isListOpen, confirmation ~= nil)
+  local height = room.scrollHeight
+  local page = if isPage then "details" else "cards"
+  local opacity = 1
+
+  -- The band does its own when the cards are back.
+  if isPage then
+    motion.show(state, page)
+    opacity = motion.opacity(motion.entrance(state))
+  end
+
+  if height == nil then
+    return ui.column(
+      { key = page, gap = style.SPACE.md, align = "stretch", opacity = opacity },
+      cards(current, WIDTH, room.appRows)
+    )
+  end
+
+  local inset = tokens.SCROLL_INSET
+
+  return ui.column({
+    key = `{page}:scrolling`,
+    opacity = opacity,
+    width = WIDTH + 2 * inset,
+    height = height,
+    align = "stretch",
+    translateX = -inset,
+  }, {
+    ui.scroll(
+      { key = "page", flexGrow = 1, gap = style.SPACE.md, align = "stretch" },
+      cards(current, WIDTH - tokens.SCROLL_GUTTER, room.appRows)
+    ),
+  })
+end
+
+-- Whether something in the panel moves by itself.
+local function isMoving(current: snapshot.Snapshot?): boolean
+  local apps, packages = client.apps(), client.container()
+  local isUpdating = (apps ~= nil and apps.updating ~= nil) or (packages ~= nil and packages.isUpdating)
+
+  return isUpdating or band.isRunning(current) or motion.isSliding(state)
 end
 
 function draw()
@@ -110,16 +200,8 @@ function draw()
   end
 
   lastCheck = if current then text.lastCheck(current) else noctalia.tr("starting")
-  local children = { header() }
-
-  if current then
-    table.move(cards(current), 1, 4, 2, children)
-  end
-
-  panel.render(ui.column({ gap = style.SPACE.md, align = "stretch" }, children))
-  local apps = client.apps()
-  local isRunning = hero.isRunning(current) or (apps ~= nil and apps.updating ~= nil)
-  panel.setNeedsFrameTick(style.motionSpeed() > 0 and (isRunning or motion.isSliding(state)))
+  panel.render(if current then content(current) else header.draw(lastCheck, WIDTH))
+  panel.setNeedsFrameTick(style.motionSpeed() > 0 and isMoving(current))
 end
 
 local function takeRequest(request: client.View?)
@@ -131,7 +213,7 @@ local function takeRequest(request: client.View?)
 end
 
 function onOpen()
-  isOpen, confirmation, state = true, nil, motion.new()
+  isOpen, isInDetails, isListOpen, confirmation, state = true, false, false, nil, motion.new()
   noctalia.state.set(keys.PANEL_OPEN, true)
   style.follow()
   draw()
@@ -169,4 +251,5 @@ end
 
 noctalia.state.watch(keys.SNAPSHOT, draw)
 noctalia.state.watch(keys.APPS, draw)
+noctalia.state.watch(keys.CONTAINER, draw)
 noctalia.state.watch(keys.PANEL_VIEW, takeRequest)

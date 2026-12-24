@@ -14,7 +14,7 @@ local M = {
   CONTROL = tokens.CONTROL,
 }
 
-local cornerScale, textScale, motionSpeed = 1, 1, 1
+local cornerScale, textScale, motionSpeed, uiScale = 1, 1, 1, 1
 local hasCardBorders = true
 local cardFill = "surface_container"
 
@@ -25,6 +25,7 @@ end
 function M.follow()
   cornerScale = numberSetting("shell.corner_radius_scale", 0, MAX_CORNER_SCALE)
   textScale = numberSetting("accessibility.font_scale", 0.5, 2.5)
+  uiScale = numberSetting("accessibility.ui_scale", 0.25, 4)
   hasCardBorders = noctalia.getSetting("shell.card_borders") ~= false
   local opacities: { [string]: number? } = tokens.CARD_OPACITY :: any
   cardFill = `surface_container/{opacities[tostring(noctalia.getSetting("shell.panel.transparency_mode"))] or 1}`
@@ -44,6 +45,24 @@ end
 -- Room for text of this size under the shell's font scale.
 function M.text(size: number): number
   return math.ceil(size * math.max(1, textScale))
+end
+
+function M.textScale(): number
+  return math.max(1, textScale)
+end
+
+-- Of the screen in use, in the units the panel is drawn in.
+function M.screenHeight(): number
+  local outputs = noctalia.outputs()
+  local height = if outputs[1] then outputs[1].height else math.huge
+
+  for _, output in outputs do
+    if output.focused then
+      height = output.height
+    end
+  end
+
+  return height / uiScale
 end
 
 -- Two buttons with words no longer fit side by side then.

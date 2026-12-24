@@ -2,6 +2,7 @@
 -- How each phase looks and reads in the bar, the panel and the launcher.
 
 local actions = require("../lib/actions.luau")
+local container = require("../lib/container.luau")
 local flatpak = require("../lib/flatpak.luau")
 local snapshot = require("../lib/snapshot.luau")
 
@@ -9,6 +10,7 @@ export type Look = { glyph: string, color: string, fill: string, onFill: string 
 
 local MINUTE_MS, HOUR_MS, DAY_MS = 60000, 3600000, 86400000
 local SHORT_DIGEST = 12
+local NAMED_APPS = 2
 
 local function accent(glyph: string): Look
   return { glyph = glyph, color = "primary", fill = "primary_container", onFill = "on_primary_container" }
@@ -35,6 +37,7 @@ local LOOKS: { [snapshot.Phase]: Look } = {
 local ACTION_GLYPHS: { [actions.Action]: string } = {
   check = "refresh",
   update = "download",
+  update_all = "download",
   cancel = "x",
   restart = "power",
   back = "history",
@@ -107,13 +110,41 @@ function M.version(version: snapshot.Version): string
   return `{noctalia.formatTime("%x", version.installedAt)} · {digest}`
 end
 
+-- Nobody knows whether there is something new, so after an update it says when that was.
+function M.packages(packages: container.Container): string
+  if packages.isUpdating then
+    return noctalia.tr("apps.updating")
+  elseif packages.result == "failed" then
+    return noctalia.tr("container.failed")
+  elseif packages.endedAt == nil then
+    return noctalia.tr("container.detail")
+  end
+
+  local age = noctalia.nowMs() - packages.endedAt
+
+  return if age < MINUTE_MS
+    then noctalia.tr("container.updated_now")
+    else noctalia.tr("container.updated_ago", { time = M.duration(age) })
+end
+
+-- The first apps by name.
+local function names(list: { flatpak.Application }): string
+  local first: { string } = {}
+
+  for i = 1, math.min(NAMED_APPS, #list) do
+    first[i] = list[i].name
+  end
+
+  return table.concat(first, ", ") .. (if #list > NAMED_APPS then "…" else "")
+end
+
 function M.apps(apps: flatpak.Apps): string
   if apps.updating then
     return noctalia.tr("apps.updating")
   elseif flatpak.hasFailed(apps) then
     return noctalia.tr("apps.not_updated")
   elseif #apps.list > 0 then
-    return noctalia.trp("apps.available", #apps.list)
+    return names(apps.list)
   elseif apps.isChecking then
     return noctalia.tr("check.running")
   end
