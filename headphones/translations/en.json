@@ -1,0 +1,214 @@
+{
+  "title": "Headphones",
+  "unknown": "Unknown",
+  "settings": {
+    "low_battery": {
+      "label": "Low battery warning (%)",
+      "description": "Sends a notification and turns the level red when a side gets to this charge. 0 turns it off."
+    },
+    "show_battery": {
+      "label": "Show the battery",
+      "description": "The charge of the emptiest side, next to the icon."
+    }
+  },
+  "status": {
+    "away": "Not connected",
+    "connecting": "Connecting",
+    "ready": "Connected",
+    "restarting": "Restarting",
+    "released": "Released to the phone",
+    "failed": "Controls not reached",
+    "unsupported": "Not supported"
+  },
+  "outside": {
+    "away": "None connected",
+    "copy": "Copy the command",
+    "missing": {
+      "title": "headphonesd is missing",
+      "detail": "The plugin needs this program to talk to the headphones. Install it with Go 1.27 or newer, and it is found by itself."
+    },
+    "starting": {
+      "title": "Looking for headphones",
+      "detail": "This takes a moment."
+    },
+    "stopped": {
+      "title": "headphonesd stopped",
+      "detail": "It starts again by itself. If this goes on, run “headphonesd run” in a terminal to see why."
+    },
+    "none": {
+      "title": "No supported headphones",
+      "detail": "Pair a QCY H3 Pro or a SOUNDPEATS Capsule3 Pro+ over Bluetooth, and it shows up here."
+    }
+  },
+  "reason": {
+    "connecting": {
+      "title": "Getting the settings",
+      "detail": "The sound already works. The controls take a few seconds."
+    },
+    "restarting": {
+      "title": "The headphones are restarting",
+      "detail": "They connect again by themselves."
+    },
+    "released": {
+      "title": "The phone can use the controls",
+      "detail": "The sound stays on this computer. The controls come back when the headphones connect again, or now."
+    },
+    "failed": {
+      "title": "The controls do not answer",
+      "detail": "The app of the headphones may be open on a phone. Close it and try again."
+    },
+    "unsupported": {
+      "title": "Not a model this plugin knows",
+      "detail": "The headphones have the name of a supported model, but answer as another one. Nothing was changed."
+    }
+  },
+  "resume": {
+    "released": "Take them back",
+    "failed": "Try again"
+  },
+  "confirm": {
+    "title": "The headphones will restart",
+    "detail": "The sound stops for a few seconds and then comes back.",
+    "yes": "Restart",
+    "no": "Cancel"
+  },
+  "refused": {
+    "title": "The headphones did not take the change",
+    "detail": "They keep the previous setting. Try again."
+  },
+  "action": {
+    "release": "Release to the phone",
+    "back": "Back",
+    "flatten": "Reset"
+  },
+  "battery": {
+    "main": "Headphones",
+    "left": "Left",
+    "right": "Right",
+    "case": "Case"
+  },
+  "mode": {
+    "anc": "Cancelling",
+    "transparency": "Transparency",
+    "off": "Normal"
+  },
+  "scene": {
+    "adaptive": "Adaptive",
+    "noise": "Noise",
+    "travel": "Commute",
+    "indoor": "Indoors",
+    "wind": "Wind"
+  },
+  "noise": {
+    "strength": "Strength"
+  },
+  "level": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
+  "page": {
+    "equalizer": "Equalizer",
+    "buttons": "Buttons",
+    "touches": "Touches",
+    "more": "Settings"
+  },
+  "detail": {
+    "game": "Less delay in the sound",
+    "ldac": "Turns off the connection to 2 devices",
+    "two_devices": "Turns off LDAC",
+    "buttons": "Volume, multifunction",
+    "touches": "What each touch does",
+    "spatial": "Takes the place of the equalizer",
+    "touch": "Off, the earbuds ignore every touch"
+  },
+  "setting": {
+    "game": "Game mode",
+    "ldac": "LDAC",
+    "two_devices": "Two devices",
+    "spatial": "Spatial sound",
+    "touch": "Touch controls",
+    "balance": "Balance",
+    "prompt_volume": "Voice prompts",
+    "language": "Language of the voice",
+    "idle_power_off": "Turn off when idle",
+    "timer": "Turn off in"
+  },
+  "equalizer": {
+    "presets": "Presets",
+    "hint": "The headphones do not say the curve of a preset. Move a bar to start your own."
+  },
+  "preset": {
+    "unknown": "Curve of another app",
+    "custom": "My curve",
+    "spatial": "Spatial sound",
+    "default": "Default",
+    "pop": "Pop",
+    "bass": "Bass",
+    "less_bass": "Less bass",
+    "treble": "Treble",
+    "rock": "Rock",
+    "soft": "Soft",
+    "classical": "Classical",
+    "electronic": "Electronic",
+    "folk": "Folk",
+    "acg": "Anime and games",
+    "hifi": "Hi-Fi",
+    "voice": "Voice"
+  },
+  "slot": {
+    "minus_tap": "Volume −",
+    "plus_tap": "Volume +",
+    "minus_hold": "Hold volume −",
+    "plus_hold": "Hold volume +",
+    "multi_tap": "Multifunction, 1 press",
+    "multi_double": "Multifunction, 2 presses",
+    "multi_triple": "Multifunction, 3 presses",
+    "multi_quadruple": "Multifunction, 4 presses",
+    "multi_hold": "Hold multifunction",
+    "left_tap": "Left, 1 touch",
+    "right_tap": "Right, 1 touch",
+    "left_double": "Left, 2 touches",
+    "right_double": "Right, 2 touches",
+    "left_triple": "Left, 3 touches",
+    "right_triple": "Right, 3 touches",
+    "left_hold": "Hold left",
+    "right_hold": "Hold right"
+  },
+  "function": {
+    "none": "Nothing",
+    "play": "Play or pause",
+    "previous": "Previous",
+    "next": "Next",
+    "volume_up": "Volume up",
+    "volume_down": "Volume down",
+    "noise": "Noise control",
+    "game": "Game mode",
+    "assistant": "Assistant"
+  },
+  "minutes": {
+    "never": "Never",
+    "some": "{count} min"
+  },
+  "timer": {
+    "left": "{count} min left"
+  },
+  "volume": {
+    "3": "Low",
+    "5": "Medium",
+    "8": "High"
+  },
+  "language": {
+    "en": "English",
+    "zh": "Chinese"
+  },
+  "diagnostics": {
+    "firmware": "Firmware",
+    "copy": "Copy diagnostics",
+    "detail": "For a report of a problem. It has no Bluetooth address."
+  },
+  "notify": {
+    "low": "{name}: low battery",
+    "low_detail": "{level}% left."
+  }
+}

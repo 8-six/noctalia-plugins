@@ -1,0 +1,49 @@
+# The service runs headphonesd, which talks to the headphones; the widget and the panel draw what it publishes and ask
+# it to act.
+id = "8-six/headphones"
+name = "Headphones"
+version = "0.1.0"
+plugin_api = 63
+author = "8-six"
+license = "MIT"
+icon = "headphones"
+description = "Noise cancelling, equalizer, buttons and battery of the QCY H3 Pro and the SOUNDPEATS Capsule3 Pro+."
+tags = ["audio", "bar", "hardware", "panel", "service"]
+dependencies = ["headphonesd"]
+
+[[setting]]
+key = "low_battery"
+type = "int"
+label_key = "settings.low_battery.label"
+description_key = "settings.low_battery.description"
+default = 20
+min = 0
+max = 50
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "status"
+entry = "widget.luau"
+
+  [widget.actions]
+  middle = "none"
+
+  [[widget.setting]]
+  key = "show_battery"
+  type = "bool"
+  label_key = "settings.show_battery.label"
+  description_key = "settings.show_battery.description"
+  default = true
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 400
+height = "content"
+max_height = 1000
+placement = "attached"
+position = "auto"
+open_near_click = true

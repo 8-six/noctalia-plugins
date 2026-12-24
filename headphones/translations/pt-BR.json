@@ -1,0 +1,214 @@
+{
+  "title": "Fones",
+  "unknown": "Desconhecido",
+  "settings": {
+    "low_battery": {
+      "label": "Aviso de bateria baixa (%)",
+      "description": "Envia uma notificação e deixa o nível em vermelho quando um lado chega a esta carga. 0 desliga o aviso."
+    },
+    "show_battery": {
+      "label": "Mostrar a bateria",
+      "description": "A carga do lado mais vazio, junto do ícone."
+    }
+  },
+  "status": {
+    "away": "Desconectado",
+    "connecting": "Conectando",
+    "ready": "Conectado",
+    "restarting": "Reiniciando",
+    "released": "Liberado para o celular",
+    "failed": "Controles sem resposta",
+    "unsupported": "Sem suporte"
+  },
+  "outside": {
+    "away": "Nenhum conectado",
+    "copy": "Copiar o comando",
+    "missing": {
+      "title": "Falta o headphonesd",
+      "detail": "O plugin precisa deste programa para falar com o fone. Instale com o Go 1.27 ou mais novo, e ele é encontrado sozinho."
+    },
+    "starting": {
+      "title": "Procurando fones",
+      "detail": "Leva um instante."
+    },
+    "stopped": {
+      "title": "O headphonesd parou",
+      "detail": "Ele volta sozinho. Se continuar assim, rode “headphonesd run” em um terminal para ver o motivo."
+    },
+    "none": {
+      "title": "Nenhum fone compatível",
+      "detail": "Pareie um QCY H3 Pro ou um SOUNDPEATS Capsule3 Pro+ por Bluetooth, e ele aparece aqui."
+    }
+  },
+  "reason": {
+    "connecting": {
+      "title": "Buscando os ajustes",
+      "detail": "O som já funciona. Os controles levam alguns segundos."
+    },
+    "restarting": {
+      "title": "O fone está reiniciando",
+      "detail": "Ele se conecta de novo sozinho."
+    },
+    "released": {
+      "title": "O celular pode usar os controles",
+      "detail": "O som continua neste computador. Os controles voltam quando o fone se conectar de novo, ou agora."
+    },
+    "failed": {
+      "title": "Os controles não respondem",
+      "detail": "O aplicativo do fone pode estar aberto em um celular. Feche-o e tente de novo."
+    },
+    "unsupported": {
+      "title": "Este plugin não conhece o modelo",
+      "detail": "O fone tem o nome de um modelo compatível, mas responde como outro. Nada foi alterado."
+    }
+  },
+  "resume": {
+    "released": "Pegar de volta",
+    "failed": "Tentar de novo"
+  },
+  "confirm": {
+    "title": "O fone vai reiniciar",
+    "detail": "O som para por alguns segundos e depois volta.",
+    "yes": "Reiniciar",
+    "no": "Cancelar"
+  },
+  "refused": {
+    "title": "O fone não aceitou a mudança",
+    "detail": "O ajuste anterior continua valendo. Tente de novo."
+  },
+  "action": {
+    "release": "Liberar para o celular",
+    "back": "Voltar",
+    "flatten": "Zerar"
+  },
+  "battery": {
+    "main": "Fone",
+    "left": "Esq.",
+    "right": "Dir.",
+    "case": "Estojo"
+  },
+  "mode": {
+    "anc": "Cancelamento",
+    "transparency": "Transparência",
+    "off": "Normal"
+  },
+  "scene": {
+    "adaptive": "Adaptativo",
+    "noise": "Ruído",
+    "travel": "Trajeto",
+    "indoor": "Interior",
+    "wind": "Vento"
+  },
+  "noise": {
+    "strength": "Intensidade"
+  },
+  "level": {
+    "low": "Baixa",
+    "medium": "Média",
+    "high": "Alta"
+  },
+  "page": {
+    "equalizer": "Equalizador",
+    "buttons": "Botões",
+    "touches": "Toques",
+    "more": "Ajustes"
+  },
+  "detail": {
+    "game": "Menos atraso no som",
+    "ldac": "Desliga a conexão com 2 aparelhos",
+    "two_devices": "Desliga o LDAC",
+    "buttons": "Volume, multifunção",
+    "touches": "O que cada toque faz",
+    "spatial": "Fica no lugar do equalizador",
+    "touch": "Desligados, o fone ignora todos os toques"
+  },
+  "setting": {
+    "game": "Modo jogo",
+    "ldac": "LDAC",
+    "two_devices": "Dois aparelhos",
+    "spatial": "Som espacial",
+    "touch": "Controles por toque",
+    "balance": "Balanço",
+    "prompt_volume": "Avisos de voz",
+    "language": "Idioma da voz",
+    "idle_power_off": "Desligar sem uso",
+    "timer": "Desligar em"
+  },
+  "equalizer": {
+    "presets": "Predefinições",
+    "hint": "O fone não informa a curva de uma predefinição. Mova uma barra para começar a sua."
+  },
+  "preset": {
+    "unknown": "Curva de outro aplicativo",
+    "custom": "Minha curva",
+    "spatial": "Som espacial",
+    "default": "Padrão",
+    "pop": "Pop",
+    "bass": "Graves",
+    "less_bass": "Menos graves",
+    "treble": "Agudos",
+    "rock": "Rock",
+    "soft": "Suave",
+    "classical": "Clássica",
+    "electronic": "Eletrônica",
+    "folk": "Folk",
+    "acg": "Animes e jogos",
+    "hifi": "Hi-Fi",
+    "voice": "Voz"
+  },
+  "slot": {
+    "minus_tap": "Volume −",
+    "plus_tap": "Volume +",
+    "minus_hold": "Segurar volume −",
+    "plus_hold": "Segurar volume +",
+    "multi_tap": "Multifunção, 1 clique",
+    "multi_double": "Multifunção, 2 cliques",
+    "multi_triple": "Multifunção, 3 cliques",
+    "multi_quadruple": "Multifunção, 4 cliques",
+    "multi_hold": "Segurar multifunção",
+    "left_tap": "Esquerdo, 1 toque",
+    "right_tap": "Direito, 1 toque",
+    "left_double": "Esquerdo, 2 toques",
+    "right_double": "Direito, 2 toques",
+    "left_triple": "Esquerdo, 3 toques",
+    "right_triple": "Direito, 3 toques",
+    "left_hold": "Segurar o esquerdo",
+    "right_hold": "Segurar o direito"
+  },
+  "function": {
+    "none": "Nada",
+    "play": "Tocar ou pausar",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "volume_up": "Mais volume",
+    "volume_down": "Menos volume",
+    "noise": "Controle de ruído",
+    "game": "Modo jogo",
+    "assistant": "Assistente"
+  },
+  "minutes": {
+    "never": "Nunca",
+    "some": "{count} min"
+  },
+  "timer": {
+    "left": "Faltam {count} min"
+  },
+  "volume": {
+    "3": "Baixo",
+    "5": "Médio",
+    "8": "Alto"
+  },
+  "language": {
+    "en": "Inglês",
+    "zh": "Chinês"
+  },
+  "diagnostics": {
+    "firmware": "Firmware",
+    "copy": "Copiar diagnóstico",
+    "detail": "Para relatar um problema. Não inclui o endereço Bluetooth."
+  },
+  "notify": {
+    "low": "{name}: bateria baixa",
+    "low_detail": "Restam {level}%."
+  }
+}

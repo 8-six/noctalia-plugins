@@ -1,0 +1,245 @@
+--!strict
+-- The page with the settings that are rarely changed, and what to say about a problem.
+
+local header = require("./header.luau")
+local line = require("./line.luau")
+local picker = require("./picker.luau")
+local report = require("../lib/report.luau")
+local style = require("../ui/style.luau")
+local text = require("../ui/text.luau")
+local views = require("./view.luau")
+
+local SPACE, TYPE = style.SPACE, style.TYPE
+local TIMERS = { 0, 15, 30, 60, 90, 120, 240 }
+local BALANCE_LIMIT, BALANCE_STEP = 100, 5
+local MIDDLE = 50
+
+local M = {}
+
+local function minutes(count: number): string
+  return if count == 0 then noctalia.tr("minutes.never") else noctalia.tr("minutes.some", { count = count })
+end
+
+-- A list of numbers, with the one in use even when it is not among the usual ones.
+local function numberPicker(
+  view: views.View,
+  key: string,
+  numbers: { number },
+  label: (number) -> string,
+  detail: string?,
+  width: number
+): UiNode?
+  local value = views.value(view, key)
+  local chosen: number? = if type(value) == "table" then value.minutes else value
+
+  if chosen == nil then
+    return nil
+  end
+
+  local options = table.clone(numbers)
+
+  if not table.find(options, chosen) then
+    table.insert(options, chosen)
+    table.sort(options)
+  end
+
+  local labels: { string } = {}
+
+  for i, number in options do
+    labels[i] = label(number)
+  end
+
+  return picker.draw(
+    key,
+    noctalia.tr(`setting.{key}`),
+    detail,
+    labels,
+    table.find(options, chosen),
+    width,
+    function(picked)
+      view.change(key, options[picked])
+    end
+  )
+end
+
+local function balance(view: views.View, width: number): UiNode?
+  local value: number? = views.value(view, "balance")
+
+  if value == nil then
+    return nil
+  end
+
+  local function side(key: string): UiNode
+    return ui.label({
+      key = key,
+      text = noctalia.tr(`battery.{key}`),
+      fontSize = TYPE.mini,
+      color = "on_surface_variant",
+    })
+  end
+
+  return ui.column({ key = "balance", gap = SPACE.xs, align = "stretch" }, {
+    ui.label({
+      key = "title",
+      text = if value == MIDDLE then noctalia.tr("setting.balance") else `{noctalia.tr("setting.balance")} · {value}`,
+      maxLines = 1,
+    }),
+    ui.row({ key = "row", width = width, gap = SPACE.sm, align = "center" }, {
+      side("left"),
+      ui.slider({
+        key = "slider",
+        min = 0,
+        max = BALANCE_LIMIT,
+        step = BALANCE_STEP,
+        value = value,
+        controlSize = "sm",
+        flexGrow = 1,
+        onChange = function(position)
+          local wanted = tonumber(position)
+
+          if wanted and wanted ~= value then
+            view.drag("balance", math.round(wanted))
+          end
+        end,
+        onDragEnd = view.drop,
+      }),
+      side("right"),
+    }),
+  })
+end
+
+local function sound(view: views.View, width: number): { UiNode }
+  local children: { UiNode } = {}
+  local spatial: boolean? = views.value(view, "spatial")
+
+  if spatial ~= nil then
+    table.insert(
+      children,
+      line.toggle(
+        "spatial",
+        "cube-3d-sphere",
+        noctalia.tr("setting.spatial"),
+        noctalia.tr("detail.spatial"),
+        spatial,
+        width,
+        function(isOn)
+          view.change("spatial", isOn)
+        end
+      )
+    )
+  end
+
+  local slider = balance(view, width)
+
+  if slider then
+    table.insert(children, slider)
+  end
+
+  local prompts = numberPicker(view, "prompt_volume", view.current.features.prompt_volumes or {}, function(volume)
+    return noctalia.tr(`volume.{volume}`)
+  end, nil, width)
+
+  if prompts then
+    table.insert(children, prompts)
+  end
+
+  local languages = view.current.features.languages or {}
+  local language: string? = views.value(view, "language")
+
+  if language and #languages > 0 then
+    local labels: { string } = {}
+
+    for i, code in languages do
+      labels[i] = noctalia.tr(`language.{code}`)
+    end
+
+    table.insert(
+      children,
+      picker.draw(
+        "language",
+        noctalia.tr("setting.language"),
+        nil,
+        labels,
+        table.find(languages, language),
+        width,
+        function(picked)
+          view.change("language", languages[picked])
+        end
+      )
+    )
+  end
+
+  return children
+end
+
+local function power(view: views.View, width: number): { UiNode }
+  local children: { UiNode } = {}
+  local idle = numberPicker(view, "idle_power_off", view.current.features.idle_power_off or {}, minutes, nil, width)
+  local running = view.current.state.timer
+  local left = if running and running.minutes > 0 then noctalia.tr("timer.left", { count = running.left }) else nil
+  local timer = numberPicker(view, "timer", TIMERS, minutes, left, width)
+
+  if idle then
+    table.insert(children, idle)
+  end
+
+  if timer then
+    table.insert(children, timer)
+  end
+
+  return children
+end
+
+local function version(): string
+  return string.match(noctalia.readFile("plugin.toml") or "", '\nversion = "([^"]+)"') or "?"
+end
+
+local function diagnostics(view: views.View, width: number): UiNode
+  local current = view.current
+
+  return ui.row({ key = "diagnostics", gap = SPACE.md, align = "center" }, {
+    ui.column({ key = "words", flexGrow = 1, align = "start" }, {
+      ui.label({ key = "title", text = noctalia.tr("diagnostics.firmware"), maxLines = 1 }),
+      ui.label({
+        key = "firmware",
+        text = `{current.state.firmware or noctalia.tr("unknown")} · {text.status(current)}`,
+        fontSize = TYPE.mini,
+        color = "on_surface_variant",
+        maxWidth = width / 2,
+        maxLines = 2,
+      }),
+    }),
+    ui.button({
+      key = "copy",
+      text = noctalia.tr("diagnostics.copy"),
+      glyph = "copy",
+      variant = "secondary",
+      controlSize = "sm",
+      tooltip = noctalia.tr("diagnostics.detail"),
+      onClick = function()
+        noctalia.copyToClipboard(report.text(current, version()), "text/plain")
+      end,
+    }),
+  })
+end
+
+function M.draw(view: views.View): { UiNode }
+  local room = view.width - 2 * SPACE.lg
+  local cards = {
+    header.page(noctalia.tr("page.more"), function()
+      view.show("main")
+    end),
+  }
+
+  for i, children in { sound(view, room), power(view, room) } do
+    if #children > 0 then
+      table.insert(cards, style.card(`settings{i}`, children))
+    end
+  end
+
+  table.insert(cards, style.card("diagnostics", { diagnostics(view, room) }))
+
+  return cards
+end
+
+return table.freeze(M)

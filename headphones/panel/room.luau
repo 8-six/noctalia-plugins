@@ -1,0 +1,40 @@
+--!strict
+-- Whether a page fits on the screen. A script cannot measure what it draws, so the height is worked out from what each
+-- page took at the normal text size, and grows with the text.
+
+local headset = require("../lib/headset.luau")
+local style = require("../ui/style.luau")
+local views = require("./view.luau")
+
+local OUTSIDE = 80 -- the bar, the margin at the other end and the panel's padding
+local LINE = 48
+local HEIGHTS: { [views.Page]: number } = { main = 290, equalizer = 450, keys = 80, more = 470 }
+local SCENES = 110 -- what they add to the main page
+local NOTICE = 150
+
+local M = {}
+
+-- The height to scroll in, or nil when the page fits.
+function M.scrollHeight(page: views.Page, current: headset.Headset, hasNotice: boolean): number?
+  if current.status ~= "ready" then
+    return nil
+  end
+
+  local height = HEIGHTS[page]
+
+  if page == "main" then
+    height += 5 * LINE + (if next(current.features.scenes) then SCENES else 0)
+  elseif page == "keys" then
+    height += (#current.features.keys + 1) * LINE
+  end
+
+  if hasNotice then
+    height += NOTICE
+  end
+
+  local room = style.screenHeight() - OUTSIDE
+
+  return if height * style.textScale() > room then room else nil
+end
+
+return table.freeze(M)
