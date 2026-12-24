@@ -21,7 +21,7 @@ local function iconButton(key: string, glyph: string, tooltip: string, onClick: 
   })
 end
 
-function M.plain(glyph: string, title: string, detail: string, width: number, buttons: { UiNode }?): UiNode
+function M.plain(glyph: string, title: string, detail: string?, width: number, buttons: { UiNode }?): UiNode
   local count = if buttons then #buttons else 0
   local room = width - line.BADGE - count * style.CONTROL.sm - 2 * SPACE.md
 
@@ -38,7 +38,8 @@ function M.plain(glyph: string, title: string, detail: string, width: number, bu
       }),
       ui.label({
         key = "detail",
-        text = detail,
+        text = detail or "",
+        visible = detail ~= nil,
         fontSize = TYPE.caption,
         color = "on_surface_variant",
         maxWidth = room,

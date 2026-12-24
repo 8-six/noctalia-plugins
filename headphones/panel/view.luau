@@ -14,6 +14,8 @@ export type View = {
   drag: (string, any) -> (),
   drop: () -> (),
   show: (Page) -> (),
+  hasCopied: boolean, -- since the page opened
+  copy: (string) -> (),
 }
 
 local M = {}

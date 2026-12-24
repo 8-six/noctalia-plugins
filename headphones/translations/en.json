@@ -21,18 +21,18 @@
     "unsupported": "Not supported"
   },
   "outside": {
-    "away": "None connected",
+    "away": "Turn one on to see its controls",
     "missing": {
-      "title": "One part is missing",
-      "detail": "headphonesd talks to the headphones. It is built here from the source of the plugin, with the Go of your system."
+      "title": "The headphones program is missing",
+      "detail": "It controls the headphones and is built here, with the Go of your system."
     },
     "starting": {
       "title": "Looking for headphones",
       "detail": "This takes a moment."
     },
     "stopped": {
-      "title": "headphonesd stopped",
-      "detail": "It starts again by itself. If this goes on, the log of Noctalia has the reason."
+      "title": "The controls stopped",
+      "detail": "They come back by themselves. If this goes on, the log of Noctalia has the reason."
     },
     "none": {
       "title": "No supported headphones",
@@ -41,8 +41,8 @@
     "install": "Install",
     "installing": "Installing",
     "no_go": {
-      "title": "Go is not installed",
-      "detail": "Install Go 1.27 or newer and try again."
+      "title": "Go 1.27 or newer is missing",
+      "detail": "Install it and try again."
     },
     "failed": {
       "title": "It could not be installed",
@@ -77,8 +77,8 @@
     "failed": "Try again"
   },
   "confirm": {
-    "title": "The headphones will restart",
-    "detail": "The sound stops for a few seconds and then comes back.",
+    "title": "Restart the headphones?",
+    "detail": "Changing “{setting}” needs it. The sound stops for a few seconds.",
     "yes": "Restart",
     "no": "Cancel"
   },
@@ -92,7 +92,7 @@
     "flatten": "Reset"
   },
   "battery": {
-    "main": "Headphones",
+    "main": "Battery",
     "left": "Left",
     "right": "Right",
     "case": "Case"
@@ -125,8 +125,8 @@
   },
   "detail": {
     "game": "Less delay in the sound",
-    "ldac": "Turns off the connection to 2 devices",
-    "two_devices": "Turns off LDAC",
+    "ldac": "Better sound, one device only",
+    "two_devices": "Connected at once, without LDAC",
     "buttons": "Volume, multifunction",
     "touches": "What each touch does",
     "spatial": "Takes the place of the equalizer",
@@ -142,11 +142,12 @@
     "prompt_volume": "Voice prompts",
     "language": "Language of the voice",
     "idle_power_off": "Turn off when idle",
-    "timer": "Turn off in"
+    "timer": "Sleep timer",
+    "equalizer": "Equalizer"
   },
   "equalizer": {
     "presets": "Presets",
-    "hint": "The headphones do not say the curve of a preset. Move a bar to start your own."
+    "hint": "Move a bar to make your own curve."
   },
   "preset": {
     "unknown": "Curve of another app",
@@ -198,7 +199,8 @@
   },
   "minutes": {
     "never": "Never",
-    "some": "{count} min"
+    "some": "{count} min",
+    "off": "Off"
   },
   "timer": {
     "left": "{count} min left"
@@ -215,10 +217,20 @@
   "diagnostics": {
     "firmware": "Firmware",
     "copy": "Copy diagnostics",
-    "detail": "For a report of a problem. It has no Bluetooth address."
+    "detail": "For a report of a problem. It has no Bluetooth address.",
+    "copied": "Copied"
   },
   "notify": {
     "low": "{name}: low battery",
-    "low_detail": "{level}% left."
+    "low_detail": {
+      "main": "{level}% left.",
+      "left": "{level}% left on the left side.",
+      "right": "{level}% left on the right side."
+    }
+  },
+  "balance": {
+    "middle": "Centered",
+    "left": "Left +{percent}%",
+    "right": "Right +{percent}%"
   }
 }

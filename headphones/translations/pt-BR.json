@@ -21,18 +21,18 @@
     "unsupported": "Sem suporte"
   },
   "outside": {
-    "away": "Nenhum conectado",
+    "away": "Ligue um deles para ver os controles",
     "missing": {
-      "title": "Falta uma parte",
-      "detail": "O headphonesd fala com o fone. Ele é compilado aqui a partir do código do plugin, com o Go do seu sistema."
+      "title": "Falta o programa do fone",
+      "detail": "Ele controla o fone e é compilado aqui, com o Go do seu sistema."
     },
     "starting": {
       "title": "Procurando fones",
       "detail": "Leva um instante."
     },
     "stopped": {
-      "title": "O headphonesd parou",
-      "detail": "Ele volta sozinho. Se continuar assim, o log do Noctalia tem o motivo."
+      "title": "Os controles pararam",
+      "detail": "Eles voltam sozinhos. Se continuar assim, o log do Noctalia tem o motivo."
     },
     "none": {
       "title": "Nenhum fone compatível",
@@ -41,8 +41,8 @@
     "install": "Instalar",
     "installing": "Instalando",
     "no_go": {
-      "title": "O Go não está instalado",
-      "detail": "Instale o Go 1.27 ou mais novo e tente de novo."
+      "title": "Falta o Go 1.27 ou mais novo",
+      "detail": "Instale e tente de novo."
     },
     "failed": {
       "title": "Não foi possível instalar",
@@ -77,8 +77,8 @@
     "failed": "Tentar de novo"
   },
   "confirm": {
-    "title": "O fone vai reiniciar",
-    "detail": "O som para por alguns segundos e depois volta.",
+    "title": "Reiniciar o fone?",
+    "detail": "Mudar “{setting}” exige isso. O som para por alguns segundos.",
     "yes": "Reiniciar",
     "no": "Cancelar"
   },
@@ -92,7 +92,7 @@
     "flatten": "Zerar"
   },
   "battery": {
-    "main": "Fone",
+    "main": "Bateria",
     "left": "Esq.",
     "right": "Dir.",
     "case": "Estojo"
@@ -125,8 +125,8 @@
   },
   "detail": {
     "game": "Menos atraso no som",
-    "ldac": "Desliga a conexão com 2 aparelhos",
-    "two_devices": "Desliga o LDAC",
+    "ldac": "Mais qualidade, com um aparelho só",
+    "two_devices": "Ligados ao mesmo tempo, sem LDAC",
     "buttons": "Volume, multifunção",
     "touches": "O que cada toque faz",
     "spatial": "Fica no lugar do equalizador",
@@ -142,11 +142,12 @@
     "prompt_volume": "Avisos de voz",
     "language": "Idioma da voz",
     "idle_power_off": "Desligar sem uso",
-    "timer": "Desligar em"
+    "timer": "Temporizador",
+    "equalizer": "Equalizador"
   },
   "equalizer": {
     "presets": "Predefinições",
-    "hint": "O fone não informa a curva de uma predefinição. Mova uma barra para começar a sua."
+    "hint": "Mova uma barra para criar a sua curva."
   },
   "preset": {
     "unknown": "Curva de outro aplicativo",
@@ -198,7 +199,8 @@
   },
   "minutes": {
     "never": "Nunca",
-    "some": "{count} min"
+    "some": "{count} min",
+    "off": "Desligado"
   },
   "timer": {
     "left": "Faltam {count} min"
@@ -215,10 +217,20 @@
   "diagnostics": {
     "firmware": "Firmware",
     "copy": "Copiar diagnóstico",
-    "detail": "Para relatar um problema. Não inclui o endereço Bluetooth."
+    "detail": "Para relatar um problema. Não inclui o endereço Bluetooth.",
+    "copied": "Copiado"
   },
   "notify": {
     "low": "{name}: bateria baixa",
-    "low_detail": "Restam {level}%."
+    "low_detail": {
+      "main": "Restam {level}%.",
+      "left": "Restam {level}% no lado esquerdo.",
+      "right": "Restam {level}% no lado direito."
+    }
+  },
+  "balance": {
+    "middle": "Centro",
+    "left": "Esquerda +{percent}%",
+    "right": "Direita +{percent}%"
   }
 }

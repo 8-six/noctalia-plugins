@@ -99,7 +99,7 @@ function M.page(snapshot: client.Snapshot, turn: number, width: number): { UiNod
   local program = snapshot.program
 
   return {
-    header.plain("headphones", noctalia.tr("title"), noctalia.tr("outside.away"), width),
+    header.plain("headphones", noctalia.tr("title"), nil, width),
     if program == "missing"
       then missing(snapshot.problem, width)
       elseif program == "installing" then installing(turn, width)

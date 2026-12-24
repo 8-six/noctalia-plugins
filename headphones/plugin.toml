@@ -2,7 +2,7 @@
 # it to act.
 id = "8-six/headphones"
 name = "Headphones"
-version = "0.2.0"
+version = "0.3.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"

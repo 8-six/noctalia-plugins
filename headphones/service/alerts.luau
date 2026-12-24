@@ -12,7 +12,7 @@ function M.check(said: Said, headsets: { headset.Headset })
   local limit = tonumber(noctalia.getConfig("low_battery")) or 0
 
   for _, current in headsets do
-    local lowest = battery.lowest(current.state.battery)
+    local lowest, side = battery.lowest(current.state.battery)
 
     if lowest and headset.isHere(current) then
       local isDue, wasSaid = battery.alert(lowest, limit, said[current.address] == true)
@@ -22,7 +22,7 @@ function M.check(said: Said, headsets: { headset.Headset })
         local _, model = headset.brandAndModel(current.name)
         noctalia.notify(
           noctalia.tr("notify.low", { name = model }),
-          noctalia.tr("notify.low_detail", { level = lowest.level })
+          noctalia.tr(`notify.low_detail.{side or "main"}`, { level = lowest.level })
         )
       end
     end

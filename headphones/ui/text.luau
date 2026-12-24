@@ -4,7 +4,7 @@
 local battery = require("../lib/battery.luau")
 local headset = require("../lib/headset.luau")
 
-local MODE_GLYPHS: { [headset.Mode]: string } = { anc = "ear-off", transparency = "ear", off = "circle" }
+local MODE_GLYPHS: { [headset.Mode]: string } = { anc = "ear-off", transparency = "ear", off = "headphones" }
 local LEVELS = { "low", "medium", "high" }
 
 local M = {}

@@ -22,4 +22,7 @@ check("a charged one can say it again later", { battery.alert(at(60), 20, true) 
 check("while it charges there is nothing to do", { battery.alert(at(10, true), 20, true) }, { false, false })
 check("a limit of 0 turns it off", { battery.alert(at(0), 0, false) }, { false, false })
 
+local _, side = battery.lowest(earbuds)
+check("it says which one", side, "right")
+
 testing.finish()

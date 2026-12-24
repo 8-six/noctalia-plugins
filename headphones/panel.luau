@@ -3,7 +3,6 @@
 -- the rest.
 
 local band = require("./panel/band.luau")
-local chips = require("./ui/chips.luau")
 local client = require("./lib/client.luau")
 local equalizerPage = require("./panel/equalizer.luau")
 local header = require("./panel/header.luau")
@@ -15,6 +14,7 @@ local noise = require("./panel/noise.luau")
 local notice = require("./panel/notice.luau")
 local outside = require("./panel/outside.luau")
 local rooms = require("./panel/room.luau")
+local segments = require("./ui/segments.luau")
 local settings = require("./panel/settings.luau")
 local style = require("./ui/style.luau")
 local tokens = require("./lib/tokens.luau")
@@ -30,13 +30,14 @@ local page: views.Page = "main"
 local chosen: string? = nil -- the address the user picked among several
 local question: views.Setting? = nil -- a setting that restarts the headphones and waits for a yes
 local dragged: views.Setting? = nil -- what the panel shows in place of what the headphones have
+local hasCopied = false
 local turn = 0 -- of the spinner, in degrees
 local isHeld = false -- a slider is still under the pointer
 
 local draw: () -> ()
 
 local function show(wanted: views.Page)
-  page, question, dragged, isHeld = wanted, nil, nil, false
+  page, question, dragged, isHeld, hasCopied = wanted, nil, nil, false, false
   draw()
 end
 
@@ -84,6 +85,11 @@ local function viewOf(current: headset.Headset, width: number): views.View
       end
     end,
     show = show,
+    hasCopied = hasCopied,
+    copy = function(text)
+      hasCopied = noctalia.copyToClipboard(text, "text/plain")
+      draw()
+    end,
   }
 end
 
@@ -93,7 +99,7 @@ local function notices(current: headset.Headset, refused: string?, width: number
       key = "question",
       glyph = "refresh",
       title = noctalia.tr("confirm.title"),
-      detail = noctalia.tr("confirm.detail"),
+      detail = noctalia.tr("confirm.detail", { setting = noctalia.tr(`setting.{question.key}`) }),
       buttons = {
         {
           key = "no",
@@ -130,14 +136,14 @@ end
 
 -- Two pairs can be connected at once.
 local function switcher(list: { headset.Headset }, current: headset.Headset, width: number): UiNode
-  local options: { chips.Option } = {}
+  local options: { segments.Option } = {}
 
   for i, other in list do
     local _, model = headset.brandAndModel(other.name)
     options[i] = { value = other.address, label = model }
   end
 
-  return chips.draw("switcher", options, current.address, width, function(address)
+  return segments.draw("switcher", options, current.address, 2, width, function(address)
     chosen = address
     show("main")
   end)
@@ -265,7 +271,7 @@ end
 function onOpen(context: string?)
   local wanted = table.find(PAGES :: { string }, context or "")
   isOpen, page = true, if wanted then PAGES[wanted] else "main"
-  question, dragged, isHeld = nil, nil, false
+  question, dragged, isHeld, hasCopied = nil, nil, false, false
   noctalia.state.set(keys.PANEL_OPEN, true)
   style.follow()
   draw()
