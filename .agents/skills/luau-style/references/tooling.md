@@ -20,4 +20,4 @@
   parts keeps its fixed part first, `` `settings.{key}.label` ``, so that the script can match it.
 
 A finding is a reason to change the code. Suppress one only when the rule is wrong about this line, with the reason
-beside it. When a tool is missing, say which checks you could not run.
+beside it.

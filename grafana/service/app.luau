@@ -143,8 +143,6 @@ function M.cardsUsing(app: App, connectionId: string): number
   return count
 end
 
--- ── Publishing ──────────────────────────────────────────────────────────────
-
 function M.publishStatus(app: App)
   local errors = 0
 

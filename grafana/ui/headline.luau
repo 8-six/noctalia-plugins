@@ -70,7 +70,6 @@ local function sourceOf(model: types.Model, index: number): Source?
   return nil
 end
 
--- How many values the card has.
 function M.count(state: types.CardState?): number
   local model = if state then state.model else nil
 

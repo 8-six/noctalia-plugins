@@ -43,14 +43,14 @@ controls that are already there. It matches children by **type and `key`**.
   `placeholder`.
 - `focus` and `selectAll` also act once, at creation.
 - `ui.slider` **ignores `width`** and stays 180 wide: give it `flexGrow = 1` in a row of the width you want. It calls
-  `onChange` for a `value` the script changes too, and for the wheel, which it then keeps from the page.
+  `onChange` for a `value` the script changes too, and for the wheel, which it keeps from the page. `height` has no
+  effect.
 - **The top node under the pointer gets it, even one that does nothing with it**, and only its ancestors hear it after
   that. A transparent row laid over a card leaves the card deaf (`grafana/ui/stack.luau`).
 - A panel with `height = "content"` cuts what goes past its padding, a scroll bar included. `ui.scroll` keeps 4 px at the
   sides and 8 above and below its content, and 11 more on the right while the bar shows.
 - `ui.slider` follows the pointer past its ends while pressed, reports `onChange` at once on press and `onDragEnd` on
-  release. The wheel over it changes the value, and `height` has no effect. A transparent one under a clip is how
-  Grafana's cards are resized (`grafana/panel/resize.luau`).
+  release. A transparent one under a clip is how Grafana's cards are resized (`grafana/panel/resize.luau`).
 - Hover goes to the innermost control that listens, so entering a button makes its card report a leave. Every enter
   gets its leave, except for a graph that disappears with a closure as handler: use a named one there.
 - `onClick` on a container or image makes it one target, reachable with Tab.
@@ -81,7 +81,6 @@ controls that are already there. It matches children by **type and `key`**.
 - `translateX/Y`, `scale`, `rotation` and `opacity` only paint. Animating a size lays out the tree on every frame.
 - Ask for frames while something moves, and call `setNeedsFrameTick(false)` when it stops. A panel at rest draws
   nothing.
-- Pass an animated prop on every render, since it keeps its last value.
 - Follow `noctalia.getSetting("shell.animation")`, and make the end state right without any frame.
 
 ## Color and text

@@ -15,7 +15,7 @@ export type Options = {
   isAnonymous: boolean?,
 }
 
--- kind: transport, timeout, offline, cancelled, auth, forbidden, notfound, server, client, too_big,
+-- error: transport, timeout, offline, cancelled, auth, forbidden, notfound, server, client, too_big,
 -- bad_json or secret_missing.
 export type Response = { ok: boolean, status: number, data: any?, error: string?, message: string? }
 

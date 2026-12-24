@@ -188,8 +188,6 @@ local function save(self: Panel, form: Form)
   context.invalidate(self)
 end
 
--- ── Sections ────────────────────────────────────────────────────────────────
-
 local function problemText(self: Panel, form: Form, name: string): string?
   local problem = problemsOf(self, form)[name]
   return if problem then noctalia.tr(`edit.problem.{problem}`) else nil

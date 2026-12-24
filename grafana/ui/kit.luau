@@ -28,7 +28,6 @@ function M.caption(content: string, color: string?, width: number?): UiNode
   })
 end
 
--- A titled group of fields.
 function M.section(title: string?, children: { UiNode }, width: number?): UiNode
   local content: { UiNode } = {}
 

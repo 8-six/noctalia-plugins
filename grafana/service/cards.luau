@@ -249,8 +249,6 @@ function M.resize(app: App, args: any, reply: ReplyFn)
   reply({ ok = apps.save(app) })
 end
 
--- ── Notices from sync ───────────────────────────────────────────────────────
-
 -- Runs `change` on an imported card, then fetches and saves it.
 local function changeSource(change: (app: App, card: Card) -> ()): (App, any, ReplyFn) -> ()
   return function(app, args, reply)

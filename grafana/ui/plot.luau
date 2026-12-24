@@ -170,8 +170,6 @@ function M.thresholds(model: types.Model, scale: axis.Scale, width: number, toY:
   return layers
 end
 
--- ── Tooltip ─────────────────────────────────────────────────────────────────
-
 local function readingRow(reading: Reading, i: number, isNearest: boolean): UiNode
   local children = {
     ui.box({ width = SWATCH, height = SWATCH_HEIGHT, radius = style.round(SWATCH_HEIGHT), fill = reading.color }),
@@ -272,8 +270,6 @@ function M.change(from: number?, to: number?): string?
 
   return `{if percent >= 0 then "+" else "−"}{text.value(math.abs(percent), "percent", 1)}`
 end
-
--- ── Pointer ─────────────────────────────────────────────────────────────────
 
 -- The mark of a column that a click fixed.
 function M.pin(x: number, height: number): { UiNode }

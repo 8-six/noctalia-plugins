@@ -66,8 +66,6 @@ local function inOrder(config: types.PublishedConfig): { Card }
   return ordered
 end
 
--- ── Measuring ───────────────────────────────────────────────────────────────
-
 local function troublesOf(self: Panel, config: types.PublishedConfig): { [string]: Trouble }
   local counts: { [string]: number } = {}
   local found: { [string]: Trouble } = {}
@@ -142,8 +140,6 @@ function M.plan(self: Panel, room: number): Plan
 
   return { rows = rows, heights = heights, troubles = troubles, height = total }
 end
-
--- ── Drawing ─────────────────────────────────────────────────────────────────
 
 local function banner(self: Panel, trouble: Trouble, actions: cardView.Actions): UiNode
   local connection = trouble.connection

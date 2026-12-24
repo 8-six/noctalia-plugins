@@ -1,7 +1,7 @@
 # Grafana
 
-Grafana dashboards in your shell. Import panels or write your own queries, and see them in a panel, in the bar, on the
-desktop and in the launcher.
+Shows panels imported from Grafana, and queries you write, in a Noctalia panel, in the bar, on the desktop and in the
+launcher.
 
 ![The large panel](docs/expanded.webp)
 
@@ -15,7 +15,7 @@ desktop and in the launcher.
 
 ## Requirements
 
-- Noctalia 5.8 or newer, and a Grafana you can sign in to.
+- Noctalia 5.8 or newer.
 - `secret-tool` (package `libsecret`) and `sh` to keep passwords in the system keyring. Without `secret-tool`, a password
   goes to a file only you can read.
 - `xdg-open` to open a panel in the browser.
@@ -42,8 +42,7 @@ noctalia msg panel-toggle 8-six/grafana:expanded
    row taller. The compact and the large panel keep their own widths. The ⋮ menu has everything else, and a deleted card
    can be undone.
 
-The panel is as tall as its cards. When they reach the edge of the screen their rows shrink to fit, and the grid scrolls only
-once they would be too small to read. The setting `panel_height` changes that.
+The panel is as tall as its cards, and `panel_height` sets what happens at the edge of the screen.
 
 ![Making a card wider, the menu of a card, and dragging over a chart to zoom](docs/arrange.webp)
 
@@ -82,10 +81,10 @@ In the launcher, `/gf latency` finds cards and shows their current values, and a
 | `cache_max_mb` | `int` | `32` | Limit for the responses kept in memory and on disk, in MB. |
 | `sync_check_hours` | `int` | `6` | How often imported cards check their panel in Grafana, in hours. |
 
-How everything looks. By default sizes, corners, borders and animation follow the shell: its corner scale, UI scale,
-font scale, card borders, panel transparency and animation speed, also while the panel is open. When you change a setting
-of the plugin itself, Noctalia closes the panel: open it again to see the change. A card can choose its own line style,
-fill, legend, shares and gauge under **Edit**.
+By default the plugin follows the corner scale, UI scale, font scale, card borders, panel transparency and animation
+speed of the shell, also while the panel is open. When you change a setting of the plugin itself, Noctalia closes the
+panel: open it again to see the change. A card can choose its own line style, fill, legend, shares and gauge under
+**Edit**.
 
 ![The same cards in three looks](docs/looks.webp)
 
@@ -113,7 +112,7 @@ Panel:
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
-| `panel_height` | `select` | `fit` | `fit`, `content`, `fixed`. Fit grows with the cards and shrinks them at the edge of the screen, so nothing scrolls while they fit. Content keeps their size and scrolls past the screen. |
+| `panel_height` | `select` | `fit` | `fit`, `content`, `fixed`. Fit grows with the cards and shrinks them at the edge of the screen, and scrolls once they would be too small to read. Content keeps their size and scrolls past the screen. |
 | `panel_max_height` | `int` | `860` | In pixels. Past it, the panel scrolls. From 400 to 4000. |
 | `row_height` | `int` | `184` | Height of the content of a medium card, in pixels. Low and tall cards follow it. From 90 to 600. |
 | `fill_rows` | `bool` | `true` | The last card of a row takes the room that is left. A card alone keeps its width. |
@@ -153,7 +152,7 @@ Bar widget:
 | `display` | `select` | `gauge` | `gauge`, `graph` (a sparkline) or `text`. |
 | `show_glyph`, `glyph` | `bool`, `glyph` | `true`, `chart-line` | The icon before the values. |
 | `label` | `string` | empty | Short text before the value, on horizontal bars. |
-| `show_unit` | `bool` | `true` | Shows the unit. |
+| `show_unit` | `bool` | `true` | The unit after the value. |
 | `threshold_colors` | `bool` | `true` | Colors the value by the thresholds in Grafana. |
 | `min_width` | `int` | `0` | Minimum width of the value, so that the bar does not move when it changes. |
 
@@ -163,7 +162,7 @@ Desktop widget:
 | --- | --- | --- | --- |
 | `card` | `string` | empty | Id or title of the card. |
 | `width`, `height` | `int` | `360`, `140` | Width of the widget and height of the chart, in pixels. |
-| `show_title` | `bool` | `true` | Shows the title and the age of the data. |
+| `show_title` | `bool` | `true` | Card title and age of the data, above the chart. |
 
 ## IPC
 
@@ -186,7 +185,6 @@ noctalia msg plugin 8-six/grafana:dashboard all detail|edit|focus <card>
   password stops the requests until you fix it, so that your account is not locked.
 - **Files:** connections and cards are in `config.json` in the plugin's data folder, with the cache of responses. Passwords
   are never in it, in the log or in a command line.
-- **Programs:** `secret-tool` and `sh` save and read passwords, and `xdg-open` opens links.
 - **Coming from `8-six/noctalia-grafana`:** the first start copies your connections, cards and password files. Add the
   widgets again, because their ids changed, and disable the old plugin.
 - Messages in the log start with `[grafana]`.

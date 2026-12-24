@@ -1,7 +1,5 @@
 # Layout
 
-Every file is laid out in the same order, so a reader knows where to look.
-
 ## Folders of a plugin
 
 ```

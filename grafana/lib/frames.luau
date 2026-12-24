@@ -291,8 +291,6 @@ function M.seriesFromTable(source: Table): { Series }
   return list
 end
 
--- ── Reductions ──────────────────────────────────────────────────────────────
-
 -- One pass over the samples that exist; nil when there are none.
 function M.summarize(values: { number? }): Summary?
   local summary: Summary? = nil
@@ -392,8 +390,6 @@ function M.reduce(values: { number? }, calculation: string?): number?
 
   return (REDUCERS[calculation or ""] or REDUCERS.lastNotNull)(summary)
 end
-
--- ── Resampling ──────────────────────────────────────────────────────────────
 
 -- The usual distance between samples; a median resists holes.
 local function typicalStep(times: { number }): number

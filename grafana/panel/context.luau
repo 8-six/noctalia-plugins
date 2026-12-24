@@ -253,8 +253,6 @@ function M.tween(self: Panel, id: string, delayMs: number): (string, number, mot
   end
 end
 
--- ── Pointer over the cards ──────────────────────────────────────────────────
-
 function M.isLit(cardUi: CardUi): boolean
   return next(cardUi.hovered) ~= nil or noctalia.nowMs() - cardUi.leftAt < LINGER_MS
 end
@@ -303,8 +301,6 @@ function M.hover(self: Panel, id: string, part: string, isIn: boolean)
   M.invalidate(self)
 end
 
--- ── Messages ────────────────────────────────────────────────────────────────
-
 function M.say(self: Panel, message: string, isError: boolean?, actionLabel: string?, action: (() -> ())?)
   local wasShown = self.snack ~= nil
   self.snack = {
@@ -351,8 +347,6 @@ function M.confirm(self: Panel, key: string, run: () -> ())
 
   M.invalidate(self)
 end
-
--- ── Preview of unsaved changes ──────────────────────────────────────────────
 
 function M.requestPreview(self: Panel, args: any, isImmediate: boolean?)
   local old = self.preview

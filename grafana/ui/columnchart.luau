@@ -68,8 +68,6 @@ function M.color(model: Model, index: number, look: looks.Look): string
   return palette.series(index, if group then group.color else nil, model.colors, look.palette)
 end
 
--- ── Building ────────────────────────────────────────────────────────────────
-
 -- One label every few columns, so they never touch, each centered under its own column.
 local function marksOf(names: { string }, step: number, width: number): { plotlib.Mark }
   local longest = 0
@@ -215,8 +213,6 @@ local function plotOf(props: Props, columns: ColumnsModel): Plot
   return plot
 end
 
--- ── Columns ─────────────────────────────────────────────────────────────────
-
 local function addBar(layers: { UiNode }, props: Props, plot: Plot, bar: Bar)
   local top = plot.height * (1 - plotlib.fractionOf(plot.scale, math.max(bar.from, bar.to)))
   local bottom = plot.height * (1 - plotlib.fractionOf(plot.scale, math.min(bar.from, bar.to)))
@@ -361,8 +357,6 @@ local function ticksOf(plot: Plot): { UiNode }
 
   return layers
 end
-
--- ── Pointer ─────────────────────────────────────────────────────────────────
 
 local function readingsAt(props: Props, columns: ColumnsModel, category: number, pinned: number?): { plotlib.Reading }
   local readings: { plotlib.Reading } = {}

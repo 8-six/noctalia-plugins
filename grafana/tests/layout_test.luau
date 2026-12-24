@@ -41,8 +41,6 @@ local function shape(rows: { layout.Row }): { { number } }
   return units
 end
 
--- ── Rows ────────────────────────────────────────────────────────────────────
-
 local cards = { card("a"), card("b"), card("c", { span = 2 }), card("d") }
 check("spans become twelfths", shape(layout.rows(cards, options())), { { 6, 6 }, { 12 }, { 6 } })
 check("three columns", shape(layout.rows(cards, options({ columns = 3 }))), { { 4, 8 }, { 8, 4 } })
@@ -63,8 +61,6 @@ local tall = layout.rows({ card("a", { height = "sm" }), card("b", { height = "l
 check("a row is as tall as its tallest card", tall[1].body, math.floor(184 * 1.63))
 check("a dragged height wins", layout.body(card("a", { height = "lg", bodyHeight = 201 }), options()), 200)
 
--- ── Dragging the right edge ─────────────────────────────────────────────────
-
 local pair = layout.rows({ card("a"), card("b") }, options())[1]
 local wider = layout.resizeWidth(pair, 1, 8.2)
 check("the next card gives up its room", wider.final, { a = 8, b = 4 })
@@ -80,8 +76,6 @@ check("the last card stops at the edge", layout.resizeWidth(pair, 2, 20).final, 
 
 local three = layout.rows({ card("a"), card("b"), card("c") }, options({ columns = 3 }))[1]
 check("cards further on do not move", layout.resizeWidth(three, 1, 5).final, { a = 5, b = 3, c = 4 })
-
--- ── Heights that fit ────────────────────────────────────────────────────────
 
 local function sum(list: { number }): number
   local total = 0

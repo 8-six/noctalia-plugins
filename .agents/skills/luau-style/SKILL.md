@@ -113,15 +113,6 @@ The type checker is the first test. Write code whose mistakes it can see.
 
 ## No tautology
 
-Every line does or proves something the code around it does not already.
-
 - **Code**: no wrapper that forwards its arguments, no variable that is only returned on the next line, no check of
   what the type already proves, no copied block that holds logic [dupl].
 - **Exports**: only what another module uses [interfacebloat].
-- **Tests and comments**: see [`testing.md`](references/testing.md) and [`comments.md`](references/comments.md).
-
-## Not enforced
-
-Unused `self`, filling every field of a record, named returns, wrapping every error [wrapcheck], constants for an
-obvious literal used once, a limit on public types, dependency allowlists [depguard], tests in another package
-[testpackage] and [paralleltest].

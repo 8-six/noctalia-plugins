@@ -71,8 +71,6 @@ function M.chrome(card: Card, look: looks.Look): number
   return HEADER + (if card.source.notice then NOTICE else 0) + look.padding
 end
 
--- ── Header ──────────────────────────────────────────────────────────────────
-
 local function hoverHandler(self: Panel, id: string, part: string): (string, string) -> ()
   return function(state, _key)
     context.hover(self, id, part, state == "true")
@@ -205,8 +203,6 @@ local function header(self: Panel, card: Card, slot: Slot, state: CardState?, ac
   )
 end
 
--- ── What changed in Grafana ─────────────────────────────────────────────────
-
 local function noticeText(notice: types.Notice): string
   local names: { string } = {}
 
@@ -269,8 +265,6 @@ local function noticeBar(self: Panel, card: Card, notice: types.Notice, width: n
     }
   )
 end
-
--- ── Body ────────────────────────────────────────────────────────────────────
 
 local function errorActions(self: Panel, card: Card, state: CardState?, actions: Actions): { body.Action }
   local list: { body.Action } = {

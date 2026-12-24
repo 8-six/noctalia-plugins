@@ -69,8 +69,6 @@ local function drawnY(fraction: number, height: number, lineWidth: number): numb
   return height * (1 - (pad + fraction * (1 - 2 * pad)))
 end
 
--- ── Building ────────────────────────────────────────────────────────────────
-
 -- The samples as ui.graph needs them to draw the style.
 local function styled(values: { number }, lineStyle: string): { number }
   local extra = math.max(1, math.min(EXTRA[lineStyle] or 1, MAX_SAMPLES // #values))
@@ -229,8 +227,6 @@ function M.color(model: Model, index: number, look: looks.Look): string
   return palette.series(index, if series then series.color else nil, model.colors, look.palette)
 end
 
--- ── Lines ───────────────────────────────────────────────────────────────────
-
 local function strokeOf(props: Props, index: number, isAlone: boolean): Stroke
   local look, hint = props.look, props.state.hint
   local isLit = hint == nil or hint == index
@@ -365,8 +361,6 @@ local function endDot(props: Props, plot: Plot): { UiNode }
 
   return { plotlib.dot(x, y, HALO, palette.alpha(color, 0.25), "halo"), plotlib.dot(x, y, DOT, color, "end") }
 end
-
--- ── Pointer ─────────────────────────────────────────────────────────────────
 
 -- The values of a column. `pinned` is the column to compare them with.
 local function readingsAt(props: Props, column: number, pinned: number?): { plotlib.Reading }

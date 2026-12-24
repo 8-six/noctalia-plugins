@@ -30,8 +30,6 @@ local M = {}
 
 local forms: { [Panel]: Form } = setmetatable({}, { __mode = "k" }) :: any
 
--- ── List ────────────────────────────────────────────────────────────────────
-
 local function connectionRow(self: Panel, connection: Connection, width: number): UiNode
   local stopped = connection.authStopped
   local detail = if stopped then noctalia.tr("conn.stopped") else noctalia.trp("conn.used_by", connection.usedBy or 0)
@@ -107,8 +105,6 @@ function M.drawList(self: Panel): UiNode
     footer.draw({ kit.caption(noctalia.tr("conn.groups_hint")) }, { add }),
   })
 end
-
--- ── Form ────────────────────────────────────────────────────────────────────
 
 function M.edit(self: Panel, connection: Connection?, returnTo: string, url: string?)
   local fields: any = util.deepCopy(connection)

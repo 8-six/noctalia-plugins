@@ -406,7 +406,7 @@
     },
     "card2": {
       "label": "Second card",
-      "description": "Optional second value, like the sysmon's second stat. Id or title."
+      "description": "Optional second value. Id (c-…) or title."
     },
     "series2": {
       "label": "Second series",

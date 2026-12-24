@@ -48,8 +48,6 @@ local LONG = {
   column("amount", "number", { 5, 1, 7 }),
 }
 
--- ── Columns ─────────────────────────────────────────────────────────────────
-
 local matrix = build({
   type = "barchart",
   options = { stacking = "normal" },
@@ -87,8 +85,6 @@ check("a time chart without times becomes columns", timeless.kind, "barchart")
 local unknown = build({ type = "table", transformations = { { id = "joinByField" } } }, LONG)
 check("an unknown transformation is reported", unknown.notices, { "transformations" })
 
--- ── Items ───────────────────────────────────────────────────────────────────
-
 local pie = build({ type = "piechart" }, {
   column("Success", "number", { 90 }),
   column("Failure", "number", { 10 }),
@@ -102,8 +98,6 @@ local gauge = build({ type = "gauge", fieldConfig = { defaults = { unit = "perce
 })
 local reading = (gauge.items :: { types.ItemModel })[1]
 check("gauge: a percentage goes to 100", { reading.lo, reading.hi }, { 0, 100 })
-
--- ── Tables ──────────────────────────────────────────────────────────────────
 
 local colored = build({
   type = "table",
@@ -140,8 +134,6 @@ check(
   { 2, 1, 3 }
 )
 check("table: names sort too", tables.order(sortedTable, { column = 1, isDescending = false }), { 2, 1, 3 })
-
--- ── Empty ───────────────────────────────────────────────────────────────────
 
 check("no rows is no data", model.hasData(build({ type = "stat" }, { column("n", "number", {}) })), false)
 

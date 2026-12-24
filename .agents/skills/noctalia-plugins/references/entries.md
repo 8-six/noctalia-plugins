@@ -79,7 +79,6 @@ large answer once, in the service, and split long work over several ticks.
 - `require("./lib/x.luau")` is relative to the file that has the call, with the extension. Each entry loads its own
   copy, so a module cannot share memory between entries.
 - Saving a script or a loaded module reloads the entry. Saving `plugin.toml` applies on the next configuration reload.
-- Several files saved in a row can load half written and log errors that no longer exist.
 
 ## Driving it
 

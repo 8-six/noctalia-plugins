@@ -1,5 +1,5 @@
 --!strict
--- Everything that is not a time chart: big numbers, rings, bars, tables and legends. Each function
+-- Everything that is not a time chart: big numbers, rings, bars and tables. Each function
 -- fills exactly the box it is given, so cards in a row line up.
 
 local cell = require("./cell.luau")

@@ -43,9 +43,9 @@ its own, off the UI thread, on a CPU budget, and talks to the others through `no
 
 3. Look at every state the change can reach: empty, loading, with data, old data, an error, long text, light and dark
    (`just nox msg theme-mode-set light`), and pt-BR (`NOX_LANG=pt_BR.UTF-8 just up grafana`).
-4. Bump `version`, and update the plugin's `README.md` when a setting, an entry or a command changed.
+4. Update the plugin's `README.md` when a setting, an entry or a command changed.
 5. Run `just check`, `just nox lint /plugins/<name>`, and `just nox problems` after a fresh `just up`. Done when the
-   three are clean and step 3 has no state left. Where the container cannot run, say so and name what nobody has seen.
+   three are clean and step 3 has no state left.
 
 ## New plugin
 

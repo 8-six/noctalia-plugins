@@ -207,8 +207,6 @@ local function cardActions(self: Panel): cardView.Actions
   }
 end
 
--- ── Drawing ─────────────────────────────────────────────────────────────────
-
 -- What the header, a warning and a message leave for the grid.
 local function gridRoom(self: Panel): number
   local taken = chrome.height() + style.SPACE.md + grid.END_HEIGHT + 2 * tokens.SCROLL_INSET.y
@@ -400,8 +398,6 @@ local function draw(self: Panel, known: { [string]: Screen })
     align = "stretch",
   }, children))
 end
-
--- ── Life of the panel ───────────────────────────────────────────────────────
 
 local function heartbeat(self: Panel)
   local ids: { string } = {}

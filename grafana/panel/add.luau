@@ -126,8 +126,6 @@ function M.importLink(self: Panel, url: string)
   import(self, form, { url = url })
 end
 
--- ── Panels of one dashboard ─────────────────────────────────────────────────
-
 local function addedPanels(self: Panel, uid: string): { [number]: boolean }
   local added: { [number]: boolean } = {}
 
@@ -270,8 +268,6 @@ local function drawListing(self: Panel, form: Form, listing: Listing): UiNode
     listingFooter(self, form, listing, ids),
   })
 end
-
--- ── One field: a link imports, anything else searches ───────────────────────
 
 local function isLink(typed: string): boolean
   return string.match(typed, "^%s*https?://%S") ~= nil
@@ -479,8 +475,6 @@ local function drawSource(self: Panel, form: Form): UiNode
 
   return ui.column({ key = "source", flexGrow = 1, gap = style.SPACE.md }, children)
 end
-
--- ── Screen ──────────────────────────────────────────────────────────────────
 
 function M.setTab(self: Panel, tab: string)
   local form = formOf(self)

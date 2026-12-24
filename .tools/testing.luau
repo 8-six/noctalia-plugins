@@ -1,5 +1,5 @@
 --!strict
--- The smallest useful test helper. Run a test file with `just test`.
+-- `check` and the totals for the files that `just test` runs.
 
 local failures, passed = 0, 0
 
