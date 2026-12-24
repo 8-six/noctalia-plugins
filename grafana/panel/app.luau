@@ -170,17 +170,17 @@ local function menuItems(self: Panel, card: Card): { cardmenu.Item }
   end
 
   return {
+    item("edit", "pencil", true, edit.open),
+    item("duplicate", "copy-plus", true, duplicate),
+    item("copy", "copy", headlineOf(self.states[card.id]) ~= nil, copyValue),
     item("open", "external-link", isImport, openLink),
     item("sync", "cloud-download", isImport, syncCard),
-    item("copy", "copy", headlineOf(self.states[card.id]) ~= nil, copyValue),
-    item("duplicate", "copy-plus", true, duplicate),
     item("first", "arrow-bar-to-up", order[1] ~= card.id, function(_, target)
       moveTo(self, target, 1)
     end),
     item("last", "arrow-bar-to-down", order[#order] ~= card.id, function(_, target)
       moveTo(self, target, #order)
     end),
-    item("edit", "pencil", true, edit.open),
     item("delete", "trash", true, function(_, target)
       deleteCard(self, target.id)
     end),
@@ -295,7 +295,7 @@ local function screens(self: Panel): { [string]: Screen? }
       return if card then card.source.dashboardTitle or cardlib.title(card) else ""
     end,
     draw = function()
-      return detail.draw(self, actions.edit, function(card)
+      return detail.draw(self, actions, function(card)
         openLink(self, card)
       end)
     end,

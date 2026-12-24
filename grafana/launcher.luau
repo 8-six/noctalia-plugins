@@ -40,15 +40,7 @@ local function subtitle(card: types.Card): string
     table.insert(parts, noctalia.tr("card.more", { count = hidden }))
   end
 
-  if card.source.dashboardTitle then
-    table.insert(parts, card.source.dashboardTitle)
-  end
-
-  if state and state.fetchedAt then
-    table.insert(parts, text.age(state.fetchedAt))
-  end
-
-  return table.concat(parts, " · ")
+  return if #parts > 0 then table.concat(parts, " · ") else card.source.dashboardTitle or ""
 end
 
 local function result(card: types.Card, position: number, wanted: string): LauncherResult?

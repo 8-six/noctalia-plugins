@@ -81,6 +81,11 @@ local function connectionRow(self: Panel, connection: Connection, width: number)
   })
 end
 
+-- As wide as what scrolls above it.
+local function narrow(node: UiNode, width: number): UiNode
+  return ui.column({ key = "narrow", width = width, align = "stretch" }, { node })
+end
+
 function M.drawList(self: Panel): UiNode
   local width = kit.scrollRoom(self.width)
   local rows: { UiNode } = {}
@@ -102,7 +107,7 @@ function M.drawList(self: Panel): UiNode
 
   return ui.column({ flexGrow = 1, gap = style.SPACE.md }, {
     kit.scroll("connections", width, style.SPACE.sm, rows),
-    footer.draw({ kit.caption(noctalia.tr("conn.groups_hint")) }, { add }),
+    narrow(footer.draw({ kit.caption(noctalia.tr("conn.groups_hint")) }, { add }), width),
   })
 end
 
@@ -205,7 +210,7 @@ local function save(self: Panel, form: Form)
     end
 
     context.go(self, form.returnTo)
-    context.say(self, noctalia.tr("conn.saved", { store = text.optional(`store.{reply.backend}`) or "" }))
+    context.say(self, noctalia.tr("conn.saved"))
   end)
 
   context.invalidate(self)
@@ -366,7 +371,15 @@ local function advancedSection(self: Panel, form: Form, width: number): UiNode
   )
 
   return kit.section(noctalia.tr("conn.advanced"), {
-    kit.columns({ kit.field(noctalia.tr("conn.org"), org, noctalia.tr("conn.org_hint"), nil, 260) }),
+    kit.columns({
+      kit.field(
+        noctalia.tr("conn.org"),
+        org,
+        noctalia.tr("conn.org_hint"),
+        nil,
+        kit.part(width - 2 * style.SPACE.lg, 1, 2)
+      ),
+    }),
     kit.toggle(noctalia.tr("conn.insecure"), form.fields.insecureTls == true, function(isOn)
       form.fields.insecureTls = isOn
       context.invalidate(self)
@@ -393,7 +406,7 @@ function M.drawForm(self: Panel): UiNode
   local sections =
     { serverSection(self, form, width), loginSection(self, form, width), advancedSection(self, form, width) }
   local children = { kit.scroll("form", width, style.SPACE.md, sections) }
-  local result = testResult(form, self.width)
+  local result = testResult(form, width)
 
   if result then
     table.insert(children, result)
@@ -427,7 +440,7 @@ function M.drawForm(self: Panel): UiNode
       ),
     })
 
-  table.insert(children, bar)
+  table.insert(children, narrow(bar, width))
 
   return ui.column({ flexGrow = 1, gap = style.SPACE.md }, children)
 end

@@ -42,6 +42,8 @@ local HEADLINE_HEIGHT = style.CONTROL.lg
 local SWATCH, SWATCH_HEIGHT = style.SPACE.sm, style.SPACE.xs
 local GAP = style.SPACE.sm
 local MAX_ENTRY_WIDTH = 220
+local REST_WIDTH = 28 -- of "+N"
+local LEAST_NAMES = 3 -- with fewer than this, names matter more than values
 local MAX_NAMES = 12 -- in the tooltip of "+N"
 
 local M = {}
@@ -49,7 +51,14 @@ local M = {}
 local cache: { [Model]: { Entry } } = setmetatable({}, { __mode = "k" }) :: any
 
 local function gridOf(props: Props, count: number, entryWidth: number, hasValues: boolean): Grid
-  local columns = math.max(1, (props.width + GAP) // (entryWidth + GAP))
+  local room = props.width
+  local columns = math.max(1, (room + GAP) // (entryWidth + GAP))
+
+  if columns * math.max(1, props.maxRows) < count then
+    room -= style.text(REST_WIDTH) + GAP
+    columns = math.max(1, (room + GAP) // (entryWidth + GAP))
+  end
+
   local lines = math.ceil(count / columns)
 
   -- As many rows with fewer columns fills the last one better: 2 and 2, not 3 and 1.
@@ -58,12 +67,12 @@ local function gridOf(props: Props, count: number, entryWidth: number, hasValues
   end
 
   -- A few entries share the whole width, but a name stays close to its value.
-  local shared = (props.width - (math.min(columns, count) - 1) * GAP) / math.min(columns, count)
+  local shared = (room - (math.min(columns, count) - 1) * GAP) / math.min(columns, count)
 
   return {
     columns = columns,
     rows = math.min(math.max(1, props.maxRows), math.ceil(count / columns)),
-    width = math.max((props.width - (columns - 1) * GAP) / columns, math.min(shared, style.text(MAX_ENTRY_WIDTH))),
+    width = math.max((room - (columns - 1) * GAP) / columns, math.min(shared, style.text(MAX_ENTRY_WIDTH))),
     hasValues = hasValues,
   }
 end
@@ -80,7 +89,7 @@ local function bestGrid(props: Props, count: number): Grid
 
   local narrow = gridOf(props, count, style.text(NARROW_ENTRY_WIDTH), false)
 
-  return if narrow.columns * narrow.rows >= count or wide.columns * wide.rows < 2 then narrow else wide
+  return if narrow.columns * narrow.rows >= count or wide.columns * wide.rows < LEAST_NAMES then narrow else wide
 end
 
 local function countOf(model: Model): number
@@ -242,7 +251,7 @@ local function chip(props: Props, source: Entry, index: number, grid: Grid): UiN
 end
 
 -- How many series did not fit, with their names under the pointer.
-local function rest(entries: { Entry }, shown: number, total: number, width: number): UiNode
+local function rest(entries: { Entry }, shown: number, total: number): UiNode
   local names: { string } = {}
 
   for i = shown + 1, math.min(#entries, shown + MAX_NAMES) do
@@ -255,10 +264,8 @@ local function rest(entries: { Entry }, shown: number, total: number, width: num
 
   return ui.row({
     key = "rest",
-    width = width,
     height = style.text(ENTRY_HEIGHT),
     align = "center",
-    paddingH = style.SPACE.sm,
     tooltip = table.concat(names, "\n"),
   }, {
     ui.label({
@@ -279,7 +286,8 @@ function M.draw(props: Props, tween: readouts.Tween): UiNode
   local total = countOf(props.model)
   local grid = bestGrid(props, total)
   local cells = grid.columns * grid.rows
-  local shown = math.min(#entries, if total > cells then cells - 1 else total)
+  local shown = math.min(#entries, total, cells)
+  local last = math.min(shown + 1, cells) -- where "+N" goes
   local rows: { UiNode } = {}
 
   for first = 1, math.min(total, cells), grid.columns do
@@ -290,8 +298,8 @@ function M.draw(props: Props, tween: readouts.Tween): UiNode
     end
 
     -- "+N" goes right after the last series.
-    if total > shown and shown >= first - 1 and shown < first + grid.columns - 1 then
-      table.insert(chips, rest(entries, shown, total, grid.width))
+    if total > shown and last >= first and last < first + grid.columns then
+      table.insert(chips, rest(entries, shown, total))
     end
 
     table.insert(rows, ui.row({ key = `entries{first}`, gap = GAP }, chips))

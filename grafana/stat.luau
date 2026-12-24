@@ -19,6 +19,15 @@ local GAUGE_WIDTH, GAUGE_HEIGHT = style.SPACE.xs, style.GLYPH.sm
 local SPARK_WIDTH, SPARK_HEIGHT = 40, 16
 local VERTICAL_FONT = style.TYPE.mini
 local HOVER_INTERVAL_MS = 5000
+-- A tooltip has room for a few words.
+local FAILURES: { [string]: string? } = {
+  auth = "login",
+  forbidden = "login",
+  secret_missing = "login",
+  transport = "server",
+  timeout = "server",
+  offline = "server",
+}
 
 local references: { string } = { viewer.setting("card", "") }
 local seriesIndexes: { number } = { math.max(1, viewer.setting("series", 1) // 1) }
@@ -129,6 +138,44 @@ local function worstSeverity(list: { Part }): number
   return worst
 end
 
+local function reasonOf(state: types.CardState?): string?
+  return if state and state.status == "error"
+    then noctalia.tr(`widget.failed.{FAILURES[state.errorKind or ""] or "other"}`)
+    else nil
+end
+
+local function cardRow(card: types.Card, part: Part): TooltipRow
+  local value, state = part.value, part.state
+  local title = cardlib.title(card)
+
+  if value == nil then
+    return { key = title, value = reasonOf(state) or noctalia.tr("card.waiting") }
+  end
+
+  -- With several series, the title of the card does not tell which one this is.
+  return { key = if headline.count(state) > 1 then value.name else title, value = value.full }
+end
+
+-- Why the first old value is old, and how old. The others mostly share the connection and the reason.
+local function oldRows(list: { Part }): { TooltipRow }
+  for _, part in list do
+    local state = part.state
+    local reason = reasonOf(state)
+
+    if part.value and state and state.fetchedAt and (reason or state.isStale) then
+      local rows: { TooltipRow } = { { key = noctalia.tr("widget.updated"), value = text.age(state.fetchedAt) } }
+
+      if reason then
+        table.insert(rows, 1, { key = noctalia.tr("widget.error"), value = reason })
+      end
+
+      return rows
+    end
+  end
+
+  return {}
+end
+
 local function tooltip(list: { Part }): { TooltipRow }
   local config = view.config
   local title = noctalia.tr("title")
@@ -144,26 +191,23 @@ local function tooltip(list: { Part }): { TooltipRow }
   local rows: { TooltipRow } = {}
 
   for i, part in list do
-    local card, state = view.cards[i], part.state
+    local card = view.cards[i]
 
     if not card then
       table.insert(rows, { key = title, value = noctalia.tr("widget.not_found", { card = references[i] }) })
       continue
     end
 
-    local age = if state and state.fetchedAt then text.age(state.fetchedAt) else noctalia.tr("card.waiting")
-    table.insert(rows, { key = cardlib.title(card), value = age })
-
-    if part.value then
-      table.insert(rows, { key = part.value.name, value = part.value.full })
-    end
-
-    if state and state.status == "error" then
-      table.insert(rows, { key = noctalia.tr("widget.error"), value = text.errorTitle(state.errorKind) })
-    end
+    table.insert(rows, cardRow(card, part))
   end
 
-  table.insert(rows, { key = noctalia.tr("widget.hint"), value = "" })
+  for _, row in oldRows(list) do
+    table.insert(rows, row)
+  end
+
+  for _, button in { "click", "middle", "right" } do
+    table.insert(rows, { key = noctalia.tr(`widget.button.{button}`), value = noctalia.tr(`widget.action.{button}`) })
+  end
 
   return rows
 end

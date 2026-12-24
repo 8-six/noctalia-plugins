@@ -135,7 +135,11 @@ function M.grid(look: looks.Look, ticks: { Tick }, marks: { Mark }, plotWidth: n
       table.insert(layers, stack.at(0, tick.y, line))
     end
 
-    local y = math.clamp(tick.y - style.text(CAPTION_HEIGHT) / 2, 0, plotHeight - style.text(CAPTION_HEIGHT) / 2)
+    local y = math.clamp(
+      tick.y - style.text(CAPTION_HEIGHT) / 2,
+      -style.text(CAPTION_HEIGHT) / 2,
+      plotHeight - style.text(CAPTION_HEIGHT) / 2
+    )
     table.insert(layers, stack.at(plotWidth + LABEL_GAP, y, caption(`value{i}`, tick.label, room, "end")))
   end
 
