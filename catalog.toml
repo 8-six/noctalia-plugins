@@ -20,3 +20,16 @@ icon = "chart-area-line"
 description = "Grafana dashboards in your shell: live cards, bar and desktop widgets, offline cache and sync."
 plugin_api = 63
 tags = ["bar", "desktop", "launcher", "panel", "service", "development", "network", "system"]
+
+[[plugin]]
+id = "8-six/vanilla-os"
+name = "Vanilla OS"
+version = "0.3.0"
+updated_at = 1798125026
+added_at = 1798125026
+author = "8-six"
+license = "MIT"
+icon = "versions"
+description = "System, Flatpak and apt updates of Vanilla OS in your shell: check, install, restart and go back."
+plugin_api = 63
+tags = ["bar", "launcher", "panel", "service", "system", "utility"]
