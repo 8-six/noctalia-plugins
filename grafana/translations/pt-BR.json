@@ -91,7 +91,6 @@
   },
   "common": {
     "save": "Salvar",
-    "cancel": "Cancelar",
     "delete": "Excluir",
     "confirm_delete": "Clique de novo para excluir",
     "close": "Fechar",
@@ -105,7 +104,6 @@
     "title": "Conexões",
     "new": "Nova conexão",
     "edit": "Editar conexão",
-    "edit_title": "Editar “{name}”",
     "none": "Nenhuma conexão ainda.",
     "groups_hint": "Cada conexão é um login compartilhado pelos cartões.",
     "stopped": "Pausada: o login falhou",
@@ -199,11 +197,7 @@
     "paste_hint": "A conexão é criada a partir do link e só pede o seu acesso."
   },
   "browse": {
-    "search": "Buscar dashboards",
-    "search_ph": "nome ou tag",
-    "hint": "Escolha uma conexão para listar os dashboards.",
     "none": "Nenhum dashboard encontrado",
-    "add_panel": "Adicionar este painel",
     "none_hint": "Tente outro nome ou cole o link."
   },
   "query": {
@@ -434,10 +428,6 @@
     "show_title": {
       "label": "Mostrar título",
       "description": "Título do cartão e idade dos dados acima do gráfico."
-    },
-    "background": {
-      "label": "Fundo",
-      "description": "Desenha um fundo arredondado atrás do cartão."
     }
   }
 }

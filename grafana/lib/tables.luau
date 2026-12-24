@@ -78,10 +78,11 @@ function M.build(spec: Spec, source: frames.Table, separator: string): types.Tab
   end
 
   local picked = transform.pick(source, kept, names)
-  local rows, colors: { { [number]: string } } = picked.rows, {}
+  local rows, colors: { { string } } = picked.rows, {}
 
   for r = 1, math.min(#rows, MAX_ROWS) do
-    local rowColors: { [number]: string } = {}
+    -- No holes: the state that carries this to the panels keeps only complete lists.
+    local rowColors = table.create(#columns, "") :: { string }
 
     for c, column in columns do
       local value = picked.raw[r][c]

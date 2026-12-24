@@ -126,10 +126,11 @@ local function advance(spring: Spring, seconds: number)
   end
 end
 
--- Moves every spring by one frame. Returns true while something still moves.
+-- Moves every spring by one frame. Returns true when something moved, so that the frame in which a
+-- value lands is drawn too.
 function M.tick(animator: Animator, deltaMs: number): boolean
   local seconds = math.clamp(deltaMs / 1000, 0, MAX_FRAME_SECONDS) * animator.speed
-  local stillMoving = false
+  local hasMoved = false
 
   for _, spring in animator.springs do
     if not isMoving(spring) then
@@ -142,10 +143,10 @@ function M.tick(animator: Animator, deltaMs: number): boolean
       advance(spring, seconds)
     end
 
-    stillMoving = stillMoving or isMoving(spring)
+    hasMoved = true
   end
 
-  return stillMoving
+  return hasMoved
 end
 
 function M.isActive(animator: Animator): boolean

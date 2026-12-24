@@ -598,7 +598,7 @@ local function rowColors(model: Model, row: number): { [number]: string }
   local result: { [number]: string } = {}
 
   for c, name in colors or {} do
-    result[c] = palette.threshold(name, model.colors, "on_surface")
+    result[c] = if name == "" then "on_surface" else palette.threshold(name, model.colors, "on_surface")
   end
 
   return result

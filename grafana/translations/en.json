@@ -91,7 +91,6 @@
   },
   "common": {
     "save": "Save",
-    "cancel": "Cancel",
     "delete": "Delete",
     "confirm_delete": "Click again to delete",
     "close": "Close",
@@ -105,7 +104,6 @@
     "title": "Connections",
     "new": "New connection",
     "edit": "Edit connection",
-    "edit_title": "Edit “{name}”",
     "none": "No connections yet.",
     "groups_hint": "Each connection is one login shared by its cards.",
     "stopped": "Paused: login failed",
@@ -199,11 +197,7 @@
     "paste_hint": "The connection is created from the link, and only asks for your access."
   },
   "browse": {
-    "search": "Search dashboards",
-    "search_ph": "name or tag",
-    "hint": "Pick a connection to list its dashboards.",
     "none": "No dashboards found",
-    "add_panel": "Add this panel",
     "none_hint": "Try another name, or paste its link."
   },
   "query": {
@@ -434,10 +428,6 @@
     "show_title": {
       "label": "Show title",
       "description": "Card title and data age above the chart."
-    },
-    "background": {
-      "label": "Background",
-      "description": "Draw a rounded background behind the card."
     }
   }
 }

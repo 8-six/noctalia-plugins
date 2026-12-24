@@ -11,7 +11,7 @@ local viewer = require("./lib/viewer.luau")
 
 local MIN_WIDTH, MAX_WIDTH = 160, 1600
 local MIN_HEIGHT, MAX_HEIGHT = 40, 1000
-local PADDING, BARE_PADDING = 16, 4
+local PADDING = 4 -- the shell draws the background and its padding
 local HEADER = 40
 
 local function setting(key: string, fallback: any): any
@@ -21,8 +21,6 @@ end
 
 local width = math.clamp(setting("width", 360) // 1, MIN_WIDTH, MAX_WIDTH)
 local height = math.clamp(setting("height", 140) // 1, MIN_HEIGHT, MAX_HEIGHT)
-local hasBackground = setting("background", false) == true
-local padding = if hasBackground then PADDING else BARE_PADDING
 
 local animator = motion.new()
 local column: number? = nil
@@ -62,7 +60,7 @@ local function header(title: string): UiNode
   end
 
   return ui.row(
-    { key = "header", width = width, height = HEADER, paddingH = padding, gap = style.SPACE.sm, align = "center" },
+    { key = "header", width = width, height = HEADER, paddingH = PADDING, gap = style.SPACE.sm, align = "center" },
     children
   )
 end
@@ -87,7 +85,7 @@ local function content(): UiNode
         text = message,
         fontSize = style.TYPE.body,
         color = "on_surface_variant",
-        maxWidth = width - 2 * padding,
+        maxWidth = width - 2 * PADDING,
       }),
     })
   end
@@ -96,7 +94,7 @@ local function content(): UiNode
     state = viewer.state(view, 1),
     width = width,
     height = height,
-    padding = padding,
+    padding = PADDING,
     tween = tween,
     focus = focus,
     column = column,
@@ -128,10 +126,7 @@ local function draw()
   desktopWidget.render(ui.column({
     width = width,
     gap = 0,
-    paddingV = if hasBackground then style.SPACE.sm else 0,
     align = "start",
-    radius = if hasBackground then style.radius(style.CORNER.xl, style.cornerScale()) else 0,
-    fill = if hasBackground then "surface_container/0.88" else nil,
     onClick = function()
       viewer.openPanel(view, false)
     end,

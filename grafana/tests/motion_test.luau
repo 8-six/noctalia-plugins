@@ -26,6 +26,16 @@ run(moving, 200)
 check("it arrives exactly", motion.value(moving, "x", 20, motion.EFFECT), 20)
 check("and stops asking for frames", motion.isActive(moving), false)
 
+local landing = motion.new()
+motion.enter(landing, "n", 0, 285, motion.SLOW_EFFECT)
+local drawn = 0
+
+while motion.tick(landing, FRAME_MS) do
+  drawn = motion.value(landing, "n", 285, motion.SLOW_EFFECT)
+end
+
+check("the last frame drawn shows the target", drawn, 285)
+
 local delayed = motion.new()
 motion.enter(delayed, "card:a:fade", 0, 1, motion.EFFECT, 100)
 run(delayed, 3)

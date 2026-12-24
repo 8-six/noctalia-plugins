@@ -179,7 +179,7 @@ export type TableModel = {
   columns: { string },
   numeric: { boolean },
   rows: { { string } },
-  colors: { { [number]: string } }?, -- colors[row][column], threshold color names
+  colors: { { string } }?, -- colors[row][column], "" for none
   total: number,
 }
 

@@ -196,13 +196,6 @@ entry = "desktop.luau"
   description_key = "settings.show_title.description"
   default = true
 
-  [[desktop_widget.setting]]
-  key = "background"
-  type = "bool"
-  label_key = "settings.background.label"
-  description_key = "settings.background.description"
-  default = false
-
 [[launcher_provider]]
 id = "cards"
 entry = "launcher.luau"
