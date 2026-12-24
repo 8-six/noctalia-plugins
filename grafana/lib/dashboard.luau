@@ -2,6 +2,7 @@
 -- Dashboard JSON to panels and variables in a small stable shape. That shape is what a card keeps
 -- as its "upstream", so only fields that change the card are copied.
 
+local transform = require("./transform.luau")
 local types = require("./types.luau")
 local util = require("./util.luau")
 
@@ -21,8 +22,8 @@ local PANEL_TYPES: { [string]: string } = {
   singlestat = "stat",
   gauge = "gauge",
   bargauge = "bargauge",
-  barchart = "bargauge",
-  piechart = "bargauge",
+  barchart = "barchart",
+  piechart = "piechart",
   table = "table",
   ["table-old"] = "table",
   text = "text",
@@ -76,6 +77,10 @@ local function thresholdSteps(defaults: any): { types.Step }?
   return if #steps > 0 then steps else nil
 end
 
+local function isColored(cellOptions: any): boolean?
+  return if string.find(tostring(asTable(cellOptions).type), "^color") then true else nil
+end
+
 local function readOverride(properties: any): types.FieldOverride
   local result: types.FieldOverride = {}
 
@@ -86,10 +91,33 @@ local function readOverride(properties: any): types.FieldOverride
       result.color = asText(asTable(property.value).fixedColor)
     elseif property.id == "unit" then
       result.unit = asText(property.value)
+    elseif property.id == "decimals" then
+      result.decimals = tonumber(property.value)
+    elseif property.id == "thresholds" then
+      result.thresholds = thresholdSteps({ thresholds = property.value })
+    elseif property.id == "custom.cellOptions" then
+      result.isColored = isColored(property.value)
+    elseif property.id == "custom.hidden" then
+      result.hidden = property.value == true
     end
   end
 
   return result
+end
+
+-- Several rules may match one field; the later ones win.
+local function merge(old: types.FieldOverride?, new: types.FieldOverride): types.FieldOverride
+  if old == nil then
+    return new
+  end
+
+  local merged: any = table.clone(old)
+
+  for key, value in new :: any do
+    merged[key] = value
+  end
+
+  return merged
 end
 
 local function fieldOverrides(fieldConfig: any): { [string]: types.FieldOverride }
@@ -103,7 +131,7 @@ local function fieldOverrides(fieldConfig: any): { [string]: types.FieldOverride
       local override = readOverride(entry.properties)
 
       if next(override :: any) ~= nil then
-        overrides[target] = override
+        overrides[target] = merge(overrides[target], override)
       end
     end
   end
@@ -128,15 +156,43 @@ local function panelUnit(panel: any, defaults: any): string?
   return asText(defaults.unit) or asText(panel.format) or asText(asTable(asTable(panel.yaxes)[1]).format)
 end
 
+-- Bars in a time series panel are a column chart.
+local function panelKind(rawType: string, custom: any): string
+  local kind = PANEL_TYPES[rawType] or "timeseries"
+  return if kind == "timeseries" and custom.drawStyle == "bars" then "barchart" else kind
+end
+
+local function readTransforms(panel: any): ({ types.Transform }?, number)
+  local supported: { types.Transform } = {}
+  local others = 0
+
+  for _, entry in asTable(panel.transformations) do
+    if entry.disabled then
+      continue
+    end
+
+    if transform.isSupported(entry.id) then
+      table.insert(supported, { id = entry.id, options = util.deepCopy(asTable(entry.options)) })
+    else
+      others += 1
+    end
+  end
+
+  return if #supported > 0 then supported else nil, others
+end
+
 function M.normalize(panel: any): Spec
   local fieldConfig = asTable(panel.fieldConfig)
   local defaults = asTable(fieldConfig.defaults)
   local options = asTable(panel.options)
+  local custom = asTable(defaults.custom)
+  local stacking = options.stacking or asTable(custom.stacking).mode
+  local transforms, others = readTransforms(panel)
   local rawType = asText(panel.type) or "timeseries"
 
   return {
     panelId = tonumber(panel.id) or 0,
-    type = PANEL_TYPES[rawType] or "timeseries",
+    type = panelKind(rawType, custom),
     rawType = rawType,
     supported = PANEL_TYPES[rawType] ~= nil,
     title = asText(panel.title) or "",
@@ -153,7 +209,12 @@ function M.normalize(panel: any): Spec
     maxDataPoints = tonumber(panel.maxDataPoints),
     timeFrom = asText(panel.timeFrom),
     timeShift = asText(panel.timeShift),
-    transformations = #asTable(panel.transformations),
+    transforms = transforms,
+    transformations = others,
+    isStacked = if stacking == "normal" or stacking == "percent" then true else nil,
+    xField = asText(options.xField),
+    areRows = if asTable(options.reduceOptions).values == true then true else nil,
+    isColored = isColored(custom.cellOptions),
     libraryPanelUid = asText(asTable(panel.libraryPanel).uid),
     content = if rawType == "text" then asText(options.content) else nil,
     overrides = fieldOverrides(fieldConfig),

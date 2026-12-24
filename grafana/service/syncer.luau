@@ -16,6 +16,7 @@ export type OnSynced = (changed: number, err: string?) -> ()
 
 local DEFAULT_CHECK_HOURS = 6
 local HOUR_SECONDS = 3600
+local REREAD_SECONDS = 60
 
 local M = {}
 
@@ -39,6 +40,20 @@ local function propose(source: types.Source, new: types.Upstream?, version: numb
     version = version,
     changes = if new then sync.changes(source.upstream, new) else {},
   }
+end
+
+-- The panel is the same, but this version of the plugin reads more of it: replace it quietly.
+local function readAgain(app: App, card: Card, new: types.Upstream?, version: number?): boolean
+  local source = card.source
+
+  if new == nil or source.upstream.shape == sync.SHAPE or version == nil or version ~= source.version then
+    return false
+  end
+
+  source.upstream = new
+  apps.schedule(app, card.id)
+
+  return true
 end
 
 -- Compares one card with its panel as it is now. Returns true when the card changed.
@@ -105,7 +120,8 @@ local function syncCard(
   local source = card.source
   source.checkedAt = os.time()
   source.dashboardTitle = util.asText(loaded.json.title) or source.dashboardTitle
-  local isSkipped = card.sync == "off" or source.version == loaded.version
+  local isCurrent = source.version == loaded.version and source.upstream.shape == sync.SHAPE
+  local isSkipped = card.sync == "off" or isCurrent
 
   if isSkipped and not force then
     onDone(false)
@@ -121,7 +137,7 @@ local function syncCard(
 
   grafana.panel(app, connection, panel, function(merged)
     local new = if merged then sync.upstream(loaded.json, merged, source.urlVars) else nil
-    onDone(compare(app, card, new, loaded.version, force))
+    onDone(readAgain(app, card, new, loaded.version) or compare(app, card, new, loaded.version, force))
   end)
 end
 
@@ -173,7 +189,9 @@ function M.all(app: App, force: boolean)
   for _, card in app.config.cards do
     local uid = card.source.uid
     local isWatched = cards.isImport(card) and (force or card.sync ~= "off")
-    local isDue = force or os.time() - (card.source.checkedAt or 0) >= maxAge
+    local isOld = card.source.upstream.shape ~= sync.SHAPE
+    local wait = if isOld then math.min(maxAge, REREAD_SECONDS) else maxAge
+    local isDue = force or os.time() - (card.source.checkedAt or 0) >= wait
     local key = `{card.connection}/{uid}`
 
     if uid and isWatched and isDue and not seen[key] and not app.authStopped[card.connection] then

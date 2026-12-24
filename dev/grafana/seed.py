@@ -13,7 +13,7 @@ import os
 import sys
 from pathlib import Path
 
-from mock_grafana import WARN, panel
+from mock_grafana import COVERAGE, STATUS_BY_DAY, WARN, panel
 
 LATENCY = [("green", None), ("orange", 135), ("red", 150)]
 CARDS = [
@@ -26,6 +26,11 @@ CARDS = [
     ("hosts", panel(7, "timeseries", "CPU by host", "hosts", "percent"), {}),
     ("gaps", panel(8, "timeseries", "Probes with gaps", "gaps", "ms"), {}),
     ("services", panel(9, "table", "Services", "services"), {"span": 2}),
+    ("status", STATUS_BY_DAY, {"span": 2}),
+    ("share", panel(13, "piechart", "Share by status", "share"), {}),
+    ("months", panel(14, "barchart", "Invoices by month", "months"), {}),
+    ("coverage", COVERAGE, {}),
+    ("total", panel(16, "barchart", "Signups per day", "signups"), {}),
     ("broken", panel(10, "timeseries", "Broken query", "broken"), {}),
     ("slow", panel(11, "stat", "Slow query", "slow"), {}),
 ]
@@ -45,7 +50,11 @@ def normalized(raw):
         "unit": defaults.get("unit"),
         "thresholds": [{k: v for k, v in s.items() if v is not None} for s in steps] if steps else None,
         "transformations": 0,
-        "overrides": {},
+        "transforms": raw.get("transformations"),
+        "isStacked": raw.get("options", {}).get("stacking") == "normal" or None,
+        "isColored": "custom" in defaults or None,
+        "overrides": {o["matcher"]["options"]: {"color": o["properties"][0]["value"]["fixedColor"]}
+                      for o in raw["fieldConfig"]["overrides"]},
     }
 
 
@@ -60,7 +69,7 @@ def card(name, raw, extra):
         "base": "http://127.0.0.1:3000",
         "version": 3,
         "checkedAt": 4102444800,
-        "upstream": {"spec": spec, "vars": [], "refresh": "10s"},
+        "upstream": {"shape": 2, "spec": spec, "vars": [], "refresh": "10s"},
     }
     return {"id": f"c-{name}", "connection": "g-local", "source": source, "sync": "auto", "overrides": {},
             "vars": {}, "span": 1, "height": "md", "colors": "theme", **extra}
@@ -68,6 +77,8 @@ def card(name, raw, extra):
 
 def main():
     scenario = sys.argv[1] or "default"
+    if scenario == "data":  # NOX_DATA already brought its own
+        return
     plugin = "8-six/noctalia-grafana" if scenario == "legacy" else "8-six/grafana"
     data = Path(os.environ["NOX_DATA_ROOT"]) / plugin
     data.mkdir(parents=True, exist_ok=True)

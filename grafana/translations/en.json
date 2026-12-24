@@ -48,7 +48,13 @@
     "errors": {
       "one": "{count} error",
       "other": "{count} errors"
-    }
+    },
+    "cards": {
+      "one": "{count} card",
+      "other": "{count} cards"
+    },
+    "expand": "Open the large version",
+    "shrink": "Back to the compact version"
   },
   "card": {
     "no_data": "No data",
@@ -64,9 +70,14 @@
     "menu_tip": "More (right click: edit)",
     "drag_tip": "Drag to reorder",
     "untitled": "Untitled",
-    "copied": "Value copied",
+    "copied": "Copied: {value}",
     "deleted": "Card deleted",
-    "restored": "Card restored"
+    "restored": "Card restored",
+    "delta_tip": "Change over the period shown",
+    "total": "total",
+    "no_data_hint": "The query ran and returned nothing for this period.",
+    "retry": "Try again",
+    "fix_connection": "Fix connection"
   },
   "menu": {
     "edit": "Edit",
@@ -75,7 +86,8 @@
     "open": "Open in Grafana",
     "copy_value": "Copy value",
     "duplicate": "Duplicate",
-    "delete": "Delete"
+    "delete": "Delete",
+    "copy": "Copy value"
   },
   "common": {
     "save": "Save",
@@ -83,7 +95,11 @@
     "delete": "Delete",
     "confirm_delete": "Click again to delete",
     "close": "Close",
-    "back": "Back"
+    "back": "Back",
+    "saving": "Saving…",
+    "unsaved": "Discard your changes?",
+    "keep_editing": "Keep editing",
+    "discard": "Discard"
   },
   "conn": {
     "title": "Connections",
@@ -120,7 +136,13 @@
       "other": "{count} cards use this connection: move them first"
     },
     "advanced": "Advanced",
-    "sec_server": "Server"
+    "sec_server": "Server",
+    "url_hint": "The address you open in the browser, subpath included.",
+    "name_hint": "Optional: the address is used when empty.",
+    "org_hint": "Only for Grafanas with several.",
+    "need_url": "Start with http:// or https://",
+    "need_username": "Type the user",
+    "need_password": "Type the password or token"
   },
   "auth": {
     "basic": "User and password",
@@ -143,9 +165,7 @@
   },
   "add": {
     "title": "Add card",
-    "tab_link": "Link",
-    "tab_browse": "Browse",
-    "tab_query": "Query",
+    "tab_query": "Write a query",
     "url": "Grafana link",
     "url_hint": "Dashboard link, or a single panel with viewPanel.",
     "connection": "Connection",
@@ -170,14 +190,21 @@
       "one": "{count} panel skipped.",
       "other": "{count} panels skipped."
     },
-    "short": "Add"
+    "short": "Add",
+    "tab_grafana": "From Grafana",
+    "source": "Dashboard",
+    "source_ph": "Paste a Grafana link or type a name",
+    "source_hint": "A link to one panel (View or Share) imports just that panel.",
+    "paste": "Paste a Grafana link",
+    "paste_hint": "The connection is created from the link, and only asks for your access."
   },
   "browse": {
     "search": "Search dashboards",
     "search_ph": "name or tag",
     "hint": "Pick a connection to list its dashboards.",
     "none": "No dashboards found",
-    "add_panel": "Add this panel"
+    "add_panel": "Add this panel",
+    "none_hint": "Try another name, or paste its link."
   },
   "query": {
     "datasource": "Data source",
@@ -187,17 +214,28 @@
     "type": "Type",
     "query": "Query",
     "query_ph": "rate(http_requests_total[5m])",
-    "query_hint": "Goes in the data source's main field (expr, rawSql…). A JSON object sends the whole target.",
+    "query_hint": "Goes in the data source's main field. A JSON object sends the whole target. Ctrl+Enter runs it.",
     "create": "Create card",
-    "need_query": "Write the query first"
+    "need_query": "Write the query first",
+    "preview": "Preview",
+    "preview_hint": "Run the query to see the chart before creating the card.",
+    "run": "Run",
+    "need_ds": "Pick a data source",
+    "submit_hint": "Ctrl+Enter updates the preview.",
+    "sql_ph": "SELECT status, count(*) AS total\nFROM orders\nWHERE $__timeFilter(created_at)\nGROUP BY status",
+    "sql_time_ph": "SELECT $__timeGroup(created_at, '1d') AS time, count(*) AS total\nFROM orders\nWHERE $__timeFilter(created_at)\nGROUP BY 1 ORDER BY 1",
+    "sql_hint": "The first text column names each value; every number column is a series. Ctrl+Enter runs it.",
+    "sql_time_hint": "Lines need a column called time. Ctrl+Enter runs it."
   },
   "type": {
-    "timeseries": "Graph",
+    "timeseries": "Lines",
     "stat": "Stat",
     "gauge": "Gauge",
     "bargauge": "Bars",
     "table": "Table",
-    "text": "Text"
+    "text": "Text",
+    "barchart": "Columns",
+    "piechart": "Donut"
   },
   "edit": {
     "title_h": "Edit card",
@@ -227,11 +265,14 @@
     "colors": "Colors",
     "colors_theme": "Theme",
     "colors_grafana": "Grafana",
-    "sync": "Grafana changes",
+    "sync": "Grafana",
     "var_free": "Type the value; commas for several",
     "sec_look": "Appearance",
     "sec_data": "Data",
-    "range_custom": "Custom"
+    "range_custom": "Custom",
+    "stacked": "Stack the columns",
+    "sync_mode": "When the panel changes in Grafana",
+    "detach": "Write my own query"
   },
   "sync": {
     "mode_auto": "Update",
@@ -254,7 +295,8 @@
     "ok": "OK",
     "done_changed": "Updated from Grafana",
     "done_same": "Already up to date",
-    "check_now": "Check now"
+    "check_now": "Check now",
+    "dashboard_gone": "The dashboard was removed from Grafana; showing the last copy"
   },
   "reason": {
     "panel_removed": "panel removed",
@@ -274,7 +316,8 @@
     "datasource": "data source",
     "thresholds": "thresholds",
     "interval": "interval",
-    "vars": "variables"
+    "vars": "variables",
+    "transforms": "transformations"
   },
   "err": {
     "unknown": "Unexpected error",
@@ -291,7 +334,7 @@
     "offline": "No network",
     "cancelled": "Cancelled",
     "query": "Query error",
-    "var_unresolved": "Variable “{name}” has no value to send. Pick one in Edit card",
+    "var_unresolved": "A variable has no value",
     "secret_missing": "Password not found: edit the connection",
     "secret_store_failed": "Could not store the password",
     "bad_query": "Invalid query",
@@ -302,7 +345,15 @@
     "no_connection": "Connection not found",
     "read_only": "Configuration is read-only",
     "unknown_op": "Unknown request",
-    "error": "Error"
+    "error": "Error",
+    "no_queries": "This panel has no queries",
+    "datasource_unresolved": "Data source not found",
+    "bad_range": "Invalid time range",
+    "panel_not_found": "Panel not found in the dashboard",
+    "dashboard_v2": "This dashboard uses a format the plugin cannot read yet",
+    "save_failed": "Could not save config.json",
+    "library": "Could not read the library panel",
+    "var_detail": "“{name}”: {reason}. Pick a value in Edit card."
   },
   "var": {
     "no_values": "its query returned nothing",

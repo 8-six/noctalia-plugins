@@ -18,12 +18,22 @@ export type Var = {
 
 export type VarMap = { [string]: Var }
 
-export type FieldOverride = { displayName: string?, color: string?, unit: string? }
+export type FieldOverride = {
+  displayName: string?,
+  color: string?,
+  unit: string?,
+  decimals: number?,
+  thresholds: { Step }?,
+  isColored: boolean?, -- table cells take the threshold color
+  hidden: boolean?,
+}
+
+export type Transform = { id: string, options: Json }
 
 -- A Grafana panel reduced to what a card uses.
 export type Spec = {
   panelId: number,
-  type: string, -- timeseries, stat, gauge, bargauge, table, text
+  type: string, -- timeseries, barchart, stat, gauge, bargauge, piechart, table, text
   rawType: string,
   supported: boolean,
   title: string,
@@ -40,14 +50,25 @@ export type Spec = {
   maxDataPoints: number?,
   timeFrom: string?,
   timeShift: string?,
-  transformations: number,
+  transforms: { Transform }?, -- the ones a card can redo
+  transformations: number, -- how many it cannot
+  isStacked: boolean?,
+  xField: string?, -- the categories of a column chart
+  areRows: boolean?, -- one item per row, not per column
+  isColored: boolean?,
   libraryPanelUid: string?,
   content: string?,
   overrides: { [string]: FieldOverride },
 }
 
 export type Range = { from: string?, to: string? }
-export type Upstream = { spec: Spec, vars: { Var }, refresh: string?, time: Range? }
+export type Upstream = {
+  shape: number?, -- how the panel was read; an older card is read again
+  spec: Spec,
+  vars: { Var },
+  refresh: string?,
+  time: Range?,
+}
 export type Snapshot = { upstream: Upstream?, version: number?, reason: string? }
 
 export type Notice = {
@@ -107,7 +128,7 @@ export type Connection = {
   usedBy: number?, -- published only
 }
 
-export type Layout = { columns: number, order: { string } }
+export type Layout = { columns: number, wideColumns: number?, order: { string } }
 
 export type Config = {
   version: number,
@@ -154,7 +175,16 @@ export type ItemModel = {
   hi: number?,
 }
 
-export type TableModel = { columns: { string }, numeric: { boolean }, rows: { { string } }, total: number }
+export type TableModel = {
+  columns: { string },
+  numeric: { boolean },
+  rows: { { string } },
+  colors: { { [number]: string } }?, -- colors[row][column], threshold color names
+  total: number,
+}
+
+export type ColumnGroup = { name: string, color: string?, unit: string?, values: { number }, total: number }
+export type ColumnsModel = { names: { string }, groups: { ColumnGroup }, isStacked: boolean }
 
 export type Model = {
   version: number,
@@ -173,6 +203,7 @@ export type Model = {
   series: { SeriesModel }?,
   items: { ItemModel }?,
   table: TableModel?,
+  columns: ColumnsModel?,
   content: string?,
   hiddenSeries: number?,
   errors: { string },

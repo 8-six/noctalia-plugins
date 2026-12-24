@@ -3,24 +3,23 @@
 -- draws picks the theme color, so a theme change needs no new query.
 
 local card = require("./card.luau")
+local columns = require("./columns.luau")
 local frames = require("./frames.luau")
+local items = require("./items.luau")
+local tables = require("./tables.luau")
+local transform = require("./transform.luau")
 local types = require("./types.luau")
-local units = require("./units.luau")
 local util = require("./util.luau")
 
 type Spec = types.Spec
 type Model = types.Model
 type SeriesModel = types.SeriesModel
-type ItemModel = types.ItemModel
 
 export type Options = { buckets: number, separator: string }
 
-local VERSION = 2 -- bump when the shape changes: an older cached model is discarded
-local MAX_SERIES, MAX_ITEMS = 24, 24
-local MAX_COLUMNS, MAX_ROWS = 8, 50
-local GAUGE_HEADROOM = 1.25
-local PERCENT_TOP: { [string]: number } = { percent = 100, percentunit = 1 }
-local ITEM_KINDS: { [string]: boolean } = { stat = true, gauge = true, bargauge = true }
+local VERSION = 3 -- bump when the shape changes: an older cached model is discarded
+local MAX_SERIES = 24
+local ITEM_KINDS: { [string]: boolean } = { stat = true, gauge = true, bargauge = true, piechart = true }
 
 local M = { VERSION = VERSION }
 
@@ -71,111 +70,6 @@ local function valueBounds(series: { SeriesModel }): (number, number)
   return low, high
 end
 
--- The panel's limits; else 0-100 for percentages; else room above the value and the last threshold.
-function M.gaugeRange(spec: Spec, value: number?): (number, number)
-  local low = spec.min or 0
-
-  local fixed: number? = spec.max or PERCENT_TOP[spec.unit or ""]
-
-  if fixed then
-    return low, fixed
-  end
-
-  local steps: { types.Step } = spec.thresholds or {}
-  local last: types.Step? = steps[#steps]
-  local top: number = if last then last.value or 0 else 0
-
-  return low, math.max(top * GAUGE_HEADROOM, (value or 0) * GAUGE_HEADROOM, low + 1)
-end
-
--- A table as items: its first text column names the first numeric one.
-local function itemsFromTable(source: frames.Table): { ItemModel }
-  local valueColumn = table.find(source.numeric, true)
-  local nameColumn = table.find(source.numeric, false)
-  local items: { ItemModel } = {}
-
-  if valueColumn == nil then
-    return items
-  end
-
-  for r = 1, math.min(#source.raw, MAX_ITEMS) do
-    local name = if nameColumn then source.rows[r][nameColumn] else source.columns[valueColumn]
-    table.insert(items, { name = name, value = tonumber(source.raw[r][valueColumn]) })
-  end
-
-  return items
-end
-
-local function buildItems(spec: Spec, series: { SeriesModel }, tables: { frames.Table }): { ItemModel }
-  local items: { ItemModel } = {}
-
-  for _, entry in series do
-    table.insert(items, {
-      name = entry.name,
-      value = entry.reduced,
-      color = entry.color,
-      segments = entry.segments,
-      first = entry.first,
-    })
-  end
-
-  if #items == 0 and tables[1] then
-    items = itemsFromTable(tables[1])
-  end
-
-  if spec.type ~= "stat" then
-    for _, item in items do
-      item.lo, item.hi = M.gaugeRange(spec, item.value)
-    end
-  end
-
-  return items
-end
-
--- Series shown as a table: name and last value.
-local function tableFromSeries(series: { SeriesModel }): frames.Table?
-  if #series == 0 then
-    return nil
-  end
-
-  local result: frames.Table = { columns = { "", "" }, numeric = { false, true }, rows = {}, raw = {} }
-
-  for i, entry in series do
-    result.rows[i] = { entry.name, "" }
-    result.raw[i] = { entry.name, entry.last }
-  end
-
-  return result
-end
-
-local function buildTable(spec: Spec, source: frames.Table?, separator: string): types.TableModel?
-  if source == nil then
-    return nil
-  end
-
-  local columns = math.min(#source.columns, MAX_COLUMNS)
-  local options: units.Options = { unit = spec.unit or "none", decimals = spec.decimals, separator = separator }
-  local rows = table.create(math.min(#source.raw, MAX_ROWS)) :: { { string } }
-
-  for r = 1, math.min(#source.raw, MAX_ROWS) do
-    local row = table.create(columns) :: { string }
-
-    for c = 1, columns do
-      local value = source.raw[r][c]
-      row[c] = if source.numeric[c] and type(value) == "number" then units.format(value, options) else source.rows[r][c]
-    end
-
-    rows[r] = row
-  end
-
-  return {
-    columns = table.move(source.columns, 1, columns, 1, {}),
-    numeric = table.move(source.numeric, 1, columns, 1, {}),
-    rows = rows,
-    total = #source.raw,
-  }
-end
-
 local function empty(effective: card.Effective, fromMs: number, toMs: number, buckets: number): Model
   local spec = effective.spec
   return {
@@ -200,31 +94,76 @@ function M.text(effective: card.Effective, nowMs: number): Model
   return model
 end
 
--- What the panel type itself asks for: a scale, items or a table.
-local function fill(model: Model, spec: Spec, series: { SeriesModel }, tables: { frames.Table }, separator: string)
-  if model.kind == "timeseries" then
-    local low, high = valueBounds(series)
-    model.series = series
-    model.yMin, model.yMax = spec.min or low, spec.max or high
-    model.yFixedMin, model.yFixedMax = spec.min ~= nil, spec.max ~= nil
-  elseif ITEM_KINDS[model.kind] then
-    model.items = buildItems(spec, series, tables)
-  elseif model.kind == "table" then
-    model.table = buildTable(spec, tables[1] or tableFromSeries(series), separator)
+type Sources = { series: { SeriesModel }, parsed: frames.Parsed, table: frames.Table? }
+
+local function fillTimeseries(model: Model, spec: Spec, series: { SeriesModel })
+  local low, high = valueBounds(series)
+  model.series = series
+  model.yMin, model.yMax = spec.min or low, spec.max or high
+  model.yFixedMin, model.yFixedMax = spec.min ~= nil, spec.max ~= nil
+end
+
+local function fillColumns(model: Model, spec: Spec, sources: Sources)
+  local source = sources.table
+  local built = if #sources.parsed.series > 0
+    then columns.fromSeries(spec, sources.parsed.series)
+    elseif source then columns.fromTable(spec, source)
+    else nil
+
+  if built == nil then
+    return
   end
+
+  local low, high = columns.measure(built)
+  model.columns = built
+  model.yMin, model.yMax = spec.min or low, spec.max or high
+  model.yFixedMin, model.yFixedMax = true, spec.max ~= nil
+end
+
+-- What the panel type itself asks for: a scale, columns, items or a table.
+local function fill(model: Model, spec: Spec, sources: Sources, separator: string)
+  if model.kind == "timeseries" then
+    fillTimeseries(model, spec, sources.series)
+  elseif model.kind == "barchart" then
+    fillColumns(model, spec, sources)
+  elseif ITEM_KINDS[model.kind] then
+    model.items = items.build(spec, sources.series, sources.table)
+  elseif model.kind == "table" then
+    local isOneFrame = #sources.parsed.tables == 1
+    local source = if isOneFrame then sources.table else tables.fromSeries(sources.series) or sources.table
+    model.table = if source then tables.build(spec, source, separator) else nil
+  end
+end
+
+-- Transformations work on tables. A result that still has times goes back to being series.
+local function transformed(spec: Spec, parsed: frames.Parsed): frames.Parsed
+  local source = parsed.tables[1]
+
+  if spec.transforms == nil or source == nil then
+    return parsed
+  end
+
+  local result = transform.apply(source, spec.transforms)
+
+  return {
+    series = frames.seriesFromTable(result),
+    tables = { result },
+    errors = parsed.errors,
+    notices = parsed.notices,
+  }
 end
 
 function M.build(
   effective: card.Effective,
-  parsed: frames.Parsed,
+  answer: frames.Parsed,
   fromMs: number,
   toMs: number,
   options: Options
 ): Model
   local spec = effective.spec
+  local parsed = transformed(spec, answer)
   local model = empty(effective, fromMs, toMs, options.buckets)
-  model.errors = parsed.errors
-  model.notices = parsed.notices
+  model.errors, model.notices = parsed.errors, parsed.notices
 
   if spec.transformations > 0 then
     table.insert(model.notices, "transformations")
@@ -240,17 +179,29 @@ function M.build(
     model.unit = series[1].unit
   end
 
+  -- A time chart of something without times is still useful as columns.
   if model.kind == "timeseries" and #series == 0 and parsed.tables[1] then
-    model.kind = "table"
+    model.kind = "barchart"
   end
 
-  fill(model, spec, series, parsed.tables, options.separator)
+  fill(model, spec, { series = series, parsed = parsed, table = parsed.tables[1] }, options.separator)
 
   return model
 end
 
+local function isFilled(list: { any }?): boolean
+  return list ~= nil and #list > 0
+end
+
 function M.hasData(model: Model): boolean
-  return (model.series ~= nil and #model.series > 0) or (model.items ~= nil and #model.items > 0) or model.table ~= nil
+  local source = model.table
+  local columnsModel = model.columns
+
+  return model.kind == "text"
+    or isFilled(model.series)
+    or isFilled(model.items)
+    or (source ~= nil and #source.rows > 0)
+    or (columnsModel ~= nil and #columnsModel.names > 0 and #columnsModel.groups > 0)
 end
 
 -- Can this version draw a model read from the disk cache?

@@ -1,0 +1,421 @@
+--!strict
+-- The list of connections, and the form for one of them.
+
+local context = require("./context.luau")
+local footer = require("./footer.luau")
+local kit = require("../ui/kit.luau")
+local palette = require("../ui/palette.luau")
+local style = require("../ui/style.luau")
+local text = require("../ui/text.luau")
+local types = require("../lib/types.luau")
+local util = require("../lib/util.luau")
+
+type Panel = context.Panel
+type Connection = types.Connection
+
+type Form = {
+  fields: any, -- the connection being edited, plus `password`
+  saved: any, -- what it was when the form opened
+  problems: { [string]: string },
+  test: types.Reply?,
+  isTesting: boolean,
+  isSaving: boolean,
+  returnTo: string,
+}
+
+local ROW_HEIGHT = 68
+local HALF_GAP = style.SPACE.md
+
+local M = {}
+
+local forms: { [Panel]: Form } = setmetatable({}, { __mode = "k" }) :: any
+
+-- ── List ────────────────────────────────────────────────────────────────────
+
+local function connectionRow(self: Panel, connection: Connection, width: number): UiNode
+  local stopped = connection.authStopped
+  local detail = if stopped then noctalia.tr("conn.stopped") else noctalia.trp("conn.used_by", connection.usedBy or 0)
+  local color = if stopped then "error" else "primary"
+
+  return ui.row({
+    key = connection.id,
+    width = width,
+    height = ROW_HEIGHT,
+    gap = style.SPACE.md,
+    paddingH = style.SPACE.lg,
+    align = "center",
+    radius = context.radius(self, style.CORNER.lg),
+    fill = "surface_container",
+    onClick = function()
+      M.edit(self, connection, "connections")
+    end,
+  }, {
+    ui.row({
+      width = 40,
+      height = 40,
+      radius = style.FULL,
+      fill = palette.alpha(color, 0.14),
+      align = "center",
+      justify = "center",
+    }, {
+      ui.glyph({ name = if stopped then "lock" else "plug-connected", size = 20, color = color }),
+    }),
+    ui.column({ flexGrow = 1, gap = 2 }, {
+      ui.label({
+        text = connection.name,
+        fontSize = style.TYPE.body,
+        fontWeight = "semibold",
+        color = "on_surface",
+        maxLines = 1,
+      }),
+      ui.label({ text = connection.url, fontSize = style.TYPE.caption, color = "on_surface_variant", maxLines = 1 }),
+    }),
+    ui.label({ text = detail, fontSize = style.TYPE.label, color = if stopped then "error" else "on_surface_variant" }),
+    ui.glyph({ name = "chevron-right", size = 16, color = "on_surface_variant" }),
+  })
+end
+
+function M.drawList(self: Panel): UiNode
+  local width = context.contentWidth(self)
+  local rows: { UiNode } = {}
+
+  for _, connection in if self.config then self.config.connections else {} do
+    table.insert(rows, connectionRow(self, connection, width))
+  end
+
+  if #rows == 0 then
+    table.insert(
+      rows,
+      kit.empty("plug-connected", noctalia.tr("conn.none"), noctalia.tr("conn.groups_hint"), nil, width)
+    )
+  end
+
+  local add = kit.button("new", noctalia.tr("conn.new"), "plus", "primary", function()
+    M.edit(self, nil, "connections")
+  end)
+
+  return ui.column({ flexGrow = 1, gap = style.SPACE.md }, {
+    ui.scroll({ key = "connections", flexGrow = 1, gap = style.SPACE.sm }, rows),
+    footer.draw({ kit.caption(noctalia.tr("conn.groups_hint")) }, { add }),
+  })
+end
+
+-- ── Form ────────────────────────────────────────────────────────────────────
+
+function M.edit(self: Panel, connection: Connection?, returnTo: string, url: string?)
+  local fields: any = util.deepCopy(connection)
+    or {
+      auth = "basic",
+      url = url,
+      secretStore = if self.config then self.config.defaultBackend else "keyring",
+    }
+  fields.authStopped, fields.usedBy = nil, nil
+  forms[self] = {
+    fields = fields,
+    saved = util.deepCopy(fields),
+    problems = {},
+    isTesting = false,
+    isSaving = false,
+    returnTo = returnTo,
+  }
+  context.go(self, "connection")
+end
+
+local function formOf(self: Panel): Form
+  local form = forms[self]
+
+  if form then
+    return form
+  end
+
+  M.edit(self, nil, "grid")
+
+  return forms[self]
+end
+
+function M.isDirty(self: Panel): boolean
+  local form = forms[self]
+  return form ~= nil and not util.deepEqual(form.fields, form.saved)
+end
+
+function M.returnTo(self: Panel): string
+  return formOf(self).returnTo
+end
+
+function M.title(self: Panel): string
+  local form = formOf(self)
+  return if form.fields.id then form.saved.name or noctalia.tr("conn.edit") else noctalia.tr("conn.new")
+end
+
+local function validate(form: Form): boolean
+  local fields, problems = form.fields, {} :: { [string]: string }
+
+  if not string.match(util.trim(fields.url or ""), "^https?://[^/%s]+") then
+    problems.url = noctalia.tr("conn.need_url")
+  end
+
+  if fields.auth == "basic" and util.trim(fields.username or "") == "" then
+    problems.username = noctalia.tr("conn.need_username")
+  end
+
+  local isTyped = fields.auth ~= "none" and fields.secretStore ~= "external"
+
+  if isTyped and fields.id == nil and (fields.password or "") == "" then
+    problems.password = noctalia.tr("conn.need_password")
+  end
+
+  form.problems = problems
+
+  return next(problems) == nil
+end
+
+local function setter(self: Panel, form: Form, name: string): (string) -> ()
+  return function(value)
+    form.fields[name] = if value ~= "" then value else nil
+    form.test = nil
+
+    -- Typing answers the complaint; saving checks again.
+    if form.problems[name] then
+      form.problems[name] = nil
+      context.invalidate(self)
+    end
+  end
+end
+
+local function test(self: Panel, form: Form)
+  if not validate(form) then
+    context.invalidate(self)
+    return
+  end
+
+  form.isTesting, form.test = true, nil
+
+  context.send(self, "conn.test", form.fields, function(reply)
+    form.isTesting, form.test = false, reply
+  end)
+
+  context.invalidate(self)
+end
+
+local function save(self: Panel, form: Form)
+  if not validate(form) then
+    context.invalidate(self)
+    return
+  end
+
+  form.isSaving = true
+
+  context.send(self, "conn.save", form.fields, function(reply)
+    form.isSaving = false
+
+    if not reply.ok then
+      context.say(self, text.replyError(reply), true)
+      return
+    end
+
+    context.go(self, form.returnTo)
+    context.say(self, noctalia.tr("conn.saved", { store = text.optional(`store.{reply.backend}`) or "" }))
+  end)
+
+  context.invalidate(self)
+end
+
+-- Which of the two steps failed tells a wrong address from a wrong password.
+local function testResult(form: Form, width: number): UiNode?
+  local result = form.test
+
+  if form.isTesting then
+    return kit.banner("test", noctalia.tr("conn.testing"), "loader-2", "primary", width)
+  end
+
+  if result == nil then
+    return nil
+  end
+
+  if result.ok then
+    local values = { login = tostring(result.login or "-"), version = tostring(result.version or "?") }
+    return kit.banner("test", noctalia.tr("conn.test_ok", values), "circle-check", "primary", width)
+  end
+
+  local step = text.optional(`step.{result.step}`) or ""
+  local reason = text.errorTitle(result.error, result.status)
+
+  return kit.banner(
+    "test",
+    `{noctalia.tr("conn.test_fail", { step = step })} {reason}`,
+    "alert-triangle",
+    "error",
+    width
+  )
+end
+
+local function options(prefix: string, values: { string }): { kit.Option }
+  local list: { kit.Option } = {}
+
+  for i, value in values do
+    list[i] = { value = value, label = noctalia.tr(`{prefix}.{value}`) }
+  end
+
+  return list
+end
+
+local function chooser(self: Panel, form: Form, name: string, prefix: string, values: { string }): UiNode
+  return kit.segmented(name, options(prefix, values), form.fields[name], function(value)
+    form.fields[name] = value
+    form.problems, form.test = {}, nil
+    context.invalidate(self)
+  end)
+end
+
+local function serverSection(self: Panel, form: Form, width: number): UiNode
+  local fields, problems, revision = form.fields, form.problems, self.revision
+  local half = (width - 2 * style.SPACE.lg - HALF_GAP) / 2
+  local url = kit.input(
+    `url{revision}`,
+    fields.url,
+    "https://grafana.example.com",
+    setter(self, form, "url"),
+    { focus = fields.id == nil }
+  )
+  local name = kit.input(`name{revision}`, fields.name, noctalia.tr("conn.name_ph"), setter(self, form, "name"))
+
+  return kit.section(noctalia.tr("conn.sec_server"), {
+    kit.columns({
+      kit.field(noctalia.tr("conn.url"), url, noctalia.tr("conn.url_hint"), problems.url, half),
+      kit.field(noctalia.tr("conn.name"), name, noctalia.tr("conn.name_hint"), nil, half),
+    }),
+  }, width)
+end
+
+local function loginFields(self: Panel, form: Form, half: number): { UiNode }
+  local fields, problems, revision = form.fields, form.problems, self.revision
+  local nodes: { UiNode } = {}
+
+  if fields.auth == "basic" then
+    local username = kit.input(`user{revision}`, fields.username, "admin", setter(self, form, "username"))
+    table.insert(nodes, kit.field(noctalia.tr("conn.username"), username, nil, problems.username, half))
+  end
+
+  if fields.secretStore == "external" then
+    local file = kit.input(`file{revision}`, fields.secretFile, "~/.secrets/grafana", setter(self, form, "secretFile"))
+    table.insert(nodes, kit.field(noctalia.tr("conn.secret_file"), file, nil, nil, half))
+  else
+    local placeholder = if fields.id then noctalia.tr("conn.unchanged") else ""
+
+    local password = kit.input(`password{revision}`, "", placeholder, setter(self, form, "password"), {
+      password = true,
+      onSubmit = function()
+        test(self, form)
+      end,
+    })
+
+    local label = noctalia.tr(if fields.auth == "token" then "conn.token" else "conn.password")
+    table.insert(nodes, kit.field(label, password, nil, problems.password, half))
+  end
+
+  return nodes
+end
+
+local function loginSection(self: Panel, form: Form, width: number): UiNode
+  local fields = form.fields
+  local half = (width - 2 * style.SPACE.lg - HALF_GAP) / 2
+  local children = { chooser(self, form, "auth", "auth", { "basic", "token", "none" }) }
+
+  if fields.auth ~= "none" then
+    table.insert(children, kit.columns(loginFields(self, form, half)))
+    local store = chooser(self, form, "secretStore", "store", { "keyring", "file", "external" })
+    table.insert(
+      children,
+      kit.field(
+        noctalia.tr("conn.store"),
+        store,
+        noctalia.tr(`store.hint.{fields.secretStore or "keyring"}`),
+        nil,
+        width - 2 * style.SPACE.lg
+      )
+    )
+  end
+
+  return kit.section(noctalia.tr("conn.auth"), children, width)
+end
+
+local function advancedSection(self: Panel, form: Form, width: number): UiNode
+  local org = kit.input(
+    `org{self.revision}`,
+    if form.fields.orgId then tostring(form.fields.orgId) else "",
+    "1",
+    function(value)
+      form.fields.orgId = tonumber(value)
+    end
+  )
+
+  return kit.section(noctalia.tr("conn.advanced"), {
+    kit.columns({
+      kit.field(noctalia.tr("conn.org"), org, noctalia.tr("conn.org_hint"), nil, 260),
+      kit.toggle(noctalia.tr("conn.insecure"), form.fields.insecureTls == true, function(isOn)
+        form.fields.insecureTls = isOn
+        context.invalidate(self)
+      end),
+    }),
+  }, width)
+end
+
+local function remove(self: Panel, form: Form)
+  context.send(self, "conn.delete", { id = form.fields.id }, function(reply)
+    if reply.ok then
+      context.go(self, "connections")
+      context.say(self, noctalia.tr("conn.deleted"))
+    elseif reply.error == "in_use" then
+      context.say(self, noctalia.trp("conn.in_use", reply.count), true)
+    else
+      context.say(self, text.replyError(reply), true)
+    end
+  end)
+end
+
+function M.drawForm(self: Panel): UiNode
+  local form = formOf(self)
+  local width = context.contentWidth(self)
+  local sections =
+    { serverSection(self, form, width), loginSection(self, form, width), advancedSection(self, form, width) }
+  local children = { ui.scroll({ key = "form", flexGrow = 1, gap = style.SPACE.md }, sections) }
+  local result = testResult(form, self.width)
+
+  if result then
+    table.insert(children, result)
+  end
+
+  local left: { UiNode } = {}
+
+  if form.fields.id then
+    table.insert(
+      left,
+      footer.deleteButton(self, function()
+        remove(self, form)
+      end)
+    )
+  end
+
+  local bar = footer.question(self, form.returnTo)
+    or footer.draw(left, {
+      kit.button("test", noctalia.tr("conn.test"), "plug-connected", "ghost", function()
+        test(self, form)
+      end, not form.isTesting),
+      kit.button(
+        "save",
+        noctalia.tr(if form.isSaving then "common.saving" else "common.save"),
+        "check",
+        "primary",
+        function()
+          save(self, form)
+        end,
+        not form.isSaving
+      ),
+    })
+
+  table.insert(children, bar)
+
+  return ui.column({ flexGrow = 1, gap = style.SPACE.md }, children)
+end
+
+return table.freeze(M)

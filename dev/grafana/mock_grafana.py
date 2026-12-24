@@ -82,6 +82,34 @@ QUERIES = {
 }
 
 
+STATUSES = [("Success", 900, "blue"), ("Processing error", 140, "red"), ("Not an invoice", 90, "green"), ("Duplicate", 45, "yellow")]
+MONTHS = ["07/2026", "08/2026", "09/2026", "10/2026", "11/2026", "12/2026"]
+
+
+def number(i, seed, base):
+    return max(0, round(wave(i * 9, seed, base, base * 0.45)))
+
+
+# Tables, as a SQL source answers: (columns, rows).
+TABLES = {
+    "services": lambda: (
+        [("Service", "string"), ("Status", "string"), ("Requests", "number"), ("Errors %", "number")], SERVICES),
+    "status": lambda: (
+        [("day", "string"), ("status", "string"), ("amount", "number")],
+        [[f"{d:02d}/12", name, number(d, s, base)] for d in range(1, 24) for s, (name, base, _) in enumerate(STATUSES)]),
+    "share": lambda: (
+        [(name, "number") for name, _, _ in STATUSES], [[base * 23 for _, base, _ in STATUSES]]),
+    "months": lambda: (
+        [("month", "string"), ("Received", "number"), ("Processed", "number")],
+        [[m, number(i, 1, 5200), number(i, 2, 4600)] for i, m in enumerate(MONTHS)]),
+    "coverage": lambda: (
+        [("Distributor", "string"), ("Total", "number"), ("On time", "number")],
+        [["North Energy", 1284, 98.2], ["Coastal", 861, 84.5], ["Highland Power", 640, 61.3], ["Metro", 512, 92.0]]),
+    "signups": lambda: (
+        [("day", "string"), ("signups", "number")], [[f"{d:02d}/12", number(d, 5, 320)] for d in range(1, 31)]),
+}
+
+
 def answer(query, start, end):
     text = str(query.get("expr") or query.get("rawSql") or "").strip()
     if text == "broken":
@@ -89,9 +117,10 @@ def answer(query, start, end):
     if text == "slow":
         time.sleep(6)
         text = "requests"
-    if text == "services":
-        columns = [("Service", "string"), ("Status", "string"), ("Requests", "number"), ("Errors %", "number")]
-        return {"status": 200, "frames": [frame_table(columns, SERVICES)]}
+    if text.lower().startswith("select"):  # typed SQL: anything that groups by status or lists months
+        text = "months" if query.get("format") == "table" else "energy"
+    if text in TABLES:
+        return {"status": 200, "frames": [frame_table(*TABLES[text]())]}
     data = QUERIES.get(text, QUERIES["latency"])()
     return {"status": 200, "frames": [frame_series(start, end, *s) for s in data]}
 
@@ -112,6 +141,15 @@ def panel(pid, kind, title, expr, unit=None, steps=None, **extra):
 
 
 WARN = [("green", None), ("orange", 70), ("red", 90)]
+STATUS_BY_DAY = panel(
+    12, "barchart", "Processed per day by status", "status", "short", options={"stacking": "normal"},
+    transformations=[{"id": "groupingToMatrix",
+                      "options": {"rowField": "day", "columnField": "status", "valueField": "amount"}}])
+STATUS_BY_DAY["fieldConfig"]["overrides"] = [
+    {"matcher": {"id": "byName", "options": name},
+     "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": color}}]} for name, _, color in STATUSES]
+COVERAGE = panel(15, "table", "On-time capture", "coverage", None, [("red", None), ("orange", 80), ("green", 90)])
+COVERAGE["fieldConfig"]["defaults"]["custom"] = {"cellOptions": {"type": "color-text"}}
 DASHBOARDS = {
     "ops": {
         "title": "Operations",
@@ -122,6 +160,8 @@ DASHBOARDS = {
             panel(3, "bargauge", "Queue usage", "queue", "percent", WARN),
             panel(4, "stat", "Requests", "requests", "reqps"),
             panel(5, "table", "Services", "services"),
+            STATUS_BY_DAY,
+            COVERAGE,
             panel(6, "nodeGraph", "Service map", "energy"),
         ],
     },

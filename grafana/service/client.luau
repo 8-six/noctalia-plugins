@@ -53,9 +53,15 @@ local function failure(kind: string, status: number?, message: string?): Respons
   return { ok = false, status = status or 0, error = kind, message = message }
 end
 
+-- A failed query answers {"results": {"A": {"error": …}}}; other failures have a message.
+-- A failed query answers {"results": {"A": {"error": …}}}; other failures have a message.
 local function errorMessage(data: any, body: string): string?
   local fields = util.asTable(data)
   local message = util.asText(fields.message) or util.asText(fields.error)
+
+  for _, result in util.asTable(fields.results) do
+    message = message or util.asText(util.asTable(result).error)
+  end
 
   return message or util.asText(string.sub(body, 1, MESSAGE_BYTES))
 end

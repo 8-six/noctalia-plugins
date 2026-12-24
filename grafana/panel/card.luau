@@ -1,0 +1,435 @@
+--!strict
+-- One card of the grid: frame, title, what Grafana changed, and its body.
+
+local body = require("../ui/body.luau")
+local cards = require("../lib/card.luau")
+local context = require("./context.luau")
+local motion = require("../ui/motion.luau")
+local palette = require("../ui/palette.luau")
+local stack = require("../ui/stack.luau")
+local style = require("../ui/style.luau")
+local text = require("../ui/text.luau")
+local types = require("../lib/types.luau")
+
+type Panel = context.Panel
+type Card = types.Card
+type CardState = types.CardState
+
+-- Where the grid puts the card.
+export type Slot = { index: number, x: number, y: number, width: number, height: number }
+
+export type Actions = {
+  open: (card: Card) -> (),
+  edit: (card: Card) -> (),
+  fixConnection: (card: Card) -> (),
+  menu: (card: Card) -> boolean,
+}
+
+local HEADER, NOTICE, BOTTOM = 44, 44, 14
+local BODY_HEIGHTS: { [string]: number } = { sm = 92, md = 184, lg = 300 }
+local PADDING = 16
+local ACTIONS_WIDTH, ICON = 128, 32
+local STAGGER_MS, MAX_STAGGER = 35, 8
+local SPIN_MS = 900
+local CONNECTION_ERRORS: { [string]: boolean } = {
+  auth = true,
+  forbidden = true,
+  secret_missing = true,
+  transport = true,
+  no_connection = true,
+}
+
+local M = { DRAG_TYPE = "grafana-card" }
+
+type Memo = { signature: { any }, node: UiNode }
+local memos: { [Panel]: { [string]: Memo } } = setmetatable({}, { __mode = "k" }) :: any
+
+function M.height(card: Card): number
+  local notice = if card.source.notice then NOTICE else 0
+  return HEADER + notice + (BODY_HEIGHTS[card.height or "md"] or BODY_HEIGHTS.md) + BOTTOM
+end
+
+-- ── Header ──────────────────────────────────────────────────────────────────
+
+-- Only the innermost node hears the pointer, so each part of the card reports for itself.
+local function hoverHandler(self: Panel, id: string, part: string): (string, string) -> ()
+  local hovered = context.cardUi(self, id).hovered
+
+  return function(state, _key)
+    local isIn = state == "true"
+
+    if (hovered[part] == true) == isIn then
+      return
+    end
+
+    hovered[part] = if isIn then true else nil
+    context.invalidate(self)
+  end
+end
+
+local function iconButton(
+  self: Panel,
+  id: string,
+  glyph: string,
+  tooltip: string,
+  onClick: () -> (),
+  onRightClick: (() -> ())?
+): UiNode
+  return ui.button({
+    key = glyph,
+    glyph = glyph,
+    variant = "ghost",
+    controlSize = "sm",
+    tooltip = tooltip,
+    onClick = onClick,
+    onRightClick = onRightClick,
+    onHover = hoverHandler(self, id, glyph),
+  })
+end
+
+local function grip(self: Panel, id: string): UiNode
+  return ui.dragSource({
+    key = "grip",
+    dragType = M.DRAG_TYPE,
+    payload = id,
+    previewAncestor = 5,
+    liftFromLayout = false,
+    tooltip = noctalia.tr("card.drag_tip"),
+  }, {
+    ui.row(
+      { width = ICON, height = ICON, align = "center", justify = "center", onHover = hoverHandler(self, id, "grip") },
+      {
+        ui.glyph({ name = "grip-vertical", size = 16, color = "on_surface_variant" }),
+      }
+    ),
+  })
+end
+
+local function actionRow(self: Panel, card: Card, actions: Actions, opacity: number): UiNode
+  local id = card.id
+
+  return ui.row(
+    { key = "actions", width = ACTIONS_WIDTH, height = ICON, gap = 0, justify = "end", opacity = opacity },
+    {
+      grip(self, id),
+      iconButton(self, id, "refresh", noctalia.tr("card.refresh"), function()
+        context.send(self, "card.refresh", { id = id })
+      end),
+      iconButton(self, id, "pencil", noctalia.tr("menu.edit"), function()
+        actions.edit(card)
+      end),
+      iconButton(self, id, "dots-vertical", noctalia.tr("card.menu_tip"), function()
+        if not actions.menu(card) then
+          actions.edit(card)
+        end
+      end, function()
+        actions.menu(card)
+      end),
+    }
+  )
+end
+
+-- Age of the data, a spinner while it loads, and a warning when what you see is old.
+local function status(state: CardState?, opacity: number): UiNode
+  local children: { UiNode } = {}
+  local hasFailed = state ~= nil and state.status == "error" and state.model ~= nil
+  local isOld = state ~= nil and (state.stale or hasFailed)
+
+  if state and state.loading then
+    local turn = noctalia.nowMs() % SPIN_MS / SPIN_MS * 360
+    table.insert(children, ui.glyph({ name = "loader-2", size = 14, color = "on_surface_variant", rotation = turn }))
+  elseif hasFailed then
+    table.insert(children, ui.glyph({ name = "alert-triangle", size = 14, color = palette.warning() }))
+  end
+
+  if state and state.fetchedAt and state.model then
+    table.insert(
+      children,
+      ui.label({
+        text = text.age(state.fetchedAt),
+        fontSize = style.TYPE.caption,
+        color = if isOld then palette.warning() else "on_surface_variant",
+      })
+    )
+  end
+
+  return ui.row({
+    key = "status",
+    width = ACTIONS_WIDTH,
+    height = ICON,
+    gap = 6,
+    align = "center",
+    justify = "end",
+    opacity = opacity,
+  }, children)
+end
+
+local function header(self: Panel, card: Card, slot: Slot, state: CardState?, actions: Actions, hover: number): UiNode
+  local titleWidth = slot.width - PADDING * 2 - ACTIONS_WIDTH + 8
+  return ui.row(
+    { key = "header", width = slot.width, height = HEADER, paddingH = PADDING, align = "center", gap = 0 },
+    {
+      ui.label({
+        key = "title",
+        text = cards.title(card),
+        flexGrow = 1,
+        maxWidth = titleWidth,
+        fontSize = style.TYPE.body,
+        fontWeight = "semibold",
+        color = "on_surface",
+        maxLines = 1,
+      }),
+      stack.new(ACTIONS_WIDTH, ICON, { status(state, 1 - hover), actionRow(self, card, actions, hover) }, "corner"),
+    }
+  )
+end
+
+-- ── What changed in Grafana ─────────────────────────────────────────────────
+
+local function noticeText(notice: types.Notice): string
+  local names: { string } = {}
+
+  for _, field in notice.changes or {} do
+    table.insert(names, text.optional("field." .. field) or field)
+  end
+
+  return noctalia.tr(`sync.{notice.kind}`, {
+    changes = table.concat(names, ", "),
+    reason = text.optional(`reason.{notice.reason or "unknown"}`) or "",
+  })
+end
+
+local function noticeBar(self: Panel, card: Card, notice: types.Notice, width: number): UiNode
+  local function button(label: string, op: string, variant: "primary" | "ghost"): UiNode
+    return ui.button({
+      key = op,
+      text = noctalia.tr(label),
+      controlSize = "sm",
+      variant = variant,
+      onClick = function()
+        context.send(self, op, { id = card.id })
+      end,
+    })
+  end
+
+  local children = {
+    ui.glyph({ name = "refresh-dot", size = 16, color = "primary" }),
+    ui.label({
+      text = noticeText(notice),
+      fontSize = style.TYPE.caption,
+      color = "on_surface",
+      flexGrow = 1,
+      maxLines = 2,
+    }),
+  }
+
+  if notice.kind == "pending" then
+    table.insert(children, button("sync.ignore", "card.dismiss", "ghost"))
+    table.insert(children, button("sync.apply", "card.apply", "primary"))
+  else
+    if notice.kind == "updated" and card.source.previous then
+      table.insert(children, button("sync.undo", "card.undo", "ghost"))
+    end
+
+    table.insert(children, button("sync.ok", "card.dismiss", "ghost"))
+  end
+
+  return ui.row({ key = "notice", width = width, height = NOTICE, paddingH = PADDING - 8 }, {
+    ui.row({
+      flexGrow = 1,
+      height = NOTICE - 8,
+      gap = style.SPACE.sm,
+      align = "center",
+      paddingH = 8,
+      radius = context.radius(self, style.CORNER.sm),
+      fill = "primary/0.1",
+    }, children),
+  })
+end
+
+-- ── Body ────────────────────────────────────────────────────────────────────
+
+local function errorActions(self: Panel, card: Card, state: CardState?, actions: Actions): { body.Action }
+  local list: { body.Action } = {
+    {
+      label = noctalia.tr("card.retry"),
+      glyph = "refresh",
+      run = function()
+        context.send(self, "card.refresh", { id = card.id })
+      end,
+    },
+  }
+
+  local isConnection = CONNECTION_ERRORS[(if state then state.errorKind else nil) or ""] == true
+
+  table.insert(list, {
+    label = noctalia.tr(if isConnection then "card.fix_connection" else "menu.edit"),
+    glyph = if isConnection then "plug-connected" else "pencil",
+    run = function()
+      if isConnection then
+        actions.fixConnection(card)
+      else
+        actions.edit(card)
+      end
+    end,
+  })
+
+  return list
+end
+
+local function bodyOf(self: Panel, card: Card, slot: Slot, state: CardState?, actions: Actions, height: number): UiNode
+  local id = card.id
+  local cardUi = context.cardUi(self, id)
+
+  return body.draw({
+    state = state,
+    width = slot.width,
+    height = height,
+    padding = PADDING,
+    focus = cardUi.focus,
+    column = cardUi.column,
+    tween = context.tween(self, id, math.min(slot.index, MAX_STAGGER) * STAGGER_MS),
+    onColumn = function(column)
+      if cardUi.column == column then
+        return
+      end
+
+      cardUi.column = column
+      cardUi.hovered.chart = if column then true else nil
+      context.invalidate(self)
+    end,
+    onFocus = function(index)
+      cardUi.focus = index
+      context.invalidate(self)
+    end,
+    actions = errorActions(self, card, state, actions),
+  })
+end
+
+local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hover: number, glow: number): UiNode
+  local state = self.states[card.id]
+  local notice = card.source.notice
+  local children = { header(self, card, slot, state, actions, hover) }
+
+  if notice then
+    table.insert(children, noticeBar(self, card, notice, slot.width))
+  end
+
+  local height = BODY_HEIGHTS[card.height or "md"] or BODY_HEIGHTS.md
+  table.insert(children, bodyOf(self, card, slot, state, actions, height))
+
+  return ui.column({
+    key = "frame",
+    width = slot.width,
+    height = slot.height,
+    gap = 0,
+    align = "start",
+    radius = context.radius(self, style.CORNER.xl),
+    fill = "surface_container",
+    border = if glow > 0.01
+      then palette.alpha("primary", glow)
+      else palette.alpha("outline_variant", 0.12 + 0.22 * hover),
+    borderWidth = if glow > 0.01 then 2 else 1,
+    onHover = hoverHandler(self, card.id, "frame"),
+    onClick = function()
+      actions.open(card)
+    end,
+  }, children)
+end
+
+-- Does the card draw something that moves by the clock (a skeleton or a spinner)?
+function M.isLive(self: Panel, card: Card): boolean
+  local state = self.states[card.id]
+  return body.isWaiting(state) or (state ~= nil and state.loading)
+end
+
+local function isSame(old: { any }, new: { any }): boolean
+  for i, value in new do
+    if old[i] ~= value then
+      return false
+    end
+  end
+
+  return true
+end
+
+-- A card whose inputs did not change and that nothing animates keeps its last node.
+local function memoized(self: Panel, card: Card, slot: Slot, actions: Actions, hover: number, glow: number): UiNode
+  local known = memos[self]
+
+  if known == nil then
+    known = {}
+    memos[self] = known
+  end
+
+  local state = self.states[card.id]
+  local cardUi = context.cardUi(self, card.id)
+  local age = if state then text.age(state.fetchedAt) else ""
+  local signature: { any } = {
+    card,
+    state or false,
+    slot.width,
+    slot.height,
+    slot.index,
+    hover,
+    glow,
+    age,
+    cardUi.column or -1,
+    cardUi.focus or 0,
+    self.corner,
+  }
+  local isLive = M.isLive(self, card)
+  local memo = known[card.id]
+  local isStill = not isLive and not motion.isActiveFor(self.animator, `card:{card.id}:`)
+
+  if memo and isStill and isSame(memo.signature, signature) then
+    return memo.node
+  end
+
+  local node = frame(self, card, slot, actions, hover, glow)
+  known[card.id] = { signature = signature, node = node }
+
+  return node
+end
+
+local function enter(self: Panel, id: string, slot: Slot)
+  local delay = math.min(slot.index - 1, MAX_STAGGER) * STAGGER_MS
+  context.cardUi(self, id).hasEntered = true
+  motion.enter(self.animator, `rise:{id}`, 18, 0, motion.SPATIAL, delay)
+  motion.enter(self.animator, `fade:{id}`, 0, 1, motion.EFFECT, delay)
+  motion.forget(self.animator, `at:{id}:`)
+end
+
+function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
+  local id, animator = card.id, self.animator
+  local cardUi = context.cardUi(self, id)
+
+  if not cardUi.hasEntered then
+    enter(self, id, slot)
+  end
+
+  local hover = motion.value(animator, `hover:{id}`, if next(cardUi.hovered) then 1 else 0, motion.FAST_EFFECT)
+  local glow = motion.value(animator, `glow:{id}`, 0, motion.SLOW_EFFECT)
+  -- When the order changes, a card travels from where it was.
+  local x = motion.value(animator, `at:{id}:x`, slot.x, motion.SPATIAL) - slot.x
+  local y = motion.value(animator, `at:{id}:y`, slot.y, motion.SPATIAL) - slot.y
+
+  return ui.dropZone({
+    key = `card-{id}`,
+    accepts = { M.DRAG_TYPE },
+    value = tostring(slot.index),
+    width = slot.width,
+    height = slot.height,
+    align = "start",
+    opacity = motion.value(animator, `fade:{id}`, 1, motion.EFFECT),
+    translateX = x,
+    translateY = y + motion.value(animator, `rise:{id}`, 0, motion.SPATIAL),
+    onDrop = function(payload, value)
+      if payload ~= id then
+        context.send(self, "layout.move", { id = payload, to = tonumber(value) })
+      end
+    end,
+  }, { memoized(self, card, slot, actions, hover, glow) })
+end
+
+return table.freeze(M)

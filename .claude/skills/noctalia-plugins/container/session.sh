@@ -21,11 +21,18 @@ export WAYLAND_DISPLAY SWAYSOCK
 virtual-pointer >/out/pointer.log 2>&1 &
 
 cp /etc/nox/noctalia.toml "$HOME/.config/noctalia/00-base.toml"
+data=$HOME/.local/state/noctalia/plugins/data
+if [[ -d /data ]]; then
+  id=$(sed -n 's/^id = "\(.*\)"/\1/p' "/plugins/$NOX_PLUGIN/plugin.toml" | head -1)
+  mkdir -p "$data/$id"
+  cp -r /data/. "$data/$id/"
+fi
+
 fixture=/plugins/dev/${NOX_PLUGIN:-}
 if [[ -n ${NOX_PLUGIN:-} && -d $fixture ]]; then
   [[ -f $fixture/noctalia.toml ]] && cp "$fixture/noctalia.toml" "$HOME/.config/noctalia/10-fixture.toml"
   # Seeds data and starts mock servers; must return (background anything long-lived).
-  [[ -x $fixture/setup.sh ]] && NOX_DATA_ROOT="$HOME/.local/state/noctalia/plugins/data" "$fixture/setup.sh"
+  [[ -x $fixture/setup.sh ]] && NOX_DATA_ROOT="$data" "$fixture/setup.sh"
 fi
 
 touch "$XDG_RUNTIME_DIR/ready"

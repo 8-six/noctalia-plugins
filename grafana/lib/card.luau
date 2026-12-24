@@ -18,7 +18,7 @@ export type Effective = {
 
 local DEFAULT_REFRESH_SECONDS = 300
 local MAX_ALIASES = 5
-local OVERRIDABLE = table.freeze({ "title", "type", "unit", "decimals", "min", "max", "reduceCalc" })
+local OVERRIDABLE = table.freeze({ "title", "type", "unit", "decimals", "min", "max", "reduceCalc", "isStacked" })
 
 local M = { DEFAULT_REFRESH_SECONDS = DEFAULT_REFRESH_SECONDS }
 

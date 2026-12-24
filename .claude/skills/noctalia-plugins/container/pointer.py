@@ -17,7 +17,7 @@ import time
 
 RUNTIME = os.environ["XDG_RUNTIME_DIR"]
 FIFO = f"{RUNTIME}/pointer"
-WIDTH, HEIGHT = 1600, 1000
+WIDTH, HEIGHT = 2560, 1440  # as in sway.conf
 BUTTONS = {"1": 0x110, "2": 0x112, "3": 0x111}
 REGISTRY, SYNC, MANAGER, POINTER = 2, 3, 4, 5
 FRAME_MS = 8

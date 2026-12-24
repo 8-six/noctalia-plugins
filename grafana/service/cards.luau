@@ -48,7 +48,7 @@ local function applyPatch(card: Card, patch: any)
   end
 
   local spec = card.source.upstream.spec
-  local queryTarget = if patch.query ~= nil then query.targetFromText(patch.query) else nil
+  local queryTarget = if patch.query ~= nil then query.targetFromText(patch.query, cardlib.kind(card)) else nil
 
   if queryTarget then
     spec.targets = { queryTarget }
@@ -236,6 +236,13 @@ M.dismissSync = changeSource(function(_app, card)
   end
 
   source.notice, source.pending = nil, nil
+end)
+
+-- Stops following Grafana, so the query can be written by hand. The dashboard is not touched.
+M.detach = changeSource(function(_app, card)
+  local source = card.source
+  source.kind, card.sync = "query", "off"
+  source.notice, source.pending, source.previous = nil, nil, nil
 end)
 
 function M.syncNow(app: App, args: any, reply: ReplyFn)

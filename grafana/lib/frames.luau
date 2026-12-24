@@ -14,12 +14,14 @@ export type Series = {
 export type Table = {
   columns: { string },
   numeric: { boolean },
+  isTime: { boolean },
   rows: { { string } },
   raw: { { any } }, -- raw[row][column] may be nil
 }
 export type Parsed = { series: { Series }, tables: { Table }, errors: { string }, notices: { string } }
 
 local MAX_ROWS = 200
+local DAY_MS = 86400000
 local GAP_STEPS = 2.5 -- a hole wider than this many typical steps is a real gap
 local GENERIC_NAMES: { [string]: boolean } = { Value = true, value = true, ["Value #A"] = true, [""] = true }
 
@@ -87,7 +89,7 @@ local function toNumber(value: any): number?
   return if type(value) == "string" then tonumber(value) else nil
 end
 
-local function cellText(value: any): string
+local function cellText(value: any, isTime: boolean): string
   if value == nil then
     return ""
   end
@@ -98,6 +100,10 @@ local function cellText(value: any): string
 
   if type(value) ~= "number" then
     return tostring(value)
+  end
+
+  if isTime then
+    return noctalia.formatTime(if value % DAY_MS == 0 then "%d/%m/%Y" else "%d/%m/%Y %H:%M", value // 1000)
   end
 
   return string.format(if util.isWhole(value) then "%d" else "%.4g", value)
@@ -128,12 +134,13 @@ local function addSeries(out: Parsed, frame: Frame, timeColumn: number, numberCo
 end
 
 local function addTable(out: Parsed, frame: Frame)
-  local result: Table = { columns = {}, numeric = {}, rows = {}, raw = {} }
+  local result: Table = { columns = {}, numeric = {}, isTime = {}, rows = {}, raw = {} }
   local count = 0
 
   for i, field in frame.fields do
     result.columns[i] = displayName(frame.name, field, 1)
     result.numeric[i] = field.type == "number"
+    result.isTime[i] = field.type == "time"
     count = math.max(count, #util.asTable(frame.columns[i]))
   end
 
@@ -143,7 +150,7 @@ local function addTable(out: Parsed, frame: Frame)
 
     for c = 1, #frame.fields do
       raw[c] = util.asTable(frame.columns[c])[r]
-      row[c] = cellText(raw[c])
+      row[c] = cellText(raw[c], result.isTime[c])
     end
 
     result.rows[r], result.raw[r] = row, raw
@@ -187,9 +194,9 @@ local function readFrame(out: Parsed, refId: string, raw: any)
 
   if timeColumn and #numberColumns > 0 then
     addSeries(out, frame, timeColumn, numberColumns)
-  else
-    addTable(out, frame)
   end
+
+  addTable(out, frame)
 end
 
 function M.parse(response: any): Parsed
@@ -223,6 +230,38 @@ function M.parse(response: any): Parsed
   end
 
   return out
+end
+
+-- The number columns of a table as series, when it has a time column.
+function M.seriesFromTable(source: Table): { Series }
+  local timeColumn = table.find(source.isTime, true)
+  local list: { Series } = {}
+
+  if timeColumn == nil then
+    return list
+  end
+
+  local times = table.create(#source.raw) :: { number }
+
+  for r, row in source.raw do
+    times[r] = toNumber(row[timeColumn]) or 0
+  end
+
+  for c, name in source.columns do
+    if not source.numeric[c] then
+      continue
+    end
+
+    local values = table.create(#source.raw) :: { number? }
+
+    for r, row in source.raw do
+      values[r] = toNumber(row[c])
+    end
+
+    table.insert(list, { name = name, refId = "A", times = times, values = values })
+  end
+
+  return list
 end
 
 -- ── Reductions ──────────────────────────────────────────────────────────────

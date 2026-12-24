@@ -155,8 +155,8 @@ open_near_click = true
 [[panel]]
 id = "expanded"
 entry = "expanded.luau"
-width = 1280
-height = 900
+width = 1400
+height = 960
 placement = "floating"
 position = "center"
 

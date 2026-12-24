@@ -43,6 +43,7 @@ local HANDLERS: { [string]: Entry } = {
   ["card.undo"] = writes(cards.undoSync),
   ["card.apply"] = writes(cards.applySync),
   ["card.dismiss"] = writes(cards.dismissSync),
+  ["card.detach"] = writes(cards.detach),
   ["card.syncNow"] = writes(cards.syncNow),
   ["card.preview"] = reads(cards.preview),
   ["card.refresh"] = reads(function(app, args, reply)
@@ -51,7 +52,14 @@ local HANDLERS: { [string]: Entry } = {
   end),
   ["layout.move"] = writes(cards.move),
   ["layout.columns"] = writes(function(app, args, reply)
-    app.config.layout.columns = math.clamp(tonumber(args.columns) or 2, 1, MAX_COLUMNS)
+    local count = math.clamp(tonumber(args.columns) or 2, 1, MAX_COLUMNS)
+
+    if args.isWide then
+      app.config.layout.wideColumns = count
+    else
+      app.config.layout.columns = count
+    end
+
     reply({ ok = apps.save(app) })
   end),
   ["browse.dashboards"] = reads(browse.dashboards),

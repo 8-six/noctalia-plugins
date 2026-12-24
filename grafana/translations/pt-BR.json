@@ -48,7 +48,13 @@
     "errors": {
       "one": "{count} com erro",
       "other": "{count} com erro"
-    }
+    },
+    "cards": {
+      "one": "{count} cartão",
+      "other": "{count} cartões"
+    },
+    "expand": "Abrir a versão grande",
+    "shrink": "Voltar à versão compacta"
   },
   "card": {
     "no_data": "Sem dados",
@@ -64,9 +70,14 @@
     "menu_tip": "Mais (clique direito: editar)",
     "drag_tip": "Arraste para reordenar",
     "untitled": "Sem título",
-    "copied": "Valor copiado",
+    "copied": "Copiado: {value}",
     "deleted": "Cartão excluído",
-    "restored": "Cartão restaurado"
+    "restored": "Cartão restaurado",
+    "delta_tip": "Variação no período mostrado",
+    "total": "no total",
+    "no_data_hint": "A consulta rodou e não trouxe nada neste período.",
+    "retry": "Tentar de novo",
+    "fix_connection": "Corrigir conexão"
   },
   "menu": {
     "edit": "Editar",
@@ -75,7 +86,8 @@
     "open": "Abrir no Grafana",
     "copy_value": "Copiar valor",
     "duplicate": "Duplicar",
-    "delete": "Excluir"
+    "delete": "Excluir",
+    "copy": "Copiar valor"
   },
   "common": {
     "save": "Salvar",
@@ -83,7 +95,11 @@
     "delete": "Excluir",
     "confirm_delete": "Clique de novo para excluir",
     "close": "Fechar",
-    "back": "Voltar"
+    "back": "Voltar",
+    "saving": "Salvando…",
+    "unsaved": "Descartar suas alterações?",
+    "keep_editing": "Continuar editando",
+    "discard": "Descartar"
   },
   "conn": {
     "title": "Conexões",
@@ -100,7 +116,7 @@
     "username": "Usuário",
     "password": "Senha",
     "token": "Token",
-    "unchanged": "sem mudança",
+    "unchanged": "sem alteração",
     "store": "Senha guardada em",
     "secret_file": "Arquivo com a senha",
     "insecure": "Aceitar certificado TLS inválido",
@@ -120,7 +136,13 @@
       "other": "{count} cartões usam esta conexão: troque antes de excluir"
     },
     "advanced": "Avançado",
-    "sec_server": "Servidor"
+    "sec_server": "Servidor",
+    "url_hint": "O endereço que você abre no navegador, com o caminho se houver.",
+    "name_hint": "Opcional: sem nome, aparece o endereço.",
+    "org_hint": "Só para Grafanas com várias.",
+    "need_url": "Comece com http:// ou https://",
+    "need_username": "Digite o usuário",
+    "need_password": "Digite a senha ou o token"
   },
   "auth": {
     "basic": "Usuário e senha",
@@ -143,9 +165,7 @@
   },
   "add": {
     "title": "Adicionar cartão",
-    "tab_link": "Link",
-    "tab_browse": "Navegar",
-    "tab_query": "Consulta",
+    "tab_query": "Escrever consulta",
     "url": "Link do Grafana",
     "url_hint": "Link de um dashboard, ou de um painel com viewPanel.",
     "connection": "Conexão",
@@ -170,14 +190,21 @@
       "one": "{count} painel ignorado.",
       "other": "{count} painéis ignorados."
     },
-    "short": "Adicionar"
+    "short": "Adicionar",
+    "tab_grafana": "Do Grafana",
+    "source": "Dashboard",
+    "source_ph": "Cole um link do Grafana ou digite um nome",
+    "source_hint": "O link de um painel (View ou Share) importa só aquele painel.",
+    "paste": "Cole um link do Grafana",
+    "paste_hint": "A conexão é criada a partir do link e só pede o seu acesso."
   },
   "browse": {
     "search": "Buscar dashboards",
     "search_ph": "nome ou tag",
     "hint": "Escolha uma conexão para listar os dashboards.",
     "none": "Nenhum dashboard encontrado",
-    "add_panel": "Adicionar este painel"
+    "add_panel": "Adicionar este painel",
+    "none_hint": "Tente outro nome ou cole o link."
   },
   "query": {
     "datasource": "Fonte de dados",
@@ -187,17 +214,28 @@
     "type": "Tipo",
     "query": "Consulta",
     "query_ph": "rate(http_requests_total[5m])",
-    "query_hint": "Vai no campo principal da fonte (expr, rawSql…). Um JSON envia o alvo inteiro.",
+    "query_hint": "Vai no campo principal da fonte. Um objeto JSON envia o alvo inteiro. Ctrl+Enter roda.",
     "create": "Criar cartão",
-    "need_query": "Escreva a consulta primeiro"
+    "need_query": "Escreva a consulta primeiro",
+    "preview": "Prévia",
+    "preview_hint": "Rode a consulta para ver o gráfico antes de criar o cartão.",
+    "run": "Rodar",
+    "need_ds": "Escolha uma fonte de dados",
+    "submit_hint": "Ctrl+Enter atualiza a prévia.",
+    "sql_ph": "SELECT status, count(*) AS total\nFROM pedidos\nWHERE $__timeFilter(criado_em)\nGROUP BY status",
+    "sql_time_ph": "SELECT $__timeGroup(criado_em, '1d') AS time, count(*) AS total\nFROM pedidos\nWHERE $__timeFilter(criado_em)\nGROUP BY 1 ORDER BY 1",
+    "sql_hint": "A primeira coluna de texto dá nome a cada valor; cada coluna numérica é uma série. Ctrl+Enter roda.",
+    "sql_time_hint": "Linhas precisam de uma coluna chamada time. Ctrl+Enter roda."
   },
   "type": {
-    "timeseries": "Gráfico",
+    "timeseries": "Linhas",
     "stat": "Valor",
     "gauge": "Medidor",
     "bargauge": "Barras",
     "table": "Tabela",
-    "text": "Texto"
+    "text": "Texto",
+    "barchart": "Colunas",
+    "piechart": "Rosca"
   },
   "edit": {
     "title_h": "Editar cartão",
@@ -227,11 +265,14 @@
     "colors": "Cores",
     "colors_theme": "Tema",
     "colors_grafana": "Grafana",
-    "sync": "Mudanças no Grafana",
+    "sync": "Grafana",
     "var_free": "Digite o valor; vírgula separa vários",
     "sec_look": "Aparência",
     "sec_data": "Dados",
-    "range_custom": "Outro"
+    "range_custom": "Outro",
+    "stacked": "Empilhar as colunas",
+    "sync_mode": "Quando o painel mudar no Grafana",
+    "detach": "Escrever minha consulta"
   },
   "sync": {
     "mode_auto": "Atualizar",
@@ -254,7 +295,8 @@
     "ok": "OK",
     "done_changed": "Atualizado pelo Grafana",
     "done_same": "Já está atualizado",
-    "check_now": "Conferir agora"
+    "check_now": "Conferir agora",
+    "dashboard_gone": "O dashboard foi removido do Grafana; esta é a última cópia"
   },
   "reason": {
     "panel_removed": "painel removido",
@@ -274,7 +316,8 @@
     "datasource": "fonte de dados",
     "thresholds": "limites",
     "interval": "intervalo",
-    "vars": "variáveis"
+    "vars": "variáveis",
+    "transforms": "transformações"
   },
   "err": {
     "unknown": "Erro inesperado",
@@ -291,7 +334,7 @@
     "offline": "Sem rede",
     "cancelled": "Cancelado",
     "query": "Erro na consulta",
-    "var_unresolved": "A variável “{name}” ficou sem valor para enviar. Escolha um em Editar cartão",
+    "var_unresolved": "Uma variável está sem valor",
     "secret_missing": "Senha não encontrada: edite a conexão",
     "secret_store_failed": "Não deu para guardar a senha",
     "bad_query": "Consulta inválida",
@@ -302,7 +345,15 @@
     "no_connection": "Conexão não encontrada",
     "read_only": "A configuração está só para leitura",
     "unknown_op": "Pedido desconhecido",
-    "error": "Erro"
+    "error": "Erro",
+    "no_queries": "Este painel não tem consultas",
+    "datasource_unresolved": "Fonte de dados não encontrada",
+    "bad_range": "Intervalo de tempo inválido",
+    "panel_not_found": "Painel não encontrado no dashboard",
+    "dashboard_v2": "Este dashboard usa um formato que o plugin ainda não lê",
+    "save_failed": "Não foi possível salvar o config.json",
+    "library": "Não foi possível ler o painel de biblioteca",
+    "var_detail": "“{name}”: {reason}. Escolha um valor em Editar cartão."
   },
   "var": {
     "no_values": "a consulta dela não trouxe valores",

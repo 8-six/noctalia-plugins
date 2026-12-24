@@ -19,6 +19,7 @@ export type Failure = { kind: string, var: string? }
 
 local MIN_POINTS, MAX_POINTS = 100, 1500
 local MIXED = "-- Mixed --"
+local TEXT_FIELDS = table.freeze({ "rawSql", "expr", "query" })
 local EXPRESSION = "__expr__"
 
 -- Steps that Grafana would pick, in milliseconds.
@@ -183,8 +184,24 @@ function M.build(
   return { queries = queries, from = string.format("%d", fromMs), to = string.format("%d", toMs) }, nil
 end
 
--- What the user typed: a JSON target, or text for the source's main field.
-function M.targetFromText(raw: any): any?
+-- The part of a target that a person edits.
+function M.textFromTarget(target: any): string
+  local fields = util.asTable(target)
+
+  for _, field in TEXT_FIELDS do
+    local text = util.asText(fields[field])
+
+    if text then
+      return text
+    end
+  end
+
+  return noctalia.json.encode(target, true) or ""
+end
+
+-- What the user typed: a JSON target, or text for the source's main field. SQL answers as a table
+-- unless the card draws lines, because then every query needs a time column.
+function M.targetFromText(raw: any, kind: string?): any?
   if type(raw) == "table" then
     return raw
   end
@@ -198,7 +215,8 @@ function M.targetFromText(raw: any): any?
   local target = if string.sub(text, 1, 1) == "{" then noctalia.json.decode(text) else nil
 
   if type(target) ~= "table" then
-    target = { expr = text, rawSql = text, rawQuery = true, format = "time_series", editorMode = "code" }
+    target = { expr = text, rawSql = text, rawQuery = true, editorMode = "code" }
+    target.format = if kind == nil or kind == "timeseries" then "time_series" else "table"
   end
 
   target.refId = target.refId or "A"

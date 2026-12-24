@@ -20,12 +20,15 @@ local COMPARED = table.freeze({
   "max",
   "thresholds",
   "targets",
+  "transforms",
   "datasource",
   "reduceCalc",
   "interval",
 })
 
-local M = {}
+local SHAPE = 2 -- bump when dashboard.normalize reads more
+
+local M = { SHAPE = SHAPE }
 
 -- A panel that reuses another panel's result takes that panel's queries.
 local function followDashboardSource(spec: Spec, dashboardJson: any): Spec
@@ -49,6 +52,7 @@ function M.upstream(dashboardJson: any, panelJson: any, linkVars: { [string]: { 
   local time = dashboardJson.time
 
   return {
+    shape = SHAPE,
     spec = spec,
     vars = dashboard.usedVariables(spec, dashboard.variables(dashboardJson, linkVars)),
     refresh = util.asText(dashboardJson.refresh),

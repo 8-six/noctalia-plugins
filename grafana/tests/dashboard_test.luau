@@ -18,7 +18,9 @@ local d: any = {
       },
       fieldConfig = {
         defaults = {
- unit = "percent", thresholds = { steps = { { color = "green" }, { value = 80, color = "red" } } } },
+          unit = "percent",
+          thresholds = { steps = { { color = "green" }, { value = 80, color = "red" } } },
+        },
         overrides = {
           { matcher = { id = "byName", options = "a" }, properties = { { id = "displayName", value = "Alpha" } } },
         },

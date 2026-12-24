@@ -15,7 +15,7 @@ export type Loaded = {
 
 local VERSION = 1
 local FILE = "config.json"
-local MAX_COLUMNS, DEFAULT_COLUMNS = 4, 2
+local MAX_COLUMNS, DEFAULT_COLUMNS, DEFAULT_WIDE_COLUMNS = 4, 2, 3
 local NO_DATA_DIR = "the plugin data folder is not available"
 
 local M = {}
@@ -87,6 +87,10 @@ local function normalizeOrder(cards: { types.Card }, saved: any): { string }
   return order
 end
 
+local function columnCount(value: any, fallback: number): number
+  return math.clamp(math.floor(tonumber(value) or fallback), 1, MAX_COLUMNS)
+end
+
 function M.normalize(raw: any): Config
   local cards: { types.Card } = {}
 
@@ -101,7 +105,8 @@ function M.normalize(raw: any): Config
     connections = withIds(raw.connections),
     cards = cards,
     layout = {
-      columns = math.clamp(math.floor(tonumber(layout.columns) or DEFAULT_COLUMNS), 1, MAX_COLUMNS),
+      columns = columnCount(layout.columns, DEFAULT_COLUMNS),
+      wideColumns = columnCount(layout.wideColumns, DEFAULT_WIDE_COLUMNS),
       order = normalizeOrder(cards, layout.order),
     },
   }

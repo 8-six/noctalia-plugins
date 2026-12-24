@@ -15,7 +15,7 @@ type App = apps.App
 type Card = types.Card
 type Problem = { panel: number, reason: string }
 
-local WIDE_TYPES: { [string]: boolean } = { timeseries = true, table = true }
+local WIDE_TYPES: { [string]: boolean } = { timeseries = true, barchart = true, table = true }
 
 local M = {}
 
@@ -195,13 +195,13 @@ function M.fromQuery(app: App, args: any): (Card?, string?)
     return nil, "no_connection"
   end
 
-  local target = query.targetFromText(args.query)
+  local kind = util.asText(args.type) or "timeseries"
+  local target = query.targetFromText(args.query, kind)
 
   if target == nil then
     return nil, "bad_query"
   end
 
-  local kind = util.asText(args.type) or "timeseries"
   local spec: types.Spec = {
     panelId = 0,
     type = kind,
@@ -213,6 +213,8 @@ function M.fromQuery(app: App, args: any): (Card?, string?)
     unit = util.asText(args.unit),
     transformations = 0,
     overrides = {},
+    areRows = true, -- "select status, count(*)" means one value per status
+    isStacked = args.isStacked,
   }
 
   return {

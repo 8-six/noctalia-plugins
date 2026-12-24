@@ -47,7 +47,11 @@ up() {
   mkdir -p "$out"
   rm -f "$out"/{noctalia,sway,mock_grafana}.log
   # No network: a fixture talks to its own mock server, so tests cannot reach real services.
-  "$engine" run -d --init --name "$name" --network none \
+  # NOX_DATA is a folder to use as the plugin's data; NOX_NET=host lets that data reach the network.
+  local extra=(--network "${NOX_NET:-none}")
+  [[ -n ${NOX_DATA:-} ]] && extra+=(-v "$NOX_DATA:/data:ro")
+  [[ ${NOX_NET:-none} != none && -n ${HTTPS_PROXY:-} ]] && extra+=(-e HTTPS_PROXY -e "https_proxy=$HTTPS_PROXY")
+  "$engine" run -d --init --name "$name" "${extra[@]}" \
     -e "NOX_PLUGIN=$plugin" -e "NOX_SCENARIO=${2:-}" -e "LANG=${NOX_LANG:-C.UTF-8}" \
     -v "$repo:/plugins:ro" -v "$out:/out" "$image" >/dev/null
   for _ in $(seq 60); do
@@ -66,6 +70,13 @@ up() {
 shot() {
   local file=${1:-shot.png} geometry=${2:-}
   inside grim ${geometry:+-g "$geometry"} "/out/$file"
+  echo "$out/$file"
+}
+
+# A small JPEG of the same thing, cheap for an agent to look at.
+look() {
+  local file=${1:-look.jpg} geometry=${2:-} width=${3:-1440}
+  inside bash -c 'grim ${1:+-g "$1"} - | ffmpeg -v error -y -i - -vf "scale=min(iw\,$2):-1" -q:v 6 "/out/$3"' look "$geometry" "$width" "$file"
   echo "$out/$file"
 }
 
@@ -110,6 +121,7 @@ case ${1:-help} in
   sh) shift; inside "${@:-bash}" ;;
   msg) shift; inside noctalia msg "$@" ;;
   shot) shift; shot "$@" ;;
+  look) shift; look "$@" ;;
   record) shift; record "$@" ;;
   move) pointer "move $2 $3 ${4:-60}" ;;
   click) pointer "move $2 $3" "sleep 60" "down ${4:-1}" "sleep 40" "up ${4:-1}" ;;
@@ -120,7 +132,7 @@ case ${1:-help} in
   log) tail -n "${2:-60}" "$out/noctalia.log" ;;
   problems) # Everything a plugin author must not leave behind.
     [[ -s $out/noctalia.log ]] || die "no log: is a session up?"
-    if grep -aE '\[(warn|error)|\bWRN\b|\bERR\b|ui tree:' "$out/noctalia.log" | grep -aiE 'plugin|luau|script|ui tree'; then exit 1; fi
+    if sed 's/\x1b\[[0-9;]*m//g' "$out/noctalia.log" | grep -aE '\[(WRN|ERR)\]|ui tree:' | grep -aiE 'plugin|luau|script|ui tree'; then exit 1; fi
     echo "no plugin warnings or errors in the log" ;;
   lint) shift; inside noctalia plugins lint "${@:-/plugins}" ;;
   help | *)
@@ -129,7 +141,8 @@ nox build                          (re)build the image
 nox up <plugin> [scenario]         start Noctalia with the plugin and its dev/<plugin> fixture
 nox down                           remove the container
 nox msg <noctalia msg args>        e.g. nox msg panel-toggle 8-six/grafana:dashboard
-nox shot [file] ["x,y WxH"]        screenshot (logical px, screen is 1600x1000)
+nox shot [file] ["x,y WxH"]        screenshot (logical px, screen is 2560x1440)
+nox look [file] ["x,y WxH"] [width] the same as a small JPEG
 nox move x y [ms]                  glide the pointer
 nox click x y [button]             button 3 is right, 2 is middle
 nox drag x1 y1 x2 y2 [ms]          press, glide, release
