@@ -4,6 +4,8 @@ System updates of [Vanilla OS](https://vanillaos.org) in your shell. It says whe
 it in the background, and restarts into it or goes back to the previous version when you ask. It updates your Flatpak
 apps and apt packages too.
 
+![An update that is available, being downloaded, and ready for the restart](docs/panel.webp)
+
 ## Plugin
 
 | Field | Value |

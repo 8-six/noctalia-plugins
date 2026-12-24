@@ -3,6 +3,8 @@
 Controls the QCY H3 Pro and the SOUNDPEATS Capsule3 Pro+ from your shell: noise cancelling, equalizer, buttons and
 battery, without the app on the phone.
 
+![The equalizer, the panel of the H3 Pro and the panel of the Capsule3 Pro+](docs/panel.webp)
+
 ## Plugin
 
 | Field | Value |
