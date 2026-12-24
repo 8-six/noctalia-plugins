@@ -97,7 +97,7 @@ Cards:
 | --- | --- | --- | --- |
 | `card_outline` | `bool` | `true` | Gives each card the same outline as the panel. |
 | `card_outline_width` | `int` | `0` | In pixels. 0 follows the panel. From 0 to 6. |
-| `card_outline_color` | `color` | empty | Empty follows the panel. |
+| `card_outline_color` | `color` | `outline_variant` | The default follows the panel. |
 | `card_background` | `select` | `filled` | `filled`, `soft`, `clear`. How much the cards stand out from the panel. |
 | `card_radius` | `int` | `20` | Radius in pixels, under the corner scale of the shell. From 0 to 40. |
 | `card_gap` | `int` | `12` | In pixels. From 0 to 40. |

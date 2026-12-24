@@ -65,7 +65,7 @@ key = "card_outline_color"
 type = "color"
 label_key = "settings.card_outline_color.label"
 description_key = "settings.card_outline_color.description"
-default = ""
+default = "outline_variant"
 visible_when = { key = "card_outline", values = ["true"] }
 advanced = true
 

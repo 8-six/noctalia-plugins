@@ -5,7 +5,7 @@
 export type Look = {
   hasOutline: boolean,
   outlineWidth: number, -- 0 follows the panel's own outline
-  outlineColor: string, -- "" follows the panel's own outline
+  outlineColor: string, -- PANEL_OUTLINE follows the panel's own outline
   background: string, -- filled, soft or clear
   corner: number,
   gap: number,
@@ -51,10 +51,13 @@ type Rule = {
   options: { string }?,
 }
 
+-- The host wants a color as the default of a color setting, so the shell's own one means "as the panel".
+local PANEL_OUTLINE = "outline_variant"
+
 local RULES: { [string]: Rule } = {
   hasOutline = { key = "card_outline", default = true },
   outlineWidth = { key = "card_outline_width", default = 0, low = 0, high = 6 },
-  outlineColor = { key = "card_outline_color", default = "" },
+  outlineColor = { key = "card_outline_color", default = PANEL_OUTLINE },
   background = { key = "card_background", default = "filled", options = { "filled", "soft", "clear" } },
   corner = { key = "card_radius", default = 20, low = 0, high = 40 },
   gap = { key = "card_gap", default = 12, low = 0, high = 40 },
@@ -93,6 +96,7 @@ local RULES: { [string]: Rule } = {
 }
 
 local M = {
+  PANEL_OUTLINE = PANEL_OUTLINE,
   -- What a card may choose for itself, in the order its form shows.
   CARD_FIELDS = table.freeze({ "lineStyle", "fill", "legend", "legendValue", "pie", "gauge" }),
 }

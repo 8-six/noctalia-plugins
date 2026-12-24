@@ -444,7 +444,7 @@
     },
     "card_outline_color": {
       "label": "Outline color",
-      "description": "Empty follows the panel."
+      "description": "The default follows the panel."
     },
     "card_background": {
       "label": "Card background",

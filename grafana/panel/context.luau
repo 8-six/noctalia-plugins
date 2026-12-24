@@ -161,7 +161,9 @@ function M.readLook(self: Panel)
   local color, width = self.look.outlineColor, self.look.outlineWidth
 
   self.outline = {
-    color = if color ~= "" then color else tostring(noctalia.getSetting("shell.panel.border_color") or ""),
+    color = if color ~= "" and color ~= looks.PANEL_OUTLINE
+      then color
+      else tostring(noctalia.getSetting("shell.panel.border_color") or ""),
     width = if width > 0 then width else tonumber(noctalia.getSetting("shell.panel.border_width")) or 1,
   }
 

@@ -444,7 +444,7 @@
     },
     "card_outline_color": {
       "label": "Cor do contorno",
-      "description": "Vazio segue o painel."
+      "description": "O padrão segue o painel."
     },
     "card_background": {
       "label": "Fundo dos cartões",
