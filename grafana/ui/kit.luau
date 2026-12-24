@@ -256,11 +256,28 @@ function M.choice(key: string, options: { Option }, selected: string?, onPick: (
   end, onPick, width)
 end
 
--- A scrolling column with `width` for its content. The bar shows to the right of it, in a gap or in
--- the margin of the panel, so the content keeps the same edges with and without one.
+-- What a scrolling column leaves for its content when nothing stands beside it. The panel cuts what
+-- goes past its own margin, so the bar cannot be there.
+function M.scrollRoom(width: number): number
+  return width - tokens.SCROLL_GUTTER
+end
+
+-- A scrolling column with `width` for its content, whose left edge is where the column is put. The bar
+-- shows to the right of it, so what stands beside needs a gap.
 function M.scroll(key: string, width: number, gap: number, children: { UiNode }, revealKey: string?): UiNode
-  return ui.column({ key = key, width = width + tokens.SCROLL_GUTTER, flexGrow = 1, align = "stretch" }, {
-    ui.scroll({ key = "scroll", flexGrow = 1, gap = gap, revealKey = revealKey }, children),
+  local inset = tokens.SCROLL_INSET.x
+  local room = width + tokens.SCROLL_GUTTER
+
+  return ui.column({ key = key, width = room, flexGrow = 1, align = "start" }, {
+    ui.column({
+      key = "view",
+      width = room + 2 * inset,
+      flexGrow = 1,
+      align = "stretch",
+      translateX = -inset,
+    }, {
+      ui.scroll({ key = "scroll", flexGrow = 1, gap = gap, revealKey = revealKey }, children),
+    }),
   })
 end
 

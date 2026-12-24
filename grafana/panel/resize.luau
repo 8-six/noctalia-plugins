@@ -3,6 +3,8 @@
 --
 -- Only ui.slider reports a drag while it happens. An invisible slider as long as the edge can travel
 -- lies over the card, seen through a narrow window at the edge, so its value is where the pointer is.
+--
+-- The slider never gets a `value`: the host reports one set by the script as if the user had moved it.
 
 local context = require("./context.luau")
 local layout = require("../lib/layout.luau")
@@ -22,7 +24,6 @@ export type Edge = {
   chrome: number, -- the part of the height that is not the body
   unit: number, -- pixels of one twelfth, with its gap
   gap: number,
-  room: number, -- from the left of the card to the right of the grid
 }
 
 local GRIP, GRIP_THICKNESS, GRIP_INSET = 28, style.SPACE.xs, 3
@@ -30,6 +31,7 @@ local HANDLE = 9 -- how close to the edge the pointer has to be
 local MAX_HEIGHT = 1400
 local SLIDER_HEIGHT, SLIDER_PADDING = style.CONTROL.md, 2 -- the host's own
 local GRIP_OPACITY = 0.35
+local WHEEL_REST_MS = 600
 
 local M = {}
 
@@ -68,8 +70,34 @@ local function grab(self: Panel, edge: Edge, isWidth: boolean, offset: number): 
   return sizing
 end
 
+-- The drag of this edge, begun if the pointer is on it. The wheel moves a slider too, but from its last
+-- value: then the edges step aside for a moment, so that the grid gets the wheel back.
+local function holdOf(self: Panel, edge: Edge, isWidth: boolean, position: number): context.Sizing?
+  local sizing = self.sizing
+
+  if sizing then
+    return if sizing.id == edge.id and sizing.isWidth == isWidth then sizing else nil
+  end
+
+  local size = if isWidth then edge.width else edge.height
+
+  if math.abs(position - size) > 2 * HANDLE then
+    self.edgesRestUntil = noctalia.nowMs() + WHEEL_REST_MS
+    context.invalidate(self)
+
+    return nil
+  end
+
+  return grab(self, edge, isWidth, position - size)
+end
+
 local function dragWidth(self: Panel, edge: Edge, position: number)
-  local sizing = self.sizing or grab(self, edge, true, position - edge.width)
+  local sizing = holdOf(self, edge, true, position)
+
+  if sizing == nil then
+    return
+  end
+
   local wanted = (position - sizing.offset + edge.gap) / edge.unit
   local resized = layout.resizeWidth(sizing.row, edge.index, wanted)
 
@@ -83,7 +111,12 @@ local function dragWidth(self: Panel, edge: Edge, position: number)
 end
 
 local function dragHeight(self: Panel, edge: Edge, position: number)
-  local sizing = self.sizing or grab(self, edge, false, position - edge.height)
+  local sizing = holdOf(self, edge, false, position)
+
+  if sizing == nil then
+    return
+  end
+
   local body = layout.clampBody(position - sizing.offset - edge.chrome)
   local bodies: { [string]: number } = {}
 
@@ -143,24 +176,28 @@ local function grip(x: number, y: number, width: number, height: number, opacity
   return stack.at(x, y, box)
 end
 
-local function slider(length: number, value: number, onChange: (number) -> (), onRelease: () -> ()): UiNode
+-- The host sizes a slider by the room it is given, and ignores its `width`.
+local function slider(length: number, onChange: (number) -> (), onRelease: () -> ()): UiNode
   return ui.slider({
     key = "slider",
-    width = length + 2 * SLIDER_PADDING,
+    flexGrow = 1,
     controlSize = "md",
     min = 0,
     max = length,
     step = 1,
-    value = value,
     onChange = function(position)
-      onChange(tonumber(position) or value)
+      local at = tonumber(position)
+
+      if at then
+        onChange(at)
+      end
     end,
     onDragEnd = onRelease,
   })
 end
 
 local function rightEdge(self: Panel, edge: Edge): UiNode
-  local length = math.max(edge.room, edge.width)
+  local length = self.fullWidth -- always the same: a slider cut short would report a new value
 
   local track = ui.row({
     key = "track",
@@ -172,7 +209,7 @@ local function rightEdge(self: Panel, edge: Edge): UiNode
     translateX = -SLIDER_PADDING - (edge.width - HANDLE),
     translateY = (edge.height - SLIDER_HEIGHT) / 2,
   }, {
-    slider(length, edge.width, function(position)
+    slider(length, function(position)
       dragWidth(self, edge, position)
     end, function()
       release(self)
@@ -203,7 +240,7 @@ local function bottomEdge(self: Panel, edge: Edge): UiNode
     translateX = (width - length) / 2,
     translateY = (length - SLIDER_HEIGHT) / 2 - SLIDER_PADDING - (edge.height - HANDLE),
   }, {
-    slider(MAX_HEIGHT, edge.height, function(position)
+    slider(MAX_HEIGHT, function(position)
       dragHeight(self, edge, position)
     end, function()
       release(self)
@@ -215,6 +252,16 @@ local function bottomEdge(self: Panel, edge: Edge): UiNode
   return stack.at(0, edge.height - HANDLE, window)
 end
 
+-- Puts the edges back after the wheel took them away. Returns true while they are gone.
+function M.isResting(self: Panel): boolean
+  if self.edgesRestUntil > 0 and noctalia.nowMs() >= self.edgesRestUntil then
+    self.edgesRestUntil = 0
+    context.invalidate(self)
+  end
+
+  return self.edgesRestUntil > 0
+end
+
 -- What lies over a card to change its size. `hover` shows the grips.
 function M.layers(self: Panel, edge: Edge, hover: number): { UiNode }
   local sizing = self.sizing
@@ -224,6 +271,10 @@ function M.layers(self: Panel, edge: Edge, hover: number): { UiNode }
   local right = grip(x, (edge.height - GRIP) / 2, GRIP_THICKNESS, GRIP, hover, isWidthHeld)
   local bottom = grip((edge.width - GRIP) / 2, y, GRIP, GRIP_THICKNESS, hover, isHeld and not isWidthHeld)
   right.props.key, bottom.props.key = "grip-right", "grip-bottom"
+
+  if not isHeld and self.edgesRestUntil > 0 then
+    return { right, bottom }
+  end
 
   return { right, bottom, bottomEdge(self, edge), rightEdge(self, edge) }
 end

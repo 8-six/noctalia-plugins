@@ -181,7 +181,7 @@ local function chosenIds(form: Form, listing: Listing): { number }
 end
 
 local function drawListing(self: Panel, form: Form, listing: Listing): UiNode
-  local width = self.width
+  local width = kit.scrollRoom(self.width)
   local added = addedPanels(self, listing.uid)
   local rows: { UiNode } = {}
 
@@ -412,8 +412,9 @@ local function drawSource(self: Panel, form: Form): UiNode
       search(self, form)
     end
 
-    local rows = dashboardRows(self, form, width)
-    table.insert(children, kit.scroll("dashboards", width, style.SPACE.sm, rows))
+    local room = kit.scrollRoom(width)
+    local rows = dashboardRows(self, form, room)
+    table.insert(children, kit.scroll("dashboards", room, style.SPACE.sm, rows))
   end
 
   return ui.column({ key = "source", flexGrow = 1, gap = style.SPACE.md }, children)

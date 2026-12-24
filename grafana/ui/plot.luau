@@ -346,19 +346,26 @@ function M.brush(width: number, steps: number, events: interaction.Events): UiNo
   local slider = ui.slider({
     key = "range",
     controlSize = "md",
-    width = width + 2 * SLIDER_PADDING,
+    flexGrow = 1, -- it ignores `width`
     min = 0,
     max = steps - 1,
     step = 1,
     opacity = 0,
-    translateX = -SLIDER_PADDING,
     onChange = function(value)
       onBrush(tonumber(value) or 0)
     end,
     onDragEnd = onBrushEnd,
   })
 
-  return ui.row({ key = "brush", width = width, height = M.footer(), clip = true, align = "start" }, { slider })
+  local track = ui.row({
+    key = "track",
+    width = width + 2 * SLIDER_PADDING,
+    height = style.CONTROL.md,
+    align = "start",
+    translateX = -SLIDER_PADDING,
+  }, { slider })
+
+  return ui.row({ key = "brush", width = width, height = M.footer(), clip = true, align = "start" }, { track })
 end
 
 -- The range being dragged.

@@ -28,12 +28,15 @@ pointer() {
     until [[ -e $ack ]]; do sleep 0.01; done; rm -f "$ack"' nox "$@"
 }
 
+# Changes with the files the image is made of, so that an image of an older checkout is built again.
+sources() { cat "$here"/../container/* | cksum | cut -d' ' -f1; }
+
 build() {
   local ctx; ctx=$(mktemp -d)
-  trap 'rm -rf "$ctx"' RETURN
+  trap 'rm -rf "$ctx"; trap - RETURN' RETURN
   cp "$here"/../container/* "$ctx/"
   if [[ -n ${NOX_CA:-} ]]; then cp "$NOX_CA" "$ctx/extra-ca.crt"; else : >"$ctx/extra-ca.crt"; fi
-  local args=(build -t "$image" -f "$ctx/Containerfile")
+  local args=(build -t "$image" --label "nox.sources=$(sources)" -f "$ctx/Containerfile")
   # A loopback proxy on the host is only reachable from the host network.
   [[ -n ${HTTPS_PROXY:-} ]] && args+=(--network host --build-arg "HTTPS_PROXY=$HTTPS_PROXY" --build-arg "https_proxy=$HTTPS_PROXY")
   "$engine" "${args[@]}" "$@" "$ctx"
@@ -42,7 +45,8 @@ build() {
 up() {
   local plugin=${1:?usage: nox up <plugin>}
   [[ -f $repo/$plugin/plugin.toml ]] || die "no such plugin: $plugin"
-  "$engine" image inspect "$image" >/dev/null 2>&1 || build
+  local built; built=$("$engine" image inspect -f '{{index .Config.Labels "nox.sources"}}' "$image" 2>/dev/null) || built=
+  [[ $built == "$(sources)" ]] || build
   "$engine" rm -f "$name" >/dev/null 2>&1 || true
   mkdir -p "$out"
   rm -f "$out"/{noctalia,sway,mock_grafana}.log

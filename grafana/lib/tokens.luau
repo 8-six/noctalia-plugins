@@ -13,7 +13,8 @@ return table.freeze({
   THICK_BORDER = 3,
   TYPE = table.freeze({ mini = 11, caption = 13, body = 14, title = 16, header = 20 }), -- text left out is body
   CONTROL = table.freeze({ sm = 32, md = 38, lg = 44 }), -- to line things up with a control of that `controlSize`
-  SCROLL_GUTTER = 11,
+  SCROLL_GUTTER = 11, -- what ui.scroll takes from its content to show the bar
+  SCROLL_INSET = table.freeze({ x = 4, y = 8 }), -- its margin on each side, which no prop changes
   CARD_OPACITY = table.freeze({ solid = 1, soft = 0.88, glass = 0.65 }), -- by shell.panel.transparency_mode
   ANIMATION_MS = table.freeze({ fast = 100, normal = 200, slow = 400 }),
 })

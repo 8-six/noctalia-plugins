@@ -42,6 +42,12 @@ controls that are already there. It matches children by **type and `key`**.
 - `ui.select` without `selectedIndex` looks as if the first option were chosen. Store a default, or show a
   `placeholder`.
 - `focus` and `selectAll` also act once, at creation.
+- `ui.slider` **ignores `width`** and stays 180 wide: give it `flexGrow = 1` in a row of the width you want. It calls
+  `onChange` for a `value` the script changes too, and for the wheel, which it then keeps from the page.
+- **The top node under the pointer gets it, even one that does nothing with it**, and only its ancestors hear it after
+  that. A transparent row laid over a card leaves the card deaf (`grafana/ui/stack.luau`).
+- A panel with `height = "content"` cuts what goes past its padding, a scroll bar included. `ui.scroll` keeps 4 px at the
+  sides and 8 above and below its content, and 11 more on the right while the bar shows.
 - `ui.slider` follows the pointer past its ends while pressed, reports `onChange` at once on press and `onDragEnd` on
   release. The wheel over it changes the value, and `height` has no effect. A transparent one under a clip is how
   Grafana's cards are resized (`grafana/panel/resize.luau`).

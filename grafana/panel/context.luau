@@ -73,6 +73,7 @@ export type Panel = {
   maxHeight: number, -- of the content, before it scrolls
   isScrolling: boolean,
   sizing: Sizing?,
+  edgesRestUntil: number, -- when the edges of the cards hear the pointer again, or 0
   pointed: { id: string, moment: number }?, -- where the pointer is, for the other time charts
   revealKey: string?,
   revealUntil: number,
@@ -115,6 +116,7 @@ function M.new(source: string, isExpanded: boolean, width: number): Panel
     outline = { color = "outline_variant", width = style.LINE },
     maxHeight = FALLBACK_SCREEN.height - SCREEN_MARGIN - PADDING,
     isScrolling = false,
+    edgesRestUntil = 0,
     revealUntil = 0,
     revision = 0,
   }

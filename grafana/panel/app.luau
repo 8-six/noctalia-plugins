@@ -17,7 +17,9 @@ local keys = require("../lib/keys.luau")
 local kit = require("../ui/kit.luau")
 local modelText = require("../ui/text.luau")
 local motion = require("../ui/motion.luau")
+local resize = require("./resize.luau")
 local style = require("../ui/style.luau")
+local tokens = require("../lib/tokens.luau")
 local types = require("../lib/types.luau")
 local urlparse = require("../lib/urlparse.luau")
 
@@ -205,7 +207,7 @@ type Screen = { title: (() -> string)?, draw: () -> UiNode, back: (() -> ())? }
 
 -- What the header, a warning and a message leave for the grid.
 local function gridRoom(self: Panel): number
-  local taken = chrome.HEADER + style.SPACE.md + grid.END_HEIGHT
+  local taken = chrome.HEADER + style.SPACE.md + grid.END_HEIGHT + 2 * tokens.SCROLL_INSET.y
 
   if chrome.warning(self) then
     taken += kit.BANNER_HEIGHT + style.SPACE.md
@@ -225,7 +227,7 @@ local function drawGrid(self: Panel, actions: cardView.Actions): UiNode
   self.isScrolling = plan.height > room
 
   local revealKey = if isRevealing then self.revealKey else nil
-  local cards = kit.scroll("grid", self.width, self.look.gap, grid.draw(self, plan, actions), revealKey)
+  local cards = kit.scroll("grid", grid.width(self), self.look.gap, grid.draw(self, plan, actions), revealKey)
 
   return ui.column({ key = "home", flexGrow = 1, gap = 0 }, { cards, grid.drawEnd(self) })
 end
@@ -561,7 +563,8 @@ local function frame(self: Panel, known: { [string]: Screen }, deltaMs: number)
   end
 
   local wasMoving = motion.tick(self.animator, deltaMs)
-  local isWaiting = context.tickPreview(self)
+  local isResting = resize.isResting(self)
+  local isWaiting = context.tickPreview(self) or isResting
 
   if self.isDirty or wasMoving or isMoving(self) then
     draw(self, known)

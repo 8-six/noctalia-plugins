@@ -501,7 +501,13 @@ function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
 
   local hover = motion.value(animator, `hover:{id}`, if context.isLit(cardUi) then 1 else 0, motion.FAST_EFFECT)
   local glow = motion.value(animator, `glow:{id}`, 0, motion.SLOW_EFFECT)
-  -- When the order changes, a card travels from where it was.
+
+  -- When the order changes, a card travels from where it was. Beside an edge being dragged it follows it.
+  if self.sizing then
+    motion.enter(animator, `at:{id}:x`, slot.x, slot.x, motion.SPATIAL)
+    motion.enter(animator, `at:{id}:y`, slot.y, slot.y, motion.SPATIAL)
+  end
+
   local x = motion.value(animator, `at:{id}:x`, slot.x, motion.SPATIAL) - slot.x
   local y = motion.value(animator, `at:{id}:y`, slot.y, motion.SPATIAL) - slot.y
   local layers = { memoized(self, card, slot, actions, hover, glow) }
@@ -515,7 +521,6 @@ function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
     chrome = M.chrome(card, self.look),
     unit = slot.unit,
     gap = self.look.gap,
-    room = self.width - slot.x,
   }, hover)
 
   table.move(edges, 1, #edges, #layers + 1, layers)

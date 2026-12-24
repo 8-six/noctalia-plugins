@@ -85,7 +85,7 @@ local function connectionRow(self: Panel, connection: Connection, width: number)
 end
 
 function M.drawList(self: Panel): UiNode
-  local width = self.width
+  local width = kit.scrollRoom(self.width)
   local rows: { UiNode } = {}
 
   for _, connection in if self.config then self.config.connections else {} do
@@ -275,7 +275,7 @@ local function chooser(self: Panel, form: Form, name: string, prefix: string, va
     form.fields[name] = value
     form.problems, form.test = {}, nil
     context.invalidate(self)
-  end, self.width - 2 * style.SPACE.lg)
+  end, kit.scrollRoom(self.width) - 2 * style.SPACE.lg)
 end
 
 local function serverSection(self: Panel, form: Form, width: number): UiNode
@@ -394,7 +394,7 @@ end
 
 function M.drawForm(self: Panel): UiNode
   local form = formOf(self)
-  local width = self.width
+  local width = kit.scrollRoom(self.width)
   local sections =
     { serverSection(self, form, width), loginSection(self, form, width), advancedSection(self, form, width) }
   local children = { kit.scroll("form", width, style.SPACE.md, sections) }

@@ -43,6 +43,11 @@ function M.columns(self: Panel): number
   return if self.isExpanded then current.wideColumns or 3 else current.columns
 end
 
+-- Narrower while the bar of the scroll needs its place.
+function M.width(self: Panel): number
+  return if self.isScrolling then kit.scrollRoom(self.width) else self.width
+end
+
 local function inOrder(config: types.PublishedConfig): { Card }
   local byId: { [string]: Card } = {}
 
@@ -152,7 +157,7 @@ local function banner(self: Panel, trouble: Trouble, actions: cardView.Actions):
     actions.fixConnection(trouble.card)
   end)
 
-  return kit.banner(`trouble:{connection.id}`, message, "plug-connected-x", "error", self.width, { retry, fix })
+  return kit.banner(`trouble:{connection.id}`, message, "plug-connected-x", "error", M.width(self), { retry, fix })
 end
 
 -- Where a card dropped after the last one lands. It opens up under a card being dragged.
@@ -173,7 +178,7 @@ end
 
 local function drawRows(self: Panel, plan: Plan, actions: cardView.Actions): { UiNode }
   local gap = self.look.gap
-  local width = self.width
+  local width = M.width(self)
   local unit = (width + gap) / layout.UNITS
   local count = if self.config then #self.config.cards else 0
   local nodes: { UiNode } = {}
