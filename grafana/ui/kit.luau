@@ -14,9 +14,10 @@ local EDITOR_PADDING = SPACE.xs
 local CHARACTER = 0.54 -- of the font size, on average
 local CHOICE_PADDING, CHOICE_GLYPH = 2 * SPACE.md, tokens.TYPE.body + SPACE.sm -- inside the host's button
 local TILE = 72
-local BADGE = 2 * style.CONTROL.sm
+local EMPTY_BADGE = 2 * style.CONTROL.sm
+local BADGE = 36
 
-local M = { BANNER_HEIGHT = style.CONTROL.md + 2 * SPACE.sm } -- with buttons in it, and the same without
+local M = { BADGE = BADGE, BANNER_HEIGHT = style.CONTROL.md + 2 * SPACE.sm } -- with buttons in it, and the same without
 
 function M.caption(content: string, color: string?, width: number?): UiNode
   return ui.label({
@@ -25,6 +26,21 @@ function M.caption(content: string, color: string?, width: number?): UiNode
     color = color or "on_surface_variant",
     maxWidth = width,
     maxLines = 3,
+  })
+end
+
+-- The square with an icon before a name.
+function M.badge(glyph: string, fill: string, color: string): UiNode
+  return ui.row({
+    key = "badge",
+    width = BADGE,
+    height = BADGE,
+    radius = style.radius(style.RADIUS.xl),
+    fill = fill,
+    align = "center",
+    justify = "center",
+  }, {
+    ui.glyph({ name = glyph, size = style.GLYPH.lg, color = color }),
   })
 end
 
@@ -486,9 +502,9 @@ end
 function M.empty(glyph: string, title: string, detail: string, action: UiNode?, width: number, height: number?): UiNode
   local children = {
     ui.row({
-      width = BADGE,
-      height = BADGE,
-      radius = style.round(BADGE),
+      width = EMPTY_BADGE,
+      height = EMPTY_BADGE,
+      radius = style.round(EMPTY_BADGE),
       fill = "primary/0.14",
       align = "center",
       justify = "center",

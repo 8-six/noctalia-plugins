@@ -8,15 +8,7 @@ local style = require("../ui/style.luau")
 
 type Panel = context.Panel
 
-export type Home = {
-  columns: number,
-  hasConnections: boolean,
-  hasCards: boolean,
-  cycleColumns: () -> (),
-  toggleSize: () -> (),
-}
-
-local HEADER, BADGE = style.CONTROL.lg, style.CONTROL.md
+local HEADER = style.CONTROL.lg
 
 local M = {}
 
@@ -41,16 +33,7 @@ local function brand(self: Panel): UiNode
   local hasTrouble = status ~= nil and (status.isOffline or status.errors > 0)
 
   return ui.row({ key = "brand", gap = style.SPACE.md, align = "center" }, {
-    ui.row({
-      width = BADGE,
-      height = BADGE,
-      radius = style.radius(style.RADIUS.lg),
-      fill = "primary/0.14",
-      align = "center",
-      justify = "center",
-    }, {
-      ui.glyph({ name = "chart-area-line", size = style.GLYPH.lg, color = "primary" }),
-    }),
+    kit.badge("chart-area-line", "primary/0.18", "primary"),
     ui.column({ gap = 0 }, {
       ui.label({
         text = noctalia.tr("title"),
@@ -59,7 +42,7 @@ local function brand(self: Panel): UiNode
       }),
       ui.label({
         text = detail,
-        fontSize = style.TYPE.mini,
+        fontSize = style.TYPE.caption,
         color = if hasTrouble then "error" else "on_surface_variant",
       }),
     }),
@@ -73,13 +56,17 @@ local function heading(title: string, onBack: () -> ()): UiNode
   })
 end
 
--- Only what can be used now: with nothing connected, the screen has its own button for that.
-local function homeButtons(self: Panel, home: Home): { UiNode }
+-- Only what can be used now: without cards, the screen has its own button to begin.
+local function homeButtons(self: Panel, hasCards: boolean): { UiNode }
   local buttons: { UiNode } = {}
 
-  if home.hasCards then
-    local tip = noctalia.tr("panel.columns", { count = home.columns })
-    table.insert(buttons, kit.iconButton("columns", "layout-columns", tip, home.cycleColumns))
+  if hasCards then
+    table.insert(
+      buttons,
+      kit.iconButton("add", "plus", noctalia.tr("add.title"), function()
+        context.go(self, "add")
+      end)
+    )
 
     table.insert(
       buttons,
@@ -91,54 +78,25 @@ local function homeButtons(self: Panel, home: Home): { UiNode }
 
   table.insert(
     buttons,
-    kit.iconButton("settings", "settings", noctalia.tr("panel.settings"), function()
-      noctalia.openSettings()
+    kit.iconButton("options", "settings", noctalia.tr("options.title"), function()
+      context.go(self, "options")
     end)
   )
-
-  if home.hasConnections then
-    table.insert(
-      buttons,
-      kit.iconButton("connections", "plug-connected", noctalia.tr("conn.title"), function()
-        context.go(self, "connections")
-      end)
-    )
-  end
-
-  if home.hasCards then
-    table.insert(
-      buttons,
-      kit.button("add", noctalia.tr("add.short"), "plus", "primary", function()
-        context.go(self, "add")
-      end)
-    )
-  end
 
   return buttons
 end
 
 -- `title` is nil on the home screen.
-function M.header(self: Panel, title: string?, onBack: () -> (), home: Home): UiNode
-  local children = { if title then heading(title, onBack) else brand(self), ui.spacer({ key = "gap", flexGrow = 1 }) }
+function M.header(self: Panel, title: string?, onBack: () -> (), hasCards: boolean): UiNode
+  local children = if title
+    then { heading(title, onBack) }
+    else {
+      brand(self),
+      ui.spacer({ key = "gap", flexGrow = 1 }),
+      ui.row({ key = "buttons", align = "center" }, homeButtons(self, hasCards)),
+    }
 
-  if title == nil then
-    for _, button in homeButtons(self, home) do
-      table.insert(children, button)
-    end
-  end
-
-  local glyph = if self.isExpanded then "arrows-minimize" else "arrows-maximize"
-  local tip = noctalia.tr(if self.isExpanded then "panel.shrink" else "panel.expand")
-  table.insert(children, kit.iconButton("size", glyph, tip, home.toggleSize))
-
-  table.insert(
-    children,
-    kit.iconButton("close", "x", noctalia.tr("common.close"), function()
-      panel.close()
-    end)
-  )
-
-  return ui.row({ key = "header", height = M.height(), gap = style.SPACE.sm, align = "center" }, children)
+  return ui.row({ key = "header", height = M.height(), align = "center" }, children)
 end
 
 function M.warning(self: Panel): UiNode?

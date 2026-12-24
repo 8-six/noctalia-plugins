@@ -17,6 +17,7 @@ local keys = require("../lib/keys.luau")
 local kit = require("../ui/kit.luau")
 local looks = require("../lib/look.luau")
 local motion = require("../ui/motion.luau")
+local options = require("./options.luau")
 local resize = require("./resize.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
@@ -42,12 +43,21 @@ local HEARTBEAT_SECONDS = 30
 local AGE_SECONDS = 15
 local FOCUS_MAX_AGE_MS = 5000
 local SLIDE = 2 * style.SPACE.lg
-local MAX_COLUMNS = 4
 -- Forms keep one height, so the panel does not jump from one tab to the next.
 local FORM_HEIGHT = 780
 local FORM_HEIGHTS: { [string]: number? } = { add = 880 }
 -- How deep each screen is: going deeper slides from the right, coming back from the left.
-local DEPTH: { [string]: number? } = { grid = 0, detail = 1, connections = 1, add = 1, edit = 2, connection = 2 }
+local DEPTH: { [string]: number? } = {
+  grid = 0,
+  detail = 1,
+  options = 1,
+  add = 1,
+  connections = 2,
+  edit = 2,
+  connection = 3,
+}
+-- These begin with a scroll, which brings a margin of its own.
+local SCROLLS: { [string]: boolean? } = { grid = true, connections = true }
 
 local M = {}
 
@@ -207,9 +217,14 @@ local function cardActions(self: Panel): cardView.Actions
   }
 end
 
+local function headerGap(self: Panel): number
+  local isScrollNext = SCROLLS[self.view] and chrome.warning(self) == nil
+  return if isScrollNext then style.SPACE.md - tokens.SCROLL_INSET.y else style.SPACE.md
+end
+
 -- What the header, a warning and a message leave for the grid.
 local function gridRoom(self: Panel): number
-  local taken = chrome.height() + style.SPACE.md + grid.END_HEIGHT + 2 * tokens.SCROLL_INSET.y
+  local taken = chrome.height() + headerGap(self) + grid.END_HEIGHT + 2 * tokens.SCROLL_INSET.y
 
   if chrome.warning(self) then
     taken += kit.BANNER_HEIGHT + style.SPACE.md
@@ -242,10 +257,19 @@ end
 
 local function formScreens(self: Panel): { [string]: Screen? }
   return {
+    options = {
+      title = translated("options.title"),
+      draw = function()
+        return options.draw(self)
+      end,
+    },
     connections = {
       title = translated("conn.title"),
       draw = function()
         return connections.drawList(self)
+      end,
+      back = function()
+        context.go(self, "options")
       end,
     },
     connection = {
@@ -310,23 +334,6 @@ local function readShell(self: Panel)
   self.animator.isEnabled = self.animator.isEnabled and self.look.isAnimated
 end
 
-local function homeOf(self: Panel): chrome.Home
-  local columns = grid.columns(self)
-  local config = self.config
-
-  return {
-    columns = columns,
-    hasConnections = config ~= nil and #config.connections > 0,
-    hasCards = not grid.isEmpty(self),
-    cycleColumns = function()
-      context.send(self, "layout.columns", { columns = columns % MAX_COLUMNS + 1, isWide = self.isExpanded })
-    end,
-    toggleSize = function()
-      noctalia.togglePanel(if self.isExpanded then keys.PANEL_ID else keys.EXPANDED_ID)
-    end,
-  }
-end
-
 -- The new screen fades in while it slides from the side it is on.
 local function enterScreen(self: Panel)
   local from = self.shownView
@@ -351,7 +358,9 @@ local function heightsOf(self: Panel): (number?, number?)
     return nil, self.maxHeight
   end
 
-  return if isGrid or self.view == "detail"
+  return if isGrid
+      or self.view == "detail"
+      or self.view == "options"
     then nil
     else math.min(FORM_HEIGHTS[self.view] or FORM_HEIGHT, self.maxHeight),
     nil
@@ -373,7 +382,7 @@ local function draw(self: Panel, known: { [string]: Screen? })
   end
 
   local title = if screen.title then screen.title() else nil
-  local children = { chrome.header(self, title, back, homeOf(self)) }
+  local children: { UiNode } = {}
   local warning = chrome.warning(self)
 
   if warning then
@@ -403,9 +412,12 @@ local function draw(self: Panel, known: { [string]: Screen? })
     minHeight = minHeight,
     height = height,
     flexGrow = 1,
-    gap = style.SPACE.md,
+    gap = headerGap(self),
     align = "stretch",
-  }, children))
+  }, {
+    chrome.header(self, title, back, not grid.isEmpty(self)),
+    ui.column({ key = "body", flexGrow = 1, gap = style.SPACE.md, align = "stretch" }, children),
+  }))
 end
 
 local function heartbeat(self: Panel)

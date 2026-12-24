@@ -15,7 +15,7 @@ local store = require("./service/store.luau")
 local syncer = require("./service/syncer.luau")
 local text = require("./ui/text.luau")
 
-local VERSION = "2.4.0"
+local VERSION = "2.5.0"
 local TICK_MS = 1000
 local SYNC_SCAN_MS = 60000
 

@@ -33,7 +33,7 @@ noctalia msg panel-toggle 8-six/grafana:expanded
 `expanded` is the same dashboard in a large window in the middle of the screen.
 
 1. **Connect.** The first time, the panel asks for the address of your Grafana and how to sign in, and tests it.
-2. **Add cards** with **Add**:
+2. **Add cards** with **+**:
    - **From Grafana**: paste the link of a panel or dashboard, or search for one. The card keeps the queries, variables,
      units, thresholds and transformations of the panel.
    - **Write a query**: choose a data source, write SQL, PromQL or another language, run it and choose how to draw it:
@@ -41,6 +41,7 @@ noctalia msg panel-toggle 8-six/grafana:expanded
 3. **Arrange.** Drag a card by its handle to move it, by its right edge to make it wider and by its bottom edge to make the
    row taller. The compact and the large panel keep their own widths. The ⋮ menu has everything else, and a deleted card
    can be undone.
+4. **Set up the panel** with the gear: the number of columns, the large panel, the connections and the settings below.
 
 The panel is as tall as its cards, and `panel_height` sets what happens at the edge of the screen.
 
@@ -174,7 +175,7 @@ noctalia msg plugin 8-six/grafana:service all status             # writes the st
 noctalia msg plugin 8-six/grafana:service all reload             # reads config.json again
 
 # With the panel open. The same works on 8-six/grafana:expanded.
-noctalia msg plugin 8-six/grafana:dashboard all view grid|connections|add|add:query
+noctalia msg plugin 8-six/grafana:dashboard all view grid|options|connections|add|add:query
 noctalia msg plugin 8-six/grafana:dashboard all detail|edit|focus <card>
 ```
 

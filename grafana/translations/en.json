@@ -53,7 +53,6 @@
     "empty_body": "Paste a link, browse dashboards or write a query.",
     "offline": "offline",
     "read_only": "config.json can't be read: nothing is saved until it's fixed.",
-    "columns": "Columns: {count}",
     "refresh_all": "Refresh all",
     "errors": {
       "one": "{count} error",
@@ -62,10 +61,16 @@
     "cards": {
       "one": "{count} card",
       "other": "{count} cards"
-    },
-    "expand": "Open the large version",
-    "shrink": "Back to the compact version",
-    "settings": "Plugin settings"
+    }
+  },
+  "options": {
+    "title": "Settings",
+    "columns": "Columns",
+    "columns_detail": "Cards side by side",
+    "large": "Large panel",
+    "large_detail": "More cards at once",
+    "appearance": "Appearance",
+    "appearance_detail": "Colors, cards, legend and lines"
   },
   "card": {
     "no_data": "No data",
@@ -107,7 +112,6 @@
     "save": "Save",
     "delete": "Delete",
     "confirm_delete": "Click again to delete",
-    "close": "Close",
     "back": "Back",
     "saving": "Saving…",
     "unsaved": "Discard your changes?",
@@ -205,7 +209,6 @@
       "one": "{count} panel skipped.",
       "other": "{count} panels skipped."
     },
-    "short": "Add",
     "tab_grafana": "From Grafana",
     "source": "Dashboard",
     "source_ph": "Paste a Grafana link or type a name",

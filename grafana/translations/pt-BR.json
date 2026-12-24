@@ -53,7 +53,6 @@
     "empty_body": "Cole um link, navegue pelos dashboards ou escreva uma consulta.",
     "offline": "sem rede",
     "read_only": "Não deu para ler o config.json: nada é salvo até corrigir.",
-    "columns": "Colunas: {count}",
     "refresh_all": "Atualizar tudo",
     "errors": {
       "one": "{count} com erro",
@@ -62,10 +61,16 @@
     "cards": {
       "one": "{count} cartão",
       "other": "{count} cartões"
-    },
-    "expand": "Abrir a versão grande",
-    "shrink": "Voltar à versão compacta",
-    "settings": "Configurações do plugin"
+    }
+  },
+  "options": {
+    "title": "Ajustes",
+    "columns": "Colunas",
+    "columns_detail": "Cartões lado a lado",
+    "large": "Painel grande",
+    "large_detail": "Mais cartões de uma vez",
+    "appearance": "Aparência",
+    "appearance_detail": "Cores, cartões, legenda e linhas"
   },
   "card": {
     "no_data": "Sem dados",
@@ -107,7 +112,6 @@
     "save": "Salvar",
     "delete": "Excluir",
     "confirm_delete": "Clique de novo para excluir",
-    "close": "Fechar",
     "back": "Voltar",
     "saving": "Salvando…",
     "unsaved": "Descartar suas alterações?",
@@ -205,7 +209,6 @@
       "one": "{count} painel ignorado.",
       "other": "{count} painéis ignorados."
     },
-    "short": "Adicionar",
     "tab_grafana": "Do Grafana",
     "source": "Dashboard",
     "source_ph": "Cole um link do Grafana ou digite um nome",
