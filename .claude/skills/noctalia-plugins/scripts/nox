@@ -80,6 +80,16 @@ look() {
   echo "$out/$file"
 }
 
+# Writes a plugin's 960x540 thumbnail.webp from a 16:9 part of the screen.
+thumbnail() {
+  local plugin=${1:?usage: nox thumbnail <plugin> "x,y WxH"} geometry=${2:?give a 16:9 region: "x,y WxH"}
+  inside bash -c 'grim -g "$1" - | ffmpeg -v error -y -i - -vf "scale=960:540:flags=lanczos" -quality 90 /out/thumbnail.webp' \
+    thumbnail "$geometry"
+  install -m 644 "$out/thumbnail.webp" "$repo/$plugin/thumbnail.webp"
+  rm "$out/thumbnail.webp"
+  echo "$repo/$plugin/thumbnail.webp"
+}
+
 # Records while the given nox commands run, then reports pacing and writes a contact sheet.
 record() {
   local label=${1:?usage: nox record <name> <seconds> [nox-command ...]} seconds=${2:?}
@@ -125,6 +135,7 @@ case ${1:-help} in
   msg) shift; inside noctalia msg "$@" ;;
   shot) shift; shot "$@" ;;
   look) shift; look "$@" ;;
+  thumbnail) shift; thumbnail "$@" ;;
   record) shift; record "$@" ;;
   move) pointer "move $2 $3 ${4:-60}" ;;
   click) pointer "move $2 $3" "sleep 60" "down ${4:-1}" "sleep 40" "up ${4:-1}" ;;
@@ -146,6 +157,7 @@ nox down                           remove the container
 nox msg <noctalia msg args>        e.g. nox msg panel-toggle 8-six/grafana:dashboard
 nox shot [file] ["x,y WxH"]        screenshot (logical px, screen is 2560x1440)
 nox look [file] ["x,y WxH"] [width] the same as a small JPEG
+nox thumbnail <plugin> "x,y WxH"   write its 960x540 thumbnail.webp from a 16:9 region
 nox move x y [ms]                  glide the pointer
 nox click x y [button]             button 3 is right, 2 is middle
 nox drag x1 y1 x2 y2 [ms]          press, glide, release

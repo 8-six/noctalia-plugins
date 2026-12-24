@@ -1,0 +1,14 @@
+{
+  "title": "__TITLE__",
+  "clicks": {
+    "one": "{count} click",
+    "other": "{count} clicks"
+  },
+  "reset": "Start over",
+  "settings": {
+    "show_count": {
+      "label": "Show the count",
+      "description": "Show the number next to the icon."
+    }
+  }
+}

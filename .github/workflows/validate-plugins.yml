@@ -1,0 +1,65 @@
+name: Validate plugins
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: validate-plugins-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    # The shell's own manifest parser is the schema; the Arch package tracks releases.
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install Noctalia
+        run: pacman -Syu --noconfirm --needed git noctalia
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Lint plugins
+        run: noctalia plugins lint .
+
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Validate plugin manifests
+        uses: noctalia-dev/official-plugins/.github/actions/validate-plugins@03ec8f1f6d9573f82205da4093833fb4cba6510e # main
+        with:
+          profile: community
+          root: ${{ github.workspace }}
+
+  check:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed git just luau python selene stylua unzip
+
+      - name: Install luau-lsp
+        env:
+          VERSION: 1.71.0
+        run: |
+          curl -fsSLO "https://github.com/JohnnyMorganz/luau-lsp/releases/download/$VERSION/luau-lsp-linux-x86_64.zip"
+          unzip -q luau-lsp-linux-x86_64.zip -d /usr/local/bin
+          chmod +x /usr/local/bin/luau-lsp
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Run the checks
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          just check

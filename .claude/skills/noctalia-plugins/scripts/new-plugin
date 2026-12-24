@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# new-plugin NAME: creates a plugin that passes `just check`, and its fixture for the test container.
+set -euo pipefail
+
+name=${1:?usage: new-plugin <name>}
+here=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
+repo=$(cd "$here/../../../.." && pwd)
+
+[[ $name =~ ^[a-z0-9][a-z0-9._-]*$ ]] || { echo "new-plugin: use lowercase letters, digits, '.', '_' or '-'" >&2; exit 1; }
+[[ ! -e $repo/$name ]] || { echo "new-plugin: $name already exists" >&2; exit 1; }
+
+title=${name//[-_.]/ }
+title=${title^}
+cp -r "$here/../template" "$repo/$name"
+mv "$repo/$name/plugin.toml.in" "$repo/$name/plugin.toml"
+find "$repo/$name" -type f -exec sed -i "s/__NAME__/$name/g; s/__TITLE__/$title/g" {} +
+
+mkdir -p "$repo/dev/$name"
+cat >"$repo/dev/$name/noctalia.toml" <<TOML
+[plugins]
+enabled = ["8-six/$name"]
+
+[bar.main]
+start = ["workspaces"]
+center = ["clock"]
+end = ["under_test", "control-center"]
+
+[widget.under_test]
+type = "8-six/$name:widget"
+TOML
+echo "created $name/ and dev/$name/; next: just up $name"
