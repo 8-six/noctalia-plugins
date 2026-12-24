@@ -3,7 +3,7 @@
 Grafana dashboards in your shell. Import panels or write your own queries, and see them in a panel, in the bar, on the
 desktop and in the launcher.
 
-![The panel](docs/panel.webp)
+![The large panel](docs/expanded.webp)
 
 ## Plugin
 
@@ -45,6 +45,8 @@ noctalia msg panel-toggle 8-six/grafana:expanded
 The panel is as tall as its cards. When they reach the edge of the screen their rows shrink to fit, and the grid scrolls only
 once they would be too small to read. The setting `panel_height` changes that.
 
+![Making a card wider, the menu of a card, and dragging over a chart to zoom](docs/arrange.webp)
+
 ### Charts
 
 | Do this | To |
@@ -57,7 +59,11 @@ once they would be too small to read. The setting `panel_height` changes that.
 | Click the title of a column in a table | Sort by it: descending, ascending, and back |
 | Click the card outside the chart | Open the card in full |
 
-![Writing a query](docs/query.webp)
+![Pointing at a chart, comparing with a moment kept on screen, and one series alone](docs/panel.webp)
+
+### Queries and imported cards
+
+![Editing a card, a card in full, and writing a query](docs/edit.webp)
 
 In SQL, name the time column `time` to draw lines. For columns, bars and donuts, the first text column names each value
 and every number column is a series. Grafana macros such as `$__timeFilter(column)` work.
@@ -78,6 +84,12 @@ In the launcher, `/gf latency` finds cards and shows their current values, and a
 
 How everything looks. A change shows at once, also with the panel open. A card can choose its own line style, fill,
 legend, shares and gauge under **Edit**.
+
+![The same cards in three looks](docs/looks.webp)
+
+Colors come from the Noctalia theme, light or dark, and the texts follow its language (English and Portuguese):
+
+![The compact and the large panel in a light theme, in Portuguese](docs/light.webp)
 
 Cards:
 

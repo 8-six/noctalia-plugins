@@ -3,6 +3,8 @@
 Personal plugins for [Noctalia](https://github.com/noctalia-dev/noctalia), laid out like
 [community-plugins](https://github.com/noctalia-dev/community-plugins).
 
+![The Grafana plugin](grafana/docs/expanded.webp)
+
 | Plugin | What it does |
 | --- | --- |
 | [`8-six/grafana`](grafana/) | Grafana dashboards in the shell: cards, bar and desktop widgets, launcher |

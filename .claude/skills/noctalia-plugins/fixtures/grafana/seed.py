@@ -2,6 +2,7 @@
 """Writes the plugin's config.json (and password file) for a scenario.
 
 default   cards of every type, one broken and one slow
+showcase  the cards of the README pictures: they fill the screen without scrolling
 first     nothing configured
 empty     a connection and no cards
 badauth   a connection with the wrong password
@@ -26,7 +27,7 @@ CARDS = [
     ("hosts", panel(7, "timeseries", "CPU by host", "hosts", "percent"), {}),
     ("gaps", panel(8, "timeseries", "Probes with gaps", "gaps", "ms"), {}),
     ("services", panel(9, "table", "Services", "services"), {"span": 2}),
-    ("status", STATUS_BY_DAY, {"span": 2}),
+    ("status", STATUS_BY_DAY, {"span": 3}),
     ("share", panel(13, "piechart", "Share by status", "share"), {}),
     ("months", panel(14, "barchart", "Invoices by month", "months"), {}),
     ("coverage", COVERAGE, {}),
@@ -34,6 +35,7 @@ CARDS = [
     ("broken", panel(10, "timeseries", "Broken query", "broken"), {}),
     ("slow", panel(11, "stat", "Slow query", "slow"), {}),
 ]
+SHOWCASE = {"latency", "load", "queue", "energy", "reqs", "uptime", "status"}
 
 
 def normalized(raw):
@@ -84,7 +86,8 @@ def main():
     data.mkdir(parents=True, exist_ok=True)
     if scenario == "first":
         return
-    cards = [] if scenario == "empty" else [card(*c) for c in CARDS]
+    wanted = SHOWCASE if scenario == "showcase" else {c[0] for c in CARDS}
+    cards = [] if scenario == "empty" else [card(*c) for c in CARDS if c[0] in wanted]
     connection = {"id": "g-local", "name": "Local Grafana", "url": "http://127.0.0.1:3000", "auth": "basic",
                   "username": "admin", "secretStore": "file", "insecureTls": False}
     config = {"version": 1, "connections": [connection], "cards": cards,
