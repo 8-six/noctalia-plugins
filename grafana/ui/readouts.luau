@@ -48,6 +48,7 @@ local ROW_HEIGHT, BAR_HEIGHT, MAX_BAR_GAP = 36, style.SPACE.md, 28
 local TABLE_ROW, MAX_TABLE_ROW, TABLE_HEAD, REST_HEIGHT = 28, 36, 24, 16
 local PERCENT_WIDTH = 46
 local CHARACTER, MIN_COLUMN, MAX_COLUMN = 7, 6, 28
+local MORE_HEIGHT = 14 -- the line that counts what does not fit
 local SLICE_ROW, SLICE_VALUE_WIDTH = 26, 224 -- a narrower list shows only the percentage
 local DONUT_SHARE, DONUT_THICKNESS_RATIO = 0.42, 0.15
 local MAX_DONUT, MAX_DONUT_THICKNESS = 280, 30
@@ -262,6 +263,15 @@ local function evenColumns(count: number, most: number, maxRows: number): number
   return math.min(most, count)
 end
 
+local function moreLabel(count: number, key: string): UiNode
+  return ui.label({
+    key = "more",
+    text = noctalia.tr(key, { count = count }),
+    fontSize = style.TYPE.mini,
+    color = "on_surface_variant",
+  })
+end
+
 -- Items in equal cells, as many as fit.
 local function grid(
   count: number,
@@ -276,10 +286,12 @@ local function grid(
   local columns = evenColumns(count, math.max(1, (inner + gap) // (cellWidth + gap)), maxRows)
   local rows = math.clamp(math.ceil(count / columns), 1, maxRows)
   local width = (inner - (columns - 1) * gap) / columns
+  local hidden = math.max(0, count - rows * columns)
+  local room = if hidden > 0 then box.height - style.text(MORE_HEIGHT) - gap else box.height
   -- A last row with room left shares it, instead of leaving a hole.
   local rest = count - (rows - 1) * columns
   local lastWidth = if rest > 0 and rest < columns then (inner - (rest - 1) * gap) / rest else width
-  local height = (box.height - (rows - 1) * gap) / rows
+  local height = (room - (rows - 1) * gap) / rows
   local lines = table.create(rows) :: { UiNode }
 
   for row = 1, rows do
@@ -294,6 +306,10 @@ local function grid(
     end
 
     table.insert(lines, ui.row({ key = `row{row}`, gap = gap }, cells))
+  end
+
+  if hidden > 0 then
+    table.insert(lines, moreLabel(hidden, "card.more"))
   end
 
   return ui.column({ key = "cells", width = box.width, height = box.height, gap = gap, paddingH = box.padding }, lines)
@@ -523,15 +539,6 @@ local function bar(model: Model, item: ItemModel, index: number, width: number, 
       }),
     }
   )
-end
-
-local function moreLabel(count: number, key: string): UiNode
-  return ui.label({
-    key = "more",
-    text = noctalia.tr(key, { count = count }),
-    fontSize = style.TYPE.mini,
-    color = "on_surface_variant",
-  })
 end
 
 local function sliceColor(model: Model, items: { ItemModel }, i: number, box: Box): string

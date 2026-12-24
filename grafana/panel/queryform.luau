@@ -9,6 +9,7 @@ local picker = require("./picker.luau")
 local preview = require("./preview.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
+local tokens = require("../lib/tokens.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
@@ -280,7 +281,7 @@ function M.draw(self: Panel, onCreated: types.ReplyFn): UiNode
 
   local width = self.width
   local previewWidth = math.floor(width * PREVIEW_SHARE)
-  local formWidth = width - previewWidth - style.SPACE.md
+  local formWidth = width - previewWidth - style.SPACE.lg -- the scroll bar fits between them
   local half = (formWidth - 2 * style.SPACE.lg - style.SPACE.md) / 2
   local sections = {
     kit.section(
@@ -307,9 +308,9 @@ function M.draw(self: Panel, onCreated: types.ReplyFn): UiNode
     )
 
   return ui.column({ key = "query", flexGrow = 1, gap = style.SPACE.md }, {
-    ui.row({ flexGrow = 1, gap = 0, align = "stretch" }, {
+    ui.row({ flexGrow = 1, gap = 0, align = "stretch", justify = "space_between" }, {
       kit.scroll("query-form", formWidth, style.SPACE.md, sections),
-      ui.column({ width = previewWidth, align = "start" }, { result }),
+      ui.column({ width = previewWidth, paddingV = tokens.SCROLL_INSET.y, align = "start" }, { result }),
     }),
     footer.draw({}, {
       kit.button("run", noctalia.tr("query.run"), "player-play", "secondary", function()

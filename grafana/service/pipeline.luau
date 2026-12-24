@@ -29,7 +29,8 @@ export type OnResult = (Result) -> ()
 -- maxAgeMs > 0 accepts an answer that recent instead of asking again.
 export type Options = { maxAgeMs: number }
 
-local QUERY_TIMEOUT_MS = 60000 -- reports over months of rows are slow
+-- The host ends a request at 30 seconds without saying why. A little less names the reason.
+local QUERY_TIMEOUT_MS = 28000
 local RESPONSE_TTL_MS = 60000
 local FULL_SPAN = 2
 local WIDE = table.freeze({ width = 760, buckets = 240 })

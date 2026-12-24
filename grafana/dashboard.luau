@@ -26,6 +26,11 @@ function update()
   dashboard.second()
 end
 
+-- Without it, the host would load the script again and leave the open panel still.
+function onConfigChanged()
+  dashboard.configure()
+end
+
 function onIpc(event: string, payload: any)
   dashboard.ipc(event, tostring(payload or ""))
 end

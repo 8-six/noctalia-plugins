@@ -15,6 +15,7 @@ local grid = require("./grid.luau")
 local interaction = require("../lib/interaction.luau")
 local keys = require("../lib/keys.luau")
 local kit = require("../ui/kit.luau")
+local looks = require("../lib/look.luau")
 local modelText = require("../ui/text.luau")
 local motion = require("../ui/motion.luau")
 local resize = require("./resize.luau")
@@ -29,6 +30,7 @@ type Card = types.Card
 export type App = {
   open: (context: any) -> (),
   close: () -> (),
+  configure: () -> (), -- the settings of the shell or of the plugin changed
   frame: (deltaMs: number) -> (),
   second: () -> (),
   ipc: (event: string, payload: string) -> (),
@@ -207,7 +209,7 @@ type Screen = { title: (() -> string)?, draw: () -> UiNode, back: (() -> ())? }
 
 -- What the header, a warning and a message leave for the grid.
 local function gridRoom(self: Panel): number
-  local taken = chrome.HEADER + style.SPACE.md + grid.END_HEIGHT + 2 * tokens.SCROLL_INSET.y
+  local taken = chrome.height() + style.SPACE.md + grid.END_HEIGHT + 2 * tokens.SCROLL_INSET.y
 
   if chrome.warning(self) then
     taken += kit.BANNER_HEIGHT + style.SPACE.md
@@ -456,14 +458,18 @@ local function isMoving(self: Panel): boolean
   return motion.isActive(self.animator) or isLive or isSkeleton or context.isLingering(self)
 end
 
+local function readShell(self: Panel)
+  context.readLook(self)
+  motion.readShell(self.animator)
+  self.animator.isEnabled = self.animator.isEnabled and self.look.isAnimated
+end
+
 local function openCallback(self: Panel, known: { [string]: Screen }): (any) -> ()
   return function(argument)
     self.isOpen = true
     self.shownView, self.menuFor = nil, nil
     self.sizing, self.pointed = nil, nil
-    context.readLook(self)
-    motion.readShell(self.animator)
-    self.animator.isEnabled = self.animator.isEnabled and self.look.isAnimated
+    readShell(self)
     motion.forget(self.animator, "")
 
     for _, cardUi in self.cards do
@@ -611,6 +617,11 @@ function M.new(source: string, isExpanded: boolean, width: number): App
     end,
     frame = function(deltaMs)
       frame(self, known, deltaMs)
+    end,
+    configure = function()
+      self.look = looks.read() -- a new one, so that what was drawn with the old sizes is drawn again
+      readShell(self)
+      context.invalidate(self)
     end,
     second = function()
       seconds += 1

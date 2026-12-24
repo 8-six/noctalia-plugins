@@ -10,6 +10,7 @@ local picker = require("./picker.luau")
 local preview = require("./preview.luau")
 local query = require("../lib/query.luau")
 local style = require("../ui/style.luau")
+local tokens = require("../lib/tokens.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
@@ -592,7 +593,7 @@ function M.draw(self: Panel, onDelete: (id: string) -> ()): UiNode
 
   local width = self.width
   local previewWidth = math.floor(width * PREVIEW_SHARE)
-  local formWidth = width - previewWidth - style.SPACE.md
+  local formWidth = width - previewWidth - style.SPACE.lg -- the scroll bar fits between them
   local sections = { lookSection(self, form, card, formWidth), dataSection(self, form, card, formWidth) }
 
   if cardlib.isImport(card) then
@@ -604,9 +605,9 @@ function M.draw(self: Panel, onDelete: (id: string) -> ()): UiNode
   local bar = footer.question(self, "grid") or actionBar(self, form, onDelete)
 
   return ui.column({ flexGrow = 1, gap = style.SPACE.md }, {
-    ui.row({ flexGrow = 1, gap = 0, align = "stretch" }, {
+    ui.row({ flexGrow = 1, gap = 0, align = "stretch", justify = "space_between" }, {
       kit.scroll("edit-form", formWidth, style.SPACE.md, sections),
-      ui.column({ width = previewWidth, align = "start" }, {
+      ui.column({ width = previewWidth, paddingV = tokens.SCROLL_INSET.y, align = "start" }, {
         preview.draw(self, {
           title = title,
           width = previewWidth,

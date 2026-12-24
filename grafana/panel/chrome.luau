@@ -10,7 +10,11 @@ type Panel = context.Panel
 
 local HEADER, BADGE = style.CONTROL.lg, style.CONTROL.md
 
-local M = { HEADER = HEADER }
+local M = {}
+
+function M.height(): number
+  return style.text(HEADER)
+end
 
 local function brand(self: Panel): UiNode
   local status = self.status
@@ -132,7 +136,7 @@ function M.header(self: Panel, title: string?, onBack: () -> (), home: Home): Ui
     end)
   )
 
-  return ui.row({ key = "header", height = HEADER, gap = style.SPACE.sm, align = "center" }, children)
+  return ui.row({ key = "header", height = M.height(), gap = style.SPACE.sm, align = "center" }, children)
 end
 
 function M.warning(self: Panel): UiNode?
