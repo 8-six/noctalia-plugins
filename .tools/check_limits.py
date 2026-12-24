@@ -177,7 +177,7 @@ def check_tree(node, is_test):
 
 
 def parse(path):
-    result = subprocess.run(["luau-ast", path], capture_output=True, text=True, check=False)
+    result = subprocess.run(["luau-ast", path], capture_output=True, text=True, errors="replace", check=False)
     if result.returncode != 0:
         raise SyntaxError(result.stderr.strip() or result.stdout.strip()[:200])
     return json.loads(result.stdout)["root"]
