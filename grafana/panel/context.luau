@@ -112,7 +112,7 @@ function M.new(source: string, isExpanded: boolean, width: number): Panel
     animator = motion.new(),
     cards = {},
     look = looks.read(),
-    outline = { color = "outline_variant", width = style.BORDER },
+    outline = { color = "outline_variant", width = style.LINE },
     maxHeight = FALLBACK_SCREEN.height - SCREEN_MARGIN - PADDING,
     isScrolling = false,
     revealUntil = 0,
@@ -166,7 +166,7 @@ function M.readLook(self: Panel)
     color = if color ~= "" and color ~= looks.PANEL_OUTLINE
       then color
       else tostring(noctalia.getSetting("shell.panel.border_color") or ""),
-    width = if width > 0 then width else tonumber(noctalia.getSetting("shell.panel.border_width")) or style.BORDER,
+    width = if width > 0 then width else tonumber(noctalia.getSetting("shell.panel.border_width")) or style.LINE,
   }
 
   if self.outline.color == "" then

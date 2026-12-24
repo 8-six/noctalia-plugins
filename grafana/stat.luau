@@ -13,7 +13,7 @@ local thresholds = require("./lib/thresholds.luau")
 local types = require("./lib/types.luau")
 local viewer = require("./lib/viewer.luau")
 
-local GAUGE_WIDTH, GAUGE_HEIGHT = style.SPACE.xs, style.TYPE.body
+local GAUGE_WIDTH, GAUGE_HEIGHT = style.SPACE.xs, style.GLYPH.sm
 local SPARK_WIDTH, SPARK_HEIGHT = 40, 16
 local VERTICAL_FONT = style.TYPE.mini
 local HOVER_INTERVAL_MS = 5000
@@ -199,7 +199,7 @@ local function paint()
 
   for i, part in list do
     if i > 1 and not isVertical then
-      table.insert(children, ui.box({ width = style.BORDER, height = style.SPACE.md, fill = "outline_variant" }))
+      table.insert(children, ui.box({ width = style.LINE, height = style.SPACE.md, fill = "outline_variant" }))
     end
 
     table.insert(children, cell(part, isVertical))

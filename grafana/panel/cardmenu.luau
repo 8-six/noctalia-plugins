@@ -3,49 +3,37 @@
 -- right click, so it cannot serve a button.
 
 local context = require("./context.luau")
+local kit = require("../ui/kit.luau")
 local style = require("../ui/style.luau")
 
 export type Item = { id: string, glyph: string, isEnabled: boolean, run: () -> () }
 
 local WIDE = 480
+local MIN_LABELED = 132 -- a narrower button shows only its icon
 local VERY_WIDE, MAX_ROW = 720, 48
 local GAP = style.SPACE.sm
 
 local M = {}
 
-local function row(self: context.Panel, item: Item, width: number, height: number): UiNode
-  local isDanger = item.id == "delete"
-  local color = if isDanger then "error" else "on_surface"
+local function button(self: context.Panel, item: Item, width: number, height: number): UiNode
+  local label = noctalia.tr(`menu.{item.id}`)
+  local isNarrow = width < style.text(MIN_LABELED)
 
-  return ui.row({
+  return ui.button({
     key = item.id,
     width = width,
     height = height,
-    gap = style.SPACE.sm,
-    paddingH = style.SPACE.md,
-    align = "center",
-    radius = style.radius(style.RADIUS.md),
-    fill = if isDanger then "error/0.1" else "on_surface/0.05",
-    opacity = if item.isEnabled then 1 else 0.4,
+    glyph = item.glyph,
+    text = if isNarrow then "" else kit.besideGlyph(label, item.glyph),
+    tooltip = if isNarrow then label else nil,
+    contentAlign = if isNarrow then "center" else "start",
+    variant = "default", -- also for Delete, which can be undone
+    enabled = item.isEnabled,
     onClick = function()
-      if not item.isEnabled then
-        return
-      end
-
       self.menuFor = nil
       item.run()
       context.invalidate(self)
     end,
-  }, {
-    ui.glyph({ name = item.glyph, size = style.GLYPH.md, color = color }),
-    ui.label({
-      text = noctalia.tr(`menu.{item.id}`),
-      fontSize = style.TYPE.caption,
-      fontWeight = "medium",
-      color = color,
-      maxLines = 1,
-      maxWidth = width - 2 * style.SPACE.md - 24,
-    }),
   })
 end
 
@@ -64,7 +52,7 @@ function M.draw(self: context.Panel, items: { Item }, width: number, height: num
       local item = items[(line - 1) * columns + column]
 
       if item then
-        table.insert(cells, row(self, item, cellWidth, cellHeight))
+        table.insert(cells, button(self, item, cellWidth, cellHeight))
       end
     end
 

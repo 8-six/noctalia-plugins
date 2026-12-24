@@ -160,11 +160,10 @@ local function panelRow(self: Panel, form: Form, entry: PanelEntry, isAdded: boo
   }, {
     ui.glyph({
       name = if isChosen then "square-check-filled" else "square",
-      size = style.GLYPH.md,
       color = if isChosen then "primary" else "on_surface_variant",
     }),
-    ui.glyph({ name = picker.GLYPHS[entry.type] or "puzzle-off", size = style.GLYPH.md, color = "on_surface_variant" }),
-    ui.label({ text = entry.title, fontSize = style.TYPE.body, color = "on_surface", flexGrow = 1, maxLines = 1 }),
+    ui.glyph({ name = picker.GLYPHS[entry.type] or "puzzle-off", color = "on_surface_variant" }),
+    ui.label({ text = entry.title, fontSize = style.TYPE.body, flexGrow = 1, maxLines = 1 }),
     ui.label({ text = detail, fontSize = style.TYPE.mini, color = "on_surface_variant" }),
   })
 end
@@ -197,7 +196,6 @@ local function drawListing(self: Panel, form: Form, listing: Listing): UiNode
       text = noctalia.tr("add.choose", { title = listing.title }),
       fontSize = style.TYPE.body,
       fontWeight = "semibold",
-      color = "on_surface",
     }),
     kit.scroll("panels", width, style.SPACE.sm, rows),
     footer.draw({
@@ -291,19 +289,19 @@ local function dashboardRow(self: Panel, form: Form, entry: any, width: number):
     paddingH = style.SPACE.md,
     align = "center",
     radius = style.radius(style.RADIUS.md),
-    fill = "surface_container",
+    fill = style.cardFill(),
     onClick = function()
       openDashboard(self, form, entry.uid)
     end,
   }, {
-    ui.glyph({ name = "layout-dashboard", size = style.GLYPH.md, color = "primary" }),
-    ui.label({ text = entry.title, fontSize = style.TYPE.body, color = "on_surface", flexGrow = 1, maxLines = 1 }),
+    ui.glyph({ name = "layout-dashboard", color = "primary" }),
+    ui.label({ text = entry.title, fontSize = style.TYPE.body, flexGrow = 1, maxLines = 1 }),
     ui.label({
       text = util.asText(entry.folder) or "",
       fontSize = style.TYPE.mini,
       color = "on_surface_variant",
     }),
-    ui.glyph({ name = "chevron-right", size = style.GLYPH.md, color = "on_surface_variant" }),
+    ui.glyph({ name = "chevron-right", color = "on_surface_variant" }),
   })
 end
 

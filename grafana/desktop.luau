@@ -49,7 +49,6 @@ local function header(title: string): UiNode
       text = title,
       fontSize = style.TYPE.body,
       fontWeight = "semibold",
-      color = "on_surface",
       flexGrow = 1,
       maxLines = 1,
     }),

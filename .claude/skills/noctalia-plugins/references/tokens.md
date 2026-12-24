@@ -1,50 +1,90 @@
-# Sizes that follow the shell
+# Tokens: looking like the shell
 
-A plugin looks native when it changes with the shell's settings. **Never write a radius, gap, padding, font size,
-border width, icon size or animation time as a number.** Take a token, or work the size out from one.
-`check_limits.py` rejects a number in those props.
+A plugin looks native when it changes with the shell's settings. For every size, color and shape, take the first of
+these that can do it:
 
-## What the host gives
+1. **A control of the shell** (`ui.button`, `ui.select`, `ui.toggle`, `ui.separator`…) instead of a row drawn to look
+   like one.
+2. **The prop left out**, when the shell's default is what you want.
+3. **A named token**: `fill = "surface_container"`, `controlSize = "md"`, `variant = "outline"`.
+4. **A size worked out from the shell's own**, in one shared file (`grafana/ui/style.luau`), for what has none of these.
 
-- **Colors** are the only tokens a prop takes by name (`src/theme/tokens.h` lists them): `fill = "surface_container"`.
-- **Sizes are plain numbers.** `src/scripting/ui/ui_tree_reconciler.cpp` reads `radius`, `gap`, `padding`, `fontSize` and
-  the like as logical pixels and multiplies them by the UI scale. No function returns the shell's own sizes, which are
-  constants in `lib/ui/style.h`. `grafana/lib/tokens.luau` copies them, and is the one file with raw numbers. Compare it
-  with `style.h` when `plugin_api` goes up.
-- `controlSize` (`sm`, `md`, `lg`) takes the shell's control heights: 32, 38 and 44.
-- The shell's own controls (buttons, inputs, selects, toggles) follow every setting by themselves. Prefer one to a row
-  drawn to look like it.
+Never write a number, a hex color or a copy of a default in a style prop. `check_limits.py` rejects them.
 
-## What each setting changes
+Everything here was read at commit `4990542c2812` of the shell. The `ui.*` tree is applied in
+`src/scripting/ui/ui_tree_reconciler.cpp` (`knownProps`, `parse…` and `applyProps`), the sizes are in `lib/ui/style.h`
+and the colors in `lib/ui/palette.cpp`. Read them again when `plugin_api` goes up.
 
-| Setting, with `noctalia.getSetting` | Applied by the host | Left to the plugin |
+## Named tokens
+
+| Prop | Tokens |
+| --- | --- |
+| `fill`, `color`, `border`, `track`, `markerColor`, `fillColor`, `color2` | A role, with alpha as `primary/0.6`, which follows the theme live. Roles: `primary`, `secondary`, `tertiary` and `error`, each with `on_…`, `…_container` and `on_…_container`; `surface`, `on_surface`, `on_surface_variant`; `surface_container` with `_low`, `_high` and `_highest`; `outline_variant`, `shadow`, `scrim`, `hover`, `on_hover` |
+| `fontWeight` | `thin`, `light`, `normal`, `medium`, `semibold`, `bold`, `heavy` |
+| `variant` of a button | `default`, `primary`, `secondary`, `destructive`, `outline`, `ghost`; `selected = true` is the shell's look for the one chosen |
+| `controlSize` of a button, input, select or slider | `sm`, `md`, `lg` (32, 38, 44) |
+| `align`, `justify`, `textAlign`, `contentAlign` | `start`, `center`, `end`; `align` has `stretch` and `justify` has `space_between` |
+
+`src/theme/tokens.h` lists more colors, for templates of other apps. A plugin only has the roles above.
+
+## What a prop left out means
+
+| Prop | Default |
+| --- | --- |
+| `fontSize` of a label, button, input | Body, 14. A select and `ui.segmented` always have it |
+| `size` of a glyph | 16; inside a button, 14 |
+| `color` of a label or glyph | `on_surface`; in the bar, the color set for the widget |
+| `fontWeight` | `normal`; in the bar, the weight set for the widget |
+| `borderWidth` with a `border` | 1 |
+| `radius` of `ui.progress` and of `ui.scroll` | `sm` and `md`, under the corner scale |
+| `radius` of a row, column, box, image | 0 |
+| `gap`, `padding` | 0. **They have no token**, so take them from the shared file |
+| `thickness`, `color` of `ui.separator` | 1, `outline_variant` |
+| `controlSize` | 38 for a control with text and 32 for a button with only an icon, **without the UI scale**. Always give one |
+
+## What the shell scales for you
+
+| Setting | Applied by the host | Left to the plugin |
 | --- | --- | --- |
-| `shell.corner_radius_scale` (0 to 2) | its own controls | **every `radius` you pass** |
-| `accessibility.ui_scale` | everything a panel or desktop widget draws | `noctalia.outputs()` is in screen pixels: divide by it to know what fits |
-| `accessibility.font_scale` | all text | fixed heights and widths that hold text |
-| `shell.card_borders` | its own cards | the outline of yours |
-| `shell.button_borders`, `shell.input_borders` | buttons and inputs | nothing |
-| `shell.panel.border_color`, `border_width`, `borders` | the panel | an outline that should match it |
-| `shell.animation.enabled`, `speed` | its own motion | yours |
+| `accessibility.ui_scale` | Every size in a panel or desktop widget. **Never multiply by it** | `noctalia.outputs()` is in pixels of the screen: divide by it to know what fits |
+| `accessibility.font_scale` | Every text | Fixed heights and widths that hold text |
+| `shell.corner_radius_scale`, 0 to 2 | Its controls, a default radius, and the `radius` of `ui.dropZone` | **The `radius` of a row, column, box, image, scroll or progress.** On a drop zone it would count twice |
+| `shell.card_borders`, `shell.input_borders` | Its cards and inputs | The outline of yours |
+| `shell.panel.transparency_mode` | The panel and its cards | How see-through your cards are |
+| `shell.panel.border_color`, `border_width` | The panel | An outline that should match it |
+| `shell.animation.enabled`, `speed` | Its motion | Yours |
 
-The bar has scales of its own, `bar.<name>.scale` and `font_scale`, which the host applies to what a widget draws.
+Read them with `noctalia.getSetting`. When one that a script has read changes, its `onConfigChanged()` runs, or the script
+loads again if it has none. The bar has its own `scale` and `font_scale`, which the host applies too.
 
-## In this repository
+`gap`, `padding`, `radius` and font sizes are numbers, and no function returns the shell's: `ui_prelude.h` only builds
+tables, and nothing in `luau_host.cpp` or `plugin_bindings.cpp` reads `Style::`. They are constants in `style.h`, so no
+setting changes them and a copy goes stale only with a new version of the shell. `grafana/lib/tokens.luau` is that copy.
 
-`grafana/ui/style.luau` is the model. Call `style.follow(textScale)` before the first draw and whenever the settings may
-have changed, then:
+## The shared file
 
-- `style.SPACE`, `style.TYPE`, `style.GLYPH`, `style.CONTROL`, `style.BORDER` are the tokens.
-- `style.radius(style.RADIUS.xl)` puts a corner under the corner scale. `xl` is a card or the panel, `lg` a block inside
-  it, `md` a control, `sm` a bar or a small mark.
-- `style.round(height)` is a circle or a pill that turns square with everything else.
-- `style.text(height)` is room for text, under the font scale.
-- `style.fromScreen(pixels)` turns pixels of an output into the units you draw in.
-- `style.stamp()` goes in the key of any drawing you keep, since these settings change what it looks like.
+Call `style.follow(textScale)` before the first draw and whenever the settings may have changed, then:
 
-Derive with a name that says what it is: `local BANNER = style.CONTROL.md + 2 * style.SPACE.sm`. Numbers that are not
-style stay as named constants: how much of the width a donut takes, how many ticks an axis has, how close a pointer must
-be to an edge.
+- `style.SPACE`, `style.TYPE`, `style.GLYPH`: the sizes. `style.TYPE.body` is nil at the normal text scale, so the prop
+  is left out.
+- `style.radius(style.RADIUS.xl)`: a corner under the corner scale. `xl` is a card or the panel, `lg` a block inside
+  it, `md` a control, `sm` a small mark.
+- `style.round(height)`: a circle or a pill that turns square with everything else.
+- `style.text(height)`: room for text, under the font scale.
+- `style.cardFill()`, `style.hasCardBorders()`: the background and the outline of the shell's cards.
+- `style.fromScreen(pixels)`: pixels of an output in the units you draw in.
+- `style.stamp()`: part of the key of any drawing you keep, since these settings change how it looks.
+
+Name what you derive: `local BANNER = style.CONTROL.md + 2 * style.SPACE.sm`. Numbers that are not style stay as named
+constants, such as how much of the width a donut takes or how close the pointer must be to an edge. Hex colors are for
+the colors of data, in `grafana/ui/palette.luau`.
+
+## Where the shell's own control does not fit
+
+- `ui.segmented` has no gap and no prop for one: its constructor sets 0 and draws a line between the parts. For choices
+  that stand apart, use buttons with `selected` (`kit.choice` in `grafana/ui/kit.luau`).
+- `ui.input` rounds its frame in proportion to its height, so a tall one looks like a pill. `kit.editor` hides the frame
+  and draws one.
 
 ## In the plugin's settings
 
@@ -53,5 +93,6 @@ and say it in the description (`grafana/lib/look.luau`). A radius they choose st
 
 ## Check
 
-Look at a screen at corner scales 0, 1 and 2, at `ui_scale = 1.5` and at `font_scale = 1.5`. Nothing round may be left at
-0, and nothing may be cut or overlap at 1.5.
+Look at a screen at corner scales 0, 1 and 2, at `ui_scale = 1.5` and at `font_scale = 1.5`, in light and dark. No block
+stays round at 0, and nothing is cut or overlaps at 1.5. `grafana/tests/style_test.luau` checks that nothing is scaled
+twice.

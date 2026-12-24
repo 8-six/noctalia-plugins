@@ -35,8 +35,8 @@ function M.question(self: Panel, view: string): UiNode?
   end
 
   return M.draw({
-    ui.glyph({ name = "alert-triangle", size = style.GLYPH.md, color = "error" }),
-    ui.label({ text = noctalia.tr("common.unsaved"), fontSize = style.TYPE.body, color = "on_surface" }),
+    ui.glyph({ name = "alert-triangle", color = "error" }),
+    ui.label({ text = noctalia.tr("common.unsaved"), fontSize = style.TYPE.body }),
   }, {
     kit.button("keep", noctalia.tr("common.keep_editing"), nil, "ghost", function()
       self.isConfirming = nil

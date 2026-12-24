@@ -112,7 +112,7 @@ local function actionButtons(actions: { Action }): { UiNode }
   return buttons
 end
 
-local function sentence(content: string, size: number, color: string, width: number, lines: number): UiNode
+local function sentence(content: string, size: number?, color: string, width: number, lines: number): UiNode
   return ui.label({
     text = content,
     fontSize = size,

@@ -83,8 +83,8 @@ In the launcher, `/gf latency` finds cards and shows their current values, and a
 | `sync_check_hours` | `int` | `6` | How often imported cards check their panel in Grafana, in hours. |
 
 How everything looks. By default sizes, corners, borders and animation follow the shell: its corner scale, UI scale,
-font scale, card borders and animation speed. A change shows at once, also with the panel open. A card can choose its
-own line style, fill, legend, shares and gauge under **Edit**.
+font scale, card borders, panel transparency and animation speed. A change shows at once, also with the panel open. A
+card can choose its own line style, fill, legend, shares and gauge under **Edit**.
 
 ![The same cards in three looks](docs/looks.webp)
 

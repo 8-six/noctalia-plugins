@@ -50,7 +50,6 @@ function M.draw(self: Panel, props: Props): UiNode
       text = props.title,
       fontSize = style.TYPE.body,
       fontWeight = "semibold",
-      color = "on_surface",
       flexGrow = 1,
       maxLines = 1,
     }),
@@ -71,9 +70,9 @@ function M.draw(self: Panel, props: Props): UiNode
     height = HEADER + props.height + padding,
     align = "start",
     radius = style.radius(props.look.corner),
-    fill = "surface_container",
+    fill = style.cardFill(),
     border = if hasOutline then self.outline.color else "outline_variant/0.18",
-    borderWidth = if hasOutline then self.outline.width else style.BORDER,
+    borderWidth = if hasOutline then self.outline.width else style.LINE,
   }, {
     ui.row({ width = width, height = HEADER, paddingH = padding, gap = style.SPACE.sm, align = "center" }, headerRow),
     body.draw({

@@ -38,7 +38,6 @@ function M.section(title: string?, children: { UiNode }, width: number?): UiNode
         text = title,
         fontSize = TYPE.body,
         fontWeight = "semibold",
-        color = "on_surface",
       })
     )
   end
@@ -51,7 +50,7 @@ function M.section(title: string?, children: { UiNode }, width: number?): UiNode
     gap = SPACE.md,
     padding = SPACE.lg,
     radius = style.radius(style.RADIUS.xl),
-    fill = "surface_container",
+    fill = style.cardFill(),
     align = "stretch",
   }, content)
 end
@@ -107,7 +106,8 @@ function M.input(
   return ui.input(props)
 end
 
--- A box for code. The host rounds a tall input as much as a short one, so the frame is ours.
+-- A box for code. The host rounds an input in proportion to its height, so a tall one would look like
+-- a pill: the frame is ours.
 function M.editor(
   key: string,
   value: string?,
@@ -133,8 +133,7 @@ function M.editor(
     align = "stretch",
     radius = style.radius(style.RADIUS.md),
     fill = "surface_container",
-    border = if hasProblem then "error" else "outline_variant",
-    borderWidth = style.BORDER,
+    border = if hasProblem then "error" elseif style.hasInputBorders() then "outline_variant" else nil,
   }, { input })
 end
 
@@ -188,7 +187,7 @@ function M.toggle(label: string, isOn: boolean, onChange: (boolean) -> ()): UiNo
         onChange(value == "true")
       end,
     }),
-    ui.label({ text = label, fontSize = TYPE.body, color = "on_surface", flexGrow = 1 }),
+    ui.label({ text = label, fontSize = TYPE.body, flexGrow = 1 }),
   })
 end
 
@@ -197,8 +196,8 @@ function M.besideGlyph(label: string, glyph: string?): string
   return if glyph then ` {label}` else label
 end
 
--- Buttons to pick from, with the chosen ones filled. They wrap by their estimated width. `ui.segmented`
--- glues its parts together, so no form uses it.
+-- Buttons to pick from, with the chosen ones selected. They wrap by their estimated width.
+-- `ui.segmented` always glues its parts together, so no form uses it.
 function M.choices(
   key: string,
   options: { Option },
@@ -218,7 +217,7 @@ function M.choices(
   end
 
   for i, option in options do
-    local size = (utf8.len(option.label) or #option.label) * CHARACTER * style.text(TYPE.body)
+    local size = (utf8.len(option.label) or #option.label) * CHARACTER * style.text(tokens.TYPE.body)
       + CHOICE_PADDING
       + (if option.glyph then CHOICE_GLYPH else 0)
 
@@ -234,7 +233,9 @@ function M.choices(
         key = `{key}{i}`,
         text = M.besideGlyph(option.label, option.glyph),
         glyph = option.glyph,
-        variant = if isOn(option.value) then "primary" else "outline",
+        variant = "outline",
+        selected = isOn(option.value),
+        controlSize = "md",
         onClick = function()
           onPick(option.value)
         end,
@@ -276,13 +277,21 @@ function M.button(
     text = M.besideGlyph(label, glyph),
     glyph = glyph,
     variant = variant,
+    controlSize = "md",
     enabled = isEnabled ~= false,
     onClick = onClick,
   })
 end
 
 function M.iconButton(key: string, glyph: string, tooltip: string, onClick: () -> ()): UiNode
-  return ui.button({ key = key, glyph = glyph, variant = "ghost", tooltip = tooltip, onClick = onClick })
+  return ui.button({
+    key = key,
+    glyph = glyph,
+    variant = "ghost",
+    controlSize = "sm",
+    tooltip = tooltip,
+    onClick = onClick,
+  })
 end
 
 function M.banner(
@@ -294,8 +303,8 @@ function M.banner(
   actions: { UiNode }?
 ): UiNode
   local children = {
-    ui.glyph({ name = glyph, size = style.GLYPH.md, color = color }),
-    ui.label({ text = content, fontSize = TYPE.caption, color = "on_surface", flexGrow = 1, maxLines = 3 }),
+    ui.glyph({ name = glyph, color = color }),
+    ui.label({ text = content, fontSize = TYPE.caption, flexGrow = 1, maxLines = 3 }),
   }
 
   for _, action in actions or {} do
@@ -328,7 +337,7 @@ function M.empty(glyph: string, title: string, detail: string, action: UiNode?, 
     }, {
       ui.glyph({ name = glyph, size = style.GLYPH.xl, color = "primary" }),
     }),
-    ui.label({ text = title, fontSize = TYPE.title, fontWeight = "bold", color = "on_surface" }),
+    ui.label({ text = title, fontSize = TYPE.title, fontWeight = "bold" }),
     ui.label({
       text = detail,
       fontSize = TYPE.body,
@@ -350,7 +359,7 @@ function M.empty(glyph: string, title: string, detail: string, action: UiNode?, 
     paddingV = 2 * SPACE.xl,
     align = "center",
     radius = style.radius(style.RADIUS.xl),
-    fill = "surface_container",
+    fill = style.cardFill(),
   }, children)
 end
 

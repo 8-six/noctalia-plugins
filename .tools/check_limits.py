@@ -2,8 +2,8 @@
 """Enforces the limits of the luau-style skill that selene, stylua and luau-lsp do not cover.
 
 Works on the syntax tree from `luau-ast`: function length and statements, cognitive complexity, nested
-ifs, discarded returns, forbidden calls, line length, blank lines around blocks and sizes written as
-numbers instead of tokens.
+ifs, discarded returns, forbidden calls, line length, blank lines around blocks, and sizes and colors that
+do not follow the shell (see the tokens reference of the noctalia-plugins skill).
 
 Usage: check_limits.py [--fix] FILE...    --fix inserts the missing blank lines.
 """
@@ -27,6 +27,9 @@ RAW_SIZE = re.compile(
     r"\b(radius|gap|padding[HV]?|fontSize|borderWidth|thickness|spacing) = [1-9][\d.]*(?![\d.]| \*)"
     r"|ui\.glyph\(\{.*\bsize = [1-9]"
 )
+RAW_COLOR = re.compile(r"\b(fill|color|border|track|markerColor) = \"#")
+HOST_DEFAULT = re.compile(r"\bborderWidth = (1|style\.LINE)\b|ui\.(label|glyph)\(\{.*\bcolor = \"on_surface\"")
+SIZED_CONTROLS = {"ui.button", "ui.select", "ui.input", "ui.slider"}
 TEST_FILE = re.compile(r"(_test|\.spec|_bench)\.luau$")
 SUPPRESSION = re.compile(r"--!nocheck|--!nonstrict|selene: allow\([^)]*\)\s*$|\bTODO\s*$")
 
@@ -177,19 +180,56 @@ def check_tree(node, is_test):
             yield line_of(node), problem
     elif name == "AstExprCall" and called_name(node) in FORBIDDEN | {"os.execute", "io.popen"}:
         yield line_of(node), f"{called_name(node)} is forbidden"
+    elif name == "AstExprCall":
+        for problem in check_control(node):
+            yield line_of(node), problem
     elif name == "AstStatLocal" and sum(v["name"] == "_" for v in node["vars"]) > 2:
         yield line_of(node), "too many discarded returns; return a table instead"
     for child in children(node):
         yield from check_tree(child, is_test)
 
 
+def literal_props(call):
+    """The props written out in a `ui.*` call, or None when they come from somewhere else."""
+    first = call["args"][0] if call["args"] else None
+    if kind(first) != "AstExprTable":
+        return None
+    items = {}
+    for item in first["items"]:
+        if item["kind"] != "record":
+            return None
+        items[item["key"]["value"]] = item["value"]
+    return items
+
+
+def check_control(call):
+    """What the host does with a prop depends on the control."""
+    name = called_name(call)
+    if not name.startswith("ui."):
+        return
+    props = literal_props(call)
+    if props is None:
+        return
+    if name in SIZED_CONTROLS and not {"controlSize", "height"} & props.keys():
+        yield "without a controlSize its height ignores the UI scale"
+    radius = props.get("radius")
+    if name == "ui.dropZone" and kind(radius) == "AstExprCall":
+        yield "the host scales this radius itself; pass the plain token"
+    if name == "ui.progress" and radius is not None:
+        yield "leave the radius out; the host has its own"
+
+
 def raw_sizes(path, lines):
-    """Lines that give a style prop a number instead of a token of the shell."""
+    """Lines that give a style prop a number, a hex color or the host's own default."""
     if TEST_FILE.search(path) or path.endswith(TOKEN_FILE):
         return
     for number, line in enumerate(lines, 1):
         if not line.lstrip().startswith("--") and RAW_SIZE.search(line):
             yield number, "raw size; use a token or work it out from one"
+        if RAW_COLOR.search(line):
+            yield number, "raw color; use a role such as primary or on_surface/0.6"
+        if HOST_DEFAULT.search(line):
+            yield number, "this is the host's default; leave the prop out"
 
 
 def parse(path):

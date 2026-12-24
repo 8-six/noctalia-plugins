@@ -56,7 +56,7 @@ local CONNECTION_ERRORS: { [string]: boolean } = {
   no_connection = true,
 }
 
-local FILLS: { [string]: string? } = { filled = "surface_container", soft = "surface_container/0.5" }
+local FILLS: { [string]: string? } = { soft = "surface_container/0.5" }
 local OUTLINE_AT_REST = 0.8
 local PUSHED_OPACITY = 0.35 -- a card that will go to the next row
 
@@ -106,7 +106,7 @@ local function grip(self: Panel, id: string): UiNode
       justify = "center",
       onHover = hoverHandler(self, id, "grip"),
     }, {
-      ui.glyph({ name = "grip-vertical", size = style.GLYPH.md, color = "on_surface_variant" }),
+      ui.glyph({ name = "grip-vertical", color = "on_surface_variant" }),
     }),
   })
 end
@@ -190,7 +190,6 @@ local function header(self: Panel, card: Card, slot: Slot, state: CardState?, ac
     maxWidth = width - (if shown > 0 then ACTIONS_WIDTH else style.text(AGE_WIDTH)),
     fontSize = style.TYPE.body,
     fontWeight = "semibold",
-    color = "on_surface",
     maxLines = 1,
   })
 
@@ -234,11 +233,10 @@ local function noticeBar(self: Panel, card: Card, notice: types.Notice, width: n
   end
 
   local children = {
-    ui.glyph({ name = "refresh-dot", size = style.GLYPH.md, color = "primary" }),
+    ui.glyph({ name = "refresh-dot", color = "primary" }),
     ui.label({
       text = noticeText(notice),
       fontSize = style.TYPE.mini,
-      color = "on_surface",
       flexGrow = 1,
       maxLines = 2,
     }),
@@ -369,7 +367,7 @@ local function outline(self: Panel, hover: number, glow: number): (string, numbe
     return palette.alpha(palette.base(self.outline.color), rest), self.outline.width
   end
 
-  return palette.alpha("outline_variant", 0.3 * hover), style.BORDER
+  return palette.alpha("outline_variant", 0.3 * hover), style.LINE
 end
 
 local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hover: number, glow: number): UiNode
@@ -398,7 +396,7 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
     gap = 0,
     align = "start",
     radius = style.radius(self.look.corner),
-    fill = FILLS[self.look.background],
+    fill = if self.look.background == "filled" then style.cardFill() else FILLS[self.look.background],
     border = color,
     borderWidth = width,
     onHover = hoverHandler(self, card.id, "frame"),
@@ -525,6 +523,7 @@ function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
   return ui.dropZone({
     key = `card-{id}`,
     accepts = { M.DRAG_TYPE },
+    radius = self.look.corner, -- the host puts the corner scale on this one
     value = tostring(slot.index),
     width = slot.width,
     height = slot.height,

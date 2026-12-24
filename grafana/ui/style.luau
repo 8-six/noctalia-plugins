@@ -1,6 +1,6 @@
 --!strict
--- The shell's tokens as a plugin can use them: under the corner scale, the text size and the borders
--- the user chose for the shell.
+-- What has no token in a prop: sizes worked out from the shell's own, under the corner scale, the text
+-- size and the borders the user chose for the shell. See lib/tokens.luau for what to try first.
 
 local tokens = require("../lib/tokens.luau")
 
@@ -9,28 +9,40 @@ local HERO_RATIO = 1.7 -- the number a card is about, beside a header
 
 local SPACE, TYPE = tokens.SPACE, tokens.TYPE
 
-local SIZES = table.freeze({
+type Sizes = {
+  hero: number,
+  header: number, -- one of several numbers
+  title: number, -- of a screen
+  body: number?, -- nil at the normal size, which leaves the prop out: the shell's own size applies
+  caption: number,
+  mini: number, -- axes, legends and hints
+}
+
+local SIZES: { [string]: number } = {
   hero = TYPE.header * HERO_RATIO,
-  header = TYPE.header, -- one of several numbers
-  title = TYPE.title, -- screen title
+  header = TYPE.header,
+  title = TYPE.title,
   body = TYPE.body,
   caption = TYPE.caption,
-  mini = TYPE.mini, -- axes, legends and hints
-})
+  mini = TYPE.mini,
+}
 
 local M = {
   SPACE = table.freeze({ xs = SPACE.xs, sm = SPACE.sm, md = SPACE.md, lg = SPACE.lg, xl = 2 * SPACE.md }),
-  TYPE = table.clone(SIZES), -- under the text scale of the plugin's settings
+  TYPE = (table.clone(SIZES) :: any) :: Sizes, -- under the text scale of the plugin's settings
   RADIUS = tokens.RADIUS,
-  BORDER = tokens.BORDER,
+  LINE = tokens.LINE,
   FOCUS_BORDER = tokens.FOCUS_BORDER,
   THICK_BORDER = tokens.THICK_BORDER,
   CONTROL = tokens.CONTROL,
-  GLYPH = table.freeze({ xs = TYPE.mini, sm = TYPE.body, md = tokens.GLYPH, lg = TYPE.header, xl = 2 * tokens.GLYPH }),
+  GLYPH = table.freeze({ xs = TYPE.mini, sm = TYPE.body, lg = TYPE.header, xl = 2 * TYPE.title }), -- md is the default,
 }
 
 local cornerScale, textScale, uiScale = 1, 1, 1
-local hasCardBorders = true
+local hasCardBorders, hasInputBorders = true, true
+local cardFill = "surface_container"
+
+M.TYPE.body = nil
 
 local function numberSetting(path: string, low: number, high: number): number
   return math.clamp(tonumber(noctalia.getSetting(path)) or 1, low, high)
@@ -43,19 +55,28 @@ function M.follow(ownTextScale: number)
   uiScale = numberSetting("accessibility.ui_scale", 0.25, 4)
   textScale = ownTextScale * numberSetting("accessibility.font_scale", 0.5, 2.5)
   hasCardBorders = noctalia.getSetting("shell.card_borders") ~= false
-  local sizes: { [string]: number } = M.TYPE :: any
+  hasInputBorders = noctalia.getSetting("shell.input_borders") ~= false
+  local mode = tostring(noctalia.getSetting("shell.panel.transparency_mode"))
+  local opacities: { [string]: number } = tokens.CARD_OPACITY :: any
+  cardFill = `surface_container/{opacities[mode] or 1}`
+  local sizes: { [string]: number? } = M.TYPE :: any
 
-  for name, size in SIZES :: any do
+  for name, size in SIZES do
     sizes[name] = math.floor(size * ownTextScale * 2 + 0.5) / 2
+  end
+
+  if ownTextScale == 1 then
+    M.TYPE.body = nil
   end
 end
 
 -- What a kept drawing depends on.
 function M.stamp(): string
-  return `{cornerScale}:{textScale}`
+  return `{cornerScale}:{textScale}:{cardFill}:{hasCardBorders}`
 end
 
--- A corner under the shell's corner scale. The host applies it only to its own controls.
+-- A corner under the shell's corner scale. The host applies it only to its own controls, to progress
+-- bars without a radius and to drop zones: those take the plain token.
 function M.radius(token: number): number
   return math.floor(token * cornerScale + 0.5)
 end
@@ -77,6 +98,15 @@ end
 
 function M.hasCardBorders(): boolean
   return hasCardBorders
+end
+
+function M.hasInputBorders(): boolean
+  return hasInputBorders
+end
+
+-- The background of the shell's cards, as see-through as theirs.
+function M.cardFill(): string
+  return cardFill
 end
 
 return table.freeze(M)

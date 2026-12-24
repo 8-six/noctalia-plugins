@@ -44,7 +44,6 @@ local function brand(self: Panel): UiNode
         text = noctalia.tr("title"),
         fontSize = style.TYPE.title,
         fontWeight = "bold",
-        color = "on_surface",
       }),
       ui.label({
         text = detail,
@@ -58,7 +57,7 @@ end
 local function heading(title: string, onBack: () -> ()): UiNode
   return ui.row({ key = "heading", gap = style.SPACE.sm, align = "center" }, {
     kit.iconButton("back", "arrow-left", noctalia.tr("common.back"), onBack),
-    ui.label({ text = title, fontSize = style.TYPE.title, fontWeight = "bold", color = "on_surface", maxLines = 1 }),
+    ui.label({ text = title, fontSize = style.TYPE.title, fontWeight = "bold", maxLines = 1 }),
   })
 end
 
@@ -166,7 +165,6 @@ function M.snack(self: Panel): UiNode?
   local children = {
     ui.glyph({
       name = if snack.isError then "alert-triangle" else "circle-check",
-      size = style.GLYPH.md,
       color = if snack.isError then color else "primary",
     }),
     ui.label({ text = snack.message, fontSize = style.TYPE.body, color = color, flexGrow = 1, maxLines = 3 }),

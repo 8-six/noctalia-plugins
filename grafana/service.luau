@@ -17,7 +17,7 @@ local store = require("./service/store.luau")
 local syncer = require("./service/syncer.luau")
 local types = require("./lib/types.luau")
 
-local VERSION = "2.2.0"
+local VERSION = "2.2.1"
 local TICK_MS = 1000
 local SYNC_SCAN_MS = 60000
 

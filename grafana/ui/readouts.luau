@@ -192,7 +192,7 @@ local function hero(model: Model, item: ItemModel, box: Box): UiNode
   local spark = if hasRoom then sparkOf(model, item, inner, sparkHeight, box.reveal, accent, SPARK_FILL) else nil
 
   if spark then
-    local base = ui.box({ key = "base", width = inner, height = style.BORDER, fill = "outline_variant/0.6" })
+    local base = ui.box({ key = "base", width = inner, height = style.LINE, fill = "outline_variant/0.6" })
     table.insert(layers, stack.at(box.padding, box.height - 1, base))
     table.insert(layers, stack.at(box.padding, box.height - sparkHeight, spark))
   end
@@ -515,7 +515,6 @@ local function bar(model: Model, item: ItemModel, index: number, width: number, 
       ui.progress({
         width = width,
         height = BAR_HEIGHT,
-        radius = style.radius(style.RADIUS.sm),
         progress = box.tween(`bar{index}`, share(item), motion.SLOW_EFFECT),
         fill = color,
         track = "on_surface/0.1",
@@ -576,7 +575,6 @@ local function sliceParts(
         text = text.value(item.value, model.unit, model.decimals),
         fontSize = style.TYPE.caption,
         fontWeight = "semibold",
-        color = "on_surface",
       })
     )
   end
@@ -721,7 +719,6 @@ local function donut(model: Model, items: { ItemModel }, total: number, size: nu
       text = text.value(if picked then picked.value else total, model.unit, model.decimals),
       fontSize = math.clamp(size * 0.14, style.TYPE.caption, style.TYPE.header),
       fontWeight = "bold",
-      color = "on_surface",
     }),
   }
 
@@ -977,7 +974,7 @@ function M.table(model: Model, box: Box): UiNode
     end
 
     if #rows > 0 then
-      table.insert(rows, ui.box({ key = `rule{i}`, height = style.BORDER, fill = "outline_variant/0.5" }))
+      table.insert(rows, ui.separator({ key = `rule{i}` }))
     end
 
     local row: TableRow =

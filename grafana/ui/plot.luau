@@ -118,7 +118,7 @@ function M.grid(look: looks.Look, ticks: { Tick }, marks: { Mark }, plotWidth: n
         key = `grid{i}`,
         path = "assets/dash.png",
         width = plotWidth,
-        height = style.BORDER,
+        height = style.LINE,
         fit = "cover",
       })
       table.insert(layers, stack.at(0, tick.y, line))
@@ -152,8 +152,7 @@ function M.thresholds(model: types.Model, scale: axis.Scale, width: number, toY:
     local color = palette.threshold(step.color, model.colors, "outline_variant")
     local y = toY(M.fractionOf(scale, value))
     local region = ui.box({ key = `region{i}`, width = width, height = y, fill = palette.alpha(color, 0.05) })
-    local line =
-      ui.box({ key = `threshold{i}`, width = width, height = style.BORDER, fill = palette.alpha(color, 0.7) })
+    local line = ui.box({ key = `threshold{i}`, width = width, height = style.LINE, fill = palette.alpha(color, 0.7) })
     table.insert(layers, stack.at(0, 0, region))
     table.insert(layers, stack.at(0, y, line))
   end
@@ -174,7 +173,7 @@ local function readingRow(reading: Reading, i: number, isNearest: boolean): UiNo
       flexGrow = 1,
       maxLines = 1,
     }),
-    ui.label({ text = reading.label, fontSize = style.TYPE.mini, fontWeight = "semibold", color = "on_surface" }),
+    ui.label({ text = reading.label, fontSize = style.TYPE.mini, fontWeight = "semibold" }),
   }
 
   if reading.change then
@@ -242,7 +241,6 @@ function M.tooltip(props: TooltipProps): UiNode
     radius = style.radius(style.RADIUS.md),
     fill = "surface_container_highest",
     border = "outline_variant",
-    borderWidth = style.BORDER,
   }, rows)
 
   return stack.at(math.max(0, left), 0, box)
@@ -270,7 +268,7 @@ end
 -- The mark of a column that a click fixed.
 function M.pin(x: number, height: number): { UiNode }
   return {
-    stack.at(x, 0, ui.box({ key = "pin", width = style.BORDER, height = height, fill = "primary" })),
+    stack.at(x, 0, ui.box({ key = "pin", width = style.LINE, height = height, fill = "primary" })),
     stack.at(
       x - PIN_GLYPH / 2,
       height - PIN_GLYPH / 2,
@@ -347,6 +345,7 @@ function M.brush(width: number, steps: number, events: interaction.Events): UiNo
 
   local slider = ui.slider({
     key = "range",
+    controlSize = "md",
     width = width + 2 * SLIDER_PADDING,
     min = 0,
     max = steps - 1,
@@ -371,7 +370,6 @@ function M.selection(from: number, to: number, height: number): UiNode
     height = height,
     fill = "primary/0.16",
     border = "primary/0.6",
-    borderWidth = style.BORDER,
   })
 
   return stack.at(left, 0, box)
@@ -381,7 +379,7 @@ end
 function M.cursor(x: number, height: number, isGhost: boolean): UiNode
   local box = ui.box({
     key = if isGhost then "ghost" else "cursor",
-    width = style.BORDER,
+    width = style.LINE,
     height = height,
     fill = if isGhost then "on_surface/0.18" else "on_surface/0.4",
   })

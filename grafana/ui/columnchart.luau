@@ -355,7 +355,7 @@ local function ticksOf(plot: Plot): { UiNode }
   local layers: { UiNode } = {}
 
   for i, mark in plot.marks do
-    local box = ui.box({ key = `tick{i}`, width = style.BORDER, height = TICK_HEIGHT, fill = "outline_variant" })
+    local box = ui.box({ key = `tick{i}`, width = style.LINE, height = TICK_HEIGHT, fill = "outline_variant" })
     table.insert(layers, stack.at(mark.x + mark.width / 2, plot.height, box))
   end
 

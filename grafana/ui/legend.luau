@@ -210,7 +210,6 @@ local function chip(props: Props, source: Entry, index: number, grid: Grid): UiN
         text = text.value(shownValue(source, props.look.legendValue), source.unit, props.model.decimals),
         fontSize = style.TYPE.mini,
         fontWeight = "semibold",
-        color = "on_surface",
       })
     )
   end

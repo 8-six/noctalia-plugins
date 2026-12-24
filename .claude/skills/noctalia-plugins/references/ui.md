@@ -84,5 +84,5 @@ controls that are already there. It matches children by **type and `key`**.
   so the user's theme applies in light and dark. A hex color is for data that needs a fixed one, in a pair for light
   and dark. `noctalia.getColor(role)` gives the hex when you must compute.
 - `surface_variant` and `outline` are retired names.
-- Corners, spacing, text sizes and borders come from tokens: see [`tokens.md`](tokens.md).
+- Which props take a token, what one left out means and what the shell scales: [`tokens.md`](tokens.md).
 - An icon-only button has a `tooltip`. Tooltips do not show on the desktop.

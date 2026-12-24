@@ -46,7 +46,7 @@ local function connectionRow(self: Panel, connection: Connection, width: number)
     paddingH = style.SPACE.lg,
     align = "center",
     radius = style.radius(style.RADIUS.xl),
-    fill = "surface_container",
+    fill = style.cardFill(),
     onClick = function()
       M.edit(self, connection, "connections")
     end,
@@ -66,7 +66,6 @@ local function connectionRow(self: Panel, connection: Connection, width: number)
         text = connection.name,
         fontSize = style.TYPE.body,
         fontWeight = "semibold",
-        color = "on_surface",
         maxLines = 1,
       }),
       ui.label({
@@ -81,7 +80,7 @@ local function connectionRow(self: Panel, connection: Connection, width: number)
       fontSize = style.TYPE.caption,
       color = if stopped then "error" else "on_surface_variant",
     }),
-    ui.glyph({ name = "chevron-right", size = style.GLYPH.md, color = "on_surface_variant" }),
+    ui.glyph({ name = "chevron-right", color = "on_surface_variant" }),
   })
 end
 
