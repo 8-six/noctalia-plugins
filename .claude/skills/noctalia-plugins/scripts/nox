@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# nox: run this repository's plugins in a real, headless Noctalia and drive them.
+# Usage: see `nox help` or ../SKILL.md.
+set -euo pipefail
+
+here=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
+repo=$(cd "$here/../../../.." && pwd)
+image=${NOX_IMAGE:-noctalia-nox}
+name=${NOX_NAME:-nox}
+out=${NOX_OUT:-$repo/.nox}
+
+if command -v podman >/dev/null; then engine=podman; else engine=docker; fi
+engine=${NOX_ENGINE:-$engine}
+
+die() { printf 'nox: %s\n' "$*" >&2; exit 1; }
+
+inside() {
+  "$engine" exec "$name" bash -c '
+    export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+    export WAYLAND_DISPLAY=$(<$XDG_RUNTIME_DIR/display) SWAYSOCK=$(<$XDG_RUNTIME_DIR/swaysock)
+    exec "$@"' nox "$@"
+}
+
+# Sends pointer commands (one per argument) and waits until the last one has run.
+pointer() {
+  "$engine" exec "$name" bash -c '
+    ack=$(mktemp -u); printf "%s\n" "$@" "ack $ack" >"$XDG_RUNTIME_DIR/pointer"
+    until [[ -e $ack ]]; do sleep 0.01; done; rm -f "$ack"' nox "$@"
+}
+
+build() {
+  local ctx; ctx=$(mktemp -d)
+  trap 'rm -rf "$ctx"' RETURN
+  cp "$here"/../container/* "$ctx/"
+  if [[ -n ${NOX_CA:-} ]]; then cp "$NOX_CA" "$ctx/extra-ca.crt"; else : >"$ctx/extra-ca.crt"; fi
+  local args=(build -t "$image" -f "$ctx/Containerfile")
+  # A loopback proxy on the host is only reachable from the host network.
+  [[ -n ${HTTPS_PROXY:-} ]] && args+=(--network host --build-arg "HTTPS_PROXY=$HTTPS_PROXY" --build-arg "https_proxy=$HTTPS_PROXY")
+  "$engine" "${args[@]}" "$@" "$ctx"
+}
+
+up() {
+  local plugin=${1:?usage: nox up <plugin>}
+  [[ -f $repo/$plugin/plugin.toml ]] || die "no such plugin: $plugin"
+  "$engine" image inspect "$image" >/dev/null 2>&1 || build
+  "$engine" rm -f "$name" >/dev/null 2>&1 || true
+  mkdir -p "$out"
+  rm -f "$out"/{noctalia,sway,mock_grafana}.log
+  # No network: a fixture talks to its own mock server, so tests cannot reach real services.
+  "$engine" run -d --init --name "$name" --network none \
+    -e "NOX_PLUGIN=$plugin" -e "NOX_SCENARIO=${2:-}" -e "LANG=${NOX_LANG:-C.UTF-8}" \
+    -v "$repo:/plugins:ro" -v "$out:/out" "$image" >/dev/null
+  for _ in $(seq 60); do
+    [[ -n $("$engine" ps -q --filter "name=^$name\$") ]] || { "$engine" logs "$name" >&2; die "the container exited"; }
+    if inside noctalia msg status >/dev/null 2>&1; then
+      sleep 1.5
+      echo "up: $plugin (output in $out)"
+      return
+    fi
+    sleep 0.25
+  done
+  tail -20 "$out/noctalia.log" >&2
+  die "Noctalia did not start"
+}
+
+shot() {
+  local file=${1:-shot.png} geometry=${2:-}
+  inside grim ${geometry:+-g "$geometry"} "/out/$file"
+  echo "$out/$file"
+}
+
+# Records while the given nox commands run, then reports pacing and writes a contact sheet.
+record() {
+  local label=${1:?usage: nox record <name> <seconds> [nox-command ...]} seconds=${2:?}
+  shift 2
+  local file="/out/$label.mp4"
+  "$engine" exec "$name" rm -f "$file"
+  inside timeout -s INT "$((seconds + 1))" wf-recorder -y -r 60 -c libx264 -p preset=ultrafast -p crf=18 -f "$file" \
+    >/dev/null 2>&1 &
+  local recorder=$!
+  sleep 1
+  [[ $# -gt 0 ]] && "$0" "$@"
+  wait "$recorder" || true
+  inside python3 - "$file" "/out/$label" <<'PY'
+import re, subprocess, sys
+
+video, prefix = sys.argv[1:]
+run = lambda *a: subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-y", *a], capture_output=True, text=True).stderr
+# Frames that differ from the previous one: what the shell actually repainted.
+log = run("-i", video, "-vf", "mpdecimate=hi=1:lo=1:frac=0:max=0,showinfo", "-f", "null", "-")
+times = [float(t) for t in re.findall(r"pts_time:([\d.]+)", log)]
+gaps = [b - a for a, b in zip(times, times[1:])]
+# Gaps over 150 ms separate one animation from the next; they are rest, not jank.
+moving = sorted(g * 1000 for g in gaps if g < 0.15)
+if moving:
+    p95 = moving[int(len(moving) * 0.95)]
+    mean = sum(moving) / len(moving)
+    print(f"{len(times)} changed frames, mean {mean:.1f} ms ({1000 / mean:.0f} fps), p95 {p95:.1f} ms, worst {moving[-1]:.1f} ms")
+else:
+    print("nothing moved")
+run("-i", video, "-vf", "mpdecimate=hi=1:lo=1:frac=0:max=0,scale=640:-1,tile=4x4", "-frames:v", "1", f"{prefix}-sheet.png")
+PY
+  echo "$out/$label.mp4 $out/$label-sheet.png"
+}
+
+case ${1:-help} in
+  build) shift; build "$@" ;;
+  up) shift; up "$@" ;;
+  down) "$engine" rm -f "$name" >/dev/null ;;
+  sh) shift; inside "${@:-bash}" ;;
+  msg) shift; inside noctalia msg "$@" ;;
+  shot) shift; shot "$@" ;;
+  record) shift; record "$@" ;;
+  move) pointer "move $2 $3 ${4:-60}" ;;
+  click) pointer "move $2 $3" "sleep 60" "down ${4:-1}" "sleep 40" "up ${4:-1}" ;;
+  drag) pointer "move $2 $3" "sleep 60" "down 1" "move $4 $5 ${6:-500}" "sleep 250" "up 1" ;;
+  scroll) pointer "scroll $([[ $2 == up ]] && echo -)${3:-3}" ;;
+  type) shift; inside wtype -- "$*" ;;
+  key) shift; inside wtype -k "$1" ;;
+  log) tail -n "${2:-60}" "$out/noctalia.log" ;;
+  problems) # Everything a plugin author must not leave behind.
+    [[ -s $out/noctalia.log ]] || die "no log: is a session up?"
+    if grep -aE '\[(warn|error)|\bWRN\b|\bERR\b|ui tree:' "$out/noctalia.log" | grep -aiE 'plugin|luau|script|ui tree'; then exit 1; fi
+    echo "no plugin warnings or errors in the log" ;;
+  lint) shift; inside noctalia plugins lint "${@:-/plugins}" ;;
+  help | *)
+    cat <<'H'
+nox build                          (re)build the image
+nox up <plugin> [scenario]         start Noctalia with the plugin and its dev/<plugin> fixture
+nox down                           remove the container
+nox msg <noctalia msg args>        e.g. nox msg panel-toggle 8-six/grafana:dashboard
+nox shot [file] ["x,y WxH"]        screenshot (logical px, screen is 1600x1000)
+nox move x y [ms]                  glide the pointer
+nox click x y [button]             button 3 is right, 2 is middle
+nox drag x1 y1 x2 y2 [ms]          press, glide, release
+nox scroll up|down [steps]         wheel at the pointer
+nox type <text> | nox key <Key>    keyboard into the focused surface
+nox record <name> <secs> [cmd...]  record while running a nox command; prints frame pacing
+nox log [n] | nox problems         shell log | only plugin warnings (exit 1 if any)
+nox lint [path]                    `noctalia plugins lint`
+nox sh [cmd...]                    run a command inside
+H
+    ;;
+esac

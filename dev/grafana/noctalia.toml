@@ -1,0 +1,30 @@
+[plugins]
+enabled = ["8-six/grafana"]
+
+[bar.main]
+start = ["workspaces"]
+center = ["clock"]
+end = ["grafana_load", "grafana_requests", "control-center"]
+
+[widget.grafana_load]
+type = "8-six/grafana:stat"
+card = "Latency p95"
+card2 = "CPU load"
+
+[widget.grafana_requests]
+type = "8-six/grafana:stat"
+card = "Requests"
+display = "graph"
+
+[desktop_widgets]
+enabled = true
+
+[desktop_widgets.widget.latency]
+type = "8-six/grafana:desktop"
+output = "HEADLESS-1"
+cx = 230.0
+cy = 850.0
+
+[desktop_widgets.widget.latency.settings]
+card = "Energy by region"
+background = true

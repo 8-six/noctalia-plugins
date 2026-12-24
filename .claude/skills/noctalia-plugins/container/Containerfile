@@ -1,0 +1,27 @@
+# Headless Noctalia: the released Arch package on a headless sway, software-rendered.
+FROM docker.io/library/archlinux:latest
+
+# An extra CA for TLS-intercepting proxies; `nox build` leaves the file empty when there is none.
+COPY extra-ca.crt /tmp/extra-ca.crt
+RUN if [ -s /tmp/extra-ca.crt ]; then \
+      cp /tmp/extra-ca.crt /etc/ca-certificates/trust-source/anchors/ && update-ca-trust; \
+    fi
+
+RUN pacman -Syu --noconfirm --needed \
+      noctalia sway grim wtype wf-recorder ffmpeg mesa dbus libsecret \
+      noto-fonts jq python \
+    && pacman -Scc --noconfirm
+
+# sway ships with cap_sys_nice, which an unprivileged container refuses to exec.
+RUN setcap -r /usr/bin/sway
+
+COPY session.sh /usr/local/bin/session
+COPY pointer.py /usr/local/bin/virtual-pointer
+COPY sway.conf noctalia.toml /etc/nox/
+RUN chmod 0755 /usr/local/bin/session /usr/local/bin/virtual-pointer
+
+ENV XDG_RUNTIME_DIR=/run/nox XDG_CURRENT_DESKTOP=sway HOME=/root LANG=C.UTF-8 \
+    WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER_ALLOW_SOFTWARE=1 \
+    LIBGL_ALWAYS_SOFTWARE=1
+
+CMD ["session"]

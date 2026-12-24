@@ -1,0 +1,435 @@
+--!strict
+-- /api/ds/query answers (data frames) to plain series and tables, plus the math on them.
+
+local types = require("./types.luau")
+local util = require("./util.luau")
+
+export type Series = {
+  name: string,
+  refId: string,
+  unit: string?,
+  times: { number },
+  values: { number? },
+}
+export type Table = {
+  columns: { string },
+  numeric: { boolean },
+  rows: { { string } },
+  raw: { { any } }, -- raw[row][column] may be nil
+}
+export type Parsed = { series: { Series }, tables: { Table }, errors: { string }, notices: { string } }
+
+local MAX_ROWS = 200
+local GAP_STEPS = 2.5 -- a hole wider than this many typical steps is a real gap
+local GENERIC_NAMES: { [string]: boolean } = { Value = true, value = true, ["Value #A"] = true, [""] = true }
+
+local M = {}
+
+-- One label shows its value; several show key=value pairs.
+local function labelText(labels: any): string?
+  local names: { string } = {}
+
+  for name in util.asTable(labels) do
+    if name ~= "__name__" then
+      table.insert(names, name)
+    end
+  end
+
+  if #names == 0 then
+    return util.asText(util.asTable(labels).__name__)
+  end
+
+  if #names == 1 then
+    return util.asText(labels[names[1]])
+  end
+
+  table.sort(names)
+
+  for i, name in names do
+    names[i] = `{name}={labels[name]}`
+  end
+
+  return table.concat(names, ", ")
+end
+
+local function displayName(frameName: string?, field: any, numberFields: number): string
+  local config = util.asTable(field.config)
+  local configured = util.asText(config.displayName) or util.asText(config.displayNameFromDS)
+
+  if configured then
+    return configured
+  end
+
+  local name = util.asText(field.name) or ""
+  local isGeneric = GENERIC_NAMES[name] == true
+  local labels = labelText(field.labels)
+
+  if labels then
+    return if isGeneric or numberFields == 1 then labels else `{name} {labels}`
+  end
+
+  if isGeneric and frameName then
+    return frameName
+  end
+
+  return if name ~= "" then name else frameName or "?"
+end
+
+local function toNumber(value: any): number?
+  if type(value) == "number" then
+    return if value == value then value else nil
+  end
+
+  if type(value) == "boolean" then
+    return if value then 1 else 0
+  end
+
+  return if type(value) == "string" then tonumber(value) else nil
+end
+
+local function cellText(value: any): string
+  if value == nil then
+    return ""
+  end
+
+  if type(value) == "table" then
+    return "{…}"
+  end
+
+  if type(value) ~= "number" then
+    return tostring(value)
+  end
+
+  return string.format(if util.isWhole(value) then "%d" else "%.4g", value)
+end
+
+type Frame = { name: string?, refId: string, fields: { any }, columns: { any } }
+
+local function addSeries(out: Parsed, frame: Frame, timeColumn: number, numberColumns: { number })
+  local times = util.asTable(frame.columns[timeColumn])
+
+  for _, index in numberColumns do
+    local field = frame.fields[index]
+    local column = util.asTable(frame.columns[index])
+    local values = table.create(#times) :: { number? }
+
+    for i = 1, #times do
+      values[i] = toNumber(column[i])
+    end
+
+    table.insert(out.series, {
+      name = displayName(frame.name, field, #numberColumns),
+      refId = frame.refId,
+      unit = util.asText(util.asTable(field.config).unit),
+      times = times,
+      values = values,
+    })
+  end
+end
+
+local function addTable(out: Parsed, frame: Frame)
+  local result: Table = { columns = {}, numeric = {}, rows = {}, raw = {} }
+  local count = 0
+
+  for i, field in frame.fields do
+    result.columns[i] = displayName(frame.name, field, 1)
+    result.numeric[i] = field.type == "number"
+    count = math.max(count, #util.asTable(frame.columns[i]))
+  end
+
+  for r = 1, math.min(count, MAX_ROWS) do
+    local row = table.create(#frame.fields) :: { string }
+    local raw: { any } = {}
+
+    for c = 1, #frame.fields do
+      raw[c] = util.asTable(frame.columns[c])[r]
+      row[c] = cellText(raw[c])
+    end
+
+    result.rows[r], result.raw[r] = row, raw
+  end
+
+  table.insert(out.tables, result)
+end
+
+local function addNotices(out: Parsed, schema: any)
+  for _, notice in util.asTable(util.asTable(schema.meta).notices) do
+    local text = util.asText(util.asTable(notice).text)
+
+    if text and notice.severity ~= "info" then
+      table.insert(out.notices, text)
+    end
+  end
+end
+
+local function readFrame(out: Parsed, refId: string, raw: any)
+  local schema = util.asTable(util.asTable(raw).schema)
+  local fields = util.asTable(schema.fields)
+
+  if #fields == 0 then
+    return
+  end
+
+  addNotices(out, schema)
+  local timeColumn: number? = nil
+  local numberColumns: { number } = {}
+
+  for i, field in fields do
+    if field.type == "time" then
+      timeColumn = timeColumn or i
+    elseif field.type == "number" then
+      table.insert(numberColumns, i)
+    end
+  end
+
+  local columns = util.asTable(util.asTable(raw.data).values)
+  local frame: Frame = { name = util.asText(schema.name), refId = refId, fields = fields, columns = columns }
+
+  if timeColumn and #numberColumns > 0 then
+    addSeries(out, frame, timeColumn, numberColumns)
+  else
+    addTable(out, frame)
+  end
+end
+
+function M.parse(response: any): Parsed
+  local out: Parsed = { series = {}, tables = {}, errors = {}, notices = {} }
+  local results = util.asTable(response).results
+
+  if type(results) ~= "table" then
+    table.insert(out.errors, "invalid_response")
+    return out
+  end
+
+  local refIds: { string } = {}
+
+  for refId in results do
+    table.insert(refIds, refId)
+  end
+
+  table.sort(refIds)
+
+  for _, refId in refIds do
+    local result = util.asTable(results[refId])
+    local message = util.asText(result.error)
+
+    if message then
+      table.insert(out.errors, `{refId}: {message}`)
+    end
+
+    for _, frame in util.asTable(result.frames) do
+      readFrame(out, refId, frame)
+    end
+  end
+
+  return out
+end
+
+-- ── Reductions ──────────────────────────────────────────────────────────────
+
+export type Summary = {
+  count: number,
+  sum: number,
+  min: number,
+  max: number,
+  first: number,
+  last: number,
+  increase: number,
+}
+
+-- One pass over the samples that exist; nil when there are none.
+function M.summarize(values: { number? }): Summary?
+  local summary: Summary? = nil
+
+  for i = 1, #values do
+    local value = values[i]
+
+    if value == nil then
+      continue
+    end
+
+    if summary == nil then
+      summary = { count = 1, sum = value, min = value, max = value, first = value, last = value, increase = 0 }
+      continue
+    end
+
+    summary.count += 1
+    summary.sum += value
+    summary.min = math.min(summary.min, value)
+    summary.max = math.max(summary.max, value)
+    summary.increase += math.max(0, value - summary.last)
+    summary.last = value
+  end
+
+  return summary
+end
+
+local function median(values: { number? }): number
+  local sorted: { number } = {}
+
+  for i = 1, #values do
+    local value = values[i]
+
+    if value then
+      table.insert(sorted, value)
+    end
+  end
+
+  table.sort(sorted)
+  local middle = (#sorted + 1) / 2
+
+  return (sorted[math.floor(middle)] + sorted[math.ceil(middle)]) / 2
+end
+
+local REDUCERS: { [string]: (Summary) -> number } = {
+  lastNotNull = function(s)
+    return s.last
+  end,
+  firstNotNull = function(s)
+    return s.first
+  end,
+  count = function(s)
+    return s.count
+  end,
+  sum = function(s)
+    return s.sum
+  end,
+  mean = function(s)
+    return s.sum / s.count
+  end,
+  min = function(s)
+    return s.min
+  end,
+  max = function(s)
+    return s.max
+  end,
+  range = function(s)
+    return s.max - s.min
+  end,
+  diff = function(s)
+    return s.last - s.first
+  end,
+  delta = function(s)
+    return s.increase
+  end,
+}
+
+-- A Grafana calculation over the samples; unknown names fall back to the last value.
+function M.reduce(values: { number? }, calculation: string?): number?
+  if calculation == "last" then
+    return values[#values]
+  end
+
+  if calculation == "first" then
+    return values[1]
+  end
+
+  local summary = M.summarize(values)
+
+  if summary == nil then
+    return if calculation == "count" then 0 else nil
+  end
+
+  if calculation == "median" then
+    return median(values)
+  end
+
+  return (REDUCERS[calculation or ""] or REDUCERS.lastNotNull)(summary)
+end
+
+-- ── Resampling ──────────────────────────────────────────────────────────────
+
+-- The usual distance between samples; a median resists holes.
+local function typicalStep(times: { number }): number
+  if #times < 2 then
+    return 0
+  end
+
+  local steps = table.create(#times - 1) :: { number }
+
+  for i = 2, #times do
+    steps[i - 1] = times[i] - times[i - 1]
+  end
+
+  table.sort(steps)
+
+  return steps[(#steps + 1) // 2]
+end
+
+type Point = { bucket: number, value: number, time: number }
+
+-- Average per bucket, only for buckets that have samples.
+local function average(series: Series, fromMs: number, toMs: number, buckets: number): { Point }
+  local points: { Point } = {}
+  local size = (toMs - fromMs) / buckets
+  local count = 0
+
+  for i, time in series.times do
+    local value = series.values[i]
+
+    if value == nil or time < fromMs or time > toMs then
+      continue
+    end
+
+    local bucket = math.min((time - fromMs) // size, buckets - 1)
+    local point = points[#points]
+
+    if point and point.bucket == bucket then
+      count += 1
+      point.value += (value - point.value) / count
+      point.time = time
+    else
+      count = 1
+      table.insert(points, { bucket = bucket, value = value, time = time })
+    end
+  end
+
+  return points
+end
+
+-- Fits the series into `buckets` equal columns: averages dense data, draws a line between sparse
+-- samples and leaves a hole where data is really missing.
+function M.resample(series: Series, fromMs: number, toMs: number, buckets: number): { types.Segment }
+  if toMs <= fromMs then
+    return {}
+  end
+
+  local maxHole = typicalStep(series.times) * GAP_STEPS
+  local segments: { types.Segment } = {}
+  local previous: Point? = nil
+
+  for _, point in average(series, fromMs, toMs, buckets) do
+    local segment = segments[#segments]
+
+    if previous and segment and point.time - previous.time <= maxHole then
+      local distance = point.bucket - previous.bucket
+
+      for step = 1, distance do
+        table.insert(segment.values, previous.value + (point.value - previous.value) * step / distance)
+      end
+    else
+      table.insert(segments, { at = point.bucket, values = { point.value } })
+    end
+
+    previous = point
+  end
+
+  return segments
+end
+
+-- The value drawn in a column, or nil inside a hole.
+function M.valueAt(segments: { types.Segment }, column: number): number?
+  for _, segment in segments do
+    if column >= segment.at then
+      local value = segment.values[column - segment.at + 1]
+
+      if value then
+        return value
+      end
+    end
+  end
+
+  return nil
+end
+
+return table.freeze(M)

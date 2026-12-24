@@ -1,0 +1,392 @@
+{
+  "title": "Grafana",
+  "ipc": {
+    "pong": "pong · v{version} · {connections} conexões · {cards} cartões",
+    "reloaded": "Configuração recarregada",
+    "import_choose": "“{title}” tem vários painéis: abra o painel do Grafana para escolher quais importar",
+    "import_failed": "A importação falhou: {error}",
+    "imported": {
+      "one": "{count} cartão importado",
+      "other": "{count} cartões importados"
+    }
+  },
+  "widget": {
+    "starting": "O serviço do Grafana está iniciando",
+    "no_cards": "Nenhum cartão ainda: abra o painel para adicionar",
+    "not_found": "Cartão “{card}” não encontrado (use o id ou o título)",
+    "error": "Erro",
+    "hint": "Clique: abrir · Meio: atualizar · Direito: editar"
+  },
+  "launcher": {
+    "import": "Importar este link do Grafana",
+    "open": "Abrir painel do Grafana",
+    "none": "Nenhum cartão corresponde"
+  },
+  "age": {
+    "now": "agora",
+    "ago": "há {time}"
+  },
+  "dur": {
+    "s": "{n}s",
+    "m": "{n} min",
+    "h": "{n} h",
+    "d": "{n} d"
+  },
+  "fmt": {
+    "decimal_sep": ","
+  },
+  "panel": {
+    "starting": "O serviço está iniciando…",
+    "first_title": "Conecte um Grafana",
+    "first_body": "Um login por Grafana, usado por todos os cartões dele.",
+    "empty_title": "Nenhum cartão ainda",
+    "empty_body": "Cole um link, navegue pelos dashboards ou escreva uma consulta.",
+    "offline": "sem rede",
+    "read_only": "Não deu para ler o config.json: nada é salvo até corrigir.",
+    "columns": "Colunas: {count}",
+    "refresh_all": "Atualizar tudo",
+    "errors": {
+      "one": "{count} com erro",
+      "other": "{count} com erro"
+    }
+  },
+  "card": {
+    "no_data": "Sem dados",
+    "loading": "Carregando…",
+    "waiting": "Aguardando dados",
+    "legend_tip": "Clique para mostrar esta série no gráfico",
+    "more": "+{count}",
+    "more_rows": "+{count} linhas",
+    "unsupported": "O tipo de painel “{type}” não é suportado",
+    "series": "Série {n}",
+    "cached": "cache · {age}",
+    "refresh": "Atualizar",
+    "menu_tip": "Mais (clique direito: editar)",
+    "drag_tip": "Arraste para reordenar",
+    "untitled": "Sem título",
+    "copied": "Valor copiado",
+    "deleted": "Cartão excluído",
+    "restored": "Cartão restaurado"
+  },
+  "menu": {
+    "edit": "Editar",
+    "refresh": "Atualizar agora",
+    "sync": "Conferir mudanças no Grafana",
+    "open": "Abrir no Grafana",
+    "copy_value": "Copiar valor",
+    "duplicate": "Duplicar",
+    "delete": "Excluir"
+  },
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "confirm_delete": "Clique de novo para excluir",
+    "close": "Fechar",
+    "back": "Voltar"
+  },
+  "conn": {
+    "title": "Conexões",
+    "new": "Nova conexão",
+    "edit": "Editar conexão",
+    "edit_title": "Editar “{name}”",
+    "none": "Nenhuma conexão ainda.",
+    "groups_hint": "Cada conexão é um login compartilhado pelos cartões.",
+    "stopped": "Pausada: o login falhou",
+    "name": "Nome",
+    "name_ph": "Grafana do trabalho",
+    "url": "URL",
+    "auth": "Acesso",
+    "username": "Usuário",
+    "password": "Senha",
+    "token": "Token",
+    "unchanged": "sem mudança",
+    "store": "Senha guardada em",
+    "secret_file": "Arquivo com a senha",
+    "insecure": "Aceitar certificado TLS inválido",
+    "org": "Org",
+    "test": "Testar",
+    "testing": "Testando…",
+    "test_ok": "Conectado como {login} · Grafana {version}",
+    "test_fail": "Falhou em {step}:",
+    "saved": "Conexão salva (senha: {store})",
+    "deleted": "Conexão excluída",
+    "used_by": {
+      "one": "{count} cartão",
+      "other": "{count} cartões"
+    },
+    "in_use": {
+      "one": "{count} cartão usa esta conexão: troque antes de excluir",
+      "other": "{count} cartões usam esta conexão: troque antes de excluir"
+    },
+    "advanced": "Avançado",
+    "sec_server": "Servidor"
+  },
+  "auth": {
+    "basic": "Usuário e senha",
+    "token": "Token",
+    "none": "Nenhum"
+  },
+  "store": {
+    "keyring": "Chaveiro",
+    "file": "Arquivo do plugin",
+    "external": "Meu arquivo",
+    "hint": {
+      "keyring": "Chaveiro do sistema (Secret Service). Recomendado.",
+      "file": "Arquivo que só você lê, junto dos dados do plugin.",
+      "external": "Arquivo que você mantém (pass, sops…)."
+    }
+  },
+  "step": {
+    "health": "o servidor",
+    "user": "o login"
+  },
+  "add": {
+    "title": "Adicionar cartão",
+    "tab_link": "Link",
+    "tab_browse": "Navegar",
+    "tab_query": "Consulta",
+    "url": "Link do Grafana",
+    "url_hint": "Link de um dashboard, ou de um painel com viewPanel.",
+    "connection": "Conexão",
+    "connection_hint": "Vazio: a do mesmo endereço.",
+    "pick_conn": "Escolha a conexão",
+    "need_conn": "Ainda não há conexão para {base}.",
+    "create_conn": "Criar conexão",
+    "choose": "Quais painéis de “{title}”?",
+    "already": "Já no painel",
+    "unsupported": "{type} (não suportado)",
+    "import": "Importar",
+    "import_n": "Importar {count}",
+    "importing": "Importando…",
+    "need_url": "Cole um link do Grafana primeiro",
+    "no_conn": "Crie uma conexão antes, ou cole um link para criá-la a partir dele.",
+    "relativized": "O intervalo fixo virou relativo.",
+    "done": {
+      "one": "{count} cartão adicionado",
+      "other": "{count} cartões adicionados"
+    },
+    "problems": {
+      "one": "{count} painel ignorado.",
+      "other": "{count} painéis ignorados."
+    },
+    "short": "Adicionar"
+  },
+  "browse": {
+    "search": "Buscar dashboards",
+    "search_ph": "nome ou tag",
+    "hint": "Escolha uma conexão para listar os dashboards.",
+    "none": "Nenhum dashboard encontrado",
+    "add_panel": "Adicionar este painel"
+  },
+  "query": {
+    "datasource": "Fonte de dados",
+    "pick_ds": "Escolha a fonte de dados",
+    "title": "Título",
+    "title_ph": "CPU dos servidores",
+    "type": "Tipo",
+    "query": "Consulta",
+    "query_ph": "rate(http_requests_total[5m])",
+    "query_hint": "Vai no campo principal da fonte (expr, rawSql…). Um JSON envia o alvo inteiro.",
+    "create": "Criar cartão",
+    "need_query": "Escreva a consulta primeiro"
+  },
+  "type": {
+    "timeseries": "Gráfico",
+    "stat": "Valor",
+    "gauge": "Medidor",
+    "bargauge": "Barras",
+    "table": "Tabela",
+    "text": "Texto"
+  },
+  "edit": {
+    "title_h": "Editar cartão",
+    "origin_import": "De “{dash}”, painel {panel} · campos vazios seguem o Grafana",
+    "title": "Título",
+    "connection": "Conexão",
+    "type": "Visualização",
+    "unit": "Unidade",
+    "decimals": "Decimais",
+    "min": "Mín.",
+    "max": "Máx.",
+    "auto": "auto",
+    "range": "Intervalo",
+    "from": "De",
+    "to": "Até",
+    "refresh": "Atualizar a cada",
+    "var": "{name}",
+    "var_multi": "{name} (vários)",
+    "all": "Todos",
+    "span": "Largura",
+    "span1": "Metade",
+    "span2": "Inteira",
+    "height": "Altura",
+    "sm": "Baixa",
+    "md": "Média",
+    "lg": "Alta",
+    "colors": "Cores",
+    "colors_theme": "Tema",
+    "colors_grafana": "Grafana",
+    "sync": "Mudanças no Grafana",
+    "var_free": "Digite o valor; vírgula separa vários",
+    "sec_look": "Aparência",
+    "sec_data": "Dados",
+    "range_custom": "Outro"
+  },
+  "sync": {
+    "mode_auto": "Atualizar",
+    "mode_warn": "Perguntar",
+    "mode_off": "Manter",
+    "hint": {
+      "auto": "Entram sozinhas, com desfazer. Suas edições sempre valem.",
+      "warn": "Um aviso aparece no cartão; nada muda até você aplicar.",
+      "off": "O cartão vira uma cópia e não confere mais o Grafana."
+    },
+    "checked": "Última conferência há {age}",
+    "updated": "Atualizado pelo Grafana: {changes}",
+    "pending": "O Grafana mudou: {changes}",
+    "not_reproducible": "O Grafana mudou de um jeito que este cartão não consegue mostrar ({reason})",
+    "gone": "O dashboard foi removido do Grafana; mostrando a última cópia",
+    "undone": "Voltou para a versão anterior",
+    "undo": "Desfazer",
+    "apply": "Aplicar",
+    "ignore": "Ignorar",
+    "ok": "OK",
+    "done_changed": "Atualizado pelo Grafana",
+    "done_same": "Já está atualizado",
+    "check_now": "Conferir agora"
+  },
+  "reason": {
+    "panel_removed": "painel removido",
+    "unsupported_type": "tipo não suportado",
+    "transformations": "transformações novas",
+    "no_queries": "sem consultas",
+    "unknown": "desconhecido"
+  },
+  "field": {
+    "title": "título",
+    "type": "tipo",
+    "unit": "unidade",
+    "decimals": "decimais",
+    "min": "mín.",
+    "max": "máx.",
+    "targets": "consultas",
+    "datasource": "fonte de dados",
+    "thresholds": "limites",
+    "interval": "intervalo",
+    "vars": "variáveis"
+  },
+  "err": {
+    "unknown": "Erro inesperado",
+    "transport": "Não deu para falar com o servidor",
+    "timeout": "O servidor demorou demais",
+    "auth": "Usuário ou senha recusados",
+    "forbidden": "Sem permissão para isso",
+    "notfound": "Não encontrado no Grafana",
+    "not_found": "Não encontrado",
+    "server": "O Grafana respondeu com erro",
+    "client": "O Grafana recusou o pedido",
+    "too_big": "Resposta grande demais",
+    "bad_json": "Resposta inválida do Grafana",
+    "offline": "Sem rede",
+    "cancelled": "Cancelado",
+    "query": "Erro na consulta",
+    "var_unresolved": "A variável “{name}” ficou sem valor para enviar. Escolha um em Editar cartão",
+    "secret_missing": "Senha não encontrada: edite a conexão",
+    "secret_store_failed": "Não deu para guardar a senha",
+    "bad_query": "Consulta inválida",
+    "bad_url": "Link ou endereço inválido",
+    "in_use": "Ainda em uso",
+    "internal": "Erro interno",
+    "need_connection": "Precisa de uma conexão",
+    "no_connection": "Conexão não encontrada",
+    "read_only": "A configuração está só para leitura",
+    "unknown_op": "Pedido desconhecido",
+    "error": "Erro"
+  },
+  "var": {
+    "no_values": "a consulta dela não trouxe valores",
+    "no_query": "ela não tem consulta",
+    "datasource_unresolved": "a fonte de dados dela não foi encontrada",
+    "unsupported_datasource": "este tipo de fonte não lista valores aqui",
+    "unsupported_query": "este tipo de consulta de variável não é suportado"
+  },
+  "settings": {
+    "min_refresh_seconds": {
+      "label": "Atualização mínima (segundos)",
+      "description": "Nenhum cartão atualiza mais rápido que isso, seja qual for o próprio intervalo."
+    },
+    "cache_max_mb": {
+      "label": "Tamanho do cache (MB)",
+      "description": "Limite das respostas do Grafana guardadas em memória e em disco."
+    },
+    "sync_check_hours": {
+      "label": "Conferência de sync (horas)",
+      "description": "De quanto em quanto tempo os cartões importados conferem se o painel mudou no Grafana (também a cada abertura do painel)."
+    },
+    "card": {
+      "label": "Cartão",
+      "description": "Id do cartão (c-…) ou título. Vazio usa o primeiro cartão."
+    },
+    "series": {
+      "label": "Série",
+      "description": "Qual série ou valor do cartão mostrar (1 = a primeira)."
+    },
+    "card2": {
+      "label": "Segundo cartão",
+      "description": "Segundo valor opcional, como o segundo item do sysmon. Id ou título."
+    },
+    "series2": {
+      "label": "Segunda série",
+      "description": "Qual série do segundo cartão mostrar."
+    },
+    "display": {
+      "label": "Exibição",
+      "description": "Barrinha, mini gráfico ou só o texto.",
+      "options": {
+        "gauge": "Barrinha",
+        "graph": "Gráfico",
+        "text": "Texto"
+      }
+    },
+    "show_glyph": {
+      "label": "Mostrar ícone",
+      "description": "O ícone fica laranja ou vermelho quando um valor passa de um limite do Grafana."
+    },
+    "glyph": {
+      "label": "Ícone"
+    },
+    "label": {
+      "label": "Rótulo",
+      "description": "Texto curto antes do valor (só em barras horizontais)."
+    },
+    "show_unit": {
+      "label": "Mostrar unidade",
+      "description": "Mostra a unidade ao lado do valor."
+    },
+    "threshold_colors": {
+      "label": "Cores dos limites",
+      "description": "Pinta o valor conforme os limites do Grafana (cores do tema)."
+    },
+    "min_width": {
+      "label": "Largura mínima do valor",
+      "description": "Evita que a barra se mexa quando o número muda de tamanho (0 = desligado)."
+    },
+    "width": {
+      "label": "Largura",
+      "description": "Largura do widget em pixels."
+    },
+    "height": {
+      "label": "Altura do gráfico",
+      "description": "Altura da área do gráfico em pixels."
+    },
+    "show_title": {
+      "label": "Mostrar título",
+      "description": "Título do cartão e idade dos dados acima do gráfico."
+    },
+    "background": {
+      "label": "Fundo",
+      "description": "Desenha um fundo arredondado atrás do cartão."
+    }
+  }
+}

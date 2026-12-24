@@ -1,0 +1,22 @@
+---
+# selene standard library: the globals Noctalia injects. Types live in types/noctalia.d.luau.
+globals:
+  noctalia:
+    any: true
+  ui:
+    any: true
+  panel:
+    any: true
+  barWidget:
+    any: true
+  desktopWidget:
+    any: true
+  launcher:
+    any: true
+  shortcut:
+    any: true
+  layer:
+    any: true
+  require:
+    args:
+      - type: string

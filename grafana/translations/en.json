@@ -1,0 +1,392 @@
+{
+  "title": "Grafana",
+  "ipc": {
+    "pong": "pong · v{version} · {connections} connections · {cards} cards",
+    "reloaded": "Configuration reloaded",
+    "import_choose": "“{title}” has several panels: open the Grafana panel to pick which ones to import",
+    "import_failed": "Import failed: {error}",
+    "imported": {
+      "one": "{count} card imported",
+      "other": "{count} cards imported"
+    }
+  },
+  "widget": {
+    "starting": "Grafana service is starting",
+    "no_cards": "No cards yet: open the panel to add one",
+    "not_found": "Card “{card}” not found (use its id or title)",
+    "error": "Error",
+    "hint": "Click: open · Middle: refresh · Right: edit"
+  },
+  "launcher": {
+    "import": "Import this Grafana link",
+    "open": "Open Grafana panel",
+    "none": "No card matches"
+  },
+  "age": {
+    "now": "just now",
+    "ago": "{time} ago"
+  },
+  "dur": {
+    "s": "{n}s",
+    "m": "{n} min",
+    "h": "{n} h",
+    "d": "{n} d"
+  },
+  "fmt": {
+    "decimal_sep": "."
+  },
+  "panel": {
+    "starting": "Service is starting…",
+    "first_title": "Connect a Grafana",
+    "first_body": "One login per Grafana, shared by all its cards.",
+    "empty_title": "No cards yet",
+    "empty_body": "Paste a link, browse dashboards or write a query.",
+    "offline": "offline",
+    "read_only": "config.json can't be read: nothing is saved until it's fixed.",
+    "columns": "Columns: {count}",
+    "refresh_all": "Refresh all",
+    "errors": {
+      "one": "{count} error",
+      "other": "{count} errors"
+    }
+  },
+  "card": {
+    "no_data": "No data",
+    "loading": "Loading…",
+    "waiting": "Waiting for data",
+    "legend_tip": "Click to show this series in the graph",
+    "more": "+{count} more",
+    "more_rows": "+{count} rows",
+    "unsupported": "Panel type “{type}” is not supported",
+    "series": "Series {n}",
+    "cached": "cache · {age}",
+    "refresh": "Refresh",
+    "menu_tip": "More (right click: edit)",
+    "drag_tip": "Drag to reorder",
+    "untitled": "Untitled",
+    "copied": "Value copied",
+    "deleted": "Card deleted",
+    "restored": "Card restored"
+  },
+  "menu": {
+    "edit": "Edit",
+    "refresh": "Refresh now",
+    "sync": "Check Grafana for changes",
+    "open": "Open in Grafana",
+    "copy_value": "Copy value",
+    "duplicate": "Duplicate",
+    "delete": "Delete"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirm_delete": "Click again to delete",
+    "close": "Close",
+    "back": "Back"
+  },
+  "conn": {
+    "title": "Connections",
+    "new": "New connection",
+    "edit": "Edit connection",
+    "edit_title": "Edit “{name}”",
+    "none": "No connections yet.",
+    "groups_hint": "Each connection is one login shared by its cards.",
+    "stopped": "Paused: login failed",
+    "name": "Name",
+    "name_ph": "Work Grafana",
+    "url": "URL",
+    "auth": "Sign-in",
+    "username": "User",
+    "password": "Password",
+    "token": "Token",
+    "unchanged": "unchanged",
+    "store": "Password kept in",
+    "secret_file": "Password file",
+    "insecure": "Accept invalid TLS certificate",
+    "org": "Org",
+    "test": "Test",
+    "testing": "Testing…",
+    "test_ok": "Connected as {login} · Grafana {version}",
+    "test_fail": "Failed at {step}:",
+    "saved": "Connection saved (password: {store})",
+    "deleted": "Connection deleted",
+    "used_by": {
+      "one": "{count} card",
+      "other": "{count} cards"
+    },
+    "in_use": {
+      "one": "{count} card uses this connection: move it first",
+      "other": "{count} cards use this connection: move them first"
+    },
+    "advanced": "Advanced",
+    "sec_server": "Server"
+  },
+  "auth": {
+    "basic": "User and password",
+    "token": "Token",
+    "none": "None"
+  },
+  "store": {
+    "keyring": "Keyring",
+    "file": "Plugin file",
+    "external": "My own file",
+    "hint": {
+      "keyring": "System keyring (Secret Service). Recommended.",
+      "file": "A file only you can read, next to the plugin data.",
+      "external": "A file you manage (pass, sops…)."
+    }
+  },
+  "step": {
+    "health": "the server",
+    "user": "the login"
+  },
+  "add": {
+    "title": "Add card",
+    "tab_link": "Link",
+    "tab_browse": "Browse",
+    "tab_query": "Query",
+    "url": "Grafana link",
+    "url_hint": "Dashboard link, or a single panel with viewPanel.",
+    "connection": "Connection",
+    "connection_hint": "Empty: the one with the same address.",
+    "pick_conn": "Pick a connection",
+    "need_conn": "There is no connection for {base} yet.",
+    "create_conn": "Create connection",
+    "choose": "Which panels of “{title}”?",
+    "already": "Already on the panel",
+    "unsupported": "{type} (not supported)",
+    "import": "Import",
+    "import_n": "Import {count}",
+    "importing": "Importing…",
+    "need_url": "Paste a Grafana link first",
+    "no_conn": "Create a connection first, or paste a link to create it from there.",
+    "relativized": "Fixed range near now became relative.",
+    "done": {
+      "one": "{count} card added",
+      "other": "{count} cards added"
+    },
+    "problems": {
+      "one": "{count} panel skipped.",
+      "other": "{count} panels skipped."
+    },
+    "short": "Add"
+  },
+  "browse": {
+    "search": "Search dashboards",
+    "search_ph": "name or tag",
+    "hint": "Pick a connection to list its dashboards.",
+    "none": "No dashboards found",
+    "add_panel": "Add this panel"
+  },
+  "query": {
+    "datasource": "Data source",
+    "pick_ds": "Pick a data source",
+    "title": "Title",
+    "title_ph": "CPU of the servers",
+    "type": "Type",
+    "query": "Query",
+    "query_ph": "rate(http_requests_total[5m])",
+    "query_hint": "Goes in the data source's main field (expr, rawSql…). A JSON object sends the whole target.",
+    "create": "Create card",
+    "need_query": "Write the query first"
+  },
+  "type": {
+    "timeseries": "Graph",
+    "stat": "Stat",
+    "gauge": "Gauge",
+    "bargauge": "Bars",
+    "table": "Table",
+    "text": "Text"
+  },
+  "edit": {
+    "title_h": "Edit card",
+    "origin_import": "From “{dash}”, panel {panel} · empty fields follow Grafana",
+    "title": "Title",
+    "connection": "Connection",
+    "type": "Visualization",
+    "unit": "Unit",
+    "decimals": "Decimals",
+    "min": "Min",
+    "max": "Max",
+    "auto": "auto",
+    "range": "Time range",
+    "from": "From",
+    "to": "To",
+    "refresh": "Refresh",
+    "var": "{name}",
+    "var_multi": "{name} (several)",
+    "all": "All",
+    "span": "Width",
+    "span1": "Half",
+    "span2": "Full",
+    "height": "Height",
+    "sm": "Small",
+    "md": "Medium",
+    "lg": "Tall",
+    "colors": "Colors",
+    "colors_theme": "Theme",
+    "colors_grafana": "Grafana",
+    "sync": "Grafana changes",
+    "var_free": "Type the value; commas for several",
+    "sec_look": "Appearance",
+    "sec_data": "Data",
+    "range_custom": "Custom"
+  },
+  "sync": {
+    "mode_auto": "Update",
+    "mode_warn": "Ask me",
+    "mode_off": "Keep",
+    "hint": {
+      "auto": "Applied automatically, with undo. Your edits always win.",
+      "warn": "A notice shows on the card; nothing changes until you apply.",
+      "off": "The card is a copy and stops checking Grafana."
+    },
+    "checked": "Last check {age} ago",
+    "updated": "Updated from Grafana: {changes}",
+    "pending": "Grafana changed: {changes}",
+    "not_reproducible": "Grafana changed in a way this card can't show ({reason})",
+    "gone": "The dashboard was removed from Grafana; showing the last copy",
+    "undone": "Back to the previous version",
+    "undo": "Undo",
+    "apply": "Apply",
+    "ignore": "Ignore",
+    "ok": "OK",
+    "done_changed": "Updated from Grafana",
+    "done_same": "Already up to date",
+    "check_now": "Check now"
+  },
+  "reason": {
+    "panel_removed": "panel removed",
+    "unsupported_type": "unsupported type",
+    "transformations": "new transformations",
+    "no_queries": "no queries",
+    "unknown": "unknown"
+  },
+  "field": {
+    "title": "title",
+    "type": "type",
+    "unit": "unit",
+    "decimals": "decimals",
+    "min": "min",
+    "max": "max",
+    "targets": "queries",
+    "datasource": "data source",
+    "thresholds": "thresholds",
+    "interval": "interval",
+    "vars": "variables"
+  },
+  "err": {
+    "unknown": "Unexpected error",
+    "transport": "Could not reach the server",
+    "timeout": "The server took too long",
+    "auth": "User or password rejected",
+    "forbidden": "No permission for this",
+    "notfound": "Not found in Grafana",
+    "not_found": "Not found",
+    "server": "Grafana returned an error",
+    "client": "Grafana rejected the request",
+    "too_big": "Response too big",
+    "bad_json": "Invalid response from Grafana",
+    "offline": "No network",
+    "cancelled": "Cancelled",
+    "query": "Query error",
+    "var_unresolved": "Variable “{name}” has no value to send. Pick one in Edit card",
+    "secret_missing": "Password not found: edit the connection",
+    "secret_store_failed": "Could not store the password",
+    "bad_query": "Invalid query",
+    "bad_url": "Invalid link or address",
+    "in_use": "Still in use",
+    "internal": "Internal error",
+    "need_connection": "Needs a connection",
+    "no_connection": "Connection not found",
+    "read_only": "Configuration is read-only",
+    "unknown_op": "Unknown request",
+    "error": "Error"
+  },
+  "var": {
+    "no_values": "its query returned nothing",
+    "no_query": "it has no query",
+    "datasource_unresolved": "its data source was not found",
+    "unsupported_datasource": "this data source type can't list values here",
+    "unsupported_query": "this kind of variable query isn't supported"
+  },
+  "settings": {
+    "min_refresh_seconds": {
+      "label": "Minimum refresh (seconds)",
+      "description": "No card refreshes more often than this, whatever its own refresh says."
+    },
+    "cache_max_mb": {
+      "label": "Cache size (MB)",
+      "description": "Limit for Grafana responses kept in memory and on disk."
+    },
+    "sync_check_hours": {
+      "label": "Sync check (hours)",
+      "description": "How often imported cards check Grafana for a newer version of their panel (also on every panel open)."
+    },
+    "card": {
+      "label": "Card",
+      "description": "Card id (c-…) or title. Empty uses the first card."
+    },
+    "series": {
+      "label": "Series",
+      "description": "Which series or value of the card to show (1 = first)."
+    },
+    "card2": {
+      "label": "Second card",
+      "description": "Optional second value, like the sysmon's second stat. Id or title."
+    },
+    "series2": {
+      "label": "Second series",
+      "description": "Which series of the second card to show."
+    },
+    "display": {
+      "label": "Display",
+      "description": "Small gauge, sparkline or text only.",
+      "options": {
+        "gauge": "Gauge",
+        "graph": "Graph",
+        "text": "Text"
+      }
+    },
+    "show_glyph": {
+      "label": "Show icon",
+      "description": "The icon turns orange or red when a value crosses a Grafana threshold."
+    },
+    "glyph": {
+      "label": "Icon"
+    },
+    "label": {
+      "label": "Label",
+      "description": "Short text before the value (horizontal bars only)."
+    },
+    "show_unit": {
+      "label": "Show unit",
+      "description": "Show the unit next to the value."
+    },
+    "threshold_colors": {
+      "label": "Threshold colors",
+      "description": "Color the value with the Grafana thresholds (theme colors)."
+    },
+    "min_width": {
+      "label": "Minimum value width",
+      "description": "Keeps the bar from shifting when the number changes size (0 = off)."
+    },
+    "width": {
+      "label": "Width",
+      "description": "Widget width in pixels."
+    },
+    "height": {
+      "label": "Chart height",
+      "description": "Height of the chart area in pixels."
+    },
+    "show_title": {
+      "label": "Show title",
+      "description": "Card title and data age above the chart."
+    },
+    "background": {
+      "label": "Background",
+      "description": "Draw a rounded background behind the card."
+    }
+  }
+}

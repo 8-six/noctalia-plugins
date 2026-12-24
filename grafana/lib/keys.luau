@@ -1,0 +1,20 @@
+--!strict
+-- Keys in noctalia.state. The service writes "service.*" and "card.<id>"; every other entry writes
+-- only its own "cmd.*" key.
+
+return table.freeze({
+  PANEL_ID = "8-six/grafana:dashboard",
+  EXPANDED_ID = "8-six/grafana:expanded",
+
+  STATUS = "service.status",
+  CONFIG = "service.config",
+  CARD_PREFIX = "card.",
+  ACK_PREFIX = "service.ack.",
+
+  CMD_PREFIX = "cmd.",
+  CMD_SOURCES = table.freeze({ "panel", "expanded", "launcher" }),
+  HEARTBEAT = "cmd.heartbeat", -- { id, cards, open?, refresh?, t }
+
+  PREVIEW = "service.preview", -- { token, state }: unsaved changes, drawn
+  FOCUS = "panel.focus", -- { id, edit?, t }: which card the panel should show
+})

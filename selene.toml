@@ -1,0 +1,33 @@
+std = "luau+noctalia"
+exclude = ["types/**", ".nox/**"]
+
+[config]
+high_cyclomatic_complexity = { maximum_complexity = 12 }
+multiple_statements = { one_line_if = "deny" }
+unused_variable = { allow_unused_self = true, ignore_pattern = "^(_.*|update|on[A-Z][A-Za-z]*)$" }
+# The host calls entry callbacks as globals: these are the only ones an entry may define.
+unscoped_variables = { ignore_pattern = "^(update|on[A-Z][A-Za-z]*)$" }
+
+[lints]
+bad_string_escape = "deny"
+compare_nan = "deny"
+constant_table_comparison = "deny"
+divide_by_zero = "deny"
+duplicate_keys = "deny"
+empty_if = "deny"
+empty_loop = "deny"
+global_usage = "deny"
+high_cyclomatic_complexity = "deny"
+if_same_then_else = "deny"
+ifs_same_cond = "deny"
+manual_table_clone = "deny"
+mixed_table = "deny"
+multiple_statements = "deny"
+must_use = "deny"
+parenthese_conditions = "deny"
+shadowing = "deny"
+suspicious_reverse_loop = "deny"
+type_check_inside_call = "deny"
+unbalanced_assignments = "deny"
+unscoped_variables = "deny"
+unused_variable = "deny"

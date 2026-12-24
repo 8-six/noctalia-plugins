@@ -1,0 +1,205 @@
+--!strict
+-- Shared record types. No code: requiring this module only brings the types in.
+
+export type Step = { value: number?, color: string }
+export type Json = any
+
+export type Var = {
+  name: string,
+  type: string?,
+  values: { string }, -- selected values; "$__all" means All
+  options: { string }?, -- every known value, used to expand All
+  allValue: string?,
+  multi: boolean?,
+  includeAll: boolean?,
+  label: string?,
+  hide: number?,
+}
+
+export type VarMap = { [string]: Var }
+
+export type FieldOverride = { displayName: string?, color: string?, unit: string? }
+
+-- A Grafana panel reduced to what a card uses.
+export type Spec = {
+  panelId: number,
+  type: string, -- timeseries, stat, gauge, bargauge, table, text
+  rawType: string,
+  supported: boolean,
+  title: string,
+  description: string?,
+  datasource: Json,
+  targets: { Json },
+  unit: string?,
+  decimals: number?,
+  min: number?,
+  max: number?,
+  thresholds: { Step }?,
+  reduceCalc: string?,
+  interval: string?,
+  maxDataPoints: number?,
+  timeFrom: string?,
+  timeShift: string?,
+  transformations: number,
+  libraryPanelUid: string?,
+  content: string?,
+  overrides: { [string]: FieldOverride },
+}
+
+export type Range = { from: string?, to: string? }
+export type Upstream = { spec: Spec, vars: { Var }, refresh: string?, time: Range? }
+export type Snapshot = { upstream: Upstream?, version: number?, reason: string? }
+
+export type Notice = {
+  kind: string, -- updated, pending, not_reproducible, dashboard_gone, undone
+  at: number,
+  reason: string?,
+  version: number?,
+  changes: { string }?,
+}
+
+export type Source = {
+  kind: string, -- import or query
+  upstream: Upstream,
+  url: string?,
+  base: string?,
+  uid: string?,
+  slug: string?,
+  panelId: number?,
+  dashboardTitle: string?,
+  folder: string?,
+  version: number?,
+  ignoredVersion: number?,
+  urlVars: { [string]: { string } }?,
+  previous: Snapshot?,
+  pending: Snapshot?,
+  notice: Notice?,
+  checkedAt: number?,
+  importedAt: number?,
+}
+
+export type Card = {
+  id: string,
+  connection: string,
+  source: Source,
+  sync: string?, -- auto, warn or off
+  overrides: { [string]: any }?,
+  vars: { [string]: { string } }?,
+  range: Range?,
+  refresh: string?,
+  span: number?,
+  height: string?, -- sm, md or lg
+  colors: string?, -- theme or grafana
+  aliases: { string }?,
+}
+
+export type Connection = {
+  id: string,
+  name: string,
+  url: string,
+  auth: string, -- basic, token or none
+  username: string?,
+  secretStore: string?, -- keyring, file or external
+  secretFile: string?,
+  insecureTls: boolean?,
+  orgId: number?,
+  authStopped: string?, -- published only
+  usedBy: number?, -- published only
+}
+
+export type Layout = { columns: number, order: { string } }
+
+export type Config = {
+  version: number,
+  connections: { Connection },
+  cards: { Card },
+  layout: Layout,
+}
+
+-- What the service publishes for the other entries.
+export type PublishedConfig = {
+  connections: { Connection },
+  cards: { Card },
+  layout: Layout,
+  readOnly: boolean,
+  warning: string?,
+  defaultBackend: string,
+  rev: number,
+}
+
+export type Status = { cards: number, errors: number, busy: number, offline: boolean, warning: string? }
+
+-- A gap-free run of samples. `at` is the zero-based column of its first value.
+export type Segment = { at: number, values: { number } }
+
+export type SeriesModel = {
+  name: string,
+  color: string?, -- Grafana color name or hex, only when the panel sets one
+  unit: string?,
+  segments: { Segment },
+  first: number?,
+  last: number?,
+  min: number?,
+  max: number?,
+  reduced: number?,
+}
+
+export type ItemModel = {
+  name: string,
+  value: number?,
+  color: string?,
+  segments: { Segment }?,
+  first: number?,
+  lo: number?,
+  hi: number?,
+}
+
+export type TableModel = { columns: { string }, numeric: { boolean }, rows: { { string } }, total: number }
+
+export type Model = {
+  version: number,
+  kind: string,
+  unit: string?,
+  decimals: number?,
+  thresholds: { Step }?,
+  colors: string,
+  fromMs: number,
+  toMs: number,
+  buckets: number,
+  yMin: number?,
+  yMax: number?,
+  yFixedMin: boolean?,
+  yFixedMax: boolean?,
+  series: { SeriesModel }?,
+  items: { ItemModel }?,
+  table: TableModel?,
+  content: string?,
+  hiddenSeries: number?,
+  errors: { string },
+  notices: { string },
+}
+
+export type CardState = {
+  status: string, -- idle, ok or error
+  loading: boolean,
+  errorKind: string?,
+  error: string?,
+  errorVar: string?,
+  varOptions: { [string]: { string } }?,
+  fetchedAt: number?,
+  nextAt: number?,
+  stale: boolean,
+  model: Model?,
+}
+
+export type Reply = {
+  ok: boolean,
+  error: string?,
+  message: string?,
+  status: number?,
+  [string]: any,
+}
+
+export type ReplyFn = (Reply) -> ()
+
+return table.freeze({})

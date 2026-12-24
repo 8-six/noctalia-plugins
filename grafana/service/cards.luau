@@ -1,0 +1,255 @@
+--!strict
+-- What the panel can do to a card.
+
+local apps = require("./app.luau")
+local cache = require("./cache.luau")
+local cardlib = require("../lib/card.luau")
+local importer = require("./importer.luau")
+local keys = require("../lib/keys.luau")
+local pipeline = require("./pipeline.luau")
+local query = require("../lib/query.luau")
+local syncer = require("./syncer.luau")
+local types = require("../lib/types.luau")
+local util = require("../lib/util.luau")
+
+type App = apps.App
+type Card = types.Card
+type ReplyFn = types.ReplyFn
+
+local UNDO_WINDOW_MS = 10 * 60 * 1000
+local PREVIEW_MAX_AGE_MS = 30000
+
+-- Fields a patch replaces whole. An empty text clears them.
+local PLAIN_FIELDS = table.freeze({ "range", "vars", "refresh", "sync", "span", "height", "colors", "connection" })
+
+local M = {}
+
+local NOT_FOUND: types.Reply = { ok = false, error = "not_found" }
+
+local function applyPatch(card: Card, patch: any)
+  local target: any = card
+
+  for _, field in PLAIN_FIELDS do
+    if patch[field] ~= nil then
+      target[field] = if patch[field] == "" then nil else patch[field]
+    end
+  end
+
+  local overrides: { [string]: any } = card.overrides or {}
+
+  for field, value in util.asTable(patch.overrides) do
+    overrides[field] = if value == "" then nil else value
+  end
+
+  card.overrides = overrides
+
+  if card.source.kind ~= "query" then
+    return
+  end
+
+  local spec = card.source.upstream.spec
+  local queryTarget = if patch.query ~= nil then query.targetFromText(patch.query) else nil
+
+  if queryTarget then
+    spec.targets = { queryTarget }
+  end
+
+  if patch.datasource then
+    spec.datasource = patch.datasource
+  end
+end
+
+function M.update(app: App, args: any, reply: ReplyFn)
+  local card = apps.findCard(app, args.id)
+
+  if card == nil then
+    reply(NOT_FOUND)
+    return
+  end
+
+  applyPatch(card, util.asTable(args.patch))
+  apps.schedule(app, card.id)
+  local saved = apps.save(app)
+  reply({ ok = saved, error = if saved then nil else "save_failed", cards = { card.id } })
+end
+
+-- Draws unsaved changes: { id, patch } for a card, { create = fields } for a new one. The result
+-- goes to its own state key, so a slow preview never overwrites the card.
+function M.preview(app: App, args: any, reply: ReplyFn)
+  local card: Card? = nil
+  local problem: string? = "not_found"
+
+  if args.create then
+    card, problem = importer.fromQuery(app, args.create)
+  else
+    card = util.deepCopy(apps.findCard(app, args.id))
+
+    if card then
+      applyPatch(card, util.asTable(args.patch))
+    end
+  end
+
+  if card == nil then
+    reply({ ok = false, error = problem })
+    return
+  end
+
+  pipeline.load(app, card, { maxAgeMs = PREVIEW_MAX_AGE_MS }, function(result)
+    local state: types.CardState = {
+      status = if result.model then "ok" else "error",
+      loading = false,
+      errorKind = result.error,
+      error = result.message,
+      errorVar = result.var,
+      varOptions = result.varOptions,
+      fetchedAt = noctalia.nowMs(),
+      stale = false,
+      model = result.model,
+    }
+    noctalia.state.set(keys.PREVIEW, { token = args.token, state = state })
+    reply({ ok = true })
+  end)
+end
+
+function M.delete(app: App, args: any, reply: ReplyFn)
+  local card = apps.findCard(app, args.id)
+
+  if card == nil then
+    reply(NOT_FOUND)
+    return
+  end
+
+  local order = app.config.layout.order
+  local index = table.find(order, card.id)
+
+  if index then
+    table.remove(order, index)
+  end
+
+  table.remove(app.config.cards, table.find(app.config.cards, card))
+  app.trash = { card = card, index = index, at = noctalia.nowMs() }
+  app.runtime[card.id] = nil
+  app.subscribers[card.id] = nil
+  cache.remove(card.id)
+  apps.publishCard(app, card.id)
+  apps.save(app)
+  reply({ ok = true })
+end
+
+function M.restore(app: App, args: any, reply: ReplyFn)
+  local trash = app.trash
+
+  if trash == nil or trash.card.id ~= args.id or noctalia.nowMs() - trash.at > UNDO_WINDOW_MS then
+    reply(NOT_FOUND)
+    return
+  end
+
+  app.trash = nil
+  local order = app.config.layout.order
+  table.insert(app.config.cards, trash.card)
+  table.insert(order, math.min(trash.index or math.huge, #order + 1), trash.card.id)
+  apps.schedule(app, trash.card.id)
+  apps.save(app)
+  reply({ ok = true, cards = { trash.card.id } })
+end
+
+function M.duplicate(app: App, args: any, reply: ReplyFn)
+  local card = apps.findCard(app, args.id)
+
+  if card == nil then
+    reply(NOT_FOUND)
+    return
+  end
+
+  local copy = util.deepCopy(card)
+  copy.id = util.newId("c-", apps.takenIds(app))
+  importer.add(app, copy)
+  apps.save(app)
+  reply({ ok = true, cards = { copy.id } })
+end
+
+-- Moves the card so it ends at position `to` (1 is first).
+function M.move(app: App, args: any, reply: ReplyFn)
+  local order = app.config.layout.order
+  local from = table.find(order, args.id)
+  local to = tonumber(args.to)
+
+  if from == nil or to == nil then
+    reply(NOT_FOUND)
+    return
+  end
+
+  table.remove(order, from)
+  table.insert(order, math.clamp(math.floor(to), 1, #order + 1), args.id)
+  apps.save(app)
+  reply({ ok = true })
+end
+
+-- ── Notices from sync ───────────────────────────────────────────────────────
+
+-- Runs `change` on an imported card, then fetches and saves it.
+local function changeSource(change: (app: App, card: Card) -> ()): (App, any, ReplyFn) -> ()
+  return function(app, args, reply)
+    local card = apps.findCard(app, args.id)
+
+    if card == nil or not cardlib.isImport(card) then
+      reply(NOT_FOUND)
+      return
+    end
+
+    change(app, card)
+    apps.schedule(app, card.id)
+    apps.save(app)
+    reply({ ok = true })
+  end
+end
+
+M.undoSync = changeSource(function(_app, card)
+  local source = card.source
+  local previous = source.previous
+
+  if previous == nil or previous.upstream == nil then
+    return
+  end
+
+  local current: types.Snapshot = { upstream = source.upstream, version = source.version }
+  source.ignoredVersion = source.version
+  source.upstream, source.version = previous.upstream, previous.version
+  source.previous = current
+  source.notice = { kind = "undone", at = os.time() }
+end)
+
+M.applySync = changeSource(function(app, card)
+  local pending = card.source.pending
+
+  if pending and pending.upstream then
+    syncer.apply(app, card, pending.upstream, pending.version)
+  end
+end)
+
+M.dismissSync = changeSource(function(_app, card)
+  local source = card.source
+  local notice = source.notice
+
+  if notice and notice.kind ~= "updated" then
+    source.ignoredVersion = notice.version or source.ignoredVersion
+  end
+
+  source.notice, source.pending = nil, nil
+end)
+
+function M.syncNow(app: App, args: any, reply: ReplyFn)
+  local card = apps.findCard(app, args.id)
+  local uid = if card then card.source.uid else nil
+
+  if card == nil or uid == nil then
+    reply(NOT_FOUND)
+    return
+  end
+
+  syncer.dashboard(app, card.connection, uid, true, function(changed, err)
+    reply({ ok = err == nil, changed = changed, error = err })
+  end)
+end
+
+return table.freeze(M)

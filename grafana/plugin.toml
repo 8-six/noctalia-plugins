@@ -1,0 +1,212 @@
+# The service fetches and keeps the data; the bar widget, the desktop widget, the launcher and the two
+# panels only draw what it publishes. Connections and cards live in config.json in the plugin data
+# folder, edited from the panel: a plugin cannot write its own settings.
+id = "8-six/grafana"
+name = "Grafana"
+version = "2.0.0"
+plugin_api = 63
+author = "8-six"
+license = "MIT"
+icon = "chart-area-line"
+description = "Grafana dashboards in your shell: live cards, bar and desktop widgets, offline cache and sync."
+tags = ["bar", "desktop", "launcher", "panel", "service", "development", "network", "system"]
+dependencies = ["secret-tool", "sh", "xdg-open"]
+
+[[setting]]
+key = "min_refresh_seconds"
+type = "int"
+label_key = "settings.min_refresh_seconds.label"
+description_key = "settings.min_refresh_seconds.description"
+default = 10
+min = 5
+max = 3600
+
+[[setting]]
+key = "cache_max_mb"
+type = "int"
+label_key = "settings.cache_max_mb.label"
+description_key = "settings.cache_max_mb.description"
+default = 32
+min = 4
+max = 512
+advanced = true
+
+[[setting]]
+key = "sync_check_hours"
+type = "int"
+label_key = "settings.sync_check_hours.label"
+description_key = "settings.sync_check_hours.description"
+default = 6
+min = 1
+max = 168
+advanced = true
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "stat"
+entry = "stat.luau"
+
+  # The middle click refreshes; without this the shell opens the settings.
+  [widget.actions]
+  middle = "none"
+
+  [[widget.setting]]
+  key = "card"
+  type = "string"
+  label_key = "settings.card.label"
+  description_key = "settings.card.description"
+  default = ""
+
+  [[widget.setting]]
+  key = "series"
+  type = "int"
+  label_key = "settings.series.label"
+  description_key = "settings.series.description"
+  default = 1
+  min = 1
+  max = 50
+
+  [[widget.setting]]
+  key = "card2"
+  type = "string"
+  label_key = "settings.card2.label"
+  description_key = "settings.card2.description"
+  default = ""
+
+  [[widget.setting]]
+  key = "series2"
+  type = "int"
+  label_key = "settings.series2.label"
+  description_key = "settings.series2.description"
+  default = 1
+  min = 1
+  max = 50
+
+  [[widget.setting]]
+  key = "display"
+  type = "select"
+  label_key = "settings.display.label"
+  description_key = "settings.display.description"
+  default = "gauge"
+  options = [
+    { value = "gauge", label_key = "settings.display.options.gauge" },
+    { value = "graph", label_key = "settings.display.options.graph" },
+    { value = "text", label_key = "settings.display.options.text" },
+  ]
+
+  [[widget.setting]]
+  key = "show_glyph"
+  type = "bool"
+  label_key = "settings.show_glyph.label"
+  description_key = "settings.show_glyph.description"
+  default = true
+
+  [[widget.setting]]
+  key = "glyph"
+  type = "glyph"
+  label_key = "settings.glyph.label"
+  default = "chart-line"
+
+  [[widget.setting]]
+  key = "label"
+  type = "string"
+  label_key = "settings.label.label"
+  description_key = "settings.label.description"
+  default = ""
+
+  [[widget.setting]]
+  key = "show_unit"
+  type = "bool"
+  label_key = "settings.show_unit.label"
+  description_key = "settings.show_unit.description"
+  default = true
+
+  [[widget.setting]]
+  key = "threshold_colors"
+  type = "bool"
+  label_key = "settings.threshold_colors.label"
+  description_key = "settings.threshold_colors.description"
+  default = true
+
+  [[widget.setting]]
+  key = "min_width"
+  type = "int"
+  label_key = "settings.min_width.label"
+  description_key = "settings.min_width.description"
+  default = 0
+  min = 0
+  max = 200
+  advanced = true
+
+[[panel]]
+id = "dashboard"
+entry = "dashboard.luau"
+width = 820
+height = "content"
+max_height = 860
+placement = "attached"
+position = "auto"
+open_near_click = true
+
+# The same dashboard with room for more columns, in the middle of the screen.
+[[panel]]
+id = "expanded"
+entry = "expanded.luau"
+width = 1280
+height = 900
+placement = "floating"
+position = "center"
+
+[[desktop_widget]]
+id = "desktop"
+entry = "desktop.luau"
+
+  [[desktop_widget.setting]]
+  key = "card"
+  type = "string"
+  label_key = "settings.card.label"
+  description_key = "settings.card.description"
+  default = ""
+
+  [[desktop_widget.setting]]
+  key = "width"
+  type = "int"
+  label_key = "settings.width.label"
+  description_key = "settings.width.description"
+  default = 360
+  min = 160
+  max = 1600
+
+  [[desktop_widget.setting]]
+  key = "height"
+  type = "int"
+  label_key = "settings.height.label"
+  description_key = "settings.height.description"
+  default = 140
+  min = 40
+  max = 1000
+
+  [[desktop_widget.setting]]
+  key = "show_title"
+  type = "bool"
+  label_key = "settings.show_title.label"
+  description_key = "settings.show_title.description"
+  default = true
+
+  [[desktop_widget.setting]]
+  key = "background"
+  type = "bool"
+  label_key = "settings.background.label"
+  description_key = "settings.background.description"
+  default = false
+
+[[launcher_provider]]
+id = "cards"
+entry = "launcher.luau"
+prefix = "gf"
+glyph = "chart-line"
+include_in_global_search = false
+debounce_ms = 120

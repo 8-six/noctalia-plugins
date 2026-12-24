@@ -1,0 +1,192 @@
+--!strict
+-- Decides when each card is fetched. A card is fetched only while something shows it; failures wait
+-- longer each time, and a refused login pauses its connection so the account is not locked.
+
+local apps = require("./app.luau")
+local cache = require("./cache.luau")
+local client = require("./client.luau")
+local pipeline = require("./pipeline.luau")
+local timerange = require("../lib/timerange.luau")
+local types = require("../lib/types.luau")
+
+type App = apps.App
+type Card = types.Card
+type Runtime = apps.Runtime
+
+local MAX_STARTS_PER_TICK = 6
+local SUBSCRIPTION_MS = 95000 -- three missed heartbeats
+local MANUAL_WINDOW_MS = 15000
+local FIRST_RETRY_SECONDS, MAX_RETRY_SECONDS = 30, 900
+local DEFAULT_MIN_REFRESH_SECONDS = 10
+local RESUME_DELAY_MS = 5000
+local PAUSING_ERRORS: { [string]: boolean } = { auth = true, forbidden = true, secret_missing = true }
+local NETWORK_ERRORS: { [string]: boolean } = { transport = true, timeout = true, offline = true }
+
+local M = {}
+
+local function retryDelayMs(failures: number): number
+  return math.min(MAX_RETRY_SECONDS, FIRST_RETRY_SECONDS * 2 ^ math.max(0, failures - 1)) * 1000
+end
+
+local function recordFailure(app: App, card: Card, runtime: Runtime, result: pipeline.Result)
+  local kind = result.error or "unknown"
+  runtime.status = "error"
+  runtime.errorKind, runtime.error, runtime.errorVar = kind, result.message, result.var
+  runtime.failures += 1
+  runtime.nextAt = noctalia.nowMs() + retryDelayMs(runtime.failures)
+
+  if kind == "no_connection" then
+    runtime.nextAt = math.huge
+  end
+
+  if not PAUSING_ERRORS[kind] then
+    return
+  end
+
+  runtime.nextAt = math.huge
+
+  if app.authStopped[card.connection] == nil and apps.findConnection(app, card.connection) then
+    app.authStopped[card.connection] = kind
+    apps.publishConfig(app)
+  end
+end
+
+local function recordSuccess(app: App, card: Card, runtime: Runtime, result: pipeline.Result)
+  local now = noctalia.nowMs()
+  local effective = result.effective
+  runtime.status, runtime.failures, runtime.stale = "ok", 0, false
+  runtime.errorKind, runtime.error, runtime.errorVar = nil, nil, nil
+  runtime.model, runtime.fetchedAt = result.model, now
+  runtime.varOptions = result.varOptions
+  local minimum = apps.setting("min_refresh_seconds", DEFAULT_MIN_REFRESH_SECONDS)
+  local isLive = effective.spec.type ~= "text" and timerange.isRelative(effective.from, effective.to)
+  runtime.nextAt = if isLive then now + math.max(effective.refreshSeconds, minimum) * 1000 else math.huge
+  cache.write(app, card.id)
+end
+
+function M.fetch(app: App, card: Card)
+  local runtime = apps.runtimeOf(app, card.id)
+
+  if runtime.inflight then
+    return
+  end
+
+  runtime.inflight = true
+  apps.publishCard(app, card.id)
+
+  pipeline.load(app, card, { maxAgeMs = 0 }, function(result)
+    if app.runtime[card.id] ~= runtime then
+      return
+    end -- deleted meanwhile
+
+    runtime.inflight = false
+
+    if result.model then
+      recordSuccess(app, card, runtime, result)
+    else
+      recordFailure(app, card, runtime, result)
+    end
+
+    apps.publishCard(app, card.id)
+    apps.publishStatus(app)
+  end)
+end
+
+local function isPanelOpen(app: App, now: number): boolean
+  for _, untilMs in app.openUntil do
+    if untilMs > now then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- One pass over the grid: starts the cards that are due and visible.
+function M.tick(app: App)
+  local now = noctalia.nowMs()
+  client.tick(app.client, now)
+  local panelIsOpen = isPanelOpen(app, now)
+  local started = 0
+
+  for _, id in app.config.layout.order do
+    if started >= MAX_STARTS_PER_TICK then
+      return
+    end
+
+    local runtime = apps.runtimeOf(app, id)
+    local isShown = panelIsOpen or (app.subscribers[id] or 0) > now
+    local card = if isShown and not runtime.inflight and now >= runtime.nextAt then apps.findCard(app, id) else nil
+
+    if card then
+      started += 1
+      M.fetch(app, card)
+    end
+  end
+end
+
+-- "Refresh now" for one card, or for all without an id. It also retries a paused login.
+function M.refresh(app: App, id: string?)
+  local isEvery = id == nil or id == "" or id == "all"
+  local untilMs = noctalia.nowMs() + MANUAL_WINDOW_MS
+  local resumed = false
+
+  for _, card in app.config.cards do
+    if not isEvery and card.id ~= id then
+      continue
+    end
+
+    apps.schedule(app, card.id)
+    app.subscribers[card.id] = math.max(app.subscribers[card.id] or 0, untilMs)
+
+    if app.authStopped[card.connection] then
+      app.authStopped[card.connection] = nil
+      resumed = true
+    end
+  end
+
+  if resumed then
+    apps.publishConfig(app)
+  end
+end
+
+-- A widget or panel says which cards it shows. Returns true when a panel has just opened.
+function M.heartbeat(app: App, value: any): boolean
+  if type(value) ~= "table" then
+    return false
+  end
+
+  local now = noctalia.nowMs()
+  local justOpened = false
+
+  if value.open ~= nil then
+    local wasOpen = (app.openUntil[value.id] or 0) > now
+    app.openUntil[value.id] = if value.open then now + SUBSCRIPTION_MS else 0
+    justOpened = value.open and not wasOpen
+  end
+
+  for _, id in value.cards or {} do
+    app.subscribers[id] = now + SUBSCRIPTION_MS
+
+    if value.refresh then
+      M.refresh(app, id)
+    end
+  end
+
+  return justOpened
+end
+
+-- After suspend the network may still be coming back.
+function M.resume(app: App)
+  local at = noctalia.nowMs() + RESUME_DELAY_MS
+
+  for _, runtime in app.runtime do
+    runtime.failures = 0
+
+    if runtime.nextAt < math.huge or NETWORK_ERRORS[runtime.errorKind or ""] then
+      runtime.nextAt = at
+    end
+  end
+end
+
+return table.freeze(M)

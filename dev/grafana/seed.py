@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Writes the plugin's config.json (and password file) for a scenario.
+
+default   cards of every type, one broken and one slow
+first     nothing configured
+empty     a connection and no cards
+badauth   a connection with the wrong password
+legacy    the default data under the plugin's old id, to exercise the migration
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+from mock_grafana import WARN, panel
+
+LATENCY = [("green", None), ("orange", 135), ("red", 150)]
+CARDS = [
+    ("latency", panel(1, "timeseries", "Latency p95", "latency", "ms", LATENCY), {"span": 2}),
+    ("load", panel(2, "gauge", "CPU load", "load", "percent", WARN), {}),
+    ("queue", panel(3, "bargauge", "Queue usage", "queue", "percent", WARN), {}),
+    ("energy", panel(4, "timeseries", "Energy by region", "energy", "watth"), {"span": 2}),
+    ("reqs", panel(5, "stat", "Requests", "requests", "reqps"), {}),
+    ("uptime", panel(6, "stat", "Uptime", "uptime", "percent"), {}),
+    ("hosts", panel(7, "timeseries", "CPU by host", "hosts", "percent"), {}),
+    ("gaps", panel(8, "timeseries", "Probes with gaps", "gaps", "ms"), {}),
+    ("services", panel(9, "table", "Services", "services"), {"span": 2}),
+    ("broken", panel(10, "timeseries", "Broken query", "broken"), {}),
+    ("slow", panel(11, "stat", "Slow query", "slow"), {}),
+]
+
+
+def normalized(raw):
+    defaults = raw["fieldConfig"]["defaults"]
+    steps = defaults.get("thresholds", {}).get("steps")
+    return {
+        "panelId": raw["id"],
+        "type": raw["type"],
+        "rawType": raw["type"],
+        "supported": True,
+        "title": raw["title"],
+        "datasource": raw["datasource"],
+        "targets": raw["targets"],
+        "unit": defaults.get("unit"),
+        "thresholds": [{k: v for k, v in s.items() if v is not None} for s in steps] if steps else None,
+        "transformations": 0,
+        "overrides": {},
+    }
+
+
+def card(name, raw, extra):
+    spec = {k: v for k, v in normalized(raw).items() if v is not None}
+    source = {
+        "kind": "import",
+        "uid": "ops",
+        "slug": "operations",
+        "panelId": raw["id"],
+        "dashboardTitle": "Operations",
+        "base": "http://127.0.0.1:3000",
+        "version": 3,
+        "checkedAt": 4102444800,
+        "upstream": {"spec": spec, "vars": [], "refresh": "10s"},
+    }
+    return {"id": f"c-{name}", "connection": "g-local", "source": source, "sync": "auto", "overrides": {},
+            "vars": {}, "span": 1, "height": "md", "colors": "theme", **extra}
+
+
+def main():
+    scenario = sys.argv[1] or "default"
+    plugin = "8-six/noctalia-grafana" if scenario == "legacy" else "8-six/grafana"
+    data = Path(os.environ["NOX_DATA_ROOT"]) / plugin
+    data.mkdir(parents=True, exist_ok=True)
+    if scenario == "first":
+        return
+    cards = [] if scenario == "empty" else [card(*c) for c in CARDS]
+    connection = {"id": "g-local", "name": "Local Grafana", "url": "http://127.0.0.1:3000", "auth": "basic",
+                  "username": "admin", "secretStore": "file", "insecureTls": False}
+    config = {"version": 1, "connections": [connection], "cards": cards,
+              "layout": {"columns": 2, "order": [c["id"] for c in cards]}}
+    (data / "config.json").write_text(json.dumps(config, indent=2))
+    secrets = data / "secrets"
+    secrets.mkdir(mode=0o700, exist_ok=True)
+    (secrets / "g-local").write_text("wrong" if scenario == "badauth" else "admin")
+
+
+main()
