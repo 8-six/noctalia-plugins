@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Pretends to be headphonesd: the same lines, commands and exit codes, for headphones that do not exist.
+`headphonesd fake <scenario>` puts others in their place."""
+
+import copy
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+STATE = Path("/run/fake/headphones.json")
+LOG = Path("/out/headphonesd.log")
+ANSWER, RESTART = 0.3, 3  # seconds
+INTEGERS = {"level", "balance", "prompt_volume", "idle_power_off", "timer"}
+FUNCTIONS = ["assistant", "game", "next", "noise", "none", "play", "previous", "volume_down", "volume_up"]
+
+H3 = {
+    "address": "02:00:00:00:00:01",
+    "name": "QCY H3 Pro",
+    "status": "ready",
+    "connected": True,
+    "features": {
+        "scenes": {"adaptive": 0, "noise": 3, "travel": 3, "indoor": 3, "wind": 0},
+        "equalizer": {
+            "limit": 8,
+            "frequencies": [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000],
+            "presets": ["default", "pop", "bass", "rock", "soft", "classical"],
+        },
+        "keys": [
+            *("minus_tap", "plus_tap", "minus_hold", "plus_hold"),
+            *("multi_tap", "multi_double", "multi_triple", "multi_quadruple", "multi_hold"),
+        ],
+        "functions": FUNCTIONS,
+        "languages": ["en", "zh"],
+        "prompt_volumes": [3, 5, 8],
+        "idle_power_off": [0, 5, 10, 30, 60],
+        "timer_limit": 720,
+    },
+    "restarts": ["ldac", "two_devices", "spatial"],
+    "state": {
+        "firmware": "1.0.4",
+        "battery": {"main": {"level": 80, "charging": False}},
+        "noise": {"mode": "anc", "scene": "travel", "level": 1},
+        "equalizer": {"preset": "default"},
+        "keys": {
+            **{"minus_tap": "volume_down", "plus_tap": "volume_up", "minus_hold": "previous", "plus_hold": "next"},
+            **{"multi_tap": "play", "multi_double": "assistant", "multi_triple": "game"},
+            **{"multi_quadruple": "none", "multi_hold": "none"},
+        },
+        "game": False,
+        "ldac": True,
+        "two_devices": False,
+        "spatial": False,
+        "balance": 50,
+        "prompt_volume": 5,
+        "idle_power_off": 30,
+        "timer": {"minutes": 0, "left": 0},
+        "language": "en",
+    },
+}
+CAPSULE = {
+    "address": "02:00:00:00:00:02",
+    "name": "SOUNDPEATS Capsule3 Pro+",
+    "status": "ready",
+    "connected": True,
+    "features": {
+        "scenes": {},
+        "equalizer": {
+            "limit": 12,
+            "frequencies": [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000],
+            "presets": [
+                *("default", "bass", "less_bass", "treble", "electronic", "pop"),
+                *("classical", "rock", "folk", "acg", "hifi", "voice"),
+            ],
+        },
+        "keys": [
+            *("left_tap", "right_tap", "left_double", "right_double"),
+            *("left_triple", "right_triple", "left_hold", "right_hold"),
+        ],
+        "functions": FUNCTIONS,
+    },
+    "restarts": ["ldac", "two_devices"],
+    "state": {
+        "firmware": "0.5.3.3",
+        "battery": {
+            "left": {"level": 80, "charging": False},
+            "right": {"level": 75, "charging": False},
+            "case": {"level": 60, "charging": True},
+        },
+        "noise": {"mode": "transparency", "level": 0},
+        "equalizer": {"preset": "custom", "gains": [3, 2, 1, 0, -1, -2, 0, 2, 4, 5]},
+        "keys": {
+            **{"left_tap": "volume_down", "right_tap": "volume_up", "left_double": "play", "right_double": "play"},
+            **{"left_triple": "previous", "right_triple": "next", "left_hold": "noise", "right_hold": "noise"},
+        },
+        "game": True,
+        "ldac": False,
+        "two_devices": True,
+        "touch": True,
+    },
+}
+
+
+def with_status(headphones: dict, status: str) -> dict:
+    changed = copy.deepcopy(headphones)
+    changed["status"] = status
+    changed["connected"] = status not in {"away", "restarting"}
+    if status in {"failed", "unsupported"}:
+        changed["error"] = "the headphones did not answer"
+    if status != "ready":
+        changed["state"] = {"battery": {}, "keys": {}}
+    return changed
+
+
+def scenario(name: str) -> dict:
+    low = copy.deepcopy(CAPSULE)
+    low["state"]["battery"]["right"]["level"] = 15
+    lists = {
+        "h3": [H3],
+        "capsule": [CAPSULE],
+        "both": [H3, CAPSULE],
+        "low": [low],
+        "refused": [H3],
+        "none": [],
+        "stopped": [],
+        "away": [with_status(H3, "away"), with_status(CAPSULE, "away")],
+    }
+    found = lists.get(name) or ([] if name in lists else [with_status(H3, name)])
+    return {"scenario": name, "headphones": found}
+
+
+def read() -> dict:
+    return json.loads(STATE.read_text())
+
+
+def write(state: dict) -> None:
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    fresh = STATE.with_suffix(".new")
+    fresh.write_text(json.dumps(state))
+    fresh.replace(STATE)
+
+
+def log(line: str) -> None:
+    with LOG.open("a") as file:
+        file.write(line + "\n")
+
+
+def run() -> None:
+    last = None
+    while True:
+        state = read()
+        if state["scenario"] == "stopped":
+            sys.exit("cannot connect to BlueZ")
+        if state["headphones"] != last:
+            last = state["headphones"]
+            print(json.dumps({"headphones": last}), flush=True)
+        time.sleep(0.05)
+
+
+def change(headphones: dict, key: str, value: object) -> None:
+    current = headphones["state"]
+    match key:
+        case "key":
+            current["keys"][value["slot"]] = value["function"]
+        case "timer":
+            current["timer"] = {"minutes": value, "left": value}
+        case "noise" if value["mode"] == "anc" and headphones["features"]["scenes"]:
+            current["noise"] = {"mode": "anc", "scene": value.get("scene", "adaptive"), "level": value.get("level", 0)}
+        case "ldac" | "two_devices" if value:
+            current["ldac"], current["two_devices"] = key == "ldac", key == "two_devices"
+        case _:
+            current[key] = value
+
+
+def send(text: str) -> None:
+    log(text)
+    command = json.loads(text)
+    key, value = command.get("key"), command.get("value")
+    # Go does not read 40.0 as an integer.
+    integers = [value] if key in INTEGERS else [value.get("level", 0)] if key == "noise" else []
+    if any(isinstance(number, float) for number in integers):
+        sys.exit("not an integer")
+    time.sleep(ANSWER)
+    state = read()
+    if state["scenario"] == "refused":
+        sys.exit("the headphones did not answer")
+    index = next(i for i, one in enumerate(state["headphones"]) if one["address"] == command["address"])
+    headphones = state["headphones"][index]
+    match command["do"]:
+        case "release":
+            state["headphones"][index] = with_status(headphones, "released")
+        case "resume":
+            state["headphones"][index] = H3 if headphones["name"] == H3["name"] else CAPSULE
+        case "set":
+            change(headphones, key, value)
+            if key in headphones["restarts"]:
+                ready = copy.deepcopy(state)
+                state["headphones"][index] = with_status(headphones, "restarting")
+                write(state)
+                if os.fork() == 0:
+                    os.setsid()
+                    time.sleep(RESTART)
+                    write(ready)
+                    os._exit(0)
+                print('{"ok":true}')
+                return
+    write(state)
+    print('{"ok":true}')
+
+
+match sys.argv[1:]:
+    case ["run"]:
+        run()
+    case ["send", text]:
+        send(text)
+    case ["fake", name]:
+        write(scenario(name))
+    case _:
+        sys.exit("usage: headphonesd run | send <command> | fake <scenario>")

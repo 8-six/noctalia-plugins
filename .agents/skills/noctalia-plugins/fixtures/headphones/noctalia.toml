@@ -1,0 +1,10 @@
+[plugins]
+enabled = ["8-six/headphones"]
+
+[bar.main]
+start = ["workspaces"]
+center = ["clock"]
+end = ["headphones", "control-center"]
+
+[widget.headphones]
+type = "8-six/headphones:status"
