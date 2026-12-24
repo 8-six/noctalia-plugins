@@ -3,7 +3,7 @@
 # folder, edited from the panel: a plugin cannot write its own settings.
 id = "8-six/grafana"
 name = "Grafana"
-version = "2.0.0"
+version = "2.1.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -40,6 +40,352 @@ default = 6
 min = 1
 max = 168
 advanced = true
+
+# How the cards and charts look. The panels, the desktop widget and lib/look.luau read them.
+[[setting]]
+key = "card_outline"
+type = "bool"
+label_key = "settings.card_outline.label"
+description_key = "settings.card_outline.description"
+default = true
+
+[[setting]]
+key = "card_outline_width"
+type = "int"
+label_key = "settings.card_outline_width.label"
+description_key = "settings.card_outline_width.description"
+default = 0
+min = 0
+max = 6
+visible_when = { key = "card_outline", values = ["true"] }
+advanced = true
+
+[[setting]]
+key = "card_outline_color"
+type = "color"
+label_key = "settings.card_outline_color.label"
+description_key = "settings.card_outline_color.description"
+default = ""
+visible_when = { key = "card_outline", values = ["true"] }
+advanced = true
+
+[[setting]]
+key = "card_background"
+type = "select"
+label_key = "settings.card_background.label"
+description_key = "settings.card_background.description"
+default = "filled"
+options = [
+  { value = "filled", label_key = "settings.card_background.options.filled" },
+  { value = "soft", label_key = "settings.card_background.options.soft" },
+  { value = "clear", label_key = "settings.card_background.options.clear" },
+]
+
+[[setting]]
+key = "card_radius"
+type = "int"
+label_key = "settings.card_radius.label"
+description_key = "settings.card_radius.description"
+default = 20
+min = 0
+max = 40
+advanced = true
+
+[[setting]]
+key = "card_gap"
+type = "int"
+label_key = "settings.card_gap.label"
+description_key = "settings.card_gap.description"
+default = 12
+min = 0
+max = 40
+
+[[setting]]
+key = "card_padding"
+type = "int"
+label_key = "settings.card_padding.label"
+description_key = "settings.card_padding.description"
+default = 16
+min = 4
+max = 32
+
+[[setting]]
+key = "show_card_age"
+type = "bool"
+label_key = "settings.show_card_age.label"
+description_key = "settings.show_card_age.description"
+default = true
+
+[[setting]]
+key = "card_actions"
+type = "select"
+label_key = "settings.card_actions.label"
+description_key = "settings.card_actions.description"
+default = "hover"
+options = [
+  { value = "hover", label_key = "settings.card_actions.options.hover" },
+  { value = "always", label_key = "settings.card_actions.options.always" },
+]
+
+[[setting]]
+key = "text_scale"
+type = "double"
+label_key = "settings.text_scale.label"
+description_key = "settings.text_scale.description"
+default = 1.0
+min = 0.85
+max = 1.2
+step = 0.05
+
+[[setting]]
+key = "animations"
+type = "bool"
+label_key = "settings.animations.label"
+description_key = "settings.animations.description"
+default = true
+
+[[setting]]
+key = "panel_height"
+type = "select"
+label_key = "settings.panel_height.label"
+description_key = "settings.panel_height.description"
+default = "fit"
+options = [
+  { value = "fit", label_key = "settings.panel_height.options.fit" },
+  { value = "content", label_key = "settings.panel_height.options.content" },
+  { value = "fixed", label_key = "settings.panel_height.options.fixed" },
+]
+
+[[setting]]
+key = "panel_max_height"
+type = "int"
+label_key = "settings.panel_max_height.label"
+description_key = "settings.panel_max_height.description"
+default = 860
+min = 400
+max = 4000
+step = 20
+visible_when = { key = "panel_height", values = ["fixed"] }
+
+[[setting]]
+key = "row_height"
+type = "int"
+label_key = "settings.row_height.label"
+description_key = "settings.row_height.description"
+default = 184
+min = 90
+max = 600
+step = 2
+
+[[setting]]
+key = "fill_rows"
+type = "bool"
+label_key = "settings.fill_rows.label"
+description_key = "settings.fill_rows.description"
+default = true
+
+[[setting]]
+key = "palette"
+type = "select"
+label_key = "settings.palette.label"
+description_key = "settings.palette.description"
+default = "theme"
+options = [
+  { value = "theme", label_key = "settings.palette.options.theme" },
+  { value = "cool", label_key = "settings.palette.options.cool" },
+  { value = "warm", label_key = "settings.palette.options.warm" },
+  { value = "mono", label_key = "settings.palette.options.mono" },
+]
+
+[[setting]]
+key = "line_style"
+type = "select"
+label_key = "settings.line_style.label"
+description_key = "settings.line_style.description"
+default = "smooth"
+options = [
+  { value = "smooth", label_key = "settings.line_style.options.smooth" },
+  { value = "linear", label_key = "settings.line_style.options.linear" },
+  { value = "step", label_key = "settings.line_style.options.step" },
+]
+
+[[setting]]
+key = "line_width"
+type = "int"
+label_key = "settings.line_width.label"
+description_key = "settings.line_width.description"
+default = 2
+min = 1
+max = 5
+
+[[setting]]
+key = "line_fill"
+type = "select"
+label_key = "settings.line_fill.label"
+description_key = "settings.line_fill.description"
+default = "single"
+options = [
+  { value = "none", label_key = "settings.line_fill.options.none" },
+  { value = "single", label_key = "settings.line_fill.options.single" },
+  { value = "all", label_key = "settings.line_fill.options.all" },
+]
+
+[[setting]]
+key = "fill_opacity"
+type = "double"
+label_key = "settings.fill_opacity.label"
+description_key = "settings.fill_opacity.description"
+default = 0.24
+min = 0.0
+max = 0.8
+step = 0.02
+advanced = true
+
+[[setting]]
+key = "show_grid"
+type = "bool"
+label_key = "settings.show_grid.label"
+description_key = "settings.show_grid.description"
+default = true
+
+[[setting]]
+key = "show_axis"
+type = "bool"
+label_key = "settings.show_axis.label"
+description_key = "settings.show_axis.description"
+default = true
+
+[[setting]]
+key = "show_thresholds"
+type = "bool"
+label_key = "settings.show_thresholds.label"
+description_key = "settings.show_thresholds.description"
+default = true
+
+[[setting]]
+key = "show_points"
+type = "bool"
+label_key = "settings.show_points.label"
+description_key = "settings.show_points.description"
+default = false
+advanced = true
+
+[[setting]]
+key = "legend"
+type = "select"
+label_key = "settings.legend.label"
+description_key = "settings.legend.description"
+default = "top"
+options = [
+  { value = "top", label_key = "settings.legend.options.top" },
+  { value = "bottom", label_key = "settings.legend.options.bottom" },
+  { value = "hidden", label_key = "settings.legend.options.hidden" },
+]
+
+[[setting]]
+key = "legend_rows"
+type = "int"
+label_key = "settings.legend_rows.label"
+description_key = "settings.legend_rows.description"
+default = 2
+min = 1
+max = 6
+
+[[setting]]
+key = "legend_value"
+type = "select"
+label_key = "settings.legend_value.label"
+description_key = "settings.legend_value.description"
+default = "last"
+options = [
+  { value = "last", label_key = "settings.legend_value.options.last" },
+  { value = "min", label_key = "settings.legend_value.options.min" },
+  { value = "max", label_key = "settings.legend_value.options.max" },
+  { value = "none", label_key = "settings.legend_value.options.none" },
+]
+
+[[setting]]
+key = "tooltip"
+type = "select"
+label_key = "settings.tooltip.label"
+description_key = "settings.tooltip.description"
+default = "all"
+options = [
+  { value = "all", label_key = "settings.tooltip.options.all" },
+  { value = "single", label_key = "settings.tooltip.options.single" },
+  { value = "none", label_key = "settings.tooltip.options.none" },
+]
+
+[[setting]]
+key = "shared_crosshair"
+type = "bool"
+label_key = "settings.shared_crosshair.label"
+description_key = "settings.shared_crosshair.description"
+default = true
+
+[[setting]]
+key = "chart_click"
+type = "select"
+label_key = "settings.chart_click.label"
+description_key = "settings.chart_click.description"
+default = "inspect"
+options = [
+  { value = "inspect", label_key = "settings.chart_click.options.inspect" },
+  { value = "open", label_key = "settings.chart_click.options.open" },
+]
+
+[[setting]]
+key = "column_radius"
+type = "int"
+label_key = "settings.column_radius.label"
+description_key = "settings.column_radius.description"
+default = 4
+min = 0
+max = 12
+advanced = true
+
+[[setting]]
+key = "show_column_values"
+type = "bool"
+label_key = "settings.show_column_values.label"
+description_key = "settings.show_column_values.description"
+default = true
+
+[[setting]]
+key = "pie_style"
+type = "select"
+label_key = "settings.pie_style.label"
+description_key = "settings.pie_style.description"
+default = "donut"
+options = [
+  { value = "donut", label_key = "settings.pie_style.options.donut" },
+  { value = "bar", label_key = "settings.pie_style.options.bar" },
+]
+
+[[setting]]
+key = "gauge_style"
+type = "select"
+label_key = "settings.gauge_style.label"
+description_key = "settings.gauge_style.description"
+default = "arc"
+options = [
+  { value = "arc", label_key = "settings.gauge_style.options.arc" },
+  { value = "ring", label_key = "settings.gauge_style.options.ring" },
+]
+
+[[setting]]
+key = "show_sparkline"
+type = "bool"
+label_key = "settings.show_sparkline.label"
+description_key = "settings.show_sparkline.description"
+default = true
+
+[[setting]]
+key = "show_change"
+type = "bool"
+label_key = "settings.show_change.label"
+description_key = "settings.show_change.description"
+default = true
 
 [[service]]
 id = "service"
@@ -146,7 +492,8 @@ id = "dashboard"
 entry = "dashboard.luau"
 width = 820
 height = "content"
-max_height = 860
+# The screen is the real limit: the panel follows its cards, and lib/look.luau has the setting.
+max_height = 4000
 placement = "attached"
 position = "auto"
 open_near_click = true
@@ -156,7 +503,8 @@ open_near_click = true
 id = "expanded"
 entry = "expanded.luau"
 width = 1400
-height = 960
+height = "content"
+max_height = 4000
 placement = "floating"
 position = "center"
 

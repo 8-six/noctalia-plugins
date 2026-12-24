@@ -3,6 +3,8 @@
 
 local body = require("./ui/body.luau")
 local cardlib = require("./lib/card.luau")
+local interaction = require("./lib/interaction.luau")
+local looks = require("./lib/look.luau")
 local motion = require("./ui/motion.luau")
 local palette = require("./ui/palette.luau")
 local style = require("./ui/style.luau")
@@ -23,8 +25,9 @@ local width = math.clamp(setting("width", 360) // 1, MIN_WIDTH, MAX_WIDTH)
 local height = math.clamp(setting("height", 140) // 1, MIN_HEIGHT, MAX_HEIGHT)
 
 local animator = motion.new()
-local column: number? = nil
-local focus: number? = nil
+local chart = interaction.new()
+local look = looks.read()
+local hasRevealed = false
 local isQueued = false
 local view: viewer.Viewer
 
@@ -66,12 +69,17 @@ local function header(title: string): UiNode
 end
 
 local function tween(key: string, target: number, spec: motion.Spec): number
-  if motion.has(animator, key) then
+  if key ~= "reveal" or hasRevealed then
     return motion.value(animator, key, target, spec)
   end
 
+  hasRevealed = true
+
   return motion.enter(animator, key, 0, target, spec)
 end
+
+-- A click stays with the widget, which opens the card.
+local events = interaction.events(chart, { onChange = queueDraw, canPick = false })
 
 local function content(): UiNode
   if not view.cards[1] then
@@ -96,18 +104,9 @@ local function content(): UiNode
     height = height,
     padding = PADDING,
     tween = tween,
-    focus = focus,
-    column = column,
-    onColumn = function(value)
-      if column ~= value then
-        column = value
-        queueDraw()
-      end
-    end,
-    onFocus = function(index)
-      focus = index
-      queueDraw()
-    end,
+    look = looks.forCard(look, view.cards[1].look),
+    chart = chart,
+    events = events,
     actions = {},
   })
 end
@@ -152,11 +151,14 @@ end
 
 function update()
   motion.readShell(animator)
+  animator.isEnabled = animator.isEnabled and look.isAnimated
   noctalia.setUpdateInterval(viewer.tick(view))
   queueDraw()
 end
 
 motion.readShell(animator)
+animator.isEnabled = animator.isEnabled and look.isAnimated
+style.setTextScale(look.textScale)
 view = viewer.new("desktop", { setting("card", "") }, queueDraw)
 draw()
 queueDraw()

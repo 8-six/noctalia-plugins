@@ -17,12 +17,16 @@ local store = require("./service/store.luau")
 local syncer = require("./service/syncer.luau")
 local types = require("./lib/types.luau")
 
-local VERSION = "2.0.0"
+local VERSION = "2.1.0"
 local TICK_MS = 1000
 local SYNC_SCAN_MS = 60000
 
+-- The settings the service itself uses. The others are about looks, and need no new data.
+local OWN_SETTINGS = table.freeze({ "min_refresh_seconds", "cache_max_mb", "sync_check_hours" })
+
 local app = apps.new(VERSION)
 local lastSyncScan = 0
+local lastSettings = ""
 
 local function load(reason: string)
   local loaded = store.load()
@@ -46,6 +50,16 @@ local function load(reason: string)
 
   log.info(`configuration loaded ({reason}): {#app.config.connections} connections, {#app.config.cards} cards`)
   apps.publishConfig(app)
+end
+
+local function ownSettings(): string
+  local values: { string } = {}
+
+  for i, key in OWN_SETTINGS do
+    values[i] = tostring(noctalia.getConfig(key))
+  end
+
+  return table.concat(values, ":")
 end
 
 local function announceImport(result: types.Reply)
@@ -107,6 +121,14 @@ function onResume()
 end
 
 function onConfigChanged()
+  local settings = ownSettings()
+
+  if settings == lastSettings then
+    return
+  end
+
+  lastSettings = settings
+
   for _, card in app.config.cards do
     apps.schedule(app, card.id)
   end
@@ -129,6 +151,7 @@ local function start()
     log.info("brought connections and cards from 8-six/noctalia-grafana")
   end
 
+  lastSettings = ownSettings()
   load("start")
   cache.load(app)
   cache.trim(app)

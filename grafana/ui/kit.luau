@@ -5,7 +5,7 @@
 local style = require("./style.luau")
 
 local SPACE, TYPE = style.SPACE, style.TYPE
-local CHIP_HEIGHT = 32
+local CHIP_HEIGHT, EDITOR_PADDING = 32, 4
 export type Option = { value: string, label: string, glyph: string? }
 type Variant = "default" | "primary" | "secondary" | "destructive" | "outline" | "ghost"
 
@@ -94,6 +94,35 @@ function M.input(
   return ui.input(props)
 end
 
+-- A box for code. The host rounds a tall input as much as a short one, so the frame is ours.
+function M.editor(
+  key: string,
+  value: string?,
+  placeholder: string,
+  height: number,
+  hasProblem: boolean,
+  onChange: (string) -> (),
+  onSubmit: () -> ()
+): UiNode
+  local input = M.input(key, value, placeholder, onChange, {
+    multiline = true,
+    height = height - 2 * EDITOR_PADDING,
+    frameVisible = false,
+    onSubmit = onSubmit,
+  })
+
+  return ui.column({
+    key = `editor:{key}`,
+    height = height,
+    padding = EDITOR_PADDING,
+    align = "stretch",
+    radius = style.radius(style.CORNER.sm, style.cornerScale()),
+    fill = "surface_container_high",
+    border = if hasProblem then "error" else "outline_variant",
+    borderWidth = 1,
+  }, { input })
+end
+
 function M.segmented(key: string, options: { Option }, selected: string?, onPick: (string) -> ()): UiNode
   local shown = table.create(#options) :: { UiSegmentedOption }
   local selectedIndex: number? = nil
@@ -116,6 +145,7 @@ function M.segmented(key: string, options: { Option }, selected: string?, onPick
   })
 end
 
+-- With nothing chosen the host shows the first option as if it were, so then the placeholder is one.
 function M.select(
   key: string,
   options: { Option },
@@ -123,7 +153,7 @@ function M.select(
   placeholder: string,
   onPick: (string) -> ()
 ): UiNode
-  local labels = table.create(#options) :: { string }
+  local labels = table.create(#options + 1) :: { string }
   local selectedIndex: number? = nil
 
   for i, option in options do
@@ -134,6 +164,13 @@ function M.select(
     end
   end
 
+  local offset = 0
+
+  if selectedIndex == nil then
+    table.insert(labels, 1, placeholder)
+    selectedIndex, offset = 0, 1
+  end
+
   return ui.select({
     key = key,
     options = labels,
@@ -141,7 +178,7 @@ function M.select(
     placeholder = placeholder,
     controlSize = "md",
     onChange = function(index)
-      local option = options[(tonumber(index) or -1) + 1]
+      local option = options[(tonumber(index) or -1) + 1 - offset]
 
       if option then
         onPick(option.value)

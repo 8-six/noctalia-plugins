@@ -197,6 +197,13 @@ local function test(self: Panel, form: Form)
   context.invalidate(self)
 end
 
+-- Enter in any field tests what was typed.
+local function submit(self: Panel, form: Form): () -> ()
+  return function()
+    test(self, form)
+  end
+end
+
 local function save(self: Panel, form: Form)
   if not validate(form) then
     context.invalidate(self)
@@ -209,7 +216,7 @@ local function save(self: Panel, form: Form)
     form.isSaving = false
 
     if not reply.ok then
-      context.say(self, text.replyError(reply), true)
+      context.sayFailure(self, reply)
       return
     end
 
@@ -237,16 +244,11 @@ local function testResult(form: Form, width: number): UiNode?
     return kit.banner("test", noctalia.tr("conn.test_ok", values), "circle-check", "primary", width)
   end
 
-  local step = text.optional(`step.{result.step}`) or ""
+  -- A whole sentence for each step: languages join "in the login" differently.
+  local where = text.optional(`conn.failed.{result.step}`) or noctalia.tr("conn.failed.other")
   local reason = text.errorTitle(result.error, result.status)
 
-  return kit.banner(
-    "test",
-    `{noctalia.tr("conn.test_fail", { step = step })} {reason}`,
-    "alert-triangle",
-    "error",
-    width
-  )
+  return kit.banner("test", `{where} {reason}`, "alert-triangle", "error", width)
 end
 
 local function options(prefix: string, values: { string }): { kit.Option }
@@ -275,9 +277,15 @@ local function serverSection(self: Panel, form: Form, width: number): UiNode
     fields.url,
     "https://grafana.example.com",
     setter(self, form, "url"),
-    { focus = fields.id == nil }
+    { focus = fields.id == nil, onSubmit = submit(self, form) }
   )
-  local name = kit.input(`name{revision}`, fields.name, noctalia.tr("conn.name_ph"), setter(self, form, "name"))
+  local name = kit.input(
+    `name{revision}`,
+    fields.name,
+    noctalia.tr("conn.name_ph"),
+    setter(self, form, "name"),
+    { onSubmit = submit(self, form) }
+  )
 
   return kit.section(noctalia.tr("conn.sec_server"), {
     kit.columns({
@@ -292,7 +300,13 @@ local function loginFields(self: Panel, form: Form, half: number): { UiNode }
   local nodes: { UiNode } = {}
 
   if fields.auth == "basic" then
-    local username = kit.input(`user{revision}`, fields.username, "admin", setter(self, form, "username"))
+    local username = kit.input(
+      `user{revision}`,
+      fields.username,
+      "admin",
+      setter(self, form, "username"),
+      { onSubmit = submit(self, form) }
+    )
     table.insert(nodes, kit.field(noctalia.tr("conn.username"), username, nil, problems.username, half))
   end
 
@@ -304,9 +318,7 @@ local function loginFields(self: Panel, form: Form, half: number): { UiNode }
 
     local password = kit.input(`password{revision}`, "", placeholder, setter(self, form, "password"), {
       password = true,
-      onSubmit = function()
-        test(self, form)
-      end,
+      onSubmit = submit(self, form),
     })
 
     local label = noctalia.tr(if fields.auth == "token" then "conn.token" else "conn.password")
@@ -368,7 +380,7 @@ local function remove(self: Panel, form: Form)
     elseif reply.error == "in_use" then
       context.say(self, noctalia.trp("conn.in_use", reply.count), true)
     else
-      context.say(self, text.replyError(reply), true)
+      context.sayFailure(self, reply)
     end
   end)
 end

@@ -3,21 +3,49 @@
 
 local body = require("../ui/body.luau")
 local context = require("./context.luau")
+local interaction = require("../lib/interaction.luau")
+local looks = require("../lib/look.luau")
 local style = require("../ui/style.luau")
 
 type Panel = context.Panel
 
-local PADDING, HEADER = 16, 44
+local HEADER = 44
 
 local M = {}
 
-function M.draw(self: Panel, title: string, width: number, height: number): UiNode
-  local preview = self.preview
+export type Props = {
+  title: string,
+  width: number,
+  height: number, -- of the body
+  look: looks.Look,
+  onZoom: ((from: number, to: number) -> ())?, -- a range in ms
+}
+
+local function chartEvents(self: Panel, props: Props): interaction.Events
+  local state = if self.preview then self.preview.state else nil
+  local model = if state then state.model else nil
+  local onZoom = props.onZoom
+
+  return interaction.events(context.cardUi(self, "preview").chart, {
+    onChange = function()
+      context.invalidate(self)
+    end,
+    canPick = true,
+    onZoom = if onZoom and model and model.kind == "timeseries"
+      then function(from, to)
+        onZoom(interaction.momentAt(model, from), interaction.momentAt(model, to))
+      end
+      else nil,
+  })
+end
+
+function M.draw(self: Panel, props: Props): UiNode
+  local preview, width, padding = self.preview, props.width, props.look.padding
   local cardUi = context.cardUi(self, "preview")
   local headerRow = {
     ui.label({
       key = "title",
-      text = title,
+      text = props.title,
       fontSize = style.TYPE.body,
       fontWeight = "semibold",
       color = "on_surface",
@@ -33,34 +61,23 @@ function M.draw(self: Panel, title: string, width: number, height: number): UiNo
   return ui.column({
     key = "preview",
     width = width,
-    height = HEADER + height + PADDING,
+    height = HEADER + props.height + padding,
     align = "start",
-    radius = context.radius(self, style.CORNER.xl),
+    radius = context.radius(self, props.look.corner),
     fill = "surface_container",
-    border = "outline_variant/0.18",
-    borderWidth = 1,
+    border = if props.look.hasOutline then self.outline.color else "outline_variant/0.18",
+    borderWidth = if props.look.hasOutline then self.outline.width else 1,
   }, {
-    ui.row({ width = width, height = HEADER, paddingH = PADDING, gap = style.SPACE.sm, align = "center" }, headerRow),
+    ui.row({ width = width, height = HEADER, paddingH = padding, gap = style.SPACE.sm, align = "center" }, headerRow),
     body.draw({
       state = if preview then preview.state else nil,
       width = width,
-      height = height,
-      padding = PADDING,
-      focus = cardUi.focus,
-      column = cardUi.column,
+      height = props.height,
+      padding = padding,
+      look = props.look,
+      chart = cardUi.chart,
+      events = chartEvents(self, props),
       tween = context.tween(self, "preview", 0),
-      onColumn = function(column)
-        if cardUi.column == column then
-          return
-        end
-
-        cardUi.column = column
-        context.invalidate(self)
-      end,
-      onFocus = function(index)
-        cardUi.focus = index
-        context.invalidate(self)
-      end,
       actions = {},
     }),
   })

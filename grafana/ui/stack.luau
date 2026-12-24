@@ -8,12 +8,14 @@ function M.new(width: number, height: number, layers: { UiNode }, key: string?):
   local placed = table.create(#layers) :: { UiNode }
 
   for i, layer in layers do
-    placed[i] = ui.row(
-      { key = `layer{i}`, width = width, height = height, align = "start", translateX = (1 - i) * width },
-      {
-        layer,
-      }
-    )
+    -- A layer keeps its node when others come and go, or the pointer over it would start again.
+    placed[i] = ui.row({
+      key = `layer:{layer.props.key or i}`,
+      width = width,
+      height = height,
+      align = "start",
+      translateX = (1 - i) * width,
+    }, { layer })
   end
 
   return ui.row({ key = key, width = width, height = height, gap = 0, align = "start" }, placed)

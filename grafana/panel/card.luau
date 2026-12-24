@@ -5,8 +5,12 @@ local body = require("../ui/body.luau")
 local cards = require("../lib/card.luau")
 local cardmenu = require("./cardmenu.luau")
 local context = require("./context.luau")
+local interaction = require("../lib/interaction.luau")
+local layout = require("../lib/layout.luau")
+local looks = require("../lib/look.luau")
 local motion = require("../ui/motion.luau")
 local palette = require("../ui/palette.luau")
+local resize = require("./resize.luau")
 local stack = require("../ui/stack.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
@@ -17,18 +21,27 @@ type Card = types.Card
 type CardState = types.CardState
 
 -- Where the grid puts the card.
-export type Slot = { index: number, x: number, y: number, width: number, height: number }
+export type Slot = {
+  index: number, -- in the whole grid
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  row: layout.Row,
+  place: number, -- in the row
+  unit: number, -- pixels of one twelfth of the grid, with its gap
+  isQuiet: boolean, -- a banner already tells what is wrong with its connection
+}
 
 export type Actions = {
   open: (card: Card) -> (),
   edit: (card: Card) -> (),
   fixConnection: (card: Card) -> (),
   menu: (card: Card) -> { cardmenu.Item },
+  zoom: (card: Card, from: number, to: number) -> (), -- a range in ms
 }
 
-local HEADER, NOTICE, BOTTOM = 44, 44, 14
-local BODY_HEIGHTS: { [string]: number } = { sm = 92, md = 184, lg = 300 }
-local PADDING = 16
+local HEADER, NOTICE = 44, 44
 local ACTIONS_WIDTH, ICON = 128, 32
 local STAGGER_MS, MAX_STAGGER = 35, 8
 local SPIN_MS = 900
@@ -40,52 +53,29 @@ local CONNECTION_ERRORS: { [string]: boolean } = {
   no_connection = true,
 }
 
+local FILLS: { [string]: string? } = { filled = "surface_container", soft = "surface_container/0.5" }
+local OUTLINE_AT_REST = 0.8
+local PUSHED_OPACITY = 0.35 -- a card that will go to the next row
+
 local M = { DRAG_TYPE = "grafana-card" }
 
 type Memo = { signature: { any }, node: UiNode }
 local memos: { [Panel]: { [string]: Memo } } = setmetatable({}, { __mode = "k" }) :: any
 
-function M.height(card: Card): number
-  local notice = if card.source.notice then NOTICE else 0
-  return HEADER + notice + (BODY_HEIGHTS[card.height or "md"] or BODY_HEIGHTS.md) + BOTTOM
+-- What a card needs besides its body.
+function M.chrome(card: Card, look: looks.Look): number
+  return HEADER + (if card.source.notice then NOTICE else 0) + look.padding
 end
 
 -- ── Header ──────────────────────────────────────────────────────────────────
 
--- A card that moves away from under the pointer is never told that the pointer left.
-local function leaveOthers(self: Panel, id: string)
-  local before = self.hoveredCard
-  self.hoveredCard = id
-
-  if before and before ~= id then
-    local cardUi = context.cardUi(self, before)
-    table.clear(cardUi.hovered)
-    cardUi.column = nil
-  end
-end
-
--- Only the innermost node hears the pointer, so each part of the card reports for itself.
 local function hoverHandler(self: Panel, id: string, part: string): (string, string) -> ()
-  local hovered = context.cardUi(self, id).hovered
-
   return function(state, _key)
-    local isIn = state == "true"
-
-    if (hovered[part] == true) == isIn then
-      return
-    end
-
-    hovered[part] = if isIn then true else nil
-
-    if isIn then
-      leaveOthers(self, id)
-    end
-
-    context.invalidate(self)
+    context.hover(self, id, part, state == "true")
   end
 end
 
-local function iconButton(self: Panel, id: string, glyph: string, tooltip: string, onClick: () -> ()): UiNode
+local function iconButton(self: Panel, id: string, glyph: string, tooltip: string?, onClick: () -> ()): UiNode
   return ui.button({
     key = glyph,
     glyph = glyph,
@@ -118,6 +108,8 @@ end
 local function actionRow(self: Panel, card: Card, actions: Actions, opacity: number): UiNode
   local id = card.id
   local isOpen = self.menuFor == id
+  -- Over an open menu the tip would cover its first entries.
+  local menuTip = if isOpen then nil else noctalia.tr("card.menu_tip")
 
   return ui.row(
     { key = "actions", width = ACTIONS_WIDTH, height = ICON, gap = 0, justify = "end", opacity = opacity },
@@ -129,7 +121,7 @@ local function actionRow(self: Panel, card: Card, actions: Actions, opacity: num
       iconButton(self, id, "pencil", noctalia.tr("menu.edit"), function()
         actions.edit(card)
       end),
-      iconButton(self, id, if isOpen then "x" else "dots-vertical", noctalia.tr("card.menu_tip"), function()
+      iconButton(self, id, if isOpen then "x" else "dots-vertical", menuTip, function()
         self.menuFor = if isOpen then nil else id
         context.invalidate(self)
       end),
@@ -138,7 +130,7 @@ local function actionRow(self: Panel, card: Card, actions: Actions, opacity: num
 end
 
 -- Age of the data, a spinner while it loads, and a warning when what you see is old.
-local function status(state: CardState?, opacity: number): UiNode
+local function status(self: Panel, state: CardState?, opacity: number): UiNode
   local children: { UiNode } = {}
   local hasFailed = state ~= nil and state.status == "error" and state.model ~= nil
   local isOld = state ~= nil and (state.stale or hasFailed)
@@ -150,7 +142,7 @@ local function status(state: CardState?, opacity: number): UiNode
     table.insert(children, ui.glyph({ name = "alert-triangle", size = 14, color = palette.warning() }))
   end
 
-  if state and state.fetchedAt and state.model then
+  if state and state.fetchedAt and state.model and (self.look.hasAge or isOld) then
     table.insert(
       children,
       ui.label({
@@ -173,9 +165,13 @@ local function status(state: CardState?, opacity: number): UiNode
 end
 
 local function header(self: Panel, card: Card, slot: Slot, state: CardState?, actions: Actions, hover: number): UiNode
-  local titleWidth = slot.width - PADDING * 2 - ACTIONS_WIDTH + 8
+  local padding = self.look.padding
+  local titleWidth = slot.width - padding * 2 - ACTIONS_WIDTH + 8
+  local shown = if self.look.cardActions == "always" then 1 else hover
+  local corner = { status(self, state, 1 - shown), actionRow(self, card, actions, shown) }
+
   return ui.row(
-    { key = "header", width = slot.width, height = HEADER, paddingH = PADDING, align = "center", gap = 0 },
+    { key = "header", width = slot.width, height = HEADER, paddingH = padding, align = "center", gap = 0 },
     {
       ui.label({
         key = "title",
@@ -187,7 +183,7 @@ local function header(self: Panel, card: Card, slot: Slot, state: CardState?, ac
         color = "on_surface",
         maxLines = 1,
       }),
-      stack.new(ACTIONS_WIDTH, ICON, { status(state, 1 - hover), actionRow(self, card, actions, hover) }, "corner"),
+      stack.new(ACTIONS_WIDTH, ICON, corner, "corner"),
     }
   )
 end
@@ -242,7 +238,7 @@ local function noticeBar(self: Panel, card: Card, notice: types.Notice, width: n
     table.insert(children, button("sync.ok", "card.dismiss", "ghost"))
   end
 
-  return ui.row({ key = "notice", width = width, height = NOTICE, paddingH = PADDING - 8 }, {
+  return ui.row({ key = "notice", width = width, height = NOTICE, paddingH = math.max(0, self.look.padding - 8) }, {
     ui.row({
       flexGrow = 1,
       height = NOTICE - 8,
@@ -285,38 +281,75 @@ local function errorActions(self: Panel, card: Card, state: CardState?, actions:
   return list
 end
 
+-- Tells the other time charts where the pointer is.
+local function share(self: Panel, card: Card)
+  local state = self.states[card.id]
+  local model = if state then state.model else nil
+  local column = context.cardUi(self, card.id).chart.column
+
+  if model == nil or model.kind ~= "timeseries" or not self.look.sharedCrosshair then
+    return
+  end
+
+  self.pointed = if column then { id = card.id, moment = interaction.momentAt(model, column) } else nil
+end
+
+local function chartEvents(self: Panel, card: Card, model: types.Model?, actions: Actions): interaction.Events
+  local canZoom = model ~= nil and model.kind == "timeseries"
+
+  return interaction.events(context.cardUi(self, card.id).chart, {
+    onChange = function()
+      share(self, card)
+      context.invalidate(self)
+    end,
+    onEnter = function(isIn)
+      context.hover(self, card.id, context.CHART, isIn)
+    end,
+    canPick = self.look.chartClick == "inspect",
+    onZoom = if canZoom and model
+      then function(from, to)
+        actions.zoom(card, interaction.momentAt(model, from), interaction.momentAt(model, to))
+      end
+      else nil,
+  })
+end
+
+-- The moment pointed at in another card, or nil.
+local function momentFor(self: Panel, id: string): number?
+  local pointed = self.pointed
+  return if pointed and pointed.id ~= id then pointed.moment else nil
+end
+
 local function bodyOf(self: Panel, card: Card, slot: Slot, state: CardState?, actions: Actions, height: number): UiNode
   local id = card.id
-  local cardUi = context.cardUi(self, id)
 
   return body.draw({
     state = state,
     width = slot.width,
     height = height,
-    padding = PADDING,
-    focus = cardUi.focus,
-    column = cardUi.column,
+    padding = self.look.padding,
+    look = looks.forCard(self.look, card.look),
+    chart = context.cardUi(self, id).chart,
+    events = chartEvents(self, card, if state then state.model else nil, actions),
+    moment = momentFor(self, id),
     tween = context.tween(self, id, math.min(slot.index, MAX_STAGGER) * STAGGER_MS),
-    onColumn = function(column)
-      if cardUi.column == column then
-        return
-      end
-
-      cardUi.column = column
-      cardUi.hovered.chart = if column then true else nil
-
-      if column then
-        leaveOthers(self, id)
-      end
-
-      context.invalidate(self)
-    end,
-    onFocus = function(index)
-      cardUi.focus = index
-      context.invalidate(self)
-    end,
     actions = errorActions(self, card, state, actions),
+    isQuiet = slot.isQuiet,
   })
+end
+
+-- The card has the outline of the panel itself, unless the settings say otherwise.
+local function outline(self: Panel, hover: number, glow: number): (string, number)
+  if glow > 0.01 then
+    return palette.alpha("primary", glow), math.max(2, self.outline.width)
+  end
+
+  if self.look.hasOutline then
+    local rest = OUTLINE_AT_REST + (1 - OUTLINE_AT_REST) * hover
+    return palette.alpha(palette.base(self.outline.color), rest), self.outline.width
+  end
+
+  return palette.alpha("outline_variant", 0.3 * hover), 1
 end
 
 local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hover: number, glow: number): UiNode
@@ -328,7 +361,7 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
     table.insert(children, noticeBar(self, card, notice, slot.width))
   end
 
-  local height = BODY_HEIGHTS[card.height or "md"] or BODY_HEIGHTS.md
+  local height = slot.height - M.chrome(card, self.look)
 
   if self.menuFor == card.id then
     table.insert(children, cardmenu.draw(self, actions.menu(card), slot.width, height))
@@ -336,18 +369,18 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
     table.insert(children, bodyOf(self, card, slot, state, actions, height))
   end
 
+  local color, width = outline(self, hover, glow)
+
   return ui.column({
     key = "frame",
     width = slot.width,
     height = slot.height,
     gap = 0,
     align = "start",
-    radius = context.radius(self, style.CORNER.xl),
-    fill = "surface_container",
-    border = if glow > 0.01
-      then palette.alpha("primary", glow)
-      else palette.alpha("outline_variant", 0.12 + 0.22 * hover),
-    borderWidth = if glow > 0.01 then 2 else 1,
+    radius = context.radius(self, self.look.corner),
+    fill = FILLS[self.look.background],
+    border = color,
+    borderWidth = width,
     onHover = hoverHandler(self, card.id, "frame"),
     onClick = function()
       actions.open(card)
@@ -381,8 +414,10 @@ local function memoized(self: Panel, card: Card, slot: Slot, actions: Actions, h
   end
 
   local state = self.states[card.id]
-  local cardUi = context.cardUi(self, card.id)
+  local chart = context.cardUi(self, card.id).chart
   local age = if state then text.age(state.fetchedAt) else ""
+  local model, moment = if state then state.model else nil, momentFor(self, card.id)
+  local ghost = if model and moment and model.kind == "timeseries" then interaction.columnAt(model, moment) else nil
   local signature: { any } = {
     card,
     state or false,
@@ -392,8 +427,20 @@ local function memoized(self: Panel, card: Card, slot: Slot, actions: Actions, h
     hover,
     glow,
     age,
-    cardUi.column or -1,
-    cardUi.focus or 0,
+    chart.column or -1,
+    chart.y or -1,
+    chart.pin or -1,
+    chart.from or -1,
+    chart.to or -1,
+    chart.focus or 0,
+    chart.hint or 0,
+    chart.sort or false,
+    ghost or -1,
+    self.look,
+    self.outline.color,
+    self.outline.width,
+    palette.stamp(),
+    slot.isQuiet,
     self.corner,
     self.menuFor == card.id,
   }
@@ -419,6 +466,14 @@ local function enter(self: Panel, id: string, slot: Slot)
   motion.forget(self.animator, `at:{id}:`)
 end
 
+-- Is this the card that makes room for the one being widened?
+local function isPushed(self: Panel, slot: Slot): boolean
+  local sizing = self.sizing
+  local before = slot.row.cards[slot.place - 1]
+
+  return sizing ~= nil and sizing.isPushing and before ~= nil and before.card.id == sizing.id
+end
+
 function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
   local id, animator = card.id, self.animator
   local cardUi = context.cardUi(self, id)
@@ -427,11 +482,26 @@ function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
     enter(self, id, slot)
   end
 
-  local hover = motion.value(animator, `hover:{id}`, if next(cardUi.hovered) then 1 else 0, motion.FAST_EFFECT)
+  local hover = motion.value(animator, `hover:{id}`, if context.isLit(cardUi) then 1 else 0, motion.FAST_EFFECT)
   local glow = motion.value(animator, `glow:{id}`, 0, motion.SLOW_EFFECT)
   -- When the order changes, a card travels from where it was.
   local x = motion.value(animator, `at:{id}:x`, slot.x, motion.SPATIAL) - slot.x
   local y = motion.value(animator, `at:{id}:y`, slot.y, motion.SPATIAL) - slot.y
+  local layers = { memoized(self, card, slot, actions, hover, glow) }
+
+  local edges = resize.layers(self, {
+    id = id,
+    row = slot.row,
+    index = slot.place,
+    width = slot.width,
+    height = slot.height,
+    chrome = M.chrome(card, self.look),
+    unit = slot.unit,
+    gap = self.look.gap,
+    room = context.gridWidth(self) - slot.x,
+  }, hover)
+
+  table.move(edges, 1, #edges, #layers + 1, layers)
 
   return ui.dropZone({
     key = `card-{id}`,
@@ -440,7 +510,7 @@ function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
     width = slot.width,
     height = slot.height,
     align = "start",
-    opacity = motion.value(animator, `fade:{id}`, 1, motion.EFFECT),
+    opacity = motion.value(animator, `fade:{id}`, if isPushed(self, slot) then PUSHED_OPACITY else 1, motion.EFFECT),
     translateX = x,
     translateY = y + motion.value(animator, `rise:{id}`, 0, motion.SPATIAL),
     onDrop = function(payload, value)
@@ -448,7 +518,7 @@ function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
         context.send(self, "layout.move", { id = payload, to = tonumber(value) })
       end
     end,
-  }, { memoized(self, card, slot, actions, hover, glow) })
+  }, { stack.new(slot.width, slot.height, layers) })
 end
 
 return table.freeze(M)

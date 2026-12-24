@@ -64,10 +64,11 @@ local function loadDatasources(self: Panel, form: Form)
       form.problems.datasource = text.replyError(reply)
     end
 
-    local only = if form.datasources and #form.datasources == 1 then form.datasources[1] else nil
+    -- The list shows its first entry, so that is the one a query has to use.
+    local first = if form.datasources then form.datasources[1] else nil
 
-    if only then
-      form.fields.datasource = { uid = only.uid, type = only.type }
+    if first and form.fields.datasource == nil then
+      form.fields.datasource = { uid = first.uid, type = first.type }
     end
   end)
 end
@@ -135,7 +136,7 @@ local function create(self: Panel, form: Form, onCreated: types.ReplyFn)
       forms[self] = nil
       onCreated(reply)
     else
-      context.say(self, text.replyError(reply), true)
+      context.sayFailure(self, reply)
     end
   end)
 
@@ -184,20 +185,24 @@ local function editor(self: Panel, form: Form, width: number): UiNode
     if not isSqlSource then "query.query_ph" elseif isTimeseries then "query.sql_time_ph" else "query.sql_ph"
   )
 
-  local input = kit.input(`query{self.revision}`, form.fields.query, placeholder, function(value)
-    form.fields.query = value
+  local input = kit.editor(
+    `query{self.revision}`,
+    form.fields.query,
+    placeholder,
+    EDITOR_HEIGHT,
+    form.problems.query ~= nil,
+    function(value)
+      form.fields.query = value
 
-    if form.problems.query then
-      form.problems.query = nil
-      context.invalidate(self)
-    end
-  end, {
-    multiline = true,
-    height = EDITOR_HEIGHT,
-    onSubmit = function()
-      run(self, form)
+      if form.problems.query then
+        form.problems.query = nil
+        context.invalidate(self)
+      end
     end,
-  })
+    function()
+      run(self, form)
+    end
+  )
 
   local hint = if not isSqlSource
     then "query.query_hint"
@@ -287,7 +292,12 @@ function M.draw(self: Panel, onCreated: types.ReplyFn): UiNode
   }
   local title = util.asText(form.fields.title) or noctalia.tr("query.preview")
   local result = if form.hasRun
-    then preview.draw(self, title, previewWidth, if self.isExpanded then EXPANDED_PREVIEW_HEIGHT else PREVIEW_HEIGHT)
+    then preview.draw(self, {
+      title = title,
+      width = previewWidth,
+      height = if self.isExpanded then EXPANDED_PREVIEW_HEIGHT else PREVIEW_HEIGHT,
+      look = self.look,
+    })
     else kit.empty(
       "player-play",
       noctalia.tr("query.preview"),

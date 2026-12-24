@@ -54,7 +54,8 @@
       "other": "{count} cards"
     },
     "expand": "Open the large version",
-    "shrink": "Back to the compact version"
+    "shrink": "Back to the compact version",
+    "settings": "Plugin settings"
   },
   "card": {
     "no_data": "No data",
@@ -77,17 +78,20 @@
     "total": "total",
     "no_data_hint": "The query ran and returned nothing for this period.",
     "retry": "Try again",
-    "fix_connection": "Fix connection"
+    "fix_connection": "Fix connection",
+    "pin_hint": "Click again to release"
   },
   "menu": {
     "edit": "Edit",
     "refresh": "Refresh now",
-    "sync": "Check Grafana for changes",
+    "sync": "Check Grafana",
     "open": "Open in Grafana",
     "copy_value": "Copy value",
     "duplicate": "Duplicate",
     "delete": "Delete",
-    "copy": "Copy value"
+    "copy": "Copy value",
+    "first": "Move to the start",
+    "last": "Move to the end"
   },
   "common": {
     "save": "Save",
@@ -122,7 +126,6 @@
     "test": "Test",
     "testing": "Testing…",
     "test_ok": "Connected as {login} · Grafana {version}",
-    "test_fail": "Failed at {step}:",
     "saved": "Connection saved (password: {store})",
     "deleted": "Connection deleted",
     "used_by": {
@@ -140,7 +143,12 @@
     "org_hint": "Only for Grafanas with several.",
     "need_url": "Start with http:// or https://",
     "need_username": "Type the user",
-    "need_password": "Type the password or token"
+    "need_password": "Type the password or token",
+    "failed": {
+      "health": "Could not reach the server:",
+      "user": "Could not sign in:",
+      "other": "The test failed:"
+    }
   },
   "auth": {
     "basic": "User and password",
@@ -156,10 +164,6 @@
       "file": "A file only you can read, next to the plugin data.",
       "external": "A file you manage (pass, sops…)."
     }
-  },
-  "step": {
-    "health": "the server",
-    "user": "the login"
   },
   "add": {
     "title": "Add card",
@@ -266,7 +270,8 @@
     "range_custom": "Custom",
     "stacked": "Stack the columns",
     "sync_mode": "When the panel changes in Grafana",
-    "detach": "Write my own query"
+    "detach": "Write my own query",
+    "look_follow": "As in the settings"
   },
   "sync": {
     "mode_auto": "Update",
@@ -428,6 +433,211 @@
     "show_title": {
       "label": "Show title",
       "description": "Card title and data age above the chart."
+    },
+    "card_outline": {
+      "label": "Card outline",
+      "description": "Gives each card the same outline as the panel."
+    },
+    "card_outline_width": {
+      "label": "Outline width",
+      "description": "In pixels. 0 follows the panel."
+    },
+    "card_outline_color": {
+      "label": "Outline color",
+      "description": "Empty follows the panel."
+    },
+    "card_background": {
+      "label": "Card background",
+      "description": "How much the cards stand out from the panel.",
+      "options": {
+        "filled": "Filled",
+        "soft": "Soft",
+        "clear": "None"
+      }
+    },
+    "card_radius": {
+      "label": "Card corners",
+      "description": "Radius in pixels, under the corner scale of the shell."
+    },
+    "card_gap": {
+      "label": "Space between cards",
+      "description": "In pixels."
+    },
+    "card_padding": {
+      "label": "Space inside cards",
+      "description": "In pixels."
+    },
+    "show_card_age": {
+      "label": "Show the age of the data",
+      "description": "Old data is always marked."
+    },
+    "card_actions": {
+      "label": "Card buttons",
+      "description": "When the buttons of a card show.",
+      "options": {
+        "hover": "Under the pointer",
+        "always": "Always"
+      }
+    },
+    "text_scale": {
+      "label": "Text size",
+      "description": "1 is the normal size."
+    },
+    "animations": {
+      "label": "Animations",
+      "description": "Also follows the animation setting of the shell."
+    },
+    "panel_height": {
+      "label": "Panel height",
+      "description": "Fit grows with the cards and shrinks them at the edge of the screen, so nothing scrolls while they fit. Content keeps their size and scrolls past the screen.",
+      "options": {
+        "fit": "Fit the screen",
+        "content": "Follow the cards",
+        "fixed": "Fixed limit"
+      }
+    },
+    "panel_max_height": {
+      "label": "Height limit",
+      "description": "In pixels. Past it, the panel scrolls."
+    },
+    "row_height": {
+      "label": "Card height",
+      "description": "Height of the content of a medium card, in pixels. Low and tall cards follow it."
+    },
+    "fill_rows": {
+      "label": "Fill the rows",
+      "description": "The last card of a row takes the room that is left. A card alone keeps its width."
+    },
+    "palette": {
+      "label": "Chart colors",
+      "description": "For cards that use the colors of the theme.",
+      "options": {
+        "theme": "Theme",
+        "cool": "Cool",
+        "warm": "Warm",
+        "mono": "One color"
+      }
+    },
+    "line_style": {
+      "label": "Lines",
+      "description": "How the samples are joined.",
+      "options": {
+        "smooth": "Smooth",
+        "linear": "Straight",
+        "step": "Steps"
+      }
+    },
+    "line_width": {
+      "label": "Line width",
+      "description": "In pixels."
+    },
+    "line_fill": {
+      "label": "Fill under lines",
+      "description": "Many filled series can hide each other.",
+      "options": {
+        "none": "None",
+        "single": "Only a series alone",
+        "all": "All"
+      }
+    },
+    "fill_opacity": {
+      "label": "Fill opacity",
+      "description": "From 0 to 0.8."
+    },
+    "show_grid": {
+      "label": "Grid lines",
+      "description": "Lines at the values of the axis."
+    },
+    "show_axis": {
+      "label": "Axes",
+      "description": "Values and times around the chart. A range is dragged over the times."
+    },
+    "show_thresholds": {
+      "label": "Thresholds",
+      "description": "The limits set in Grafana, on charts, gauges and bars."
+    },
+    "show_points": {
+      "label": "Points",
+      "description": "Marks each sample when they are far enough apart."
+    },
+    "legend": {
+      "label": "Legend",
+      "description": "A chart with one series shows its value instead.",
+      "options": {
+        "top": "Above",
+        "bottom": "Below",
+        "hidden": "Hidden"
+      }
+    },
+    "legend_rows": {
+      "label": "Legend rows",
+      "description": "At most. The chart always keeps its share of the card."
+    },
+    "legend_value": {
+      "label": "Value in the legend",
+      "description": "Left out when that lets more series show.",
+      "options": {
+        "last": "Last",
+        "min": "Lowest",
+        "max": "Highest",
+        "none": "None"
+      }
+    },
+    "tooltip": {
+      "label": "Values under the pointer",
+      "description": "What shows when you point at a chart.",
+      "options": {
+        "all": "All series",
+        "single": "The nearest one",
+        "none": "Nothing"
+      }
+    },
+    "shared_crosshair": {
+      "label": "Shared crosshair",
+      "description": "The other time charts mark the same moment."
+    },
+    "chart_click": {
+      "label": "Click on a chart",
+      "description": "Pinning keeps the values on screen and compares other moments with them.",
+      "options": {
+        "inspect": "Pin the values",
+        "open": "Open the card"
+      }
+    },
+    "column_radius": {
+      "label": "Column corners",
+      "description": "In pixels."
+    },
+    "show_column_values": {
+      "label": "Values on columns",
+      "description": "Written above columns wide enough for them."
+    },
+    "pie_style": {
+      "label": "Shares",
+      "description": "How a pie chart is drawn.",
+      "options": {
+        "donut": "Donut",
+        "bar": "Bar"
+      }
+    },
+    "gauge_style": {
+      "label": "Gauges",
+      "description": "An arc shows the ends of its scale.",
+      "options": {
+        "arc": "Arc",
+        "ring": "Ring"
+      }
+    },
+    "show_sparkline": {
+      "label": "History behind numbers",
+      "description": "A small line of the period under single values."
+    },
+    "show_change": {
+      "label": "Change over the period",
+      "description": "The percentage beside single values."
     }
+  },
+  "detail": {
+    "zoom_out": "Previous range"
   }
 }

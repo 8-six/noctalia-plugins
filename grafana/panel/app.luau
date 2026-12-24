@@ -12,6 +12,7 @@ local detail = require("./detail.luau")
 local edit = require("./edit.luau")
 local footer = require("./footer.luau")
 local grid = require("./grid.luau")
+local interaction = require("../lib/interaction.luau")
 local keys = require("../lib/keys.luau")
 local modelText = require("../ui/text.luau")
 local motion = require("../ui/motion.luau")
@@ -36,6 +37,7 @@ local FOCUS_MAX_AGE_MS = 5000
 local SLIDE = 28
 local MAX_COLUMNS = 4
 local FORM_HEIGHT = 834
+local WARNING_HEIGHT, SNACK_HEIGHT = 44, 48
 -- How deep each screen is: going deeper slides from the right, coming back from the left.
 local DEPTH: { [string]: number } = { grid = 0, detail = 1, connections = 1, add = 1, edit = 2, connection = 2 }
 
@@ -86,7 +88,7 @@ local function deleteCard(self: Panel, id: string)
         context.reveal(self, id)
         context.say(self, noctalia.tr("card.restored"))
       else
-        context.say(self, modelText.replyError(reply), true)
+        context.sayFailure(self, reply)
       end
     end)
   end)
@@ -97,7 +99,7 @@ local function syncCard(self: Panel, card: Card)
     if reply.ok then
       context.say(self, noctalia.tr(if reply.changed > 0 then "sync.done_changed" else "sync.done_same"))
     else
-      context.say(self, modelText.replyError(reply), true)
+      context.sayFailure(self, reply)
     end
   end)
 end
@@ -129,13 +131,24 @@ local function duplicate(self: Panel, card: Card)
     if reply.ok then
       context.reveal(self, reply.cards[1])
     else
-      context.say(self, modelText.replyError(reply), true)
+      context.sayFailure(self, reply)
+    end
+  end)
+end
+
+local function moveTo(self: Panel, card: Card, position: number)
+  context.send(self, "layout.move", { id = card.id, to = position }, function(reply)
+    if reply.ok then
+      context.reveal(self, card.id)
+    else
+      context.sayFailure(self, reply)
     end
   end)
 end
 
 local function menuItems(self: Panel, card: Card): { cardmenu.Item }
   local isImport = cardlib.isImport(card)
+  local order: { string } = if self.config then self.config.layout.order else {}
 
   local function item(id: string, glyph: string, isEnabled: boolean, run: (Panel, Card) -> ()): cardmenu.Item
     return {
@@ -153,6 +166,12 @@ local function menuItems(self: Panel, card: Card): { cardmenu.Item }
     item("sync", "cloud-download", isImport, syncCard),
     item("copy", "copy", headlineOf(self.states[card.id]) ~= nil, copyValue),
     item("duplicate", "copy-plus", true, duplicate),
+    item("first", "arrow-bar-to-up", order[1] ~= card.id, function(_, target)
+      moveTo(self, target, 1)
+    end),
+    item("last", "arrow-bar-to-down", order[#order] ~= card.id, function(_, target)
+      moveTo(self, target, #order)
+    end),
     item("edit", "pencil", true, edit.open),
     item("delete", "trash", true, function(_, target)
       deleteCard(self, target.id)
@@ -174,6 +193,9 @@ local function cardActions(self: Panel): cardView.Actions
     menu = function(card)
       return menuItems(self, card)
     end,
+    zoom = function(card, from, to)
+      detail.openRange(self, card, from, to)
+    end,
   }
 end
 
@@ -181,14 +203,35 @@ end
 
 type Screen = { title: (() -> string)?, draw: () -> UiNode, back: (() -> ())? }
 
+-- What the header, a warning and a message leave for the grid.
+local function gridRoom(self: Panel): number
+  local taken = chrome.HEADER + style.SPACE.md + grid.END_HEIGHT
+
+  if chrome.warning(self) then
+    taken += WARNING_HEIGHT + style.SPACE.md
+  end
+
+  if self.snack then
+    taken += SNACK_HEIGHT + style.SPACE.md
+  end
+
+  return self.maxHeight - taken
+end
+
 local function drawGrid(self: Panel, actions: cardView.Actions): UiNode
   local isRevealing = noctalia.nowMs() < self.revealUntil
-  return ui.scroll({
+  local room = gridRoom(self)
+  local plan = grid.plan(self, room)
+  self.isScrolling = plan.height > room
+
+  local cards = ui.scroll({
     key = "grid",
     flexGrow = 1,
-    gap = 12,
+    gap = self.look.gap,
     revealKey = if isRevealing then self.revealKey else nil,
-  }, grid.draw(self, actions))
+  }, grid.draw(self, plan, actions))
+
+  return ui.column({ key = "home", flexGrow = 1, gap = 0 }, { cards, grid.drawEnd(self) })
 end
 
 local function translated(key: string): () -> string
@@ -264,8 +307,12 @@ end
 local function homeOf(self: Panel): chrome.Home
   local columns = grid.columns(self)
 
+  local config = self.config
+
   return {
     columns = columns,
+    hasConnections = config ~= nil and #config.connections > 0,
+    hasCards = not grid.isEmpty(self),
     cycleColumns = function()
       context.send(self, "layout.columns", { columns = columns % MAX_COLUMNS + 1, isWide = self.isExpanded })
     end,
@@ -287,6 +334,20 @@ local function enterScreen(self: Panel)
   local isDeeper = (DEPTH[self.view] or 0) >= (DEPTH[from] or 0)
   motion.enter(self.animator, "view:x", if isDeeper then SLIDE else -SLIDE, 0, motion.SPATIAL)
   motion.enter(self.animator, "view:fade", 0, 1, motion.EFFECT)
+end
+
+-- The least and the exact height of the content. Without an exact one, the panel follows what it
+-- shows, up to the screen.
+local function heightsOf(self: Panel): (number?, number?)
+  local isGrid = self.view == "grid"
+  local isFixed = self.look.panelHeight == "fixed" and (not isGrid or self.isScrolling)
+
+  if isFixed then
+    return nil, self.maxHeight
+  end
+
+  -- Forms keep one height, so the panel does not jump from one tab to the next.
+  return if isGrid or self.view == "detail" then nil else math.min(FORM_HEIGHT, self.maxHeight), nil
 end
 
 local function draw(self: Panel, known: { [string]: Screen })
@@ -326,14 +387,15 @@ local function draw(self: Panel, known: { [string]: Screen })
     table.insert(children, snack)
   end
 
-  -- Forms keep one height, so the panel does not jump from one tab to the next.
-  local minHeight = if self.view == "grid" then nil else FORM_HEIGHT
-  panel.render(
-    ui.column(
-      { width = self.width, minHeight = minHeight, flexGrow = 1, gap = style.SPACE.md, align = "stretch" },
-      children
-    )
-  )
+  local minHeight, height = heightsOf(self)
+  panel.render(ui.column({
+    width = self.width,
+    minHeight = minHeight,
+    height = height,
+    flexGrow = 1,
+    gap = style.SPACE.md,
+    align = "stretch",
+  }, children))
 end
 
 -- ── Life of the panel ───────────────────────────────────────────────────────
@@ -393,7 +455,7 @@ local function isMoving(self: Panel): boolean
   local isLive = self.view == "grid" and grid.isLive(self)
   local isSkeleton = self.preview ~= nil and self.preview.isLoading
 
-  return motion.isActive(self.animator) or isLive or isSkeleton
+  return motion.isActive(self.animator) or isLive or isSkeleton or context.isLingering(self)
 end
 
 local function openCallback(self: Panel, known: { [string]: Screen }): (any) -> ()
@@ -401,11 +463,15 @@ local function openCallback(self: Panel, known: { [string]: Screen }): (any) -> 
     self.isOpen = true
     self.shownView, self.menuFor = nil, nil
     self.corner = style.cornerScale()
+    self.sizing, self.pointed = nil, nil
+    context.readLook(self)
     motion.readShell(self.animator)
+    self.animator.isEnabled = self.animator.isEnabled and self.look.isAnimated
     motion.forget(self.animator, "")
 
     for _, cardUi in self.cards do
-      cardUi.hasEntered, cardUi.hovered, cardUi.column = false, {}, nil
+      cardUi.hasEntered, cardUi.hovered, cardUi.leftAt = false, {}, 0
+      interaction.leave(cardUi.chart)
     end
 
     watchCards(self)
@@ -515,6 +581,9 @@ local function second(self: Panel, count: number)
   if not self.isOpen then
     return
   end
+
+  -- The settings can change while the panel is open.
+  context.readLook(self)
 
   if count % HEARTBEAT_SECONDS == 0 then
     heartbeat(self)

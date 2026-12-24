@@ -51,8 +51,16 @@ local HANDLERS: { [string]: Entry } = {
     reply({ ok = true })
   end),
   ["layout.move"] = writes(cards.move),
+  ["layout.resize"] = writes(cards.resize),
+  -- A new number of columns starts over: the widths dragged for the old one would hide it.
   ["layout.columns"] = writes(function(app, args, reply)
     local count = math.clamp(tonumber(args.columns) or 2, 1, MAX_COLUMNS)
+
+    for _, card in app.config.cards do
+      if card.size then
+        card.size[if args.isWide then "wide" else "compact"] = nil
+      end
+    end
 
     if args.isWide then
       app.config.layout.wideColumns = count

@@ -57,6 +57,9 @@ local function normalizeCard(raw: any): types.Card
   source.kind = util.asText(source.kind) or "query"
   raw.source = source
   raw.connection = util.asText(raw.connection) or ""
+  raw.size = if type(raw.size) == "table" then raw.size else nil
+  raw.bodyHeight = tonumber(raw.bodyHeight)
+  raw.look = if type(raw.look) == "table" then raw.look else nil
 
   return raw
 end

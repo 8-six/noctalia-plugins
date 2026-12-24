@@ -5,11 +5,11 @@ local cardlib = require("../lib/card.luau")
 local context = require("./context.luau")
 local footer = require("./footer.luau")
 local kit = require("../ui/kit.luau")
+local looks = require("../lib/look.luau")
 local picker = require("./picker.luau")
 local preview = require("./preview.luau")
 local query = require("../lib/query.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
@@ -30,6 +30,16 @@ local MAX_OPTIONS = 40
 local EDITOR_HEIGHT = 150
 local OVERRIDES = table.freeze({ "title", "type", "unit", "decimals", "min", "max", "isStacked" })
 local ALL = "$__all"
+local DRAGGED: { [string]: string } = { span = "size", height = "bodyHeight" }
+local FOLLOW = "" -- a choice left to the settings
+-- What each kind of chart can choose for itself.
+local LOOK_FIELDS: { [string]: { string } } = {
+  timeseries = { "lineStyle", "fill", "legend", "legendValue" },
+  barchart = { "legend", "legendValue" },
+  piechart = { "pie" },
+  gauge = { "gauge" },
+}
+local LOOK_COLUMNS = 2
 
 local M = {}
 
@@ -63,6 +73,9 @@ local function patchOf(card: Card): any
     sync = card.sync or "auto",
     span = card.span or 1,
     height = card.height or "md",
+    size = card.size or "",
+    bodyHeight = card.bodyHeight or "",
+    look = table.clone(card.look or {}),
     colors = card.colors or "theme",
     connection = card.connection,
     vars = vars,
@@ -125,7 +138,7 @@ local function save(self: Panel, form: Form)
       context.go(self, "grid")
       context.reveal(self, form.id)
     else
-      context.say(self, text.replyError(reply), true)
+      context.sayFailure(self, reply)
     end
   end)
 
@@ -169,6 +182,12 @@ local function choice(self: Panel, form: Form, name: string, labels: { [string]:
 
   return kit.segmented(name, options, tostring(form.patch[name]), function(value)
     form.patch[name] = tonumber(value) or value
+
+    -- A size picked here replaces the one that was dragged.
+    if DRAGGED[name] then
+      form.patch[DRAGGED[name]] = ""
+    end
+
     changed(self, form)
   end)
 end
@@ -217,6 +236,46 @@ local function shapeFields(self: Panel, form: Form, spec: types.Spec, kind: stri
   return children
 end
 
+local function lookChoice(self: Panel, form: Form, field: string, width: number): UiNode
+  local options: { kit.Option } = { { value = FOLLOW, label = noctalia.tr("edit.look_follow") } }
+  local key = looks.key(field)
+
+  for _, value in looks.options(field) do
+    table.insert(options, { value = value, label = noctalia.tr(`settings.{key}.options.{value}`) })
+  end
+
+  local current = form.patch.look[field] or FOLLOW
+
+  local control = kit.select(`look:{field}`, options, current, "", function(value)
+    -- A new table, because drawings are kept by the one they used.
+    local look = table.clone(form.patch.look)
+    look[field] = if value ~= FOLLOW then value else nil
+    form.patch.look = look
+    changed(self, form)
+  end)
+
+  return kit.field(noctalia.tr(`settings.{key}.label`), control, nil, nil, width)
+end
+
+-- How this chart differs from the settings of the plugin.
+local function lookFields(self: Panel, form: Form, kind: string, inner: number): { UiNode }
+  local fields = LOOK_FIELDS[kind] or {}
+  local width = (inner - (LOOK_COLUMNS - 1) * style.SPACE.md) / LOOK_COLUMNS
+  local rows: { UiNode } = {}
+
+  for first = 1, #fields, LOOK_COLUMNS do
+    local row: { UiNode } = {}
+
+    for i = first, math.min(first + LOOK_COLUMNS - 1, #fields) do
+      table.insert(row, lookChoice(self, form, fields[i], width))
+    end
+
+    table.insert(rows, kit.columns(row))
+  end
+
+  return rows
+end
+
 local function lookSection(self: Panel, form: Form, card: Card, width: number): UiNode
   local spec = card.source.upstream.spec
   local inner = width - 2 * style.SPACE.lg
@@ -238,6 +297,10 @@ local function lookSection(self: Panel, form: Form, card: Card, width: number): 
   }
 
   for _, node in shapeFields(self, form, spec, kind, inner) do
+    table.insert(children, node)
+  end
+
+  for _, node in lookFields(self, form, kind, inner) do
     table.insert(children, node)
   end
 
@@ -378,16 +441,12 @@ local function visibleVariables(card: Card): { types.Var }
 end
 
 local function queryField(self: Panel, form: Form, width: number): UiNode
-  local input = kit.input(`query{self.revision}`, form.patch.query, "", function(value)
+  local input = kit.editor(`query{self.revision}`, form.patch.query, "", EDITOR_HEIGHT, false, function(value)
     form.patch.query = value
     context.invalidate(self)
-  end, {
-    multiline = true,
-    height = EDITOR_HEIGHT,
-    onSubmit = function()
-      changed(self, form)
-    end,
-  })
+  end, function()
+    changed(self, form)
+  end)
 
   return kit.field(noctalia.tr("query.query"), input, noctalia.tr("query.submit_hint"), nil, width)
 end
@@ -445,7 +504,7 @@ end
 local function detach(self: Panel, form: Form)
   context.send(self, "card.detach", { id = form.id }, function(reply)
     if not reply.ok then
-      context.say(self, text.replyError(reply), true)
+      context.sayFailure(self, reply)
       return
     end
 
@@ -533,7 +592,12 @@ function M.draw(self: Panel, onDelete: (id: string) -> ()): UiNode
     ui.row({ flexGrow = 1, gap = style.SPACE.md, align = "stretch" }, {
       kit.scroll("edit-form", formWidth + context.GUTTER, sections),
       ui.column({ width = previewWidth, align = "start" }, {
-        preview.draw(self, title, previewWidth, HEIGHTS[form.patch.height] or HEIGHTS.md),
+        preview.draw(self, {
+          title = title,
+          width = previewWidth,
+          height = HEIGHTS[form.patch.height] or HEIGHTS.md,
+          look = looks.forCard(self.look, form.patch.look),
+        }),
       }),
     }),
     bar,

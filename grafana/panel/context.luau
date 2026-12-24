@@ -2,18 +2,35 @@
 -- What every screen of the panel shares. The compact and the expanded panel each run their own copy.
 
 local cmd = require("../lib/cmd.luau")
+local interaction = require("../lib/interaction.luau")
 local keys = require("../lib/keys.luau")
+local layout = require("../lib/layout.luau")
+local looks = require("../lib/look.luau")
 local motion = require("../ui/motion.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local types = require("../lib/types.luau")
 
 export type CardUi = {
-  column: number?, -- under the pointer
-  focus: number?, -- picked in the legend
+  chart: interaction.State,
   hovered: { [string]: boolean }, -- parts of the card under the pointer
+  leftAt: number, -- when the pointer left the card
   hasEntered: boolean,
+  hasRevealed: boolean, -- its chart was already seen being drawn
 }
+
+-- An edge being dragged, until the service saved the result.
+export type Sizing = {
+  id: string,
+  isWidth: boolean,
+  row: layout.Row, -- as it was when the edge was grabbed
+  offset: number, -- from the edge to the pointer
+  draft: layout.Draft,
+  final: layout.Draft,
+  isPushing: boolean,
+}
+
+export type Outline = { color: string, width: number }
 
 export type Snack = {
   message: string,
@@ -50,6 +67,12 @@ export type Panel = {
   animator: motion.Animator,
   corner: number,
   cards: { [string]: CardUi },
+  look: looks.Look,
+  outline: Outline,
+  maxHeight: number, -- of the content, before it scrolls
+  isScrolling: boolean,
+  sizing: Sizing?,
+  pointed: { id: string, moment: number }?, -- where the pointer is, for the other time charts
   revealKey: string?,
   revealUntil: number,
   snack: Snack?,
@@ -60,10 +83,15 @@ export type Panel = {
 
 local SNACK_MS, ACTION_SNACK_MS = 5000, 10000
 local PREVIEW_DELAY_MS = 450
-local PADDING = 40
+local PADDING = 28 -- the host's own, on both sides
 local REVEAL_MS = 2500
+local LINGER_MS = 700 -- the edges of a card hide its hover, so it stays lit for a moment
+local SCREEN_MARGIN = 96 -- the bar, its gap and the margin the host keeps
+local FALLBACK_SCREEN = 1080
 
-local M = { GUTTER = 12 }
+local REVEAL, CHART = "reveal", "chart"
+
+local M = { GUTTER = 12, CHART = CHART }
 
 function M.new(source: string, isExpanded: boolean, width: number): Panel
   return {
@@ -81,6 +109,10 @@ function M.new(source: string, isExpanded: boolean, width: number): Panel
     animator = motion.new(),
     corner = 1,
     cards = {},
+    look = looks.read(),
+    outline = { color = "outline_variant", width = 1 },
+    maxHeight = FALLBACK_SCREEN - SCREEN_MARGIN - PADDING,
+    isScrolling = false,
     revealUntil = 0,
     revision = 0,
   }
@@ -96,9 +128,59 @@ function M.invalidate(self: Panel)
   panel.setNeedsFrameTick(true)
 end
 
--- The width a screen can use, clear of the scroll bar.
+-- The width a form can use, clear of the scroll bar.
 function M.contentWidth(self: Panel): number
   return self.width - M.GUTTER
+end
+
+-- The grid only gives up that width when it scrolls, so its margins stay even.
+function M.gridWidth(self: Panel): number
+  return if self.isScrolling then self.width - M.GUTTER else self.width
+end
+
+local function screenHeight(): number
+  for _, output in noctalia.outputs() do
+    if output.focused then
+      return output.height
+    end
+  end
+
+  return FALLBACK_SCREEN
+end
+
+local function isSameLook(a: any, b: any): boolean
+  for field, value in a do
+    if b[field] ~= value then
+      return false
+    end
+  end
+
+  return true
+end
+
+-- Reads the settings again. Drawings are kept by the look they used, so an equal one is not replaced.
+function M.readLook(self: Panel)
+  local look = looks.read()
+
+  if not isSameLook(self.look, look) then
+    self.look = look
+    M.invalidate(self)
+  end
+
+  style.setTextScale(self.look.textScale)
+  local color, width = self.look.outlineColor, self.look.outlineWidth
+
+  self.outline = {
+    color = if color ~= "" then color else tostring(noctalia.getSetting("shell.panel.border_color") or ""),
+    width = if width > 0 then width else tonumber(noctalia.getSetting("shell.panel.border_width")) or 1,
+  }
+
+  if self.outline.color == "" then
+    self.outline.color = "outline_variant"
+  end
+
+  local limit = if self.look.panelHeight == "fixed" then self.look.maxHeight else screenHeight() - SCREEN_MARGIN
+  self.maxHeight = limit - PADDING
 end
 
 function M.radius(self: Panel, corner: number): number
@@ -120,7 +202,8 @@ function M.cardUi(self: Panel, id: string): CardUi
     return known
   end
 
-  local created: CardUi = { hovered = {}, hasEntered = false }
+  local created: CardUi =
+    { chart = interaction.new(), hovered = {}, leftAt = 0, hasEntered = false, hasRevealed = false }
   self.cards[id] = created
 
   return created
@@ -154,17 +237,72 @@ function M.reveal(self: Panel, id: string)
   M.invalidate(self)
 end
 
--- Animated values for the body of one card. What is seen for the first time grows from zero.
+-- Animated values for the body of one card. Its chart is drawn from the left once; numbers move only
+-- when they change, because one counting up from zero shows values that were never true.
 function M.tween(self: Panel, id: string, delayMs: number): (string, number, motion.Spec) -> number
+  local cardUi = M.cardUi(self, id)
+
   return function(key, target, spec)
     local name = `card:{id}:{key}`
 
-    if motion.has(self.animator, name) then
+    if key ~= REVEAL or cardUi.hasRevealed or motion.has(self.animator, name) then
       return motion.value(self.animator, name, target, spec)
     end
 
+    cardUi.hasRevealed = true
+
     return motion.enter(self.animator, name, 0, target, spec, delayMs)
   end
+end
+
+-- ── Pointer over the cards ──────────────────────────────────────────────────
+
+function M.isLit(cardUi: CardUi): boolean
+  return next(cardUi.hovered) ~= nil or noctalia.nowMs() - cardUi.leftAt < LINGER_MS
+end
+
+function M.isLingering(self: Panel): boolean
+  local cardUi = if self.hoveredCard then self.cards[self.hoveredCard] else nil
+  return cardUi ~= nil and next(cardUi.hovered) == nil and M.isLit(cardUi)
+end
+
+-- A card that moves away from under the pointer is never told that the pointer left.
+local function leaveOthers(self: Panel, id: string)
+  local before = self.hoveredCard
+  self.hoveredCard = id
+
+  if before and before ~= id then
+    local cardUi = M.cardUi(self, before)
+    table.clear(cardUi.hovered)
+    cardUi.leftAt = 0
+    interaction.leave(cardUi.chart)
+  end
+end
+
+-- Only the innermost node hears the pointer, so each part of a card reports for itself.
+function M.hover(self: Panel, id: string, part: string, isIn: boolean)
+  local cardUi = M.cardUi(self, id)
+  local hovered = cardUi.hovered
+
+  if (hovered[part] == true) == isIn then
+    return
+  end
+
+  hovered[part] = if isIn then true else nil
+
+  if isIn then
+    leaveOthers(self, id)
+  elseif next(hovered) == nil then
+    cardUi.leftAt = noctalia.nowMs()
+  end
+
+  -- The chart can miss its own leave when it is drawn again at that moment.
+  if part ~= CHART and hovered[CHART] == nil then
+    interaction.leave(cardUi.chart)
+    self.pointed = nil
+  end
+
+  M.invalidate(self)
 end
 
 -- ── Messages ────────────────────────────────────────────────────────────────
@@ -187,13 +325,17 @@ function M.say(self: Panel, message: string, isError: boolean?, actionLabel: str
   M.invalidate(self)
 end
 
+function M.sayFailure(self: Panel, reply: types.Reply)
+  M.say(self, text.replyError(reply), true)
+end
+
 -- Sends a request; a failure becomes a message unless `onReply` handles it.
 function M.send(self: Panel, op: string, args: any?, onReply: ((types.Reply) -> ())?)
   self.queue.send(op, args, function(reply)
     if onReply then
       onReply(reply)
     elseif not reply.ok then
-      M.say(self, text.replyError(reply), true)
+      M.sayFailure(self, reply)
     end
 
     M.invalidate(self)

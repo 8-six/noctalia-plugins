@@ -3,7 +3,9 @@
 
 local cardlib = require("../lib/card.luau")
 local context = require("./context.luau")
+local interaction = require("../lib/interaction.luau")
 local kit = require("../ui/kit.luau")
+local looks = require("../lib/look.luau")
 local picker = require("./picker.luau")
 local preview = require("./preview.luau")
 local style = require("../ui/style.luau")
@@ -11,10 +13,19 @@ local types = require("../lib/types.luau")
 
 type Panel = context.Panel
 
-type View = { id: string, from: string? }
+type View = {
+  id: string,
+  from: string?, -- one of the usual ranges, or nil for the card's own
+  zooms: { types.Range }, -- ranges dragged on the chart, the last one shown
+}
 
 local HEIGHT, EXPANDED_HEIGHT = 640, 720
+local SHORT_HEIGHT = 340 -- a dial or a number gains nothing from more
+local TABLE_ROW, TABLE_HEAD = 32, 24
+local CHROME = 190 -- the header, the ranges and the frame of the card
 local TALL = "lg"
+local SHORT_KINDS: { [string]: boolean } = { stat = true, gauge = true, piechart = true, bargauge = true }
+local BAR_ROW = 40
 
 local M = {}
 
@@ -22,8 +33,11 @@ local views: { [Panel]: View } = setmetatable({}, { __mode = "k" }) :: any
 
 local function patchFor(view: View): any
   local patch: any = { span = 2, height = TALL }
+  local zoom = view.zooms[#view.zooms]
 
-  if view.from then
+  if zoom then
+    patch.range = zoom
+  elseif view.from then
     patch.range = { from = view.from, to = "now" }
   end
 
@@ -31,13 +45,17 @@ local function patchFor(view: View): any
 end
 
 local function load(self: Panel, view: View)
+  interaction.leave(context.cardUi(self, "preview").chart)
   context.requestPreview(self, { id = view.id, patch = patchFor(view) }, true)
 end
 
-function M.open(self: Panel, card: types.Card)
-  local range: types.Range = card.range or card.source.upstream.time or ({} :: types.Range)
-  local view: View = { id = card.id, from = if picker.isPreset(range.from, range.to) then range.from else nil }
+local function show(self: Panel, card: types.Card, view: View)
   views[self] = view
+  local before = context.cardUi(self, card.id).chart
+  local chart = context.cardUi(self, "preview").chart
+  interaction.clear(chart)
+  -- The series picked in the grid is still the one of interest.
+  chart.focus = before.focus
   context.go(self, "detail")
   load(self, view)
   local current = self.preview
@@ -47,9 +65,80 @@ function M.open(self: Panel, card: types.Card)
   end
 end
 
+function M.open(self: Panel, card: types.Card)
+  local effective = cardlib.effective(card)
+  local isPreset = picker.isPreset(effective.from, effective.to)
+  show(self, card, { id = card.id, from = if isPreset then effective.from else nil, zooms = {} })
+end
+
+local function rangeOf(from: number, to: number): types.Range
+  return { from = tostring(math.floor(from)), to = tostring(math.floor(to)) }
+end
+
+-- Opens at a range dragged on the card, in ms.
+function M.openRange(self: Panel, card: types.Card, from: number, to: number)
+  local effective = cardlib.effective(card)
+  local isPreset = picker.isPreset(effective.from, effective.to)
+  show(self, card, {
+    id = card.id,
+    from = if isPreset then effective.from else nil,
+    zooms = { rangeOf(from, to) },
+  })
+end
+
 function M.card(self: Panel): types.Card?
   local view = views[self]
   return if view then context.findCard(self, view.id) else nil
+end
+
+-- As tall as the content deserves: a dial in the middle of an empty page looks broken.
+local function heightFor(self: Panel, card: types.Card): number
+  local state = if self.preview then self.preview.state else nil
+  local model = if state then state.model else nil
+  local kind = if model then model.kind else cardlib.kind(card)
+  local most = math.min(if self.isExpanded then EXPANDED_HEIGHT else HEIGHT, self.maxHeight - CHROME)
+
+  if model and model.table and kind == "table" then
+    return math.clamp(TABLE_HEAD + model.table.total * TABLE_ROW, SHORT_HEIGHT, most)
+  end
+
+  if SHORT_KINDS[kind] then
+    local items = if model and model.items then #model.items else 0
+    return math.clamp(items * BAR_ROW, math.min(SHORT_HEIGHT, most), most)
+  end
+
+  return most
+end
+
+local function rangeBar(self: Panel, view: View): { UiNode }
+  local isZoomed = #view.zooms > 0
+  -- Something is always marked: a range that is not in the list shows as "other".
+  local isOther = isZoomed or view.from == nil
+
+  local bar = {
+    picker.ranges(if isOther then picker.CUSTOM else view.from, isOther, function(from)
+      if from == picker.CUSTOM then
+        return
+      end
+
+      view.from, view.zooms = from, {}
+      load(self, view)
+    end),
+  }
+
+  if isZoomed then
+    table.insert(
+      bar,
+      kit.button("zoom-out", noctalia.tr("detail.zoom_out"), "zoom-out", "ghost", function()
+        table.remove(view.zooms)
+        load(self, view)
+      end)
+    )
+  end
+
+  table.insert(bar, ui.spacer({ key = "gap", flexGrow = 1 }))
+
+  return bar
 end
 
 function M.draw(self: Panel, onEdit: (types.Card) -> (), openLink: (types.Card) -> ()): UiNode
@@ -60,13 +149,7 @@ function M.draw(self: Panel, onEdit: (types.Card) -> (), openLink: (types.Card) 
     return ui.spacer({ flexGrow = 1 })
   end
 
-  local bar = {
-    picker.ranges(view.from, false, function(from)
-      view.from = from
-      load(self, view)
-    end),
-    ui.spacer({ key = "gap", flexGrow = 1 }),
-  }
+  local bar = rangeBar(self, view)
 
   if cardlib.isImport(card) then
     table.insert(
@@ -86,7 +169,16 @@ function M.draw(self: Panel, onEdit: (types.Card) -> (), openLink: (types.Card) 
 
   return ui.column({ flexGrow = 1, gap = style.SPACE.md }, {
     ui.row({ key = "ranges", gap = style.SPACE.sm, align = "center" }, bar),
-    preview.draw(self, cardlib.title(card), self.width, if self.isExpanded then EXPANDED_HEIGHT else HEIGHT),
+    preview.draw(self, {
+      title = cardlib.title(card),
+      width = self.width,
+      height = heightFor(self, card),
+      look = looks.detailed(looks.forCard(self.look, card.look)),
+      onZoom = function(from, to)
+        table.insert(view.zooms, rangeOf(from, to))
+        load(self, view)
+      end,
+    }),
   })
 end
 

@@ -4,7 +4,9 @@
 
 local chart = require("./chart.luau")
 local columnchart = require("./columnchart.luau")
+local interaction = require("../lib/interaction.luau")
 local legend = require("./legend.luau")
+local looks = require("../lib/look.luau")
 local modelLib = require("../lib/model.luau")
 local motion = require("./motion.luau")
 local readouts = require("./readouts.luau")
@@ -24,16 +26,18 @@ export type Props = {
   height: number,
   padding: number,
   tween: readouts.Tween,
-  focus: number?,
-  column: number?,
-  onColumn: ((column: number?) -> ())?,
-  onFocus: ((index: number?) -> ())?,
+  look: looks.Look,
+  chart: interaction.State,
+  events: interaction.Events?,
+  moment: number?, -- where the pointer is in another card
   actions: { Action },
+  isQuiet: boolean?, -- something else on the screen already explains the error
 }
 
 local PULSE_MS = 1400
-local AXIS_MIN_HEIGHT = 90
+local AXIS_MIN_HEIGHT, MIN_PLOT = 90, 108 -- the legend grows only while the plot keeps this much
 local LEGEND_ROW = 28
+local QUIET_OPACITY = 0.45
 local BADGE_MIN_HEIGHT = 130
 local SKELETON_BARS = table.freeze({ 0.35, 0.55, 0.45, 0.7, 0.6, 0.85, 0.65, 0.9, 0.75, 0.6, 0.8, 0.5 })
 local ERROR_GLYPHS: { [string]: string } = {
@@ -162,35 +166,55 @@ local function message(props: Props, glyph: string, color: string, title: string
   }, children)
 end
 
+-- A card waiting for something fixed elsewhere.
+local function quiet(props: Props, glyph: string): UiNode
+  return ui.row({
+    key = "quiet",
+    width = props.width,
+    height = props.height,
+    align = "center",
+    justify = "center",
+    opacity = QUIET_OPACITY,
+  }, { ui.glyph({ name = glyph, size = 24, color = "on_surface_variant" }) })
+end
+
 local function charted(props: Props, model: Model, reveal: number): UiNode
+  local look, inner = props.look, props.width - 2 * props.padding
   local legendProps: legend.Props = {
     model = model,
-    width = props.width - 2 * props.padding,
-    maxRows = math.clamp((props.height - AXIS_MIN_HEIGHT) // LEGEND_ROW, 1, 3),
-    focus = props.focus,
-    onFocus = props.onFocus,
+    width = inner,
+    maxRows = math.clamp((props.height - MIN_PLOT) // LEGEND_ROW, 1, look.legendRows),
+    look = look,
+    state = props.chart,
+    events = props.events,
   }
-  local drawChart = if model.kind == "barchart" then columnchart.draw else chart.draw
-  local top = legend.height(legendProps) + style.SPACE.sm
-  local chartHeight = math.max(24, props.height - top)
+  local legendHeight = legend.height(legendProps)
+  local taken = if legendHeight > 0 then legendHeight + style.SPACE.sm else 0
+  local chartHeight = math.max(24, props.height - taken)
+  local isBelow = look.legend == "bottom" and not legend.isHeadline(model)
 
-  return stack.new(props.width, props.height, {
-    stack.at(props.padding, 0, legend.draw(legendProps, props.tween)),
-    stack.at(
-      0,
-      top,
-      drawChart({
-        model = model,
-        width = props.width,
-        height = chartHeight,
-        reveal = reveal,
-        focus = props.focus,
-        column = props.column,
-        hasAxis = chartHeight >= AXIS_MIN_HEIGHT,
-        onColumn = props.onColumn,
-      })
-    ),
-  }, model.kind)
+  local chartProps: chart.Props = {
+    model = model,
+    width = inner,
+    height = chartHeight,
+    reveal = reveal,
+    look = look,
+    state = props.chart,
+    events = props.events,
+    moment = props.moment,
+    hasAxis = look.hasAxis and chartHeight >= AXIS_MIN_HEIGHT,
+  }
+
+  local drawn = if model.kind == "barchart" then columnchart.draw(chartProps) else chart.draw(chartProps)
+  local layers = { stack.at(props.padding, if isBelow then 0 else taken, drawn) }
+
+  if legendHeight > 0 then
+    local y = if isBelow then chartHeight + style.SPACE.sm else 0
+    -- Under the chart, so that a tooltip taller than the plot covers it.
+    table.insert(layers, 1, stack.at(props.padding, y, legend.draw(legendProps, props.tween)))
+  end
+
+  return stack.new(props.width, props.height, layers, model.kind)
 end
 
 local function content(props: Props, model: Model): UiNode
@@ -233,10 +257,16 @@ local function data(props: Props, model: Model): UiNode
     )
   end
 
-  return draw(
-    model,
-    { width = props.width, height = props.height, padding = props.padding, tween = props.tween, reveal = reveal }
-  )
+  return draw(model, {
+    width = props.width,
+    height = props.height,
+    padding = props.padding,
+    tween = props.tween,
+    reveal = reveal,
+    look = props.look,
+    state = props.chart,
+    events = props.events,
+  })
 end
 
 function M.draw(props: Props): UiNode
@@ -250,15 +280,20 @@ function M.draw(props: Props): UiNode
 
   if model == nil then
     local glyph = ERROR_GLYPHS[state.errorKind or ""] or "alert-triangle"
+
+    if props.isQuiet then
+      return quiet(props, glyph)
+    end
+
     return message(props, glyph, "error", text.errorTitle(state.errorKind), text.errorDetail(state))
   end
 
   if not modelLib.hasData(model) then
-    local quiet = table.clone(props)
-    quiet.actions = {}
+    local plain = table.clone(props)
+    plain.actions = {}
 
     return message(
-      quiet,
+      plain,
       "chart-dots",
       "on_surface_variant",
       noctalia.tr("card.no_data"),

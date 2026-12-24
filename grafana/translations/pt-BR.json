@@ -54,7 +54,8 @@
       "other": "{count} cartões"
     },
     "expand": "Abrir a versão grande",
-    "shrink": "Voltar à versão compacta"
+    "shrink": "Voltar à versão compacta",
+    "settings": "Configurações do plugin"
   },
   "card": {
     "no_data": "Sem dados",
@@ -77,17 +78,20 @@
     "total": "no total",
     "no_data_hint": "A consulta rodou e não trouxe nada neste período.",
     "retry": "Tentar de novo",
-    "fix_connection": "Corrigir conexão"
+    "fix_connection": "Corrigir conexão",
+    "pin_hint": "Clique de novo para soltar"
   },
   "menu": {
     "edit": "Editar",
     "refresh": "Atualizar agora",
-    "sync": "Conferir mudanças no Grafana",
+    "sync": "Conferir Grafana",
     "open": "Abrir no Grafana",
     "copy_value": "Copiar valor",
     "duplicate": "Duplicar",
     "delete": "Excluir",
-    "copy": "Copiar valor"
+    "copy": "Copiar valor",
+    "first": "Mover para o início",
+    "last": "Mover para o fim"
   },
   "common": {
     "save": "Salvar",
@@ -122,7 +126,6 @@
     "test": "Testar",
     "testing": "Testando…",
     "test_ok": "Conectado como {login} · Grafana {version}",
-    "test_fail": "Falhou em {step}:",
     "saved": "Conexão salva (senha: {store})",
     "deleted": "Conexão excluída",
     "used_by": {
@@ -140,7 +143,12 @@
     "org_hint": "Só para Grafanas com várias.",
     "need_url": "Comece com http:// ou https://",
     "need_username": "Digite o usuário",
-    "need_password": "Digite a senha ou o token"
+    "need_password": "Digite a senha ou o token",
+    "failed": {
+      "health": "Falha ao falar com o servidor:",
+      "user": "Falha no login:",
+      "other": "O teste falhou:"
+    }
   },
   "auth": {
     "basic": "Usuário e senha",
@@ -156,10 +164,6 @@
       "file": "Arquivo que só você lê, junto dos dados do plugin.",
       "external": "Arquivo que você mantém (pass, sops…)."
     }
-  },
-  "step": {
-    "health": "o servidor",
-    "user": "o login"
   },
   "add": {
     "title": "Adicionar cartão",
@@ -266,7 +270,8 @@
     "range_custom": "Outro",
     "stacked": "Empilhar as colunas",
     "sync_mode": "Quando o painel mudar no Grafana",
-    "detach": "Escrever minha consulta"
+    "detach": "Escrever minha consulta",
+    "look_follow": "Como nas configurações"
   },
   "sync": {
     "mode_auto": "Atualizar",
@@ -428,6 +433,211 @@
     "show_title": {
       "label": "Mostrar título",
       "description": "Título do cartão e idade dos dados acima do gráfico."
+    },
+    "card_outline": {
+      "label": "Contorno nos cartões",
+      "description": "Dá a cada cartão o mesmo contorno do painel."
+    },
+    "card_outline_width": {
+      "label": "Espessura do contorno",
+      "description": "Em pixels. 0 segue o painel."
+    },
+    "card_outline_color": {
+      "label": "Cor do contorno",
+      "description": "Vazio segue o painel."
+    },
+    "card_background": {
+      "label": "Fundo dos cartões",
+      "description": "Quanto os cartões se destacam do painel.",
+      "options": {
+        "filled": "Cheio",
+        "soft": "Suave",
+        "clear": "Nenhum"
+      }
+    },
+    "card_radius": {
+      "label": "Cantos dos cartões",
+      "description": "Raio em pixels, sob a escala de cantos do shell."
+    },
+    "card_gap": {
+      "label": "Espaço entre os cartões",
+      "description": "Em pixels."
+    },
+    "card_padding": {
+      "label": "Espaço dentro dos cartões",
+      "description": "Em pixels."
+    },
+    "show_card_age": {
+      "label": "Mostrar a idade dos dados",
+      "description": "Dados velhos sempre são marcados."
+    },
+    "card_actions": {
+      "label": "Botões do cartão",
+      "description": "Quando os botões do cartão aparecem.",
+      "options": {
+        "hover": "Com o ponteiro em cima",
+        "always": "Sempre"
+      }
+    },
+    "text_scale": {
+      "label": "Tamanho do texto",
+      "description": "1 é o tamanho normal."
+    },
+    "animations": {
+      "label": "Animações",
+      "description": "Também segue a opção de animações do shell."
+    },
+    "panel_height": {
+      "label": "Altura do painel",
+      "description": "Ajustar cresce com os cartões e os encolhe no limite da tela, para não rolar enquanto couberem. Seguir mantém o tamanho deles e rola depois da tela.",
+      "options": {
+        "fit": "Ajustar à tela",
+        "content": "Seguir os cartões",
+        "fixed": "Limite fixo"
+      }
+    },
+    "panel_max_height": {
+      "label": "Limite de altura",
+      "description": "Em pixels. Depois dele, o painel rola."
+    },
+    "row_height": {
+      "label": "Altura dos cartões",
+      "description": "Altura do conteúdo de um cartão médio, em pixels. Os baixos e os altos acompanham."
+    },
+    "fill_rows": {
+      "label": "Preencher as linhas",
+      "description": "O último cartão da linha ocupa o espaço que sobra. Um cartão sozinho mantém a largura."
+    },
+    "palette": {
+      "label": "Cores dos gráficos",
+      "description": "Para os cartões com as cores do tema.",
+      "options": {
+        "theme": "Tema",
+        "cool": "Frias",
+        "warm": "Quentes",
+        "mono": "Uma cor"
+      }
+    },
+    "line_style": {
+      "label": "Linhas",
+      "description": "Como as amostras são ligadas.",
+      "options": {
+        "smooth": "Suaves",
+        "linear": "Retas",
+        "step": "Degraus"
+      }
+    },
+    "line_width": {
+      "label": "Espessura das linhas",
+      "description": "Em pixels."
+    },
+    "line_fill": {
+      "label": "Preenchimento sob as linhas",
+      "description": "Muitas séries preenchidas podem se esconder.",
+      "options": {
+        "none": "Nenhum",
+        "single": "Só série sozinha",
+        "all": "Todas"
+      }
+    },
+    "fill_opacity": {
+      "label": "Opacidade do preenchimento",
+      "description": "De 0 a 0,8."
+    },
+    "show_grid": {
+      "label": "Linhas de grade",
+      "description": "Linhas nos valores do eixo."
+    },
+    "show_axis": {
+      "label": "Eixos",
+      "description": "Valores e horários em volta do gráfico. É sobre os horários que se arrasta um intervalo."
+    },
+    "show_thresholds": {
+      "label": "Limites",
+      "description": "Os limites definidos no Grafana, em gráficos, medidores e barras."
+    },
+    "show_points": {
+      "label": "Pontos",
+      "description": "Marca cada amostra quando há espaço entre elas."
+    },
+    "legend": {
+      "label": "Legenda",
+      "description": "Um gráfico de uma série só mostra o valor no lugar.",
+      "options": {
+        "top": "Em cima",
+        "bottom": "Embaixo",
+        "hidden": "Escondida"
+      }
+    },
+    "legend_rows": {
+      "label": "Linhas da legenda",
+      "description": "No máximo. O gráfico sempre mantém a parte dele no cartão."
+    },
+    "legend_value": {
+      "label": "Valor na legenda",
+      "description": "Some quando isso deixa mais séries aparecerem.",
+      "options": {
+        "last": "Último",
+        "min": "Menor",
+        "max": "Maior",
+        "none": "Nenhum"
+      }
+    },
+    "tooltip": {
+      "label": "Valores sob o ponteiro",
+      "description": "O que aparece ao apontar para um gráfico.",
+      "options": {
+        "all": "Todas as séries",
+        "single": "A mais próxima",
+        "none": "Nada"
+      }
+    },
+    "shared_crosshair": {
+      "label": "Cursor compartilhado",
+      "description": "Os outros gráficos de tempo marcam o mesmo momento."
+    },
+    "chart_click": {
+      "label": "Clique no gráfico",
+      "description": "Fixar mantém os valores na tela e compara outros momentos com eles.",
+      "options": {
+        "inspect": "Fixar os valores",
+        "open": "Abrir o cartão"
+      }
+    },
+    "column_radius": {
+      "label": "Cantos das colunas",
+      "description": "Em pixels."
+    },
+    "show_column_values": {
+      "label": "Valores nas colunas",
+      "description": "Escritos sobre as colunas largas o bastante."
+    },
+    "pie_style": {
+      "label": "Proporções",
+      "description": "Como um gráfico de pizza é desenhado.",
+      "options": {
+        "donut": "Rosca",
+        "bar": "Barra"
+      }
+    },
+    "gauge_style": {
+      "label": "Medidores",
+      "description": "O arco mostra as pontas da escala.",
+      "options": {
+        "arc": "Arco",
+        "ring": "Anel"
+      }
+    },
+    "show_sparkline": {
+      "label": "Histórico nos números",
+      "description": "Uma linha pequena do período sob os valores."
+    },
+    "show_change": {
+      "label": "Variação no período",
+      "description": "A porcentagem ao lado dos valores."
     }
+  },
+  "detail": {
+    "zoom_out": "Intervalo anterior"
   }
 }

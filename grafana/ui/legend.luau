@@ -1,8 +1,11 @@
 --!strict
--- What stands above a time chart: the headline of a single series, or one entry per series.
+-- What goes with a chart: the headline of a single series, or one entry per series. A click on an
+-- entry shows that series alone, and pointing at it fades the others.
 
 local chart = require("./chart.luau")
 local columnchart = require("./columnchart.luau")
+local interaction = require("../lib/interaction.luau")
+local looks = require("../lib/look.luau")
 local palette = require("./palette.luau")
 local readouts = require("./readouts.luau")
 local style = require("./style.luau")
@@ -16,15 +19,28 @@ export type Props = {
   model: Model,
   width: number,
   maxRows: number,
-  focus: number?,
-  onFocus: ((index: number?) -> ())?,
+  look: looks.Look,
+  state: interaction.State,
+  events: interaction.Events?,
 }
 
-type Entry = { name: string, color: string, value: number?, unit: string?, first: number? }
+type Entry = {
+  name: string,
+  color: string,
+  value: number?, -- the newest, or the total of a column chart
+  min: number?,
+  max: number?,
+  unit: string?,
+  first: number?,
+}
 
-local ENTRY_WIDTH, ENTRY_HEIGHT = 150, 24
+-- How the entries share the width.
+type Grid = { columns: number, rows: number, width: number, hasValues: boolean }
+
+local ENTRY_WIDTH, NARROW_ENTRY_WIDTH, ENTRY_HEIGHT = 148, 84, 24
 local HEADLINE_HEIGHT = 44
 local GAP = style.SPACE.xs
+local MAX_NAMES = 12 -- in the tooltip of "+N"
 
 local M = {}
 
@@ -36,14 +52,17 @@ local function columnValue(model: Model, group: types.ColumnGroup): number?
   return if string.find(unit, "^percent") then group.values[#group.values] else group.total
 end
 
+-- The colors come later, because the theme can change while the data stays.
 local function buildEntries(model: Model): { Entry }
   local entries: { Entry } = {}
 
   for i, series in model.series or {} do
     table.insert(entries, {
       name = text.seriesName(series.name, i),
-      color = chart.color(model, i),
+      color = "",
       value = series.last,
+      min = series.min,
+      max = series.max,
       unit = series.unit or model.unit,
       first = series.first,
     })
@@ -52,8 +71,10 @@ local function buildEntries(model: Model): { Entry }
   for i, group in if model.columns then model.columns.groups else {} do
     table.insert(entries, {
       name = text.seriesName(group.name, i),
-      color = columnchart.color(model, i),
+      color = "",
       value = columnValue(model, group),
+      min = math.min(math.huge, table.unpack(group.values)),
+      max = math.max(-math.huge, table.unpack(group.values)),
       unit = group.unit or model.unit,
     })
   end
@@ -61,37 +82,78 @@ local function buildEntries(model: Model): { Entry }
   return entries
 end
 
-local function entriesOf(model: Model): { Entry }
+local function entriesOf(props: Props): { Entry }
+  local model = props.model
   local entries = cache[model] or buildEntries(model)
+  local colorOf = if model.columns then columnchart.color else chart.color
   cache[model] = entries
+
+  for i, entry in entries do
+    entry.color = colorOf(model, i, props.look)
+  end
 
   return entries
 end
 
-local function columnsFor(props: Props): number
-  return math.max(1, (props.width + GAP) // (ENTRY_WIDTH + GAP))
+local function gridOf(props: Props, count: number, entryWidth: number, hasValues: boolean): Grid
+  local columns = math.max(1, (props.width + GAP) // (entryWidth + GAP))
+
+  return {
+    columns = columns,
+    rows = math.min(math.max(1, props.maxRows), math.ceil(count / columns)),
+    width = (props.width - (columns - 1) * GAP) / columns,
+    hasValues = hasValues,
+  }
 end
 
+-- Values are dropped when that lets more series show.
+local function bestGrid(props: Props, count: number): Grid
+  local hasValues = props.look.legendValue ~= "none"
+  local wide = gridOf(props, count, if hasValues then ENTRY_WIDTH else NARROW_ENTRY_WIDTH, hasValues)
+
+  if not hasValues or wide.columns * wide.rows >= count then
+    return wide
+  end
+
+  local narrow = gridOf(props, count, NARROW_ENTRY_WIDTH, false)
+
+  return if narrow.columns * narrow.rows >= count or wide.columns * wide.rows < 2 then narrow else wide
+end
+
+local function countOf(model: Model): number
+  return #(model.series or {}) + (if model.columns then #model.columns.groups else 0) + (model.hiddenSeries or 0)
+end
+
+-- A chart of one series always keeps its number: it is what the card is about.
 function M.height(props: Props): number
-  local count = #entriesOf(props.model)
+  local count = countOf(props.model)
 
   if count <= 1 then
     return HEADLINE_HEIGHT
   end
 
-  local rows = math.min(props.maxRows, math.ceil(count / columnsFor(props)))
+  if props.look.legend == "hidden" then
+    return 0
+  end
+
+  local rows = bestGrid(props, count).rows
 
   return rows * ENTRY_HEIGHT + (rows - 1) * GAP
 end
 
-local function headline(model: Model, source: Entry, tween: readouts.Tween): UiNode
+function M.isHeadline(model: Model): boolean
+  return countOf(model) <= 1
+end
+
+local function headline(props: Props, source: Entry, tween: readouts.Tween): UiNode
+  local model = props.model
   local isTotal = model.columns ~= nil and not string.find(source.unit or "", "^percent")
   local step = if isTotal then nil else thresholds.active(model.thresholds, source.value)
   local color = palette.threshold(if step then step.color else nil, model.colors, "on_surface")
   local children = {
     readouts.number(source.value, source.unit, model.decimals, color, style.TYPE.hero, tween, "last"),
   }
-  local delta = readouts.delta(source.first, source.value)
+  local delta = if props.look.hasDelta then readouts.delta(source.first, source.value) else nil
 
   if delta then
     table.insert(children, ui.column({ paddingV = 7 }, { delta }))
@@ -104,47 +166,89 @@ local function headline(model: Model, source: Entry, tween: readouts.Tween): UiN
   return ui.row({ key = "headline", height = HEADLINE_HEIGHT, gap = style.SPACE.md, align = "end" }, children)
 end
 
-local function chip(props: Props, source: Entry, index: number, width: number): UiNode
-  local isFocused = props.focus == index
-  local onFocus = props.onFocus
+local function shownValue(entry: Entry, kind: string): number?
+  if kind == "min" then
+    return entry.min
+  end
+
+  return if kind == "max" then entry.max else entry.value
+end
+
+local function chip(props: Props, source: Entry, index: number, grid: Grid): UiNode
+  local state, events = props.state, props.events
+  local isFocused = state.focus == index
+  local children = {
+    ui.box({ width = 10, height = 4, radius = 2, fill = source.color }),
+    ui.label({
+      text = source.name,
+      fontSize = style.TYPE.caption,
+      color = if isFocused then "on_surface" else "on_surface_variant",
+      flexGrow = 1,
+      maxLines = 1,
+    }),
+  }
+
+  if grid.hasValues then
+    table.insert(
+      children,
+      ui.label({
+        text = text.value(shownValue(source, props.look.legendValue), source.unit, props.model.decimals),
+        fontSize = style.TYPE.caption,
+        fontWeight = "semibold",
+        color = "on_surface",
+      })
+    )
+  end
 
   return ui.row({
     key = `entry{index}`,
-    width = width,
+    width = grid.width,
     height = ENTRY_HEIGHT,
     gap = 6,
     align = "center",
     paddingH = 8,
     radius = style.FULL,
-    fill = if isFocused then "primary/0.16" else "on_surface/0.05",
-    opacity = if props.focus == nil or isFocused then 1 else 0.6,
-    onClick = if onFocus
+    fill = if isFocused then "primary/0.16" elseif state.hint == index then "on_surface/0.1" else "on_surface/0.05",
+    opacity = if state.focus == nil or isFocused then 1 else 0.5,
+    onClick = if events
       then function()
-        onFocus(if isFocused then nil else index)
+        events.onFocus(index)
       end
       else nil,
-  }, {
-    ui.box({ width = 8, height = 8, radius = 4, fill = source.color }),
-    ui.label({
-      text = source.name,
-      fontSize = style.TYPE.caption,
-      color = "on_surface_variant",
-      flexGrow = 1,
-      maxLines = 1,
-    }),
-    ui.label({
-      text = text.value(source.value, source.unit, props.model.decimals),
-      fontSize = style.TYPE.caption,
-      fontWeight = "semibold",
-      color = "on_surface",
-    }),
-  })
+    onHover = if events
+      then function(isIn)
+        if isIn == "true" then
+          events.onHint(index)
+        elseif state.hint == index then
+          events.onHint(nil)
+        end
+      end
+      else nil,
+  }, children)
 end
 
-local function rest(count: number, width: number): UiNode
-  return ui.row({ key = "rest", width = width, height = ENTRY_HEIGHT, align = "center", paddingH = 8 }, {
+-- How many series did not fit, with their names under the pointer.
+local function rest(entries: { Entry }, shown: number, total: number, width: number): UiNode
+  local names: { string } = {}
+
+  for i = shown + 1, math.min(#entries, shown + MAX_NAMES) do
+    table.insert(names, entries[i].name)
+  end
+
+  if total > shown + #names then
+    table.insert(names, "…")
+  end
+
+  return ui.row({
+    key = "rest",
+    width = width,
+    height = ENTRY_HEIGHT,
+    align = "center",
+    paddingH = 8,
+    tooltip = table.concat(names, "\n"),
+  }, {
     ui.label({
-      text = noctalia.tr("card.more", { count = count }),
+      text = noctalia.tr("card.more", { count = total - shown }),
       fontSize = style.TYPE.caption,
       color = "on_surface_variant",
     }),
@@ -152,28 +256,27 @@ local function rest(count: number, width: number): UiNode
 end
 
 function M.draw(props: Props, tween: readouts.Tween): UiNode
-  local entries = entriesOf(props.model)
+  local entries = entriesOf(props)
 
-  if #entries == 1 then
-    return headline(props.model, entries[1], tween)
+  if M.isHeadline(props.model) and entries[1] then
+    return headline(props, entries[1], tween)
   end
 
-  local columns = columnsFor(props)
-  local width = (props.width - (columns - 1) * GAP) / columns
-  local total = #entries + (props.model.hiddenSeries or 0)
-  local cells = columns * props.maxRows
-  local shown = if total > cells then cells - 1 else #entries
+  local total = countOf(props.model)
+  local grid = bestGrid(props, total)
+  local cells = grid.columns * grid.rows
+  local shown = math.min(#entries, if total > cells then cells - 1 else total)
   local rows: { UiNode } = {}
 
-  for first = 1, math.min(total, cells), columns do
+  for first = 1, math.min(total, cells), grid.columns do
     local chips: { UiNode } = {}
 
-    for index = first, math.min(first + columns - 1, shown) do
-      table.insert(chips, chip(props, entries[index], index, width))
+    for index = first, math.min(first + grid.columns - 1, shown) do
+      table.insert(chips, chip(props, entries[index], index, grid))
     end
 
-    if total > shown and first + columns > shown then
-      table.insert(chips, rest(total - shown, width))
+    if total > shown and first + grid.columns > shown then
+      table.insert(chips, rest(entries, shown, total, grid.width))
     end
 
     table.insert(rows, ui.row({ key = `entries{first}`, gap = GAP }, chips))

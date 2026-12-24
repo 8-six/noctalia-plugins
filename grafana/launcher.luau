@@ -10,6 +10,7 @@ local types = require("./lib/types.luau")
 
 local BASE_SCORE, PREFIX_BONUS, IMPORT_SCORE = 50, 10, 100
 local ORDER_WEIGHT = 0.01
+local MAX_VALUES = 3
 local DEFAULT_GLYPH = "chart-line"
 local GLYPHS: { [string]: string } = {
   barchart = "chart-bar",
@@ -25,11 +26,18 @@ local queue = cmd.new("launcher")
 
 local function subtitle(card: types.Card): string
   local state: types.CardState? = noctalia.state.get(keys.CARD_PREFIX .. card.id)
-  local value = headline.of(state, 1)
+  local values = headline.list(state, MAX_VALUES)
   local parts: { string } = {}
 
-  if value then
-    table.insert(parts, value.full)
+  for _, value in values do
+    -- One value alone needs no name: the title says what it is.
+    table.insert(parts, if #values > 1 then `{value.name}: {value.full}` else value.full)
+  end
+
+  local hidden = headline.count(state) - #values
+
+  if hidden > 0 then
+    table.insert(parts, noctalia.tr("card.more", { count = hidden }))
   end
 
   if card.source.dashboardTitle then

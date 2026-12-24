@@ -6,6 +6,7 @@ local cache = require("./cache.luau")
 local cardlib = require("../lib/card.luau")
 local importer = require("./importer.luau")
 local keys = require("../lib/keys.luau")
+local layout = require("../lib/layout.luau")
 local pipeline = require("./pipeline.luau")
 local query = require("../lib/query.luau")
 local syncer = require("./syncer.luau")
@@ -20,7 +21,19 @@ local UNDO_WINDOW_MS = 10 * 60 * 1000
 local PREVIEW_MAX_AGE_MS = 30000
 
 -- Fields a patch replaces whole. An empty text clears them.
-local PLAIN_FIELDS = table.freeze({ "range", "vars", "refresh", "sync", "span", "height", "colors", "connection" })
+local PLAIN_FIELDS = table.freeze({
+  "range",
+  "vars",
+  "refresh",
+  "sync",
+  "span",
+  "height",
+  "size",
+  "bodyHeight",
+  "look",
+  "colors",
+  "connection",
+})
 
 local M = {}
 
@@ -183,6 +196,35 @@ function M.move(app: App, args: any, reply: ReplyFn)
   table.insert(order, math.clamp(math.floor(to), 1, #order + 1), args.id)
   apps.save(app)
   reply({ ok = true })
+end
+
+-- Widths in twelfths and body heights in pixels, by card: { units, bodies, isWide }.
+function M.resize(app: App, args: any, reply: ReplyFn)
+  for id, units in util.asTable(args.units) do
+    local card, width = apps.findCard(app, id), tonumber(units)
+
+    if card and width then
+      local size = card.size or {}
+
+      if args.isWide then
+        size.wide = layout.clampUnits(width)
+      else
+        size.compact = layout.clampUnits(width)
+      end
+
+      card.size = size
+    end
+  end
+
+  for id, body in util.asTable(args.bodies) do
+    local card, height = apps.findCard(app, id), tonumber(body)
+
+    if card and height then
+      card.bodyHeight = layout.clampBody(height)
+    end
+  end
+
+  reply({ ok = apps.save(app) })
 end
 
 -- ── Notices from sync ───────────────────────────────────────────────────────

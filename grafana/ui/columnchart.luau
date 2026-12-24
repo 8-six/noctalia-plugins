@@ -3,6 +3,8 @@
 
 local axis = require("./axis.luau")
 local cell = require("./cell.luau")
+local interaction = require("../lib/interaction.luau")
+local looks = require("../lib/look.luau")
 local palette = require("./palette.luau")
 local plotlib = require("./plot.luau")
 local stack = require("./stack.luau")
@@ -18,10 +20,10 @@ export type Props = {
   width: number,
   height: number,
   reveal: number,
-  focus: number?,
-  column: number?, -- zero-based category under the pointer
+  look: looks.Look,
+  state: interaction.State, -- columns are zero-based categories
+  events: interaction.Events?,
   hasAxis: boolean,
-  onColumn: ((column: number?) -> ())?,
 }
 
 type Plot = {
@@ -31,28 +33,33 @@ type Plot = {
   scale: axis.Scale,
   ticks: { plotlib.Tick },
   marks: { plotlib.Mark },
-  bars: { [string]: UiNode }, -- the drawn columns by focus
+  bars: { [string]: UiNode }, -- the drawn columns by the series picked and pointed at
 }
 
-local COLUMN_SHARE, MAX_COLUMN = 0.72, 44
-local GROUP_GAP, SEGMENT_GAP = 2, 1
+local COLUMN_SHARE, MAX_COLUMN = 0.66, 36
+local GROUP_GAP, MIN_GROUP_STEP = 2, 6
 local LABEL_ROOM = 12
 local VALUE_MIN_STEP, VALUE_HEIGHT = 40, 16
+local TICK_HEIGHT = 4
 local DIMMED = 0.2
-local INSET = 8
+local INSET = 4
+local MAX_KEPT = 6
+local MIN_TOOLTIP_HEIGHT = 60
 
 local M = {}
 
 local plots: { [Model]: { [string]: Plot } } = setmetatable({}, { __mode = "k" }) :: any
 
-function M.color(model: Model, index: number): string
+function M.color(model: Model, index: number, look: looks.Look): string
   local columns = model.columns
   local group = if columns then columns.groups[index] else nil
 
-  return palette.series(index, if group then group.color else nil, model.colors)
+  return palette.series(index, if group then group.color else nil, model.colors, look.palette)
 end
 
--- One label every few columns, so they never touch.
+-- ── Building ────────────────────────────────────────────────────────────────
+
+-- One label every few columns, so they never touch, each centered under its own column.
 local function marksOf(names: { string }, step: number, width: number): { plotlib.Mark }
   local longest = 0
 
@@ -67,7 +74,7 @@ local function marksOf(names: { string }, step: number, width: number): { plotli
   for i = #names, 1, -every do
     local x = INSET + (i - 0.5) * step - room / 2
 
-    if x >= 0 and x + room <= width + LABEL_ROOM then
+    if x >= -LABEL_ROOM / 2 and x + room <= width + LABEL_ROOM then
       table.insert(marks, { x = x, width = room, label = names[i] })
     end
   end
@@ -75,9 +82,28 @@ local function marksOf(names: { string }, step: number, width: number): { plotli
   return marks
 end
 
+-- One series alone gets the whole height.
+local function scaleOf(model: Model, columns: ColumnsModel, focus: number?): axis.Scale
+  local group = if focus then columns.groups[focus] else nil
+
+  if group == nil or model.yFixedMax then
+    return axis.scale(model)
+  end
+
+  local own = table.clone(model)
+  own.unit = group.unit or model.unit
+  own.yMin, own.yMax = 0, 0
+
+  for _, value in group.values do
+    own.yMin, own.yMax = math.min(own.yMin or 0, value), math.max(own.yMax or 0, value)
+  end
+
+  return axis.scale(own)
+end
+
 local function buildPlot(props: Props, columns: ColumnsModel): Plot
   local model = props.model
-  local scale = axis.scale(model)
+  local scale = scaleOf(model, columns, props.state.focus)
   local height = props.height - (if props.hasAxis then plotlib.FOOTER else 0)
 
   local ticks = if props.hasAxis
@@ -101,23 +127,59 @@ local function buildPlot(props: Props, columns: ColumnsModel): Plot
 end
 
 local function plotOf(props: Props, columns: ColumnsModel): Plot
-  local sizes = plots[props.model]
+  local known = plots[props.model]
 
-  if sizes == nil then
-    sizes = {}
-    plots[props.model] = sizes
+  if known == nil then
+    known = {}
+    plots[props.model] = known
   end
 
-  local key = `{props.width}x{props.height}{props.hasAxis}`
-  local plot = sizes[key] or buildPlot(props, columns)
-  sizes[key] = plot
+  local look = props.look
+  local key = table.concat({
+    props.width,
+    props.height,
+    tostring(props.hasAxis),
+    props.state.focus or 0,
+    look.columnRadius,
+    tostring(look.hasColumnValues),
+    look.palette,
+    palette.stamp(),
+  }, ":")
+  local plot = known[key]
+
+  if plot then
+    return plot
+  end
+
+  local count = 0
+
+  for _ in known do
+    count += 1
+  end
+
+  if count >= MAX_KEPT then
+    table.clear(known)
+  end
+
+  plot = buildPlot(props, columns)
+  known[key] = plot
 
   return plot
 end
 
-type Bar = { x: number, width: number, from: number, to: number, group: number, category: number }
+-- ── Columns ─────────────────────────────────────────────────────────────────
 
-local function addBar(layers: { UiNode }, model: Model, plot: Plot, bar: Bar, focus: number?)
+type Bar = {
+  x: number,
+  width: number,
+  from: number,
+  to: number,
+  group: number,
+  category: number,
+  isEnd: boolean, -- the far end of the column, which is the rounded one
+}
+
+local function addBar(layers: { UiNode }, props: Props, plot: Plot, bar: Bar)
   local top = plot.height * (1 - plotlib.fractionOf(plot.scale, math.max(bar.from, bar.to)))
   local bottom = plot.height * (1 - plotlib.fractionOf(plot.scale, math.min(bar.from, bar.to)))
   local height = bottom - top
@@ -126,79 +188,99 @@ local function addBar(layers: { UiNode }, model: Model, plot: Plot, bar: Bar, fo
     return
   end
 
+  -- A box rounds its four corners. The end of a column goes on under what comes before it, so only
+  -- its far corners show: the next segment or the edge of the plot covers the others.
+  local radius = if bar.isEnd then math.min(props.look.columnRadius, bar.width / 3, height) else 0
+  local isDown = bar.to < bar.from
+  local isOnLine = bar.from == 0 and plot.scale.low < 0 -- the zero line is inside the plot
+  local extra = if isOnLine then 0 else radius
+  local hint = props.state.hint
+
   local node = ui.box({
     key = `bar{bar.category}.{bar.group}`,
     width = bar.width,
-    height = math.max(1, height - (if height > 3 then SEGMENT_GAP else 0)),
-    radius = math.min(4, bar.width / 3, height / 2),
-    fill = M.color(model, bar.group),
-    opacity = if focus == nil or focus == bar.group then 1 else DIMMED,
+    height = math.max(1, height + extra),
+    radius = radius,
+    fill = M.color(props.model, bar.group, props.look),
+    opacity = if hint == nil or hint == bar.group then 1 else DIMMED,
   })
-  table.insert(layers, stack.at(bar.x, top, node))
+  table.insert(layers, stack.at(bar.x, if isDown then top - extra else top, node))
 end
 
-local function stackedColumn(
-  layers: { UiNode },
-  model: Model,
-  plot: Plot,
-  columns: ColumnsModel,
-  i: number,
-  focus: number?
-)
-  local width = math.min(MAX_COLUMN, plot.step * COLUMN_SHARE)
+local function stackedColumn(layers: { UiNode }, props: Props, plot: Plot, columns: ColumnsModel, i: number)
+  local focus = props.state.focus
+  local width = math.max(1, math.min(MAX_COLUMN, plot.step * COLUMN_SHARE))
   local x = INSET + (i - 0.5) * plot.step - width / 2
   local up, down = 0, 0
+  local bars: { Bar } = {}
+  local lastUp: Bar?, lastDown: Bar? = nil, nil
 
   for g, group in columns.groups do
     local value = group.values[i]
-    local from = if value >= 0 then up else down
-    addBar(
-      layers,
-      model,
-      plot,
-      { x = x, width = width, from = from, to = from + value, group = g, category = i },
-      focus
-    )
 
-    if value >= 0 then
-      up += value
-    else
-      down += value
+    if value == 0 or (focus ~= nil and focus ~= g) then
+      continue
     end
+
+    local from = if value > 0 then up else down
+    local bar: Bar = { x = x, width = width, from = from, to = from + value, group = g, category = i, isEnd = false }
+    table.insert(bars, bar)
+
+    if value > 0 then
+      up, lastUp = bar.to, bar
+    else
+      down, lastDown = bar.to, bar
+    end
+  end
+
+  if lastUp then
+    lastUp.isEnd = true
+  end
+
+  if lastDown then
+    lastDown.isEnd = true
+  end
+
+  -- From the far end to the baseline, so that each segment covers the one after it.
+  for b = #bars, 1, -1 do
+    addBar(layers, props, plot, bars[b])
   end
 end
 
-local function sideBySide(
-  layers: { UiNode },
-  model: Model,
-  plot: Plot,
-  columns: ColumnsModel,
-  i: number,
-  focus: number?
-)
-  local count = #columns.groups
-  local gap = if plot.step / count > 6 then GROUP_GAP else 0
+local function sideBySide(layers: { UiNode }, props: Props, plot: Plot, columns: ColumnsModel, i: number)
+  local focus = props.state.focus
+  local count = if focus then 1 else #columns.groups
+  local gap = if plot.step / count > MIN_GROUP_STEP then GROUP_GAP else 0
   local width = math.max(1, math.min(MAX_COLUMN, (plot.step * COLUMN_SHARE - gap * (count - 1)) / count))
   local left = INSET + (i - 0.5) * plot.step - (width * count + gap * (count - 1)) / 2
 
   for g, group in columns.groups do
-    local x = left + (g - 1) * (width + gap)
-    addBar(
-      layers,
-      model,
-      plot,
-      { x = x, width = width, from = 0, to = group.values[i], group = g, category = i },
-      focus
-    )
+    if focus ~= nil and focus ~= g then
+      continue
+    end
+
+    local place = if focus then 0 else g - 1
+    addBar(layers, props, plot, {
+      x = left + place * (width + gap),
+      width = width,
+      from = 0,
+      to = group.values[i],
+      group = g,
+      category = i,
+      isEnd = true,
+    })
   end
 end
 
 -- What a wide column is worth, written above it.
-local function valueLabel(model: Model, plot: Plot, columns: ColumnsModel, i: number): UiNode
+local function valueLabel(props: Props, plot: Plot, columns: ColumnsModel, i: number): UiNode
+  local model, focus = props.model, props.state.focus
   local total = 0
 
-  for _, group in columns.groups do
-    total += math.max(0, group.values[i])
+  for g, group in columns.groups do
+    if focus == nil or focus == g then
+      total += math.max(0, group.values[i])
+    end
   end
 
   local y = plot.height * (1 - plotlib.fractionOf(plot.scale, total)) - VALUE_HEIGHT
@@ -213,7 +295,7 @@ local function valueLabel(model: Model, plot: Plot, columns: ColumnsModel, i: nu
 end
 
 local function barsOf(props: Props, plot: Plot, columns: ColumnsModel): UiNode
-  local key = tostring(props.focus)
+  local key = tostring(props.state.hint)
   local known = plot.bars[key]
 
   if known then
@@ -222,13 +304,14 @@ local function barsOf(props: Props, plot: Plot, columns: ColumnsModel): UiNode
 
   local layers: { UiNode } = {}
   local draw = if columns.isStacked then stackedColumn else sideBySide
-  local hasLabels = plot.step >= VALUE_MIN_STEP and (columns.isStacked or #columns.groups == 1)
+  local isOnePerCategory = columns.isStacked or #columns.groups == 1 or props.state.focus ~= nil
+  local hasLabels = props.look.hasColumnValues and plot.step >= VALUE_MIN_STEP and isOnePerCategory
 
   for i in columns.names do
-    draw(layers, props.model, plot, columns, i, props.focus)
+    draw(layers, props, plot, columns, i)
 
-    if hasLabels and props.focus == nil then
-      table.insert(layers, valueLabel(props.model, plot, columns, i))
+    if hasLabels then
+      table.insert(layers, valueLabel(props, plot, columns, i))
     end
   end
 
@@ -238,20 +321,35 @@ local function barsOf(props: Props, plot: Plot, columns: ColumnsModel): UiNode
   return node
 end
 
-local function readingsAt(props: Props, columns: ColumnsModel, category: number): { plotlib.Reading }
+-- Short lines that tie each label to its column.
+local function ticksOf(plot: Plot): { UiNode }
+  local layers: { UiNode } = {}
+
+  for i, mark in plot.marks do
+    local box = ui.box({ key = `tick{i}`, width = 1, height = TICK_HEIGHT, fill = "outline_variant" })
+    table.insert(layers, stack.at(mark.x + mark.width / 2, plot.height, box))
+  end
+
+  return layers
+end
+
+-- ── Pointer ─────────────────────────────────────────────────────────────────
+
+local function readingsAt(props: Props, columns: ColumnsModel, category: number, pinned: number?): { plotlib.Reading }
   local readings: { plotlib.Reading } = {}
-  local model = props.model
+  local model, focus = props.model, props.state.focus
 
   for g, group in columns.groups do
     local value = group.values[category]
 
-    if value ~= 0 and (props.focus == nil or props.focus == g) then
+    if value ~= 0 and (focus == nil or focus == g) then
       table.insert(readings, {
         index = g,
         name = text.seriesName(group.name, g),
         value = value,
         label = text.value(value, group.unit or model.unit, model.decimals),
-        color = M.color(model, g),
+        color = M.color(model, g, props.look),
+        change = if pinned then plotlib.change(group.values[pinned], value) else nil,
       })
     end
   end
@@ -261,38 +359,124 @@ local function readingsAt(props: Props, columns: ColumnsModel, category: number)
   return readings
 end
 
+-- The segment of a stack at the height of the pointer.
+local function segmentAt(props: Props, plot: Plot, columns: ColumnsModel, category: number): number?
+  local y, focus = props.state.y, props.state.focus
+
+  if y == nil or focus ~= nil or not columns.isStacked then
+    return nil
+  end
+
+  local wanted = plot.scale.low + (1 - y) * (plot.scale.high - plot.scale.low)
+  local up = 0
+
+  for g, group in columns.groups do
+    local value = math.max(0, group.values[category])
+
+    if value > 0 and wanted >= up and wanted < up + value then
+      return g
+    end
+
+    up += value
+  end
+
+  return nil
+end
+
+local function band(plot: Plot, category: number, isPinned: boolean): UiNode
+  local box = ui.box({
+    key = if isPinned then "pinned" else "band",
+    width = plot.step,
+    height = plot.height,
+    radius = 4,
+    fill = if isPinned then "primary/0.12" else "on_surface/0.08",
+  })
+
+  return stack.at(INSET + (category - 1) * plot.step, 0, box)
+end
+
+local function tooltip(props: Props, plot: Plot, columns: ColumnsModel, category: number, pinned: number?): UiNode?
+  local look = props.look
+
+  if look.tooltip == "none" or plot.height < MIN_TOOLTIP_HEIGHT then
+    return nil
+  end
+
+  local readings = readingsAt(props, columns, category, if pinned ~= category then pinned else nil)
+  local nearest = segmentAt(props, plot, columns, category)
+
+  if look.tooltip == "single" and nearest then
+    for _, reading in readings do
+      if reading.index == nearest then
+        readings = { reading }
+        break
+      end
+    end
+  end
+
+  return plotlib.tooltip({
+    title = columns.names[category],
+    readings = readings,
+    nearest = nearest,
+    x = INSET + (category - 0.5) * plot.step,
+    plotWidth = plot.width,
+    plotHeight = plot.height,
+    hint = if pinned == category then noctalia.tr("card.pin_hint") else nil,
+  })
+end
+
+-- A one-based category, or nil when the data no longer has it.
+local function categoryOf(columns: ColumnsModel, place: number?): number?
+  return if place and columns.names[place + 1] then place + 1 else nil
+end
+
 function M.draw(props: Props): UiNode
   local columns: ColumnsModel = props.model.columns or { names = {}, groups = {}, isStacked = false }
   local plot = plotOf(props, columns)
-  local category = if props.column then props.column + 1 else nil
+  local pointed, pinned = categoryOf(columns, props.state.column), categoryOf(columns, props.state.pin)
   local layers: { UiNode } = {}
 
-  if category and columns.names[category] then
-    local band = ui.box({ key = "band", width = plot.step, height = plot.height, radius = 4, fill = "on_surface/0.08" })
-    table.insert(layers, stack.at(INSET + (category - 1) * plot.step, 0, band))
+  if pinned then
+    table.insert(layers, band(plot, pinned, true))
   end
 
-  plotlib.append(layers, plotlib.grid(plot.ticks, plot.marks, plot.width, plot.height))
-  local bars = barsOf(props, plot, columns)
+  if pointed and pointed ~= pinned then
+    table.insert(layers, band(plot, pointed, false))
+  end
+
+  plotlib.append(layers, plotlib.grid(props.look, plot.ticks, plot.marks, plot.width, plot.height))
+  plotlib.append(layers, ticksOf(plot))
   local rise = ui.row({
     key = "rise",
     width = plot.width,
     height = plot.height,
     align = "start",
     translateY = (1 - props.reveal) * plot.height,
-  }, { bars })
+  }, { barsOf(props, plot, columns) })
   table.insert(
     layers,
     ui.row({ key = "bars", width = plot.width, height = plot.height, clip = true, align = "start" }, { rise })
   )
+  local read = pointed or pinned
+  local values = if read then tooltip(props, plot, columns, read, pinned) else nil
 
-  if category and columns.names[category] and props.hasAxis then
-    local x = INSET + (category - 0.5) * plot.step
-    table.insert(layers, plotlib.tooltip(columns.names[category], readingsAt(props, columns, category), x, plot.width))
+  if values then
+    table.insert(layers, values)
   end
 
-  if props.onColumn then
-    table.insert(layers, plotlib.pointer(plot.width, plot.height, #columns.names, true, props.onColumn))
+  if props.events then
+    local pointer = plotlib.pointer({
+      width = plot.width,
+      height = plot.height,
+      steps = #columns.names,
+      isCentered = true,
+      state = props.state,
+      events = props.events,
+      placeOf = function(column)
+        return column
+      end,
+    })
+    table.insert(layers, pointer)
   end
 
   return stack.new(props.width, props.height, layers)

@@ -8,8 +8,8 @@ local style = require("../ui/style.luau")
 export type Item = { id: string, glyph: string, isEnabled: boolean, run: () -> () }
 
 local WIDE = 480
-local MAX_ROW = 44
-local PADDING, GAP = 16, 6
+local VERY_WIDE, MAX_ROW = 720, 48
+local GAP = 6
 
 local M = {}
 
@@ -50,9 +50,10 @@ local function row(self: context.Panel, item: Item, width: number, height: numbe
 end
 
 function M.draw(self: context.Panel, items: { Item }, width: number, height: number): UiNode
-  local columns = if width >= WIDE then 3 else 2
+  local padding = self.look.padding
+  local columns = if width >= VERY_WIDE then 4 elseif width >= WIDE then 3 else 2
   local rows = math.ceil(#items / columns)
-  local cellWidth = (width - 2 * PADDING - (columns - 1) * GAP) / columns
+  local cellWidth = (width - 2 * padding - (columns - 1) * GAP) / columns
   local cellHeight = math.min(MAX_ROW, (height - (rows - 1) * GAP) / rows)
   local lines = table.create(rows) :: { UiNode }
 
@@ -70,7 +71,14 @@ function M.draw(self: context.Panel, items: { Item }, width: number, height: num
     lines[line] = ui.row({ key = `line{line}`, gap = GAP }, cells)
   end
 
-  return ui.column({ key = "menu", width = width, height = height, paddingH = PADDING, gap = GAP }, lines)
+  return ui.column({
+    key = "menu",
+    width = width,
+    height = height,
+    paddingH = padding,
+    gap = GAP,
+    justify = "center",
+  }, lines)
 end
 
 return table.freeze(M)

@@ -10,7 +10,7 @@ type Panel = context.Panel
 
 local HEADER = 44
 
-local M = {}
+local M = { HEADER = HEADER }
 
 local function brand(self: Panel): UiNode
   local status = self.status
@@ -57,26 +57,54 @@ local function heading(title: string, onBack: () -> ()): UiNode
   })
 end
 
-export type Home = { columns: number, cycleColumns: () -> (), toggleSize: () -> () }
+export type Home = {
+  columns: number,
+  hasConnections: boolean,
+  hasCards: boolean,
+  cycleColumns: () -> (),
+  toggleSize: () -> (),
+}
 
+-- Only what can be used now: with nothing connected, the screen has its own button for that.
 local function homeButtons(self: Panel, home: Home): { UiNode }
-  return {
-    kit.iconButton(
-      "columns",
-      "layout-columns",
-      noctalia.tr("panel.columns", { count = home.columns }),
-      home.cycleColumns
-    ),
-    kit.iconButton("refresh-all", "refresh", noctalia.tr("panel.refresh_all"), function()
-      context.send(self, "card.refresh", { id = "all" })
-    end),
-    kit.iconButton("connections", "plug-connected", noctalia.tr("conn.title"), function()
-      context.go(self, "connections")
-    end),
-    kit.button("add", noctalia.tr("add.short"), "plus", "primary", function()
-      context.go(self, "add")
-    end),
-  }
+  local buttons: { UiNode } = {}
+
+  if home.hasCards then
+    local tip = noctalia.tr("panel.columns", { count = home.columns })
+    table.insert(buttons, kit.iconButton("columns", "layout-columns", tip, home.cycleColumns))
+
+    table.insert(
+      buttons,
+      kit.iconButton("refresh-all", "refresh", noctalia.tr("panel.refresh_all"), function()
+        context.send(self, "card.refresh", { id = "all" })
+      end)
+    )
+  end
+
+  table.insert(
+    buttons,
+    kit.iconButton("settings", "settings", noctalia.tr("panel.settings"), function()
+      noctalia.openSettings()
+    end)
+  )
+
+  if home.hasConnections then
+    table.insert(
+      buttons,
+      kit.iconButton("connections", "plug-connected", noctalia.tr("conn.title"), function()
+        context.go(self, "connections")
+      end)
+    )
+
+    table.insert(
+      buttons,
+      kit.button("add", noctalia.tr("add.short"), "plus", "primary", function()
+        context.go(self, "add")
+      end)
+    )
+  end
+
+  return buttons
 end
 
 -- `title` is nil on the home screen.
