@@ -7,6 +7,7 @@ Personal plugins for [Noctalia](https://github.com/noctalia-dev/noctalia), laid 
 | --- | --- |
 | [`8-six/grafana`](grafana/) | Grafana dashboards in the shell: cards, bar and desktop widgets, launcher |
 | [`8-six/vanilla-os`](vanilla-os/) | System, Flatpak and apt updates of Vanilla OS: check, install, restart and go back |
+| [`8-six/headphones`](headphones/) | QCY H3 Pro and SOUNDPEATS Capsule3 Pro+: noise control, equalizer, buttons and battery |
 
 ## Install
 
