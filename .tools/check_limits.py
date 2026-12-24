@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Enforces the AGENTS.md limits that selene, stylua and luau-lsp do not cover.
+"""Enforces the limits of the luau-style skill that selene, stylua and luau-lsp do not cover.
 
 Works on the syntax tree from `luau-ast`: function length and statements, cognitive complexity, nested
 ifs, discarded returns, forbidden calls, line length and blank lines around blocks.
