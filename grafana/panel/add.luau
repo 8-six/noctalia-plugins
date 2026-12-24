@@ -21,7 +21,9 @@ type Form = {
   typed: string, -- a link, or what to search for
   problem: string?,
   missingBase: string?, -- a link to a Grafana with no connection yet
-  isBusy: boolean,
+  isBusy: boolean, -- importing, or opening a dashboard
+  isSearching: boolean,
+  isRejected: boolean, -- the login of the connection does not work
   connection: string?,
   dashboards: { any }?,
   listing: Listing?,
@@ -50,6 +52,8 @@ local function formOf(self: Panel): Form
     tab = "grafana",
     typed = "",
     isBusy = false,
+    isSearching = false,
+    isRejected = false,
     connection = if first then first.id else nil,
     chosen = {},
   }
@@ -179,7 +183,13 @@ local function panelRow(self: Panel, form: Form, entry: PanelEntry, isAdded: boo
       color = if isChosen then "primary" else "on_surface_variant",
     }),
     ui.glyph({ name = picker.GLYPHS[entry.type] or "puzzle-off", color = "on_surface_variant" }),
-    ui.label({ text = entry.title, fontSize = style.TYPE.body, flexGrow = 1, maxLines = 1 }),
+    ui.label({
+      text = entry.title,
+      fontSize = style.TYPE.body,
+      color = if isAdded and not isChosen then "on_surface_variant" else nil,
+      flexGrow = 1,
+      maxLines = 1,
+    }),
     ui.label({ text = detail, fontSize = style.TYPE.mini, color = "on_surface_variant" }),
   })
 end
@@ -196,11 +206,13 @@ local function chosenIds(form: Form, listing: Listing): { number }
   return ids
 end
 
+-- Every panel that is not a card yet.
 local function chooseAll(self: Panel, form: Form, listing: Listing, isOn: boolean)
+  local added = addedPanels(self, listing.uid)
   form.chosen = {}
 
   for _, entry in listing.panels do
-    if isOn and entry.supported then
+    if isOn and entry.supported and not added[entry.id] then
       form.chosen[entry.id] = true
     end
   end
@@ -235,7 +247,11 @@ local function drawListing(self: Panel, form: Form, listing: Listing): UiNode
   end
 
   local ids = chosenIds(form, listing)
-  local hasSome = #ids > 0
+  local hasSome, hasNew = #ids > 0, false
+
+  for _, entry in listing.panels do
+    hasNew = hasNew or (entry.supported and not added[entry.id])
+  end
 
   return ui.column({ key = "listing", flexGrow = 1, gap = style.SPACE.md }, {
     ui.row({ key = "heading", height = style.CONTROL.md, gap = style.SPACE.sm, align = "center" }, {
@@ -247,7 +263,7 @@ local function drawListing(self: Panel, form: Form, listing: Listing): UiNode
       }),
       kit.button("all", noctalia.tr(if hasSome then "add.none" else "add.all"), nil, "ghost", function()
         chooseAll(self, form, listing, not hasSome)
-      end),
+      end, hasSome or hasNew),
     }),
     kit.pane("panels", self.width, style.SPACE.xs, rows),
     listingFooter(self, form, listing, ids),
@@ -261,7 +277,7 @@ local function isLink(typed: string): boolean
 end
 
 local function search(self: Panel, form: Form)
-  form.isBusy, form.problem = true, nil
+  form.isSearching, form.problem, form.isRejected = true, nil, false
   local wanted = form.typed
 
   context.send(self, "browse.dashboards", { connection = form.connection, query = wanted }, function(reply)
@@ -269,12 +285,13 @@ local function search(self: Panel, form: Form)
       return
     end
 
-    form.isBusy = false
+    form.isSearching = false
 
     if reply.ok then
       form.dashboards = util.asTable(reply.dashboards)
     else
       form.dashboards, form.problem = {}, text.replyError(reply)
+      form.isRejected = reply.error == "auth"
     end
   end)
 
@@ -284,6 +301,8 @@ end
 local function typed(self: Panel, form: Form, value: string)
   form.typed = value
   form.problem, form.missingBase = nil, nil
+
+  form.isSearching = false
 
   if not isLink(value) and form.connection then
     search(self, form)
@@ -384,7 +403,7 @@ local function dashboardRows(self: Panel, form: Form, width: number): { UiNode }
     return rows
   end
 
-  if form.isBusy then
+  if form.isBusy or form.isSearching then
     for i = 1, SKELETONS do
       local fill = `on_surface/{0.08 - i * 0.012}`
       table.insert(
@@ -402,27 +421,28 @@ local function dashboardRows(self: Panel, form: Form, width: number): { UiNode }
 end
 
 local function drawLink(self: Panel, form: Form): UiNode
-  local button = kit.button(
-    "import",
-    noctalia.tr(if form.isBusy then "add.importing" else "add.import"),
-    "download",
-    "primary",
-    function()
-      import(self, form, { url = form.typed })
-    end,
-    not form.isBusy
-  )
+  local label = noctalia.tr(if form.isBusy then "add.importing" else "add.import")
 
-  return ui.row({ key = "link", gap = style.SPACE.md, align = "center" }, {
-    ui.label({
-      text = util.trim(form.typed),
-      fontSize = style.TYPE.caption,
-      color = "on_surface_variant",
-      flexGrow = 1,
-      maxLines = 1,
-    }),
-    button,
-  })
+  local button = kit.button("import", label, "download", "primary", function()
+    import(self, form, { url = form.typed })
+  end, not form.isBusy)
+
+  return kit.empty("link", noctalia.tr("add.link_title"), noctalia.tr("add.link_hint"), button, self.width)
+end
+
+-- What went wrong, with the way out when there is one.
+local function problemBanner(self: Panel, form: Form, problem: string): UiNode
+  local connection = if form.isRejected and form.connection then context.findConnection(self, form.connection) else nil
+  local actions: { UiNode } = {}
+
+  if connection then
+    actions[1] = kit.button("fix", noctalia.tr("card.fix_connection"), "plug-connected", "outline", function()
+      forms[self] = nil
+      connections.edit(self, connection, "add")
+    end)
+  end
+
+  return kit.banner("problem", problem, "alert-triangle", "error", self.width, actions)
 end
 
 local function drawSource(self: Panel, form: Form): UiNode
@@ -430,7 +450,7 @@ local function drawSource(self: Panel, form: Form): UiNode
   local children = { sourceRow(self, form) }
 
   if form.problem then
-    table.insert(children, kit.banner("problem", form.problem, "alert-triangle", "error", width))
+    table.insert(children, problemBanner(self, form, form.problem))
   end
 
   local base = form.missingBase
@@ -446,8 +466,8 @@ local function drawSource(self: Panel, form: Form): UiNode
 
   if isLink(form.typed) then
     table.insert(children, drawLink(self, form))
-  else
-    if form.dashboards == nil and not form.isBusy and form.connection then
+  elseif not form.isRejected then
+    if form.dashboards == nil and not form.isSearching and form.connection then
       search(self, form)
     end
 
@@ -467,6 +487,11 @@ function M.setTab(self: Panel, tab: string)
   form.tab, form.listing, form.problem = tab, nil, nil
   self.preview = nil
   self.revision += 1
+
+  if tab == "query" then
+    queryForm.resume(self)
+  end
+
   context.invalidate(self)
 end
 

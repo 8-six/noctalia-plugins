@@ -1,6 +1,7 @@
 --!strict
 -- "Edit card": your changes on top of what Grafana says, with the result beside the form.
 
+local cardform = require("../lib/cardform.luau")
 local cardlib = require("../lib/card.luau")
 local context = require("./context.luau")
 local footer = require("./footer.luau")
@@ -11,6 +12,7 @@ local looks = require("../lib/look.luau")
 local picker = require("./picker.luau")
 local preview = require("./preview.luau")
 local query = require("../lib/query.luau")
+local sources = require("./sources.luau")
 local style = require("../ui/style.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
@@ -25,9 +27,10 @@ type Form = {
   isCustomRange: boolean,
   isSaving: boolean,
   tab: string,
+  shownQuery: string?, -- the query of the preview
 }
 
-local FORM_WIDTH = 560 -- beside the preview, in the large panel
+local FORM_WIDTH = 640 -- beside the preview, in the large panel
 local MAX_OPTIONS = 40
 local EDITOR_HEIGHT = 130
 local OVERRIDES = table.freeze({ "title", "type", "unit", "decimals", "min", "max", "isStacked" })
@@ -101,7 +104,9 @@ function M.open(self: Panel, card: Card)
     isCustomRange = not picker.isPreset(range.from, range.to),
     isSaving = false,
     tab = "chart",
+    shownQuery = patch.query,
   }
+  sources.forget(self)
   context.go(self, "edit")
   context.requestPreview(self, { id = card.id, patch = util.deepCopy(patch) }, true)
   local current = self.preview
@@ -126,7 +131,27 @@ function M.isDirty(self: Panel): boolean
   return form ~= nil and not util.deepEqual(form.patch, form.saved)
 end
 
+local function problemsOf(self: Panel, form: Form): cardform.Problems
+  local card, overrides, range = context.findCard(self, form.id), form.patch.overrides, form.patch.range
+  local spec: any = if card then card.source.upstream.spec else {}
+
+  return cardform.problems({
+    decimals = overrides.decimals,
+    min = overrides.min,
+    max = overrides.max,
+    from = range.from,
+    to = range.to,
+  }, spec.min, spec.max, noctalia.nowMs())
+end
+
 local function changed(self: Panel, form: Form)
+  -- The last good preview stays while a field is wrong.
+  if next(problemsOf(self, form)) then
+    context.invalidate(self)
+    return
+  end
+
+  form.shownQuery = form.patch.query
   context.requestPreview(self, { id = form.id, patch = util.deepCopy(form.patch) })
 end
 
@@ -143,7 +168,7 @@ end
 
 local function numberSetter(self: Panel, form: Form, name: string): (string) -> ()
   return function(value)
-    override(self, form, name, tonumber((string.gsub(value, ",", "."))) or "")
+    override(self, form, name, cardform.number(value))
   end
 end
 
@@ -166,6 +191,11 @@ end
 
 -- ── Sections ────────────────────────────────────────────────────────────────
 
+local function problemText(self: Panel, form: Form, name: string): string?
+  local problem = problemsOf(self, form)[name]
+  return if problem then noctalia.tr(`edit.problem.{problem}`) else nil
+end
+
 local function numberField(self: Panel, form: Form, name: string, fallback: number?, width: number): UiNode
   local input = kit.input(
     `{name}{self.revision}`,
@@ -174,7 +204,7 @@ local function numberField(self: Panel, form: Form, name: string, fallback: numb
     numberSetter(self, form, name)
   )
 
-  return kit.field(noctalia.tr(`edit.{name}`), input, nil, nil, width)
+  return kit.field(noctalia.tr(`edit.{name}`), input, nil, problemText(self, form, name), width)
 end
 
 local function choice(
@@ -395,7 +425,7 @@ local function rangeFields(self: Panel, form: Form, half: number): { UiNode }
   local nodes = {
     kit.field(
       noctalia.tr("edit.range"),
-      picker.ranges(if form.isCustomRange then picker.CUSTOM else range.from, true, function(value)
+      picker.ranges(if form.isCustomRange then picker.CUSTOM else range.from, function(value)
         form.isCustomRange = value == picker.CUSTOM
 
         if not form.isCustomRange then
@@ -416,7 +446,7 @@ local function rangeFields(self: Panel, form: Form, half: number): { UiNode }
           changed(self, form)
         end),
         nil,
-        nil,
+        problemText(self, form, name),
         half
       )
     end
@@ -440,14 +470,41 @@ local function visibleVariables(card: Card): { types.Var }
 end
 
 local function queryField(self: Panel, form: Form, width: number): UiNode
+  local isStale = form.patch.query ~= form.shownQuery
+
+  local function run()
+    changed(self, form)
+  end
+
   local input = kit.editor(`query{self.revision}`, form.patch.query, "", EDITOR_HEIGHT, false, function(value)
     form.patch.query = value
     context.invalidate(self)
-  end, function()
+  end, run)
+
+  local hint = noctalia.tr(if isStale then "query.stale" else "query.submit_hint")
+
+  return ui.column({ key = "query", width = width, gap = style.SPACE.sm, align = "stretch" }, {
+    kit.field(noctalia.tr("query.query"), input, nil, nil, width),
+    ui.row({ key = "run", gap = style.SPACE.sm, align = "center" }, {
+      kit.caption(hint, if isStale then "tertiary" else nil),
+      ui.spacer({ flexGrow = 1 }),
+      kit.button("run", noctalia.tr("query.run"), "player-play", "outline", run, isStale),
+    }),
+  })
+end
+
+local function datasourceField(self: Panel, form: Form, card: Card, width: number): UiNode
+  local spec = card.source.upstream.spec
+  local known = sources.of(self, form.patch.connection)
+  local target = util.asTable(spec.targets[1])
+  local current = sources.find(known, form.patch.datasource or target.datasource or spec.datasource)
+
+  local control = sources.select(self, known, current, function(source)
+    form.patch.datasource = source
     changed(self, form)
   end)
 
-  return kit.field(noctalia.tr("query.query"), input, noctalia.tr("query.submit_hint"), nil, width)
+  return kit.field(noctalia.tr("query.datasource"), control, nil, known.problem, width)
 end
 
 local function dataTab(self: Panel, form: Form, card: Card, inner: number): { UiNode }
@@ -457,6 +514,7 @@ local function dataTab(self: Panel, form: Form, card: Card, inner: number): { Ui
   local children: { UiNode } = {}
 
   if patch.query then
+    table.insert(children, datasourceField(self, form, card, inner))
     table.insert(children, queryField(self, form, inner))
   end
 
@@ -499,21 +557,14 @@ local function dataTab(self: Panel, form: Form, card: Card, inner: number): { Ui
   return children
 end
 
-local function detach(self: Panel, form: Form)
-  context.send(self, "card.detach", { id = form.id }, function(reply)
-    if not reply.ok then
-      context.sayFailure(self, reply)
-      return
-    end
-
-    local card = context.findCard(self, form.id)
-
-    if card then
-      local copy = util.deepCopy(card)
-      copy.source.kind, copy.sync = "query", "off"
-      M.open(self, copy)
-    end
-  end)
+-- The card stays Grafana's until it is saved, so "Undo changes" takes this back too.
+local function detach(self: Panel, form: Form, card: Card)
+  local patch = form.patch
+  patch.isDetached, patch.sync = true, "off"
+  patch.query = query.textFromTarget(card.source.upstream.spec.targets[1])
+  form.tab = "data"
+  self.revision += 1
+  changed(self, form)
 end
 
 local function syncTab(self: Panel, form: Form, card: Card, inner: number): { UiNode }
@@ -535,7 +586,7 @@ local function syncTab(self: Panel, form: Form, card: Card, inner: number): { Ui
       noctalia.tr("edit.detach_title"),
       ui.row({ gap = style.SPACE.sm }, {
         kit.button("detach", noctalia.tr("edit.detach"), "code", "outline", function()
-          detach(self, form)
+          detach(self, form, card)
         end),
       }),
       noctalia.tr("edit.detach_hint"),
@@ -549,6 +600,7 @@ local function undo(self: Panel, form: Form)
   form.patch = util.deepCopy(form.saved)
   form.isCustomRange = not picker.isPreset(form.patch.range.from, form.patch.range.to)
   self.revision += 1
+
   changed(self, form)
 end
 
@@ -572,19 +624,30 @@ local function actionBar(self: Panel, form: Form, onDelete: (id: string) -> ()):
       function()
         save(self, form)
       end,
-      not form.isSaving and isDirty
+      not form.isSaving and isDirty and next(problemsOf(self, form)) == nil
     ),
   })
 end
 
-local function tabsOf(card: Card): { kit.Option }
+-- A tab with something to correct says so, because Save waits for it.
+local function tabsOf(self: Panel, form: Form, card: Card): { kit.Option }
+  local wrong: { [string]: boolean } = {}
+
+  for name in problemsOf(self, form) do
+    wrong[if name == "from" or name == "to" then "data" else "chart"] = true
+  end
+
   local tabs: { kit.Option } = {
-    { value = "chart", label = noctalia.tr("edit.sec_chart"), glyph = "chart-line" },
-    { value = "data", label = noctalia.tr("edit.sec_data"), glyph = "database" },
+    {
+      value = "chart",
+      label = noctalia.tr("edit.sec_chart"),
+      glyph = if wrong.chart then "alert-circle" else "chart-line",
+    },
+    { value = "data", label = noctalia.tr("edit.sec_data"), glyph = if wrong.data then "alert-circle" else "database" },
     { value = "look", label = noctalia.tr("edit.sec_look"), glyph = "palette" },
   }
 
-  if cardlib.isImport(card) then
+  if cardlib.isImport(card) and not form.patch.isDetached then
     table.insert(tabs, { value = "sync", label = noctalia.tr("edit.sec_sync"), glyph = "refresh" })
   end
 
@@ -602,7 +665,7 @@ local function drawForm(self: Panel, form: Form, card: Card, width: number): UiN
   local content = TABS[form.tab](self, form, card, kit.paneRoom(width))
 
   return ui.column({ key = "form", width = width, flexGrow = 1, gap = style.SPACE.sm, align = "stretch" }, {
-    kit.tabs("tab", tabsOf(card), form.tab, function(tab)
+    kit.tabs("tab", tabsOf(self, form, card), form.tab, function(tab)
       M.setTab(self, tab)
     end, width),
     kit.pane(`edit:{form.tab}`, width, style.SPACE.lg, content),

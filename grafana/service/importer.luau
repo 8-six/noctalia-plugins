@@ -17,6 +17,8 @@ type Problem = { panel: number, reason: string }
 
 local WIDE_TYPES: { [string]: boolean } = { timeseries = true, barchart = true, table = true }
 
+local MAX_TITLE = 48 -- of a card named after its query
+
 local M = {}
 
 local function connectionFor(app: App, base: string): types.Connection?
@@ -207,7 +209,7 @@ function M.fromQuery(app: App, args: any): (Card?, string?)
     type = kind,
     rawType = kind,
     supported = true,
-    title = util.asText(args.title) or "",
+    title = util.asText(args.title) or util.shorten(util.trim(tostring(args.query)), MAX_TITLE),
     datasource = args.datasource,
     targets = { target },
     unit = util.asText(args.unit),

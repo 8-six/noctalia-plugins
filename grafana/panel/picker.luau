@@ -39,7 +39,7 @@ function M.isPreset(from: string?, to: string?): boolean
   return (to == nil or to == "now") and table.find(RANGES, from or "") ~= nil
 end
 
-function M.ranges(selected: string?, hasCustom: boolean, onPick: (string) -> (), width: number): UiNode
+local function rangeOptions(hasCustom: boolean): { kit.Option }
   local options: { kit.Option } = {}
 
   for i, from in RANGES do
@@ -50,18 +50,23 @@ function M.ranges(selected: string?, hasCustom: boolean, onPick: (string) -> (),
     table.insert(options, { value = M.CUSTOM, label = noctalia.tr("edit.range_custom") })
   end
 
-  return kit.choice("range", options, selected, onPick, width)
+  return options
+end
+
+function M.ranges(selected: string?, onPick: (string) -> (), width: number): UiNode
+  return kit.choice("range", rangeOptions(true), selected, onPick, width)
+end
+
+-- As narrow as the names allow, for a row with more in it.
+function M.rangeStrip(selected: string?, hasCustom: boolean, onPick: (string) -> (), width: number): UiNode
+  return kit.choices("range", rangeOptions(hasCustom), function(value)
+    return value == selected
+  end, onPick, width)
 end
 
 -- The same ranges in the room of one field.
 function M.rangeSelect(selected: string, onPick: (string) -> ()): UiNode
-  local options: { kit.Option } = {}
-
-  for i, from in RANGES do
-    options[i] = { value = from, label = timerange.shortLabel(from, "now") }
-  end
-
-  return kit.select("range", options, selected, "", onPick)
+  return kit.select("range", rangeOptions(false), selected, "", onPick)
 end
 
 function M.connections(self: Panel, selected: string?, onPick: (string) -> ()): UiNode

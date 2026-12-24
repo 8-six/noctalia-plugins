@@ -103,7 +103,7 @@ local function actionButtons(actions: { Action }): { UiNode }
       text = kit.besideGlyph(action.label, action.glyph),
       glyph = action.glyph,
       controlSize = "sm",
-      variant = if i == 1 then "secondary" else "ghost",
+      variant = if i == 1 then "outline" else "ghost",
       onClick = action.run,
     })
     table.insert(buttons, button)

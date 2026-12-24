@@ -204,7 +204,9 @@
     "paste_hint": "The connection is created from the link, and only asks for your access.",
     "all": "Choose all",
     "none": "Choose none",
-    "other": "Other dashboard"
+    "other": "Other dashboard",
+    "link_title": "Grafana link",
+    "link_hint": "Imports the panel of the link, or every panel of its dashboard."
   },
   "browse": {
     "none": "No dashboards found",
@@ -229,7 +231,8 @@
     "sql_ph": "SELECT status, count(*) AS total\nFROM orders\nWHERE $__timeFilter(created_at)\nGROUP BY status",
     "sql_time_ph": "SELECT $__timeGroup(created_at, '1d') AS time, count(*) AS total\nFROM orders\nWHERE $__timeFilter(created_at)\nGROUP BY 1 ORDER BY 1",
     "sql_hint": "The first text column names each value; every number column is a series. Ctrl+Enter runs it.",
-    "sql_time_hint": "Lines need a column called time. Ctrl+Enter runs it."
+    "sql_time_hint": "Lines need a column called time. Ctrl+Enter runs it.",
+    "stale": "The preview shows the query before your changes."
   },
   "type": {
     "timeseries": "Lines",
@@ -283,7 +286,14 @@
     "columns": "Columns",
     "dragged": "Set by dragging the edge of the card.",
     "detach_title": "Leave Grafana behind",
-    "detach_hint": "Turns this into your own query. It no longer follows the panel."
+    "detach_hint": "Turns this into your own query when you save. It no longer follows the panel.",
+    "problem": {
+      "number": "Only numbers",
+      "decimals": "0 to 10",
+      "order": "Min must be under max",
+      "moment": "Like now-6h or 2025-01-31",
+      "before": "Has to be after the start"
+    }
   },
   "sync": {
     "mode_auto": "Update",

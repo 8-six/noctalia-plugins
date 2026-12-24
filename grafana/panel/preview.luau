@@ -12,7 +12,7 @@ type Panel = context.Panel
 
 local HEADER = style.CONTROL.lg
 
-local M = { MAX_BODY = 300, STAGE_PADDING = style.SPACE.lg }
+local M = { MAX_BODY = 300, STAGE_BODY = 200, STAGE_PADDING = style.SPACE.lg }
 
 function M.heightOf(look: looks.Look, bodyHeight: number): number
   return HEADER + bodyHeight + look.padding
@@ -95,17 +95,19 @@ function M.draw(self: Panel, props: Props): UiNode
 end
 
 -- The preview at the size the card has on the panel. Beside a form it stands on a floor of its own, as
--- high as the form; above one it takes only the height of the card.
+-- high as the form; above one its height never changes, so
+-- the controls stay where they are.
 function M.stage(self: Panel, props: Props, width: number, isBeside: boolean): UiNode
   local shown = table.clone(props)
   local room = if isBeside then width - 2 * M.STAGE_PADDING else width
+  local most = if isBeside then M.MAX_BODY else M.STAGE_BODY
   shown.width = motion.value(self.animator, "stage:width", math.min(props.width, room), motion.SPATIAL)
-  shown.height = motion.value(self.animator, "stage:height", math.min(props.height, M.MAX_BODY), motion.SPATIAL)
+  shown.height = motion.value(self.animator, "stage:height", math.min(props.height, most), motion.SPATIAL)
 
   return ui.row({
     key = "stage",
     width = width,
-    height = if isBeside then nil else M.heightOf(props.look, shown.height),
+    height = if isBeside then nil else M.heightOf(props.look, M.STAGE_BODY),
     align = "center",
     justify = "center",
     radius = style.radius(style.RADIUS.xl),

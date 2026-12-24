@@ -43,7 +43,6 @@ local HANDLERS: { [string]: Entry } = {
   ["card.undo"] = writes(cards.undoSync),
   ["card.apply"] = writes(cards.applySync),
   ["card.dismiss"] = writes(cards.dismissSync),
-  ["card.detach"] = writes(cards.detach),
   ["card.syncNow"] = writes(cards.syncNow),
   ["card.preview"] = reads(cards.preview),
   ["card.refresh"] = reads(function(app, args, reply)

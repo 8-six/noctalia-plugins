@@ -7,26 +7,23 @@ local footer = require("./footer.luau")
 local kit = require("../ui/kit.luau")
 local picker = require("./picker.luau")
 local preview = require("./preview.luau")
+local sources = require("./sources.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
 type Panel = context.Panel
-type Datasource = { uid: string, type: string?, name: string? }
 
 type Form = {
   fields: any, -- the arguments of card.create
-  datasources: { Datasource }?,
-  isLoading: boolean,
   isSaving: boolean,
   hasRun: boolean,
   problems: { [string]: string },
 }
 
-local FORM_WIDTH = 560 -- beside the preview, in the large panel
+local FORM_WIDTH = 640 -- beside the preview, in the large panel
 local EDITOR_HEIGHT, WIDE_EDITOR_HEIGHT = 110, 220
-local PREVIEW_HEIGHT, WIDE_PREVIEW_HEIGHT = 184, 260
+local PREVIEW_HEIGHT, WIDE_PREVIEW_HEIGHT = preview.STAGE_BODY, 260
 local QUARTERS = 4
 local SQL_TYPES = table.freeze({ "postgres", "mysql", "mssql", "sqlite", "clickhouse", "oracle", "snowflake" })
 
@@ -44,7 +41,6 @@ local function formOf(self: Panel): Form
   local first = if self.config then self.config.connections[1] else nil
   local form: Form = {
     fields = { type = "timeseries", from = "now-24h", connection = if first then first.id else nil },
-    isLoading = false,
     isSaving = false,
     hasRun = false,
     problems = {},
@@ -54,24 +50,14 @@ local function formOf(self: Panel): Form
   return form
 end
 
-local function loadDatasources(self: Panel, form: Form)
-  form.isLoading = true
+-- The list shows its first entry, so that is the one a query has to use.
+local function pickFirst(self: Panel, form: Form)
+  local list = sources.of(self, form.fields.connection).list
+  local first = if list then list[1] else nil
 
-  context.send(self, "browse.datasources", { connection = form.fields.connection }, function(reply)
-    form.isLoading = false
-    form.datasources = if reply.ok then util.asTable(reply.datasources) else {}
-
-    if not reply.ok then
-      form.problems.datasource = text.replyError(reply)
-    end
-
-    -- The list shows its first entry, so that is the one a query has to use.
-    local first = if form.datasources then form.datasources[1] else nil
-
-    if first and form.fields.datasource == nil then
-      form.fields.datasource = { uid = first.uid, type = first.type }
-    end
-  end)
+  if first and form.fields.datasource == nil then
+    form.fields.datasource = { uid = first.uid, type = first.type }
+  end
 end
 
 local function isSql(form: Form): boolean
@@ -122,6 +108,16 @@ local function set(self: Panel, form: Form, name: string, value: any)
   context.invalidate(self)
 end
 
+-- Coming back to the form finds the chart it had.
+function M.resume(self: Panel)
+  sources.forget(self)
+  local form = forms[self]
+
+  if form and form.hasRun then
+    context.requestPreview(self, { create = util.deepCopy(form.fields) }, true)
+  end
+end
+
 local function create(self: Panel, form: Form, onCreated: types.ReplyFn)
   if not validate(form) then
     context.invalidate(self)
@@ -145,37 +141,22 @@ local function create(self: Panel, form: Form, onCreated: types.ReplyFn)
 end
 
 local function sourceFields(self: Panel, form: Form, half: number): UiNode
-  local options: { kit.Option } = {}
+  local fields = form.fields
+  local known = sources.of(self, fields.connection)
 
-  local known: { Datasource } = form.datasources or {}
-
-  for i, source in known do
-    local option: kit.Option = { value = source.uid, label = source.name or source.uid }
-    options[i] = option
-  end
-
-  local selected = util.asText(util.asTable(form.fields.datasource).uid)
-  local placeholder = noctalia.tr(if form.isLoading then "card.loading" else "query.pick_ds")
-
-  local datasource = kit.select("datasource", options, selected, placeholder, function(uid)
-    for _, source in form.datasources or {} do
-      if source.uid == uid then
-        form.fields.datasource = { uid = uid, type = source.type }
-      end
-    end
-
+  local datasource = sources.select(self, known, util.asText(util.asTable(fields.datasource).uid), function(source)
+    fields.datasource = source
     form.problems.datasource = nil
-    context.invalidate(self)
   end)
 
-  local connection = picker.connections(self, form.fields.connection, function(id)
-    form.fields.connection, form.fields.datasource, form.datasources = id, nil, nil
+  local connection = picker.connections(self, fields.connection, function(id)
+    fields.connection, fields.datasource = id, nil
     context.invalidate(self)
   end)
 
   return kit.columns({
     kit.field(noctalia.tr("add.connection"), connection, nil, nil, half),
-    kit.field(noctalia.tr("query.datasource"), datasource, nil, form.problems.datasource, half),
+    kit.field(noctalia.tr("query.datasource"), datasource, nil, form.problems.datasource or known.problem, half),
   })
 end
 
@@ -314,8 +295,8 @@ end
 function M.draw(self: Panel, onCreated: types.ReplyFn): UiNode
   local form = formOf(self)
 
-  if form.datasources == nil and not form.isLoading and form.fields.connection then
-    loadDatasources(self, form)
+  if form.fields.connection then
+    pickFirst(self, form)
   end
 
   local width, gap = self.width, style.SPACE.md

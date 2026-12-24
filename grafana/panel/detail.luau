@@ -28,8 +28,6 @@ local TALL = "lg"
 local SHORT_KINDS: { [string]: boolean } = { stat = true, gauge = true, piechart = true, bargauge = true }
 local BAR_ROW = 40
 
-local RANGES, WIDE_RANGES = 330, 610 -- the second has the button for another range
-
 local M = {}
 
 local views: { [Panel]: View } = setmetatable({}, { __mode = "k" }) :: any
@@ -115,27 +113,33 @@ end
 
 local function rangeBar(self: Panel, view: View): { UiNode }
   local isZoomed = #view.zooms > 0
+
+  local function zoomOut()
+    table.remove(view.zooms)
+    load(self, view)
+  end
+
   -- Something is always marked: a range that is not in the list shows as "other".
   local isOther = isZoomed or view.from == nil
 
   local bar = {
-    picker.ranges(if isOther then picker.CUSTOM else view.from, isOther, function(from)
+    picker.rangeStrip(if isOther then picker.CUSTOM else view.from, isOther, function(from)
       if from == picker.CUSTOM then
         return
       end
 
       view.from, view.zooms = from, {}
       load(self, view)
-    end, style.text(if isOther then WIDE_RANGES else RANGES)),
+    end, self.width),
   }
 
   if isZoomed then
+    local label = noctalia.tr("detail.zoom_out")
     table.insert(
       bar,
-      kit.button("zoom-out", noctalia.tr("detail.zoom_out"), "zoom-out", "ghost", function()
-        table.remove(view.zooms)
-        load(self, view)
-      end)
+      if self.isExpanded
+        then kit.button("zoom-out", label, "zoom-out", "ghost", zoomOut)
+        else kit.iconButton("zoom-out", "zoom-out", label, zoomOut)
     )
   end
 
@@ -172,7 +176,7 @@ function M.draw(self: Panel, onEdit: (types.Card) -> (), openLink: (types.Card) 
 
   table.insert(
     bar,
-    kit.button("edit", noctalia.tr("menu.edit"), "pencil", "secondary", function()
+    kit.button("edit", noctalia.tr("menu.edit"), "pencil", "outline", function()
       onEdit(card)
     end)
   )

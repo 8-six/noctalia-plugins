@@ -39,8 +39,41 @@ local M = {}
 
 local NOT_FOUND: types.Reply = { ok = false, error = "not_found" }
 
+-- Stops following Grafana, so the query can be written by hand. The dashboard is not touched.
+local function toOwnQuery(card: Card)
+  local source = card.source
+  source.kind, card.sync = "query", "off"
+  source.notice, source.pending, source.previous = nil, nil, nil
+end
+
+local function applyQuery(card: Card, patch: any)
+  local spec = card.source.upstream.spec
+  local kind = cardlib.kind(card)
+  local text = patch.query
+
+  -- A query left as it was keeps every target and what the text does not show.
+  if text ~= nil and text ~= query.textFromTarget(spec.targets[1]) then
+    local target = query.targetFromText(text, kind)
+    spec.targets = if target then { target } else spec.targets
+  end
+
+  if patch.datasource then
+    spec.datasource = patch.datasource
+
+    for i, old in spec.targets do
+      local target = query.targetFromText(query.textFromTarget(old), kind) or old
+      target.refId, target.datasource = old.refId, nil
+      spec.targets[i] = target
+    end
+  end
+end
+
 local function applyPatch(card: Card, patch: any)
   local target: any = card
+
+  if patch.isDetached then
+    toOwnQuery(card)
+  end
 
   for _, field in PLAIN_FIELDS do
     if patch[field] ~= nil then
@@ -56,19 +89,8 @@ local function applyPatch(card: Card, patch: any)
 
   card.overrides = overrides
 
-  if card.source.kind ~= "query" then
-    return
-  end
-
-  local spec = card.source.upstream.spec
-  local queryTarget = if patch.query ~= nil then query.targetFromText(patch.query, cardlib.kind(card)) else nil
-
-  if queryTarget then
-    spec.targets = { queryTarget }
-  end
-
-  if patch.datasource then
-    spec.datasource = patch.datasource
+  if card.source.kind == "query" then
+    applyQuery(card, patch)
   end
 end
 
@@ -278,13 +300,6 @@ M.dismissSync = changeSource(function(_app, card)
   end
 
   source.notice, source.pending = nil, nil
-end)
-
--- Stops following Grafana, so the query can be written by hand. The dashboard is not touched.
-M.detach = changeSource(function(_app, card)
-  local source = card.source
-  source.kind, card.sync = "query", "off"
-  source.notice, source.pending, source.previous = nil, nil, nil
 end)
 
 function M.syncNow(app: App, args: any, reply: ReplyFn)

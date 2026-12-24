@@ -153,7 +153,7 @@ local function banner(self: Panel, trouble: Trouble, actions: cardView.Actions):
     context.send(self, "card.refresh", { id = "all" })
   end)
 
-  local fix = kit.button("fix", noctalia.tr("card.fix_connection"), "plug-connected", "secondary", function()
+  local fix = kit.button("fix", noctalia.tr("card.fix_connection"), "plug-connected", "outline", function()
     actions.fixConnection(trouble.card)
   end)
 

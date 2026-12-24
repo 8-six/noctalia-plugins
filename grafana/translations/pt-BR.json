@@ -204,7 +204,9 @@
     "paste_hint": "A conexão é criada a partir do link e só pede o seu acesso.",
     "all": "Escolher todos",
     "none": "Limpar escolha",
-    "other": "Outro dashboard"
+    "other": "Outro dashboard",
+    "link_title": "Link do Grafana",
+    "link_hint": "Importa o painel do link, ou todos os painéis do dashboard."
   },
   "browse": {
     "none": "Nenhum dashboard encontrado",
@@ -218,18 +220,19 @@
     "type": "Tipo",
     "query": "Consulta",
     "query_ph": "rate(http_requests_total[5m])",
-    "query_hint": "Vai no campo principal da fonte. Um objeto JSON envia o alvo inteiro. Ctrl+Enter roda.",
+    "query_hint": "Vai no campo principal da fonte. Um objeto JSON envia o alvo inteiro. Ctrl+Enter executa.",
     "create": "Criar cartão",
     "need_query": "Escreva a consulta primeiro",
     "preview": "Prévia",
-    "preview_hint": "Rode a consulta para ver o gráfico antes de criar o cartão.",
-    "run": "Rodar",
+    "preview_hint": "Execute a consulta para ver o gráfico antes de criar o cartão.",
+    "run": "Executar",
     "need_ds": "Escolha uma fonte de dados",
     "submit_hint": "Ctrl+Enter atualiza a prévia.",
     "sql_ph": "SELECT status, count(*) AS total\nFROM pedidos\nWHERE $__timeFilter(criado_em)\nGROUP BY status",
     "sql_time_ph": "SELECT $__timeGroup(criado_em, '1d') AS time, count(*) AS total\nFROM pedidos\nWHERE $__timeFilter(criado_em)\nGROUP BY 1 ORDER BY 1",
-    "sql_hint": "A primeira coluna de texto dá nome a cada valor; cada coluna numérica é uma série. Ctrl+Enter roda.",
-    "sql_time_hint": "Linhas precisam de uma coluna chamada time. Ctrl+Enter roda."
+    "sql_hint": "A primeira coluna de texto dá nome a cada valor; cada coluna numérica é uma série. Ctrl+Enter executa.",
+    "sql_time_hint": "Linhas precisam de uma coluna chamada time. Ctrl+Enter executa.",
+    "stale": "A prévia mostra a consulta antes das suas mudanças."
   },
   "type": {
     "timeseries": "Linhas",
@@ -283,7 +286,14 @@
     "columns": "Colunas",
     "dragged": "Definida ao arrastar a borda do cartão.",
     "detach_title": "Desligar do Grafana",
-    "detach_hint": "Vira uma consulta sua e deixa de seguir o painel."
+    "detach_hint": "Vira uma consulta sua ao salvar e deixa de seguir o painel.",
+    "problem": {
+      "number": "Só números",
+      "decimals": "De 0 a 10",
+      "order": "Mín. deve ser menor",
+      "moment": "Como now-6h ou 2025-01-31",
+      "before": "Precisa ser depois do início"
+    }
   },
   "sync": {
     "mode_auto": "Atualizar",

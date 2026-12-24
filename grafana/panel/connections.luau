@@ -417,7 +417,7 @@ function M.drawForm(self: Panel): UiNode
 
   local bar = footer.question(self, form.returnTo)
     or footer.draw(left, {
-      kit.button("test", noctalia.tr("conn.test"), "plug-connected", "secondary", function()
+      kit.button("test", noctalia.tr("conn.test"), "plug-connected", "outline", function()
         test(self, form)
       end, not form.isTesting),
       kit.button(
