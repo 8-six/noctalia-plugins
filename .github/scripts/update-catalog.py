@@ -36,9 +36,7 @@ def git_commit_time(path: Path, *extra_args: str) -> int | None:
 
 
 def git_output(*args: str) -> str:
-    return subprocess.run(
-        ["git", *args], capture_output=True, text=True, check=True
-    ).stdout
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
 
 
 def plugin_history(subdir: str) -> list[tuple[str, int, dict]]:
@@ -49,16 +47,12 @@ def plugin_history(subdir: str) -> list[tuple[str, int, dict]]:
     same way it resets `added_at`.)
     """
     history = []
-    revisions = git_output(
-        "log", "--format=%H %ct", "--", f"{subdir}/plugin.toml"
-    ).splitlines()
+    revisions = git_output("log", "--format=%H %ct", "--", f"{subdir}/plugin.toml").splitlines()
 
     for line in revisions:
         revision, _, commit_time = line.partition(" ")
         try:
-            manifest = tomllib.loads(
-                git_output("show", f"{revision}:{subdir}/plugin.toml")
-            )
+            manifest = tomllib.loads(git_output("show", f"{revision}:{subdir}/plugin.toml"))
         except (subprocess.CalledProcessError, tomllib.TOMLDecodeError):
             continue  # unreadable or pre-`plugin_api` history
         history.append((revision, int(commit_time), manifest))
@@ -81,9 +75,7 @@ def release_times(history: list[tuple[str, int, dict]]) -> dict[str, int]:
     return times
 
 
-def release_history(
-    history: list[tuple[str, int, dict]], tip_api: int, released: dict[str, int]
-) -> list[dict]:
+def release_history(history: list[tuple[str, int, dict]], tip_api: int, released: dict[str, int]) -> list[dict]:
     """Older revisions of a plugin, one per API level below the tip's, newest first.
 
     A Noctalia below the tip's `plugin_api` has nothing to install unless the catalog names
@@ -133,13 +125,9 @@ def load_plugin_manifest(path: Path) -> dict:
 
     plugin_api = manifest["plugin_api"]
     if not isinstance(plugin_api, int) or isinstance(plugin_api, bool) or plugin_api <= 0:
-        raise ValueError(
-            f"{path.relative_to(ROOT_DIR)} has invalid plugin_api; expected a positive integer"
-        )
+        raise ValueError(f"{path.relative_to(ROOT_DIR)} has invalid plugin_api; expected a positive integer")
 
-    if not isinstance(manifest["tags"], list) or not all(
-        isinstance(tag, str) for tag in manifest["tags"]
-    ):
+    if not isinstance(manifest["tags"], list) or not all(isinstance(tag, str) for tag in manifest["tags"]):
         raise ValueError(f"{path.relative_to(ROOT_DIR)} has invalid tags; expected strings")
 
     out = {field: manifest[field] for field in REQUIRED_FIELDS}
@@ -244,9 +232,7 @@ def render_catalog(plugins: list[dict]) -> str:
         lines.extend(
             [
                 f"plugin_api = {plugin['plugin_api']}",
-                "tags = ["
-                + ", ".join(toml_string(tag) for tag in plugin["tags"])
-                + "]",
+                "tags = [" + ", ".join(toml_string(tag) for tag in plugin["tags"]) + "]",
             ]
         )
         for release in plugin["releases"]:

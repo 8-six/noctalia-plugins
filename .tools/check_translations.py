@@ -45,7 +45,9 @@ def check(plugin: Path) -> list[str]:
         ]
     files = [p for p in plugin.rglob("*.luau") if "tests" not in p.parts] + [plugin / "plugin.toml"]
     source = "\n".join(p.read_text("utf-8") for p in files)
-    problems += [f"code asks for {key}, which no translation has" for key in sorted(set(CALL.findall(source)) - english.keys())]
+    problems += [
+        f"code asks for {key}, which no translation has" for key in sorted(set(CALL.findall(source)) - english.keys())
+    ]
     prefixes = tuple(set(PATTERN.findall(source)) | set(PREFIX.findall(source)))
     named = set(LITERAL.findall(source)) | {key for key in english if f'"{key}"' in source}
     # A group named on its own ("auth") is joined with a value at run time.

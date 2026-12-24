@@ -21,7 +21,7 @@ translations/      en.json is the source
 | # | Section | Notes |
 | --- | --- | --- |
 | 1 | `--!strict`, then one to three comment lines | what the file is for and what it leaves out |
-| 2 | `require` lines | one block, sorted by stylua, none unused; a third-party library would open a second block. The path is a literal, so the checker can follow it |
+| 2 | `require` lines | one block, sorted by `just fmt`, none unused; a third-party library would open a second block. The path is a literal, so the checker can follow it |
 | 3 | Types | `type Card = types.Card` first, then this file's, exported ones before private ones |
 | 4 | Constants | one that only one function uses still stays here |
 | 5 | `local M = {}` | with the constants other modules read: `{ UNITS = UNITS }` |

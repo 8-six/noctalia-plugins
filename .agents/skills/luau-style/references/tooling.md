@@ -11,7 +11,7 @@
 | Raw size or color in a style prop, a copy of a default, a corner scaled twice, a control without `controlSize` | none; see the [tokens](../../noctalia-plugins/references/tokens.md) | `check_limits.py` |
 | Function length [funlen] | 60 lines, 40 statements | `check_limits.py` |
 
-- **stylua** decides the format and sorts the `require` block. Change the code, never the format around it.
+- **dprint** decides the format, with the stylua plugin for Luau, and sorts the `require` block. Change the code, never the format around it.
 - **selene** knows the host's globals from [`noctalia.yml`](../../../../noctalia.yml). A new `on…` callback needs
   nothing; a new host namespace goes there.
 - **luau-lsp** knows the host's types from [`noctalia.d.luau`](../../../../noctalia.d.luau). When a newer Noctalia

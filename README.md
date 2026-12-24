@@ -3,8 +3,6 @@
 Personal plugins for [Noctalia](https://github.com/noctalia-dev/noctalia), laid out like
 [community-plugins](https://github.com/noctalia-dev/community-plugins).
 
-![The Grafana plugin](grafana/docs/expanded.webp)
-
 | Plugin | What it does |
 | --- | --- |
 | [`8-six/grafana`](grafana/) | Grafana dashboards in the shell: cards, bar and desktop widgets, launcher |
@@ -22,8 +20,8 @@ You can do the same in **Settings → Plugins**.
 
 ## Develop
 
-You need [`just`](https://just.systems), `luau`, `luau-lsp`, `selene`, `stylua` and Python 3. On Arch, all but `luau-lsp`
-are in the official repositories.
+You need [`just`](https://just.systems), [`dprint`](https://dprint.dev), `luau`, `luau-lsp`, `selene` and Python 3. On
+Arch, all but `luau-lsp` are in the official repositories.
 
 ```sh
 just check            # everything CI runs
@@ -33,11 +31,10 @@ just nox look         # and take a picture
 ```
 
 - [AGENTS.md](AGENTS.md): the rules of the repository.
-- [`luau-style` skill](.claude/skills/luau-style/SKILL.md): the code standards.
-- [`noctalia-plugins` skill](.claude/skills/noctalia-plugins/SKILL.md): how the host behaves, and how to run, look at,
-  drive and record a plugin.
+- [`.agents/skills`](.agents/skills): the code standards (`luau-style`), how to build, run and record a plugin
+  (`noctalia-plugins`), and how to write (`anti-slop`).
 - [Plugin development docs](https://docs.noctalia.dev/noctalia/plugins/development/): the API.
 
-`.zed/settings.json` sets up [Zed](https://zed.dev) with its Luau extension: types of the Noctalia API and stylua.
+`.zed/settings.json` sets up [Zed](https://zed.dev) with its Luau extension: types of the Noctalia API and dprint.
 
 `catalog.toml` lists the plugins for the store. CI rebuilds it on every push to `main`.

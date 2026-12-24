@@ -46,7 +46,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Install tools
-        run: pacman -Syu --noconfirm --needed git just luau python selene stylua unzip
+        run: pacman -Syu --noconfirm --needed dprint git just luau python selene unzip
 
       - name: Install luau-lsp
         env:

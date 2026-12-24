@@ -75,14 +75,20 @@ QUERIES = {
     "disk": lambda: [series("disk", 0.2, 88, 2, 4)],
     "requests": lambda: [series("requests", 0.9, 18200, 2600, 3900)],
     "queue": lambda: [
-        series(n, s, b, 3) for n, s, b in [("billing", 1, 86), ("email", 2, 41), ("exports", 3, 93), ("webhooks", 4, 12)]
+        series(n, s, b, 3)
+        for n, s, b in [("billing", 1, 86), ("email", 2, 41), ("exports", 3, 93), ("webhooks", 4, 12)]
     ],
     "uptime": lambda: [series(n, s, b, 0.05) for n, s, b in [("API", 1, 99.95), ("Web", 2, 99.8), ("Jobs", 3, 97.2)]],
     "empty": lambda: [],
 }
 
 
-STATUSES = [("Success", 900, "blue"), ("Processing error", 140, "red"), ("Not an invoice", 90, "green"), ("Duplicate", 45, "yellow")]
+STATUSES = [
+    ("Success", 900, "blue"),
+    ("Processing error", 140, "red"),
+    ("Not an invoice", 90, "green"),
+    ("Duplicate", 45, "yellow"),
+]
 MONTHS = ["07/2026", "08/2026", "09/2026", "10/2026", "11/2026", "12/2026"]
 
 
@@ -93,20 +99,26 @@ def number(i, seed, base):
 # Tables, as a SQL source answers: (columns, rows).
 TABLES = {
     "services": lambda: (
-        [("Service", "string"), ("Status", "string"), ("Requests", "number"), ("Errors %", "number")], SERVICES),
+        [("Service", "string"), ("Status", "string"), ("Requests", "number"), ("Errors %", "number")],
+        SERVICES,
+    ),
     "status": lambda: (
         [("day", "string"), ("status", "string"), ("amount", "number")],
-        [[f"{d:02d}/12", name, number(d, s, base)] for d in range(1, 24) for s, (name, base, _) in enumerate(STATUSES)]),
-    "share": lambda: (
-        [(name, "number") for name, _, _ in STATUSES], [[base * 23 for _, base, _ in STATUSES]]),
+        [[f"{d:02d}/12", name, number(d, s, base)] for d in range(1, 24) for s, (name, base, _) in enumerate(STATUSES)],
+    ),
+    "share": lambda: ([(name, "number") for name, _, _ in STATUSES], [[base * 23 for _, base, _ in STATUSES]]),
     "months": lambda: (
         [("month", "string"), ("Received", "number"), ("Processed", "number")],
-        [[m, number(i, 1, 5200), number(i, 2, 4600)] for i, m in enumerate(MONTHS)]),
+        [[m, number(i, 1, 5200), number(i, 2, 4600)] for i, m in enumerate(MONTHS)],
+    ),
     "coverage": lambda: (
         [("Distributor", "string"), ("Total", "number"), ("On time", "number")],
-        [["North Energy", 1284, 98.2], ["Coastal", 861, 84.5], ["Highland Power", 640, 61.3], ["Metro", 512, 92.0]]),
+        [["North Energy", 1284, 98.2], ["Coastal", 861, 84.5], ["Highland Power", 640, 61.3], ["Metro", 512, 92.0]],
+    ),
     "signups": lambda: (
-        [("day", "string"), ("signups", "number")], [[f"{d:02d}/12", number(d, 5, 320)] for d in range(1, 31)]),
+        [("day", "string"), ("signups", "number")],
+        [[f"{d:02d}/12", number(d, 5, 320)] for d in range(1, 31)],
+    ),
 }
 
 
@@ -142,12 +154,23 @@ def panel(pid, kind, title, expr, unit=None, steps=None, **extra):
 
 WARN = [("green", None), ("orange", 70), ("red", 90)]
 STATUS_BY_DAY = panel(
-    12, "barchart", "Processed per day by status", "status", "short", options={"stacking": "normal"},
-    transformations=[{"id": "groupingToMatrix",
-                      "options": {"rowField": "day", "columnField": "status", "valueField": "amount"}}])
+    12,
+    "barchart",
+    "Processed per day by status",
+    "status",
+    "short",
+    options={"stacking": "normal"},
+    transformations=[
+        {"id": "groupingToMatrix", "options": {"rowField": "day", "columnField": "status", "valueField": "amount"}}
+    ],
+)
 STATUS_BY_DAY["fieldConfig"]["overrides"] = [
-    {"matcher": {"id": "byName", "options": name},
-     "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": color}}]} for name, _, color in STATUSES]
+    {
+        "matcher": {"id": "byName", "options": name},
+        "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": color}}],
+    }
+    for name, _, color in STATUSES
+]
 COVERAGE = panel(15, "table", "On-time capture", "coverage", None, [("red", None), ("orange", 80), ("green", 90)])
 COVERAGE["fieldConfig"]["defaults"]["custom"] = {"cellOptions": {"type": "color-text"}}
 DASHBOARDS = {
@@ -170,7 +193,11 @@ DASHBOARDS = {
         "folder": "Business",
         "panels": [panel(1, "timeseries", "Energy by region", "energy", "watth")],
     },
-    "hosts": {"title": "Hosts", "folder": "Platform", "panels": [panel(1, "timeseries", "CPU by host", "hosts", "percent")]},
+    "hosts": {
+        "title": "Hosts",
+        "folder": "Platform",
+        "panels": [panel(1, "timeseries", "CPU by host", "hosts", "percent")],
+    },
 }
 
 

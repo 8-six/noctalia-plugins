@@ -1,14 +1,4 @@
-// Project settings for Zed, with its Luau extension (zed-luau): https://github.com/4teapo/zed-luau
 {
-  "languages": {
-    "Luau": {
-      "tab_size": 2,
-      "preferred_line_length": 120,
-      "formatter": {
-        "external": { "command": "stylua", "arguments": ["--respect-ignores", "--stdin-filepath", "{buffer_path}", "-"] }
-      }
-    }
-  },
   "lsp": {
     "luau-lsp": {
       "settings": {
@@ -16,9 +6,50 @@
         "luau-lsp": {
           "sourcemap": { "enabled": false },
           "types": { "definitionFiles": ["noctalia.d.luau"] },
-          "ignoreGlobs": ["**/*.d.luau"]
-        }
-      }
-    }
-  }
+          "ignoreGlobs": ["**/*.d.luau"],
+        },
+      },
+    },
+  },
+
+  "languages": {
+    "JSON": {
+      "format_on_save": "on",
+      "language_servers": ["dprint"],
+    },
+
+    "JSONC": {
+      "format_on_save": "on",
+      "language_servers": ["dprint"],
+    },
+
+    "Luau": {
+      "format_on_save": "on",
+      "formatter": { "language_server": { "name": "dprint" } },
+      "language_servers": ["luau-lsp", "dprint"],
+      "preferred_line_length": 120,
+      "tab_size": 2,
+    },
+
+    "Python": {
+      "format_on_save": "on",
+      "formatter": { "language_server": { "name": "dprint" } },
+      "language_servers": ["dprint", "..."],
+    },
+
+    "Shell Script": {
+      "format_on_save": "on",
+      "language_servers": ["dprint"],
+    },
+
+    "TOML": {
+      "format_on_save": "on",
+      "language_servers": ["dprint"],
+    },
+
+    "YAML": {
+      "format_on_save": "on",
+      "language_servers": ["dprint"],
+    },
+  },
 }

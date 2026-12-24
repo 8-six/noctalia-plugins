@@ -1,0 +1,31 @@
+{
+  "lineWidth": 120,
+  "indentWidth": 2,
+  "useTabs": false,
+  "stylua": {
+    "syntax": "luau",
+    "sortRequires": true
+  },
+  "shuck": {
+    "associations": ["**/*.sh", ".agents/skills/noctalia-plugins/scripts/*"]
+  },
+  "ruff": {
+    "indentWidth": 4
+  },
+  "includes": [
+    "**/*.{yml,yaml,toml,json,jsonc,luau,sh,py}",
+    ".agents/skills/noctalia-plugins/scripts/*"
+  ],
+  "excludes": [
+    "catalog.toml",
+    "noctalia.d.luau"
+  ],
+  "plugins": [
+    "npm:dprint-plugin-yaml@0.6.0",
+    "npm:@dprint/json@0.28.3",
+    "npm:@dprint/toml@0.11.3",
+    "npm:@dprint/stylua@0.4.0",
+    "npm:@dprint/shuck@0.4.1",
+    "npm:@dprint/ruff@0.12.8"
+  ]
+}

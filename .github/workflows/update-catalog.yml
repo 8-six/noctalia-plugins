@@ -6,8 +6,8 @@ on:
       - main
     paths-ignore:
       - catalog.toml
-      - '.**'
-      - '*.md'
+      - ".**"
+      - "*.md"
   workflow_dispatch:
 
 concurrency:

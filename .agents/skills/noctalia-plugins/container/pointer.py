@@ -36,8 +36,13 @@ class Pointer:
         self.send(1, 1, struct.pack("<I", REGISTRY))  # wl_display.get_registry
         self.send(1, 0, struct.pack("<I", SYNC))  # wl_display.sync
         name, version = self.find("zwlr_virtual_pointer_manager_v1")
-        self.send(REGISTRY, 0, struct.pack("<I", name) + pack_string("zwlr_virtual_pointer_manager_v1")
-                  + struct.pack("<II", version, MANAGER))
+        self.send(
+            REGISTRY,
+            0,
+            struct.pack("<I", name)
+            + pack_string("zwlr_virtual_pointer_manager_v1")
+            + struct.pack("<II", version, MANAGER),
+        )
         self.send(MANAGER, 0, struct.pack("<II", 0, POINTER))  # create_virtual_pointer
         self.place(self.x, self.y)
 

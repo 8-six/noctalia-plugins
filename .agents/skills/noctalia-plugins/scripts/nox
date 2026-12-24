@@ -12,7 +12,10 @@ out=${NOX_OUT:-$repo/.nox}
 if command -v podman >/dev/null; then engine=podman; else engine=docker; fi
 engine=${NOX_ENGINE:-$engine}
 
-die() { printf 'nox: %s\n' "$*" >&2; exit 1; }
+die() {
+  printf 'nox: %s\n' "$*" >&2
+  exit 1
+}
 
 inside() {
   "$engine" exec -i "$name" bash -c '
@@ -32,7 +35,8 @@ pointer() {
 sources() { cat "$here"/../container/* | cksum | cut -d' ' -f1; }
 
 build() {
-  local ctx; ctx=$(mktemp -d)
+  local ctx
+  ctx=$(mktemp -d)
   trap 'rm -rf "$ctx"; trap - RETURN' RETURN
   cp "$here"/../container/* "$ctx/"
   if [[ -n ${NOX_CA:-} ]]; then cp "$NOX_CA" "$ctx/extra-ca.crt"; else : >"$ctx/extra-ca.crt"; fi
@@ -45,7 +49,8 @@ build() {
 up() {
   local plugin=${1:?usage: nox up <plugin>}
   [[ -f $repo/$plugin/plugin.toml ]] || die "no such plugin: $plugin"
-  local built; built=$("$engine" image inspect -f '{{index .Config.Labels "nox.sources"}}' "$image" 2>/dev/null) || built=
+  local built
+  built=$("$engine" image inspect -f '{{index .Config.Labels "nox.sources"}}' "$image" 2>/dev/null) || built=
   [[ $built == "$(sources)" ]] || build
   "$engine" rm -f "$name" >/dev/null 2>&1 || true
   mkdir -p "$out"
@@ -59,7 +64,10 @@ up() {
     -e "NOX_PLUGIN=$plugin" -e "NOX_SCENARIO=${2:-}" -e "LANG=${NOX_LANG:-C.UTF-8}" \
     -v "$repo:/plugins:ro" -v "$out:/out" "$image" >/dev/null
   for _ in $(seq 60); do
-    [[ -n $("$engine" ps -q --filter "name=^$name\$") ]] || { "$engine" logs "$name" >&2; die "the container exited"; }
+    [[ -n $("$engine" ps -q --filter "name=^$name\$") ]] || {
+      "$engine" logs "$name" >&2
+      die "the container exited"
+    }
     if inside noctalia msg status >/dev/null 2>&1; then
       sleep 1.5
       echo "up: $plugin (output in $out)"
@@ -132,29 +140,63 @@ PY
 }
 
 case ${1:-help} in
-  build) shift; build "$@" ;;
-  up) shift; up "$@" ;;
-  down) "$engine" rm -f "$name" >/dev/null ;;
-  sh) shift; inside "${@:-bash}" ;;
-  msg) shift; inside noctalia msg "$@" ;;
-  shot) shift; shot "$@" ;;
-  look) shift; look "$@" ;;
-  thumbnail) shift; thumbnail "$@" ;;
-  record) shift; record "$@" ;;
-  move) pointer "move $2 $3 ${4:-60}" ;;
-  click) pointer "move $2 $3" "sleep 60" "down ${4:-1}" "sleep 40" "up ${4:-1}" ;;
-  drag) pointer "move $2 $3" "sleep 60" "down 1" "move $4 $5 ${6:-500}" "sleep 250" "up 1" ;;
-  scroll) pointer "scroll $([[ $2 == up ]] && echo -)${3:-3}" ;;
-  type) shift; inside wtype -- "$*" ;;
-  key) shift; inside wtype -k "$1" ;;
-  log) tail -n "${2:-60}" "$out/noctalia.log" ;;
-  problems) # Everything a plugin author must not leave behind.
-    [[ -s $out/noctalia.log ]] || die "no log: is a session up?"
-    if sed 's/\x1b\[[0-9;]*m//g' "$out/noctalia.log" | grep -aE '\[(WRN|ERR)\]|ui tree:' | grep -aiE 'plugin|luau|script|ui tree'; then exit 1; fi
-    echo "no plugin warnings or errors in the log" ;;
-  lint) shift; inside noctalia plugins lint "${@:-/plugins}" ;;
-  help | *)
-    cat <<'H'
+build)
+  shift
+  build "$@"
+  ;;
+up)
+  shift
+  up "$@"
+  ;;
+down) "$engine" rm -f "$name" >/dev/null ;;
+sh)
+  shift
+  inside "${@:-bash}"
+  ;;
+msg)
+  shift
+  inside noctalia msg "$@"
+  ;;
+shot)
+  shift
+  shot "$@"
+  ;;
+look)
+  shift
+  look "$@"
+  ;;
+thumbnail)
+  shift
+  thumbnail "$@"
+  ;;
+record)
+  shift
+  record "$@"
+  ;;
+move) pointer "move $2 $3 ${4:-60}" ;;
+click) pointer "move $2 $3" "sleep 60" "down ${4:-1}" "sleep 40" "up ${4:-1}" ;;
+drag) pointer "move $2 $3" "sleep 60" "down 1" "move $4 $5 ${6:-500}" "sleep 250" "up 1" ;;
+scroll) pointer "scroll $([[ $2 == up ]] && echo -)${3:-3}" ;;
+type)
+  shift
+  inside wtype -- "$*"
+  ;;
+key)
+  shift
+  inside wtype -k "$1"
+  ;;
+log) tail -n "${2:-60}" "$out/noctalia.log" ;;
+problems) # Everything a plugin author must not leave behind.
+  [[ -s $out/noctalia.log ]] || die "no log: is a session up?"
+  if sed 's/\x1b\[[0-9;]*m//g' "$out/noctalia.log" | grep -aE '\[(WRN|ERR)\]|ui tree:' | grep -aiE 'plugin|luau|script|ui tree'; then exit 1; fi
+  echo "no plugin warnings or errors in the log"
+  ;;
+lint)
+  shift
+  inside noctalia plugins lint "${@:-/plugins}"
+  ;;
+help | *)
+  cat <<'H'
 nox build                          (re)build the image
 nox up <plugin> [scenario]         start Noctalia with the plugin and its fixture
 nox down                           remove the container
@@ -173,5 +215,5 @@ nox log [n] | nox problems         shell log | only plugin warnings (exit 1 if a
 nox lint [path]                    `noctalia plugins lint`
 nox sh [cmd...]                    run a command inside
 H
-    ;;
+  ;;
 esac

@@ -55,8 +55,10 @@ def normalized(raw):
         "transforms": raw.get("transformations"),
         "isStacked": raw.get("options", {}).get("stacking") == "normal" or None,
         "isColored": "custom" in defaults or None,
-        "overrides": {o["matcher"]["options"]: {"color": o["properties"][0]["value"]["fixedColor"]}
-                      for o in raw["fieldConfig"]["overrides"]},
+        "overrides": {
+            o["matcher"]["options"]: {"color": o["properties"][0]["value"]["fixedColor"]}
+            for o in raw["fieldConfig"]["overrides"]
+        },
     }
 
 
@@ -73,8 +75,18 @@ def card(name, raw, extra):
         "checkedAt": 4102444800,
         "upstream": {"shape": 2, "spec": spec, "vars": [], "refresh": "10s"},
     }
-    return {"id": f"c-{name}", "connection": "g-local", "source": source, "sync": "auto", "overrides": {},
-            "vars": {}, "span": 1, "height": "md", "colors": "theme", **extra}
+    return {
+        "id": f"c-{name}",
+        "connection": "g-local",
+        "source": source,
+        "sync": "auto",
+        "overrides": {},
+        "vars": {},
+        "span": 1,
+        "height": "md",
+        "colors": "theme",
+        **extra,
+    }
 
 
 def main():
@@ -88,10 +100,21 @@ def main():
         return
     wanted = SHOWCASE if scenario == "showcase" else {c[0] for c in CARDS}
     cards = [] if scenario == "empty" else [card(*c) for c in CARDS if c[0] in wanted]
-    connection = {"id": "g-local", "name": "Local Grafana", "url": "http://127.0.0.1:3000", "auth": "basic",
-                  "username": "admin", "secretStore": "file", "insecureTls": False}
-    config = {"version": 1, "connections": [connection], "cards": cards,
-              "layout": {"columns": 2, "order": [c["id"] for c in cards]}}
+    connection = {
+        "id": "g-local",
+        "name": "Local Grafana",
+        "url": "http://127.0.0.1:3000",
+        "auth": "basic",
+        "username": "admin",
+        "secretStore": "file",
+        "insecureTls": False,
+    }
+    config = {
+        "version": 1,
+        "connections": [connection],
+        "cards": cards,
+        "layout": {"columns": 2, "order": [c["id"] for c in cards]},
+    }
     (data / "config.json").write_text(json.dumps(config, indent=2))
     secrets = data / "secrets"
     secrets.mkdir(mode=0o700, exist_ok=True)
