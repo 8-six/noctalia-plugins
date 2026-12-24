@@ -43,7 +43,7 @@ local RING_LABEL = 18
 -- An arc leaves the bottom quarter of the circle open.
 local ARC_SHARE, ARC_START = 0.75, 225
 local BAND_THICKNESS, BAND_SPACE, BAND_GAP = 3, 4, 0.012
-local ROW_HEIGHT, BAR_HEIGHT, BAR_RADIUS = 36, 12, 4
+local ROW_HEIGHT, BAR_HEIGHT, BAR_RADIUS, MAX_BAR_GAP = 36, 12, 4, 28
 local TABLE_ROW, MAX_TABLE_ROW, TABLE_HEAD = 28, 36, 24
 local PERCENT_WIDTH = 46
 local CHARACTER, MIN_COLUMN, MAX_COLUMN = 7, 6, 28
@@ -54,7 +54,7 @@ local MIN_ARC = 0.004
 local UNDERLAP = 3 -- round ends that a slice hides under the one before it
 local FADED = 0.72 -- how far the other slices move to the color of the card
 local SHARE_BAR_HEIGHT, SHARE_BAR_GAP = 20, 2
-local MAX_SLICE_ROW, MAX_RING = 420, 260
+local MIN_LIST, MAX_SLICE_ROW, MAX_RING = 156, 420, 260
 local SMALL_CHANGE = 0.0005
 local MAX_PERCENT = 999
 
@@ -174,7 +174,7 @@ end
 -- One value: the number on top and its history below, on a base line.
 local function hero(model: Model, item: ItemModel, box: Box): UiNode
   local color = itemColor(model, item, "on_surface")
-  local accent = if color == "on_surface" then "primary" else color
+  local accent = if color == "on_surface" then palette.accent(box.look.palette) else color
   local inner = box.width - 2 * box.padding
   local headline = {
     M.number(item.value, model.unit, model.decimals, color, style.TYPE.hero, box.tween, "stat1"),
@@ -206,7 +206,7 @@ end
 -- One of several values. Its history fills the bottom of the tile, behind the text.
 local function tile(model: Model, item: ItemModel, index: number, width: number, height: number, box: Box): UiNode
   local color = itemColor(model, item, "on_surface")
-  local accent = if color == "on_surface" then "primary" else color
+  local accent = if color == "on_surface" then palette.accent(box.look.palette) else color
   local sparkHeight = math.max(MIN_SPARK, height - TILE_TEXT)
   local spark = if box.look.hasSpark
     then sparkOf(model, item, width, sparkHeight, box.reveal, accent, TILE_FILL)
@@ -326,7 +326,9 @@ local function share(item: ItemModel): number
 end
 
 -- The threshold colors around the gauge, each over the part of the scale it holds.
-local function bands(layers: { UiNode }, model: Model, item: ItemModel, size: number, sweep: number, start: number)
+local function bands(layers: { UiNode }, model: Model, item: ItemModel, size: number, sweep: number, box: Box)
+  local start = if box.look.gauge == "arc" then ARC_START else 0
+  local accent = palette.accent(box.look.palette)
   local low, high = item.lo or 0, item.hi or 100
   local steps = model.thresholds or {}
 
@@ -354,7 +356,7 @@ local function bands(layers: { UiNode }, model: Model, item: ItemModel, size: nu
         thickness = BAND_THICKNESS,
         progress = length,
         rotation = start + (from * sweep + BAND_GAP / 2) * 360,
-        fill = palette.alpha(palette.threshold(step.color, model.colors, "primary"), 0.75),
+        fill = palette.alpha(palette.threshold(step.color, model.colors, accent), 0.75),
         track = "on_surface/0",
       })
     )
@@ -379,7 +381,8 @@ end
 local function dial(model: Model, item: ItemModel, index: number, size: number, box: Box, hasLimits: boolean): UiNode
   local isArc = box.look.gauge == "arc"
   local sweep, start = if isArc then ARC_SHARE else 1, if isArc then ARC_START else 0
-  local color = itemColor(model, item, "primary")
+  local accent = palette.accent(box.look.palette)
+  local color = itemColor(model, item, accent)
   local progress = box.tween(`ring{index}`, share(item), motion.SLOW_EFFECT)
   local hasBands = box.look.hasThresholds and size >= RING_MIN and #(model.thresholds or {}) > 1
   local inner = if hasBands then size - 2 * (BAND_THICKNESS + BAND_SPACE) else size
@@ -387,7 +390,7 @@ local function dial(model: Model, item: ItemModel, index: number, size: number, 
   local layers: { UiNode } = {}
 
   if hasBands then
-    bands(layers, model, item, size, sweep, start)
+    bands(layers, model, item, size, sweep, box)
   end
 
   local function part(key: string, amount: number, fill: string): UiNode
@@ -482,7 +485,8 @@ local function marker(model: Model, item: ItemModel): (number?, string?)
 end
 
 local function bar(model: Model, item: ItemModel, index: number, width: number, box: Box): UiNode
-  local color = itemColor(model, item, "primary")
+  local accent = palette.accent(box.look.palette)
+  local color = itemColor(model, item, accent)
   local place: number?, alarm: string? = nil, nil
 
   if box.look.hasThresholds then
@@ -502,7 +506,7 @@ local function bar(model: Model, item: ItemModel, index: number, width: number, 
         text = text.value(item.value, model.unit, model.decimals),
         fontSize = style.TYPE.label,
         fontWeight = "semibold",
-        color = if color == "primary" then "on_surface" else color,
+        color = if color == accent then "on_surface" else color,
       }),
     }),
     ui.progress({
@@ -808,7 +812,9 @@ function M.pie(model: Model, box: Box): UiNode
     )
   end
 
-  local size = math.min(box.height, inner * DONUT_SHARE, MAX_DONUT)
+  -- In a narrow card the names matter more than a large donut.
+  local spare = math.max(RING_MIN, inner - MIN_LIST - style.SPACE.md)
+  local size = math.min(box.height, inner * DONUT_SHARE, MAX_DONUT, spare)
   local listWidth = math.min(MAX_SLICE_ROW, inner - size - style.SPACE.md)
 
   return ui.row({
@@ -845,8 +851,7 @@ function M.bars(model: Model, box: Box): UiNode
     width = box.width,
     height = box.height,
     paddingH = box.padding,
-    justify = if #items >= fits - 1 then "space_between" else "start",
-    gap = if #items >= fits - 1 then 0 else style.SPACE.sm,
+    gap = math.clamp((box.height - #rows * ROW_HEIGHT) / math.max(1, #rows - 1), 0, MAX_BAR_GAP),
   }, rows)
 end
 

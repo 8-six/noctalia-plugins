@@ -213,6 +213,11 @@ function M.series(index: number, name: string?, mode: string, paletteName: strin
   return colors[(index - 1) % #colors + 1]
 end
 
+-- The color of a value that has none of its own.
+function M.accent(paletteName: string): string
+  return if paletteName == "theme" then "primary" else seriesColors(paletteName)[1]
+end
+
 -- A color without the alpha it came with ("outline/0.5", "#11223344").
 function M.base(color: string): string
   if string.sub(color, 1, 1) == "#" then

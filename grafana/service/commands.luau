@@ -64,6 +64,10 @@ local HANDLERS: { [string]: Entry } = {
       elseif size then
         size.compact = nil
       end
+
+      if size and size.compact == nil and size.wide == nil then
+        card.size = nil
+      end
     end
 
     if args.isWide then

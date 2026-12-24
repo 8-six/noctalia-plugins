@@ -56,8 +56,12 @@ local function overridesOf(card: Card): any
   return copy
 end
 
-local function patchOf(card: Card): any
+local function rangeOf(card: Card): types.Range
   local range: types.Range? = card.range or card.source.upstream.time
+  return if range then { from = range.from, to = range.to } else { from = "now-6h", to = "now" }
+end
+
+local function patchOf(card: Card): any
   local vars: { [string]: { string } } = {}
 
   for name, var in cardlib.effective(card).vars do
@@ -68,7 +72,7 @@ local function patchOf(card: Card): any
 
   return {
     overrides = overridesOf(card),
-    range = { from = if range then range.from else "now-6h", to = if range then range.to else "now" },
+    range = rangeOf(card),
     refresh = card.refresh or "",
     sync = card.sync or "auto",
     span = card.span or 1,

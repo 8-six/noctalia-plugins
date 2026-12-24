@@ -43,6 +43,7 @@ export type Actions = {
 
 local HEADER, NOTICE = 44, 44
 local ACTIONS_WIDTH, ICON = 128, 32
+local AGE_WIDTH = 76 -- what the title leaves free while the actions are hidden
 local STAGGER_MS, MAX_STAGGER = 35, 8
 local SPIN_MS = 900
 local CONNECTION_ERRORS: { [string]: boolean } = {
@@ -130,21 +131,21 @@ local function actionRow(self: Panel, card: Card, actions: Actions, opacity: num
 end
 
 -- Age of the data, a spinner while it loads, and a warning when what you see is old.
-local function status(self: Panel, state: CardState?, opacity: number): UiNode
-  local children: { UiNode } = {}
-  local hasFailed = state ~= nil and state.status == "error" and state.model ~= nil
-  local isOld = state ~= nil and (state.stale or hasFailed)
+local function statusParts(self: Panel, state: CardState): { UiNode }
+  local parts: { UiNode } = {}
+  local hasFailed = state.status == "error" and state.model ~= nil
+  local isOld = state.stale or hasFailed
 
-  if state and state.loading then
+  if state.loading then
     local turn = noctalia.nowMs() % SPIN_MS / SPIN_MS * 360
-    table.insert(children, ui.glyph({ name = "loader-2", size = 14, color = "on_surface_variant", rotation = turn }))
+    table.insert(parts, ui.glyph({ name = "loader-2", size = 14, color = "on_surface_variant", rotation = turn }))
   elseif hasFailed then
-    table.insert(children, ui.glyph({ name = "alert-triangle", size = 14, color = palette.warning() }))
+    table.insert(parts, ui.glyph({ name = "alert-triangle", size = 14, color = palette.warning() }))
   end
 
-  if state and state.fetchedAt and state.model and (self.look.hasAge or isOld) then
+  if state.fetchedAt and state.model and (self.look.hasAge or isOld) then
     table.insert(
-      children,
+      parts,
       ui.label({
         text = text.age(state.fetchedAt),
         fontSize = style.TYPE.caption,
@@ -152,6 +153,12 @@ local function status(self: Panel, state: CardState?, opacity: number): UiNode
       })
     )
   end
+
+  return parts
+end
+
+local function status(self: Panel, state: CardState?, opacity: number): UiNode
+  local parts: { UiNode } = if state then statusParts(self, state) else {}
 
   return ui.row({
     key = "status",
@@ -161,30 +168,31 @@ local function status(self: Panel, state: CardState?, opacity: number): UiNode
     align = "center",
     justify = "end",
     opacity = opacity,
-  }, children)
+  }, parts)
 end
 
 local function header(self: Panel, card: Card, slot: Slot, state: CardState?, actions: Actions, hover: number): UiNode
-  local padding = self.look.padding
-  local titleWidth = slot.width - padding * 2 - ACTIONS_WIDTH + 8
+  local width = slot.width - self.look.padding * 2
   -- The button that closes an open menu is one of the actions.
   local shown = if self.look.cardActions == "always" or self.menuFor == card.id then 1 else hover
   local corner = { status(self, state, 1 - shown), actionRow(self, card, actions, shown) }
 
+  local title = ui.label({
+    text = cards.title(card),
+    maxWidth = width - (if shown > 0 then ACTIONS_WIDTH else AGE_WIDTH),
+    fontSize = style.TYPE.body,
+    fontWeight = "semibold",
+    color = "on_surface",
+    maxLines = 1,
+  })
+
   return ui.row(
-    { key = "header", width = slot.width, height = HEADER, paddingH = padding, align = "center", gap = 0 },
+    { key = "header", width = slot.width, height = HEADER, paddingH = self.look.padding, align = "center" },
     {
-      ui.label({
-        key = "title",
-        text = cards.title(card),
-        flexGrow = 1,
-        maxWidth = titleWidth,
-        fontSize = style.TYPE.body,
-        fontWeight = "semibold",
-        color = "on_surface",
-        maxLines = 1,
-      }),
-      stack.new(ACTIONS_WIDTH, ICON, corner, "corner"),
+      stack.new(width, ICON, {
+        ui.row({ key = "title", height = ICON, align = "center" }, { title }),
+        stack.at(width - ACTIONS_WIDTH, 0, stack.new(ACTIONS_WIDTH, ICON, corner, "corner")),
+      }, "bar"),
     }
   )
 end
@@ -421,13 +429,7 @@ local function signatureOf(self: Panel, card: Card, slot: Slot, hover: number, g
     hover,
     glow,
     if state then text.age(state.fetchedAt) else "",
-    chart.column or -1,
-    chart.y or -1,
-    chart.pin or -1,
-    chart.from or -1,
-    chart.to or -1,
-    chart.focus or 0,
-    chart.hint or 0,
+    `{chart.column}:{chart.y}:{chart.pin}:{chart.from}:{chart.to}:{chart.focus}:{chart.hint}`,
     chart.sort or false,
     ghost or -1,
     self.look,

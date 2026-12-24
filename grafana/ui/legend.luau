@@ -278,7 +278,8 @@ function M.draw(props: Props, tween: readouts.Tween): UiNode
       table.insert(chips, chip(props, entries[index], index, grid))
     end
 
-    if total > shown and first + grid.columns > shown then
+    -- "+N" goes right after the last series.
+    if total > shown and shown >= first - 1 and shown < first + grid.columns - 1 then
       table.insert(chips, rest(entries, shown, total, grid.width))
     end
 
