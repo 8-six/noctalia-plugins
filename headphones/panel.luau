@@ -21,6 +21,8 @@ local tokens = require("./lib/tokens.luau")
 local views = require("./panel/view.luau")
 
 local WIDTH = 400 - 2 * tokens.PANEL_PADDING -- of the manifest
+local FULL_TURN, TURN_MS = 360, 1000
+local MAX_FRAME_MS = 64 -- a long frame is a pause, not a jump
 local PAGES: { views.Page } = { "main", "equalizer", "keys", "more" }
 
 local isOpen = false
@@ -28,6 +30,7 @@ local page: views.Page = "main"
 local chosen: string? = nil -- the address the user picked among several
 local question: views.Setting? = nil -- a setting that restarts the headphones and waits for a yes
 local dragged: views.Setting? = nil -- what the panel shows in place of what the headphones have
+local turn = 0 -- of the spinner, in degrees
 local isHeld = false -- a slider is still under the pointer
 
 local draw: () -> ()
@@ -232,6 +235,7 @@ function draw()
 
   local snapshot = client.snapshot()
   local current = headset.pick(snapshot.headsets, chosen)
+  panel.setNeedsFrameTick(snapshot.program == "installing" and style.motionSpeed() > 0)
 
   -- Without the controls there is nothing to set or to ask.
   if current == nil or current.status ~= "ready" then
@@ -241,7 +245,10 @@ function draw()
   panel.render(
     if current
       then content(current, headset.here(snapshot.headsets), snapshot.refused)
-      else ui.column({ key = "outside", gap = style.SPACE.md, align = "stretch" }, outside.page(snapshot, WIDTH))
+      else ui.column(
+        { key = "outside", gap = style.SPACE.md, align = "stretch" },
+        outside.page(snapshot, turn, WIDTH)
+      )
   )
 end
 
@@ -266,11 +273,18 @@ end
 
 function onClose()
   isOpen = false
+  panel.setNeedsFrameTick(false)
   noctalia.state.set(keys.PANEL_OPEN, false)
 end
 
 function onExit()
   noctalia.state.set(keys.PANEL_OPEN, false)
+end
+
+function onFrameTick(deltaMs: string)
+  local passed = math.min(tonumber(deltaMs) or 0, MAX_FRAME_MS) * style.motionSpeed()
+  turn = (turn + passed * FULL_TURN / TURN_MS) % FULL_TURN
+  draw()
 end
 
 function onConfigChanged()

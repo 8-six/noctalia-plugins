@@ -1,4 +1,4 @@
-# The service runs headphonesd, which talks to the headphones; the widget and the panel draw what it publishes and ask
+# The service installs and runs headphonesd, which talks to the headphones; the widget and the panel draw what it publishes and ask
 # it to act.
 id = "8-six/headphones"
 name = "Headphones"
@@ -9,7 +9,7 @@ license = "MIT"
 icon = "headphones"
 description = "Noise cancelling, equalizer, buttons and battery of the QCY H3 Pro and the SOUNDPEATS Capsule3 Pro+."
 tags = ["audio", "bar", "hardware", "panel", "service"]
-dependencies = ["headphonesd"]
+dependencies = ["bash", "curl", "sha256sum", "tar"]
 
 [[setting]]
 key = "low_battery"

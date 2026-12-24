@@ -14,7 +14,7 @@ local M = {
   CONTROL = tokens.CONTROL,
 }
 
-local cornerScale, textScale, uiScale = 1, 1, 1
+local cornerScale, textScale, motionSpeed, uiScale = 1, 1, 1, 1
 local hasCardBorders = true
 local cardFill = "surface_container"
 
@@ -29,6 +29,8 @@ function M.follow()
   hasCardBorders = noctalia.getSetting("shell.card_borders") ~= false
   local opacities: { [string]: number? } = tokens.CARD_OPACITY :: any
   cardFill = `surface_container/{opacities[tostring(noctalia.getSetting("shell.panel.transparency_mode"))] or 1}`
+  local hasMotion = noctalia.getSetting("shell.animation.enabled") ~= false
+  motionSpeed = if hasMotion then numberSetting("shell.animation.speed", 0.1, 10) else 0
 end
 
 function M.radius(token: number): number
@@ -66,6 +68,11 @@ end
 -- Two buttons with words no longer fit side by side then.
 function M.isTextLarge(): boolean
   return textScale > LARGE_TEXT
+end
+
+-- 0 when the user turned the shell's animations off.
+function M.motionSpeed(): number
+  return motionSpeed
 end
 
 function M.card(key: string, children: { UiNode }): UiNode

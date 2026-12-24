@@ -1,26 +1,31 @@
 --!strict
--- Runs headphonesd: keeps it running, reads what it writes and hands it the settings one at a time.
+-- Runs headphonesd: installs it when asked, keeps it running, reads what it writes and hands it the settings one at a time.
 
 local changes = require("../lib/changes.luau")
 local client = require("../lib/client.luau")
 local headset = require("../lib/headset.luau")
+local installer = require("./installer.luau")
+local shell = require("../lib/shell.luau")
 
 type Headset = headset.Headset
 
 export type Runner = {
   program: client.Program,
+  path: string, -- of the program that runs
+  isChecked: boolean, -- the program is of the source that this plugin has
+  step: client.Step?,
+  hasInstallFailed: boolean,
   headsets: { Headset }, -- as the program last wrote them
   changes: { changes.Change },
   refused: string?,
   refusedUntil: number,
-  startAt: number,
+  startAt: number, -- math.huge while it runs or is installed
   retryMs: number,
   onChange: () -> (),
 }
 
-local PROGRAM = "headphonesd"
--- Nothing else tells that a stream ended. The text is constant.
-local RUN = PROGRAM .. [[ run; printf '{"exit":%d}\n' "$?"]]
+local PROGRAM = "headphonesd" -- in PATH
+local ERROR = "headphonesd: "
 local LOOK_MS = 5000 -- between two looks for a program that is not installed
 local FIRST_RETRY_MS, LAST_RETRY_MS = 2000, 60000
 local REFUSED_MS = 8000 -- on screen
@@ -31,6 +36,9 @@ local M = {}
 function M.new(onChange: () -> ()): Runner
   return {
     program = "starting",
+    path = PROGRAM,
+    isChecked = false,
+    hasInstallFailed = false,
     headsets = {},
     changes = {},
     refusedUntil = 0,
@@ -49,6 +57,13 @@ local function onEnd(self: Runner, code: any)
 end
 
 local function onLine(self: Runner, line: string)
+  -- Why it ends. Its other messages have the address of the headphones.
+  if string.sub(line, 1, #ERROR) == ERROR then
+    noctalia.log(`headphones: {line}`)
+
+    return
+  end
+
   local decoded = noctalia.json.decode(line)
 
   if type(decoded) == "table" and decoded.exit then
@@ -66,8 +81,34 @@ local function onLine(self: Runner, line: string)
   end
 end
 
+function M.install(self: Runner)
+  if self.startAt == math.huge then
+    return
+  end
+
+  local before = self.program
+  self.startAt = math.huge
+  local isAccepted = installer.run(function(step)
+    self.program, self.step = "installing", step
+    self.onChange()
+  end, function(isDone)
+    self.program, self.step = if isDone then "starting" else before, nil
+    self.isChecked, self.hasInstallFailed = true, not isDone
+    self.startAt = 0
+    self.onChange()
+  end)
+
+  if not isAccepted then
+    self.startAt, self.isChecked, self.hasInstallFailed = 0, true, true
+  end
+
+  self.onChange()
+end
+
 local function start(self: Runner)
-  if not noctalia.commandExists(PROGRAM) then
+  local path = installer.find()
+
+  if path == nil then
     self.startAt = noctalia.nowMs() + LOOK_MS
 
     if self.program ~= "missing" then
@@ -78,8 +119,14 @@ local function start(self: Runner)
     return
   end
 
-  self.startAt = math.huge
-  local isAccepted = noctalia.runStream(RUN, function(line)
+  if installer.isOwn(path) and not self.isChecked then
+    M.install(self)
+
+    return
+  end
+
+  self.path, self.startAt = path, math.huge
+  local isAccepted = noctalia.runStream(shell.stream({ path, "run" }), function(line)
     onLine(self, line)
   end)
 
@@ -89,14 +136,20 @@ local function start(self: Runner)
 end
 
 -- Calls `onDone` with whether the headphones did it.
-local function send(address: string, action: client.Action, change: changes.Change?, onDone: (boolean) -> ())
+local function send(
+  self: Runner,
+  address: string,
+  action: client.Action,
+  change: changes.Change?,
+  onDone: (boolean) -> ()
+)
   local command: { [string]: any } = { address = address, ["do"] = action }
 
   if change then
     command.key, command.value = change.key, change.value
   end
 
-  local isAccepted = noctalia.runAsync({ PROGRAM, "send", noctalia.json.encode(command) :: string }, function(result)
+  local isAccepted = noctalia.runAsync({ self.path, "send", noctalia.json.encode(command) :: string }, function(result)
     if result.exitCode ~= 0 then
       noctalia.log(`headphones: {action} {if change then change.key else ""}: {result.stderr}`)
     end
@@ -117,7 +170,7 @@ local function sendNext(self: Runner)
   end
 
   change.isSent = true
-  send(change.address, "set", change, function(isDone)
+  send(self, change.address, "set", change, function(isDone)
     if isDone then
       -- What the headphones say may still be on its way, so the change stays for a moment.
       change.isDone = true
@@ -139,8 +192,8 @@ function M.set(self: Runner, address: string, key: string, value: any)
 end
 
 -- The status that follows says how it went.
-function M.act(address: string, action: client.Action)
-  send(address, action, nil, function() end)
+function M.act(self: Runner, address: string, action: client.Action)
+  send(self, address, action, nil, function() end)
 end
 
 function M.tick(self: Runner)

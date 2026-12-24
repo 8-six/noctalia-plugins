@@ -22,10 +22,9 @@
   },
   "outside": {
     "away": "None connected",
-    "copy": "Copy the command",
     "missing": {
-      "title": "headphonesd is missing",
-      "detail": "The plugin needs this program to talk to the headphones. Install it with Go 1.27 or newer, and it is found by itself."
+      "title": "One part is missing",
+      "detail": "headphonesd talks to the headphones, and is built here from the source of the plugin. If there is no Go, it is downloaded (70 MB) and removed at the end."
     },
     "starting": {
       "title": "Looking for headphones",
@@ -33,11 +32,17 @@
     },
     "stopped": {
       "title": "headphonesd stopped",
-      "detail": "It starts again by itself. If this goes on, run “headphonesd run” in a terminal to see why."
+      "detail": "It starts again by itself. If this goes on, the log of Noctalia has the reason."
     },
     "none": {
       "title": "No supported headphones",
       "detail": "Pair a QCY H3 Pro or a SOUNDPEATS Capsule3 Pro+ over Bluetooth, and it shows up here."
+    },
+    "install": "Install",
+    "installing": "Installing",
+    "not_installed": {
+      "title": "It could not be installed",
+      "detail": "Check the internet connection and try again. The log of Noctalia has the reason."
     }
   },
   "reason": {
@@ -210,5 +215,9 @@
   "notify": {
     "low": "{name}: low battery",
     "low_detail": "{level}% left."
+  },
+  "step": {
+    "download": "Downloading Go (70 MB). This can take a minute.",
+    "build": "Building headphonesd."
   }
 }

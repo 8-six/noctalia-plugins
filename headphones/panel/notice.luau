@@ -8,6 +8,7 @@ export type Button = { key: string, label: string, isMain: boolean, onClick: () 
 export type Notice = {
   key: string,
   glyph: string,
+  turn: number?, -- in degrees, for one that spins
   isError: boolean?,
   title: string,
   detail: string,
@@ -48,7 +49,7 @@ function M.draw(notice: Notice, width: number): UiNode
   local room = width - 2 * SPACE.lg - ICON - SPACE.md
   local children = {
     ui.row({ key = "head", gap = SPACE.md, align = "center" }, {
-      ui.glyph({ key = "glyph", name = notice.glyph, size = ICON, color = color }),
+      ui.glyph({ key = "glyph", name = notice.glyph, size = ICON, color = color, rotation = notice.turn or 0 }),
       ui.column({ key = "words", width = room, gap = SPACE.xs, align = "start" }, {
         ui.label({
           key = "title",

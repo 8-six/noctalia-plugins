@@ -10,7 +10,6 @@ local notice = require("./notice.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 
-local INSTALL = "GOPRIVATE=github.com/8-six go install github.com/8-six/noctalia-plugins/headphones/headphonesd@latest"
 local GLYPHS: { [headset.Status]: string } = {
   away = "headphones-off",
   connecting = "bluetooth",
@@ -48,8 +47,48 @@ local function known(list: { headset.Headset }, width: number): UiNode
   return style.card("known", rows)
 end
 
--- The whole panel, while no headphones are here.
-function M.page(snapshot: client.Snapshot, width: number): { UiNode }
+local function missing(hasFailed: boolean, width: number): UiNode
+  local reason = if hasFailed then "not_installed" else "missing"
+
+  return notice.draw({
+    key = "missing",
+    glyph = "download",
+    isError = hasFailed,
+    title = noctalia.tr(`outside.{reason}.title`),
+    detail = noctalia.tr(`outside.{reason}.detail`),
+    buttons = {
+      {
+        key = "install",
+        label = noctalia.tr(if hasFailed then "resume.failed" else "outside.install"),
+        isMain = true,
+        onClick = client.install,
+      },
+    },
+  }, width)
+end
+
+local function installing(step: client.Step, turn: number, width: number): UiNode
+  return notice.draw({
+    key = "installing",
+    glyph = "loader-2",
+    turn = turn,
+    title = noctalia.tr("outside.installing"),
+    detail = noctalia.tr(`step.{step}`),
+  }, width)
+end
+
+local function plain(reason: string, width: number): UiNode
+  return notice.draw({
+    key = reason,
+    glyph = "headphones-off",
+    isError = reason == "stopped",
+    title = noctalia.tr(`outside.{reason}.title`),
+    detail = noctalia.tr(`outside.{reason}.detail`),
+  }, width)
+end
+
+-- The whole panel, while no headphones are here. `turn` is where the spinner is, in degrees.
+function M.page(snapshot: client.Snapshot, turn: number, width: number): { UiNode }
   if snapshot.program == "running" and #snapshot.headsets > 0 then
     return {
       header.plain("headphones", noctalia.tr("title"), noctalia.tr("outside.away"), width),
@@ -57,33 +96,14 @@ function M.page(snapshot: client.Snapshot, width: number): { UiNode }
     }
   end
 
-  local isMissing = snapshot.program == "missing"
-  local reason = if snapshot.program == "running" then "none" else snapshot.program
-  local buttons: { notice.Button }? = nil
-
-  if isMissing then
-    buttons = {
-      {
-        key = "copy",
-        label = noctalia.tr("outside.copy"),
-        isMain = true,
-        onClick = function()
-          noctalia.copyToClipboard(INSTALL, "text/plain")
-        end,
-      },
-    }
-  end
+  local program = snapshot.program
 
   return {
     header.plain("headphones", noctalia.tr("title"), noctalia.tr("outside.away"), width),
-    notice.draw({
-      key = reason,
-      glyph = if isMissing then "download" else "headphones-off",
-      isError = snapshot.program == "stopped",
-      title = noctalia.tr(`outside.{reason}.title`),
-      detail = noctalia.tr(`outside.{reason}.detail`),
-      buttons = buttons,
-    }, width),
+    if program == "missing"
+      then missing(snapshot.hasInstallFailed == true, width)
+      elseif program == "installing" then installing(snapshot.step or "build", turn, width)
+      else plain(if program == "running" then "none" else program, width),
   }
 end
 

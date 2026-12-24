@@ -22,10 +22,9 @@
   },
   "outside": {
     "away": "Nenhum conectado",
-    "copy": "Copiar o comando",
     "missing": {
-      "title": "Falta o headphonesd",
-      "detail": "O plugin precisa deste programa para falar com o fone. Instale com o Go 1.27 ou mais novo, e ele é encontrado sozinho."
+      "title": "Falta uma parte",
+      "detail": "O headphonesd fala com o fone, e é compilado aqui a partir do código do plugin. Sem o Go, ele é baixado (70 MB) e removido no fim."
     },
     "starting": {
       "title": "Procurando fones",
@@ -33,11 +32,17 @@
     },
     "stopped": {
       "title": "O headphonesd parou",
-      "detail": "Ele volta sozinho. Se continuar assim, rode “headphonesd run” em um terminal para ver o motivo."
+      "detail": "Ele volta sozinho. Se continuar assim, o log do Noctalia tem o motivo."
     },
     "none": {
       "title": "Nenhum fone compatível",
       "detail": "Pareie um QCY H3 Pro ou um SOUNDPEATS Capsule3 Pro+ por Bluetooth, e ele aparece aqui."
+    },
+    "install": "Instalar",
+    "installing": "Instalando",
+    "not_installed": {
+      "title": "Não foi possível instalar",
+      "detail": "Verifique a internet e tente de novo. O log do Noctalia tem o motivo."
     }
   },
   "reason": {
@@ -210,5 +215,9 @@
   "notify": {
     "low": "{name}: bateria baixa",
     "low_detail": "Restam {level}%."
+  },
+  "step": {
+    "download": "Baixando o Go (70 MB). Pode levar um minuto.",
+    "build": "Compilando o headphonesd."
   }
 }

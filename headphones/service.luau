@@ -26,6 +26,8 @@ local function publish()
 
   local snapshot: client.Snapshot = {
     program = runner.program,
+    step = runner.step,
+    hasInstallFailed = runner.hasInstallFailed,
     headsets = changes.applied(runner.changes, runner.headsets),
     refused = runner.refused,
   }
@@ -40,10 +42,12 @@ local function set(address: string, key: string, value: any)
 end
 
 local function onCommand(command: client.Command)
-  if command.action == "set" and command.key then
+  if command.action == "install" then
+    program.install(runner)
+  elseif command.address and command.action == "set" and command.key then
     set(command.address, command.key, command.value)
-  else
-    program.act(command.address, command.action)
+  elseif command.address then
+    program.act(runner, command.address, command.action)
   end
 end
 
@@ -64,7 +68,7 @@ function onIpc(event: string, payload: string?)
   end
 
   if event == "release" or event == "resume" then
-    program.act(current.address, event)
+    program.act(runner, current.address, event)
   elseif event == "noise" and current.state.noise then
     local mode = if payload == "next" then noise.next(current.state.noise.mode) else payload
 
