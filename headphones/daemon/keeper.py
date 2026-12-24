@@ -152,7 +152,7 @@ class Keeper:
                 logger.warning("%s is another model: %s", self._path, error)
                 self._error = str(error)
                 self._set_status("unsupported")
-                await self._wake.wait()
+                await self._wait_unwanted()
             except HeadsetError as error:
                 logger.warning("attempt %d: %s", failures + 1, error)
                 wait = _WAITS[min(failures, len(_WAITS) - 1)]
