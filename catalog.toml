@@ -11,8 +11,8 @@
 [[plugin]]
 id = "8-six/grafana"
 name = "Grafana"
-version = "2.3.3"
-updated_at = 1798116442
+version = "2.4.0"
+updated_at = 1798135925
 added_at = 1798070909
 author = "8-six"
 license = "MIT"
@@ -24,8 +24,8 @@ tags = ["bar", "desktop", "launcher", "panel", "service", "development", "networ
 [[plugin]]
 id = "8-six/vanilla-os"
 name = "Vanilla OS"
-version = "0.3.0"
-updated_at = 1798125026
+version = "0.4.0"
+updated_at = 1798135925
 added_at = 1798125026
 author = "8-six"
 license = "MIT"
@@ -37,8 +37,8 @@ tags = ["bar", "launcher", "panel", "service", "system", "utility"]
 [[plugin]]
 id = "8-six/headphones"
 name = "Headphones"
-version = "0.1.0"
-updated_at = 1798132389
+version = "0.3.0"
+updated_at = 1798135925
 added_at = 1798132389
 author = "8-six"
 license = "MIT"
