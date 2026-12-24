@@ -4,12 +4,16 @@
 local chips = require("../ui/chips.luau")
 local headset = require("../lib/headset.luau")
 local noise = require("../lib/noise.luau")
+local segments = require("../ui/segments.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local views = require("./view.luau")
 
 local SPACE, TYPE = style.SPACE, style.TYPE
 local TILE, LARGE_TILE = 64, style.CONTROL.md
+
+local SCENE_GLYPHS =
+  { adaptive = "sparkles", noise = "volume", travel = "train", indoor = "home", wind = "wind" } :: { [string]: string }
 
 local M = {}
 
@@ -48,30 +52,23 @@ local function tile(mode: headset.Mode, isPicked: boolean, width: number, onClic
   })
 end
 
-local function strength(view: views.View, current: headset.Noise, levels: number, width: number): UiNode
-  local level = current.level or 0
-  local function to(position: string): headset.Noise
-    return { mode = "anc", scene = current.scene, level = tonumber(position) or 0 }
+local function strength(current: headset.Noise, levels: number, width: number, onPick: (number) -> ()): UiNode
+  local options: { segments.Option } = {}
+
+  for i = 1, levels do
+    options[i] = { value = tostring(i - 1), label = text.level(i - 1) }
   end
 
-  return ui.row({ key = "strength", width = width, gap = SPACE.md, align = "center" }, {
-    ui.label({ text = noctalia.tr("noise.strength"), fontSize = TYPE.caption, color = "on_surface_variant" }),
-    ui.slider({
-      key = `slider:{current.scene}`,
-      min = 0,
-      max = levels - 1,
-      step = 1,
-      value = level,
-      controlSize = "sm",
-      flexGrow = 1,
-      onChange = function(position)
-        if tonumber(position) ~= level then
-          view.drag("noise", to(position))
-        end
-      end,
-      onDragEnd = view.drop,
+  return ui.column({ key = "strength", gap = SPACE.xs, align = "start" }, {
+    ui.label({
+      key = "title",
+      text = noctalia.tr("noise.strength"),
+      fontSize = TYPE.caption,
+      color = "on_surface_variant",
     }),
-    ui.label({ text = text.level(level), fontSize = TYPE.caption }),
+    segments.draw("levels", options, tostring(current.level or 0), width, function(level)
+      onPick(tonumber(level) or 0)
+    end),
   })
 end
 
@@ -99,24 +96,30 @@ function M.draw(view: views.View): UiNode?
   local scenes = noise.scenes(view.current.features)
 
   if current.mode == "anc" and #scenes > 0 then
-    local options: { chips.Option } = {}
+    local levels = view.current.features.scenes[current.scene or ""] or 0
+    local options: { segments.Option } = {}
 
     for i, scene in scenes do
-      options[i] = { value = scene, label = noctalia.tr(`scene.{scene}`) }
+      options[i] = { value = scene, label = noctalia.tr(`scene.{scene}`), glyph = SCENE_GLYPHS[scene] }
     end
 
+    -- Five names only fit side by side at the normal text size.
+    local draw = if style.isTextLarge() then chips.draw else segments.draw
     table.insert(
       children,
-      chips.draw("scenes", options, current.scene, room, function(scene)
+      draw("scenes", options, current.scene, room, function(scene)
         local highest = math.max(1, view.current.features.scenes[scene] or 0) - 1
         view.change("noise", { mode = "anc", scene = scene, level = math.min(current.level or 0, highest) })
       end)
     )
 
-    local levels = view.current.features.scenes[current.scene or ""] or 0
-
     if levels > 1 then
-      table.insert(children, strength(view, current, levels, room))
+      table.insert(
+        children,
+        strength(current, levels, room, function(level)
+          view.change("noise", { mode = "anc", scene = current.scene, level = level })
+        end)
+      )
     end
   end
 

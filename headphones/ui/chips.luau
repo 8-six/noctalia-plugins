@@ -4,7 +4,7 @@
 
 local style = require("./style.luau")
 
-export type Option = { value: string, label: string }
+export type Option = { value: string, label: string, glyph: string? } -- it has no room for the icon
 
 local SPACE = style.SPACE
 local GAP = SPACE.sm

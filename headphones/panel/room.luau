@@ -9,7 +9,7 @@ local views = require("./view.luau")
 local OUTSIDE = 80 -- the bar, the margin at the other end and the panel's padding
 local LINE = 48
 local HEIGHTS: { [views.Page]: number } = { main = 290, equalizer = 450, keys = 80, more = 470 }
-local SCENES = 110 -- what they add to the main page
+local SCENES = 130 -- what they add to the main page
 local NOTICE = 150
 
 local M = {}

@@ -23,14 +23,15 @@ local function cell(side: string, current: headset.Battery, width: number, limit
       maxLines = 1,
     }),
     ui.box({ key = "room", flexGrow = 1 }),
-    ui.label({ key = "level", text = text.percent(current.level), fontSize = TYPE.title, fontWeight = "semibold" }),
   }
+  local level =
+    ui.label({ key = "level", text = text.percent(current.level), fontSize = TYPE.title, fontWeight = "semibold" })
 
   if current.charging then
     table.insert(name, 2, ui.glyph({ key = "charging", name = "bolt", size = TYPE.caption, color = "primary" }))
   end
 
-  return ui.column({ key = side, width = width, gap = SPACE.xs, align = "stretch" }, {
+  local children = {
     ui.row({ key = "words", gap = SPACE.xs, align = "center" }, name),
     ui.progress({
       key = "bar",
@@ -40,7 +41,15 @@ local function cell(side: string, current: headset.Battery, width: number, limit
       fill = color,
       track = `{color}/0.2`,
     }),
-  })
+  }
+
+  if style.isTextLarge() then
+    table.insert(children, 2, level)
+  else
+    table.insert(name, level)
+  end
+
+  return ui.column({ key = side, width = width, gap = SPACE.xs, align = "stretch" }, children)
 end
 
 -- nil while no side is known.

@@ -26,6 +26,21 @@ function M.draw(view: views.View): UiNode
     end
   end
 
+  toggle("ldac", "badge-hd")
+  toggle("game", "device-gamepad-2")
+  toggle("two_devices", "devices")
+
+  if #view.current.features.keys > 0 then
+    local kind = if text.isEarbuds(view.current) then "touches" else "buttons"
+
+    table.insert(
+      children,
+      line.link("keys", "hand-click", noctalia.tr(`page.{kind}`), noctalia.tr(`detail.{kind}`), room, function()
+        view.show("keys")
+      end)
+    )
+  end
+
   if state.equalizer then
     table.insert(
       children,
@@ -39,21 +54,6 @@ function M.draw(view: views.View): UiNode
           view.show("equalizer")
         end
       )
-    )
-  end
-
-  toggle("game", "device-gamepad-2")
-  toggle("ldac", "badge-hd")
-  toggle("two_devices", "devices")
-
-  if #view.current.features.keys > 0 then
-    local kind = if text.isEarbuds(view.current) then "touches" else "buttons"
-
-    table.insert(
-      children,
-      line.link("keys", "hand-click", noctalia.tr(`page.{kind}`), noctalia.tr(`detail.{kind}`), room, function()
-        view.show("keys")
-      end)
     )
   end
 
