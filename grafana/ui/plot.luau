@@ -2,6 +2,7 @@
 -- The parts every chart shares: dashed grid, values on the right, labels below and the tooltip.
 
 local axis = require("./axis.luau")
+local cell = require("./cell.luau")
 local palette = require("./palette.luau")
 local stack = require("./stack.luau")
 local style = require("./style.luau")
@@ -13,6 +14,7 @@ export type Mark = { x: number, width: number, label: string }
 export type Reading = { index: number, name: string, value: number, label: string, color: string }
 
 local LABEL_CHARACTER, LABEL_GAP = 6.4, 10
+local CAPTION_HEIGHT = 16
 local MIN_TICK_DISTANCE = 18
 local TOOLTIP_WIDTH, TOOLTIP_ROWS = 176, 7
 local CURSOR_GAP = 12
@@ -65,15 +67,8 @@ function M.dot(x: number, y: number, size: number, color: string, key: string): 
 end
 
 local function caption(key: string, label: string, width: number, align: "start" | "center"): UiNode
-  return ui.label({
-    key = key,
-    text = label,
-    width = width,
-    textAlign = align,
-    fontSize = style.TYPE.caption,
-    color = "on_surface_variant",
-    maxLines = 1,
-  })
+  local props: UiLabelProps = { text = label, fontSize = style.TYPE.caption, color = "on_surface_variant" }
+  return cell.new(key, width, align, props, CAPTION_HEIGHT)
 end
 
 function M.grid(ticks: { Tick }, marks: { Mark }, plotWidth: number, plotHeight: number): { UiNode }

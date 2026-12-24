@@ -31,6 +31,8 @@ local TABLE_ROW, TABLE_HEAD = 28, 24
 local PERCENT_WIDTH = 46
 local CHARACTER, MIN_COLUMN, MAX_COLUMN = 7, 6, 28
 local SLICE_ROW, DONUT_THICKNESS_RATIO = 26, 0.13
+local MAX_DONUT, MAX_DONUT_THICKNESS, MIN_ARC = 280, 24, 0.002
+local MAX_SLICE_ROW, MAX_RING = 420, 260
 local SMALL_CHANGE = 0.0005
 local MAX_PERCENT = 999
 
@@ -265,7 +267,7 @@ local function ring(
   box: Box,
   isNamed: boolean
 ): UiNode
-  local size = math.min(width, height - (if isNamed then RING_LABEL else 0))
+  local size = math.min(width, height - (if isNamed then RING_LABEL else 0), MAX_RING)
   local color = itemColor(model, item, "primary")
   local progress = box.tween(`ring{index}`, share(item), motion.SLOW_EFFECT)
   local fontSize = math.clamp(math.floor(size * 0.2), 13, 30)
@@ -397,17 +399,56 @@ local function sliceRow(model: Model, item: ItemModel, index: number, total: num
   })
 end
 
+-- The part of the circle for each item. A sliver keeps room for its rounded ends, at the expense of
+-- the slices that can spare it.
+local function arcs(items: { ItemModel }, total: number, smallest: number): { number }
+  local parts = table.create(#items) :: { number }
+  local fixed, free = 0, 0
+
+  for i, item in items do
+    local part = if total > 0 then math.max(0, item.value or 0) / total else 0
+
+    if part > 0 and part < smallest then
+      parts[i] = smallest
+      fixed += smallest
+    else
+      parts[i] = part
+      free += part
+    end
+  end
+
+  for i, part in parts do
+    if part > smallest and free > 0 then
+      parts[i] = part * math.max(0, 1 - fixed) / free
+    end
+  end
+
+  return parts
+end
+
 -- Rings of one slice each, turned to where the previous one ends.
 local function donut(model: Model, items: { ItemModel }, total: number, size: number, reveal: number): UiNode
-  local thickness = math.max(8, math.floor(size * DONUT_THICKNESS_RATIO))
+  local thickness = math.clamp(math.floor(size * DONUT_THICKNESS_RATIO), 8, MAX_DONUT_THICKNESS)
   -- Rounded ends reach half a thickness past the slice on each side.
   local gap = (thickness + 3) / (math.pi * (size - thickness))
   local layers: { UiNode } = {}
   local start = 0
 
-  for i, item in items do
-    local part = math.max(0, item.value or 0) / total
+  if total <= 0 then
+    table.insert(
+      layers,
+      ui.ring({
+        key = "none",
+        width = size,
+        height = size,
+        thickness = thickness,
+        progress = 0,
+        track = "on_surface/0.1",
+      })
+    )
+  end
 
+  for i, part in arcs(items, total, gap + MIN_ARC) do
     if part > 0 then
       table.insert(
         layers,
@@ -416,9 +457,9 @@ local function donut(model: Model, items: { ItemModel }, total: number, size: nu
           width = size,
           height = size,
           thickness = thickness,
-          progress = if #items == 1 then 1 else math.max(0.002, part - gap) * reveal,
+          progress = if part >= 1 then reveal else (part - gap) * reveal,
           rotation = (start + gap / 2) * 360 * reveal,
-          fill = palette.series(i, item.color, model.colors),
+          fill = palette.series(i, items[i].color, model.colors),
           track = "on_surface/0",
         })
       )
@@ -450,8 +491,8 @@ function M.pie(model: Model, box: Box): UiNode
     total += math.max(0, item.value or 0)
   end
 
-  local size = math.min(box.height - 8, (box.width - 2 * box.padding) * 0.45)
-  local listWidth = box.width - 2 * box.padding - size - style.SPACE.lg
+  local size = math.min(box.height - 8, (box.width - 2 * box.padding) * 0.45, MAX_DONUT)
+  local listWidth = math.min(MAX_SLICE_ROW, box.width - 2 * box.padding - size - style.SPACE.lg)
   local fits = math.max(1, box.height // SLICE_ROW)
   local shown = if #items > fits then fits - 1 else #items
   local rows: { UiNode } = {}
@@ -471,8 +512,9 @@ function M.pie(model: Model, box: Box): UiNode
     paddingH = box.padding,
     gap = style.SPACE.lg,
     align = "center",
+    justify = if box.width > size + listWidth + 3 * box.padding then "center" else "start",
   }, {
-    donut(model, items, math.max(total, 1e-9), size, box.reveal),
+    donut(model, items, total, size, box.reveal),
     ui.column({ width = listWidth }, rows),
   })
 end

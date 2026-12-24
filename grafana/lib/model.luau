@@ -13,6 +13,7 @@ local util = require("./util.luau")
 
 type Spec = types.Spec
 type Model = types.Model
+type ItemModel = types.ItemModel
 type SeriesModel = types.SeriesModel
 
 export type Options = { buckets: number, separator: string }
@@ -199,13 +200,23 @@ local function isFilled(list: { any }?): boolean
   return list ~= nil and #list > 0
 end
 
+local function hasValue(list: { ItemModel }?): boolean
+  for _, item in list or {} do
+    if item.value ~= nil then
+      return true
+    end
+  end
+
+  return false
+end
+
 function M.hasData(model: Model): boolean
   local source = model.table
   local columnsModel = model.columns
 
   return model.kind == "text"
     or isFilled(model.series)
-    or isFilled(model.items)
+    or hasValue(model.items)
     or (source ~= nil and #source.rows > 0)
     or (columnsModel ~= nil and #columnsModel.names > 0 and #columnsModel.groups > 0)
 end

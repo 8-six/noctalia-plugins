@@ -2,6 +2,7 @@
 -- Column charts, side by side or stacked, rising from the baseline when they appear.
 
 local axis = require("./axis.luau")
+local cell = require("./cell.luau")
 local palette = require("./palette.luau")
 local plotlib = require("./plot.luau")
 local stack = require("./stack.luau")
@@ -201,16 +202,12 @@ local function valueLabel(model: Model, plot: Plot, columns: ColumnsModel, i: nu
   end
 
   local y = plot.height * (1 - plotlib.fractionOf(plot.scale, total)) - VALUE_HEIGHT
-  local label = ui.label({
-    key = `label{i}`,
+  local label = cell.new(`label{i}`, plot.step, "center", {
     text = text.value(total, model.unit, model.decimals),
-    width = plot.step,
-    textAlign = "center",
     fontSize = style.TYPE.caption,
     fontWeight = "medium",
     color = "on_surface_variant",
-    maxLines = 1,
-  })
+  }, VALUE_HEIGHT)
 
   return stack.at(INSET + (i - 1) * plot.step, math.max(0, y), label)
 end

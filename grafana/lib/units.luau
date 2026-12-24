@@ -22,6 +22,7 @@ local HERTZ = table.freeze({ "Hz", "kHz", "MHz", "GHz" })
 local REAIS = table.freeze({ "", "mil", "mi", "bi" })
 
 -- A suffix and nothing else to do.
+local GROUPED_DIGITS = 4
 local FIXED: { [string]: string } = { percent = "%", none = "", [""] = "", celsius = "°C", fahrenheit = "°F" }
 
 -- Multiplier to seconds.
@@ -90,6 +91,23 @@ local function autoDecimals(value: number): number
   return if size >= 10 then 1 else 2
 end
 
+-- 12345.6 to 12,345.6, or 12.345,6 where the comma is the decimal separator.
+local function localized(text: string, separator: string): string
+  local sign, whole, rest = string.match(text, "^(%-?)(%d+)%.?(%d*)$")
+
+  if whole == nil then
+    return text
+  end
+
+  if #whole >= GROUPED_DIGITS then
+    local mark = if separator == "," then "." else ","
+    whole = string.gsub(string.gsub(string.reverse(whole), "(%d%d%d)", `%1{mark}`), `%{mark}$`, "")
+    whole = string.reverse(whole :: string)
+  end
+
+  return `{sign}{whole}{if rest and rest ~= "" then separator .. rest else ""}`
+end
+
 function M.number(value: number, decimals: number?, separator: string?): string
   local places = math.clamp(math.floor(decimals or autoDecimals(value)), 0, MAX_DECIMALS)
   local scale = 10 ^ places
@@ -103,7 +121,7 @@ function M.number(value: number, decimals: number?, separator: string?): string
     text = "0"
   end
 
-  return if separator and separator ~= "." then (string.gsub(text, "%.", separator)) else text
+  return localized(text, separator or ".")
 end
 
 local function scaled(value: number, scale: Scale, options: Options): (string, string)

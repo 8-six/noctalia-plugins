@@ -40,4 +40,9 @@ check("custom suffix", units.format(5, { unit = "suffix:rpm" }), "5 rpm")
 check("negative", units.format(-1500, {}), "-1.5K")
 check("minus zero", units.format(-0.0001, { decimals = 1, unit = "none" }), "0.0")
 
+check("thousands", units.number(495902, nil, nil), "495,902")
+check("thousands, comma locale", units.number(-1234567.5, 1, ","), "-1.234.567,5")
+check("under a thousand", units.number(999, nil, nil), "999")
+check("comma decimals", units.number(8.2, nil, ","), "8,2")
+
 testing.finish()

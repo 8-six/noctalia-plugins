@@ -74,13 +74,17 @@ local function skeleton(props: Props): UiNode
     })
   end
 
-  return ui.column(
-    { key = "skeleton", width = props.width, height = props.height, paddingH = props.padding, gap = style.SPACE.md },
-    {
-      ui.box({ width = 120, height = 28, radius = radius, fill = fill }),
-      ui.row({ height = barsHeight, gap = gap, align = "end" }, bars),
-    }
-  )
+  return ui.column({
+    key = "skeleton",
+    width = props.width,
+    height = props.height,
+    paddingH = props.padding,
+    gap = style.SPACE.md,
+    align = "start",
+  }, {
+    ui.box({ width = 120, height = 28, radius = radius, fill = fill }),
+    ui.row({ height = barsHeight, gap = gap, align = "end" }, bars),
+  })
 end
 
 local function actionButtons(actions: { Action }): { UiNode }
