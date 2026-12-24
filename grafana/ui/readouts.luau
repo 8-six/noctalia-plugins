@@ -39,12 +39,12 @@ local TILE_TEXT = 48 -- the name and the value of a tile
 local MIN_SPARK, SPARK_FILL, TILE_FILL = 22, 0.24, 0.12
 local HERO_LINE, VALUE_LINE = 42, 28
 local RING_MIN, RING_THICKNESS_RATIO = 64, 0.1
-local RING_LABEL = 18
+local RING_LABEL, LIMITS_MIN = 18, 100 -- in a smaller arc the limits would touch it
 -- An arc leaves the bottom quarter of the circle open.
 local ARC_SHARE, ARC_START = 0.75, 225
 local BAND_THICKNESS, BAND_SPACE, BAND_GAP = 3, 4, 0.012
 local ROW_HEIGHT, BAR_HEIGHT, BAR_RADIUS, MAX_BAR_GAP = 36, 12, 4, 28
-local TABLE_ROW, MAX_TABLE_ROW, TABLE_HEAD = 28, 36, 24
+local TABLE_ROW, MAX_TABLE_ROW, TABLE_HEAD, REST_HEIGHT = 28, 36, 24, 16
 local PERCENT_WIDTH = 46
 local CHARACTER, MIN_COLUMN, MAX_COLUMN = 7, 6, 28
 local SLICE_ROW, SLICE_VALUE_WIDTH = 26, 224 -- a narrower list shows only the percentage
@@ -419,7 +419,7 @@ local function dial(model: Model, item: ItemModel, index: number, size: number, 
     })
   )
 
-  if hasLimits and isArc then
+  if hasLimits and isArc and size >= LIMITS_MIN then
     limits(layers, model, item, size)
   end
 
@@ -956,7 +956,7 @@ function M.table(model: Model, box: Box): UiNode
   local hasHead = table.concat(source.columns) ~= ""
   local room = box.height - (if hasHead then TABLE_HEAD else 0)
   local fits = math.max(1, room // (TABLE_ROW + 1))
-  local shown = math.min(#source.rows, if source.total > fits then fits - 1 else source.total)
+  local shown = math.min(#source.rows, if source.total > fits then math.max(1, fits - 1) else source.total)
   local lines = if source.total > shown then shown + 1 else shown
   -- The rows share what is left over, so a cut table ends where its card does.
   local height = math.clamp(room // math.max(1, lines) - 1, TABLE_ROW, MAX_TABLE_ROW)
@@ -981,10 +981,12 @@ function M.table(model: Model, box: Box): UiNode
     table.insert(rows, tableRow(source, row, widths, box))
   end
 
-  if source.total > shown then
+  local rest = math.min(height, room - shown * (height + 1))
+
+  if source.total > shown and rest >= REST_HEIGHT then
     table.insert(
       rows,
-      ui.row({ key = "rest", height = height, align = "center" }, { moreLabel(source.total - shown, "card.more_rows") })
+      ui.row({ key = "rest", height = rest, align = "center" }, { moreLabel(source.total - shown, "card.more_rows") })
     )
   end
 

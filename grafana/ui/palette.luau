@@ -25,8 +25,7 @@ local PALETTES: { [string]: Pair } = {
     light = { "#A85B00", "#B0356E", "#7A6A00", "#B0421F", "#8A3F96", "#75603A", "#9C4A2E", "#A02C55" },
   },
 }
-local MONO_STEPS = 6
-local MONO_FADE = 0.62
+local MONO_FADES = table.freeze({ 0, 0.5, 0.25, 0.65, 0.12, 0.38 })
 local TOO_CLOSE = 80 -- distance in RGB under which two series look the same
 local SECOND_ROUND = 0.45 -- how far the colors of the second round move to the text color
 local GRAFANA_SERIES = table.freeze({
@@ -129,11 +128,12 @@ function M.surface(): string
   return noctalia.getColor("surface_container") or (if noctalia.isDarkMode() then "#202020" else "#F0F0F0")
 end
 
-local function mono(primary: string, ink: string): { string }
-  local colors = table.create(MONO_STEPS) :: { string }
+-- One color fading into the card. Neighbors are far apart, because they are the ones read together.
+local function mono(primary: string): { string }
+  local colors = table.create(#MONO_FADES) :: { string }
 
-  for i = 1, MONO_STEPS do
-    colors[i] = M.mix(primary, ink, (i - 1) / (MONO_STEPS - 1) * MONO_FADE)
+  for i, fade in MONO_FADES do
+    colors[i] = M.mix(primary, M.surface(), fade)
   end
 
   return colors
@@ -173,7 +173,7 @@ local function seriesColors(name: string): { string }
   end
 
   local pair = PALETTES[name]
-  local colors = if pair then distinct(if isDark then pair.dark else pair.light, primary) else mono(primary, ink)
+  local colors = if pair then distinct(if isDark then pair.dark else pair.light, primary) else mono(primary)
 
   for i = 1, #colors do
     table.insert(colors, M.mix(colors[i], ink, SECOND_ROUND))

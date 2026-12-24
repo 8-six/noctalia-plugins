@@ -38,7 +38,7 @@ local PULSE_MS = 1400
 local AXIS_MIN_HEIGHT, MIN_PLOT = 90, 108 -- the legend grows only while the plot keeps this much
 local LEGEND_ROW = 28
 local QUIET_OPACITY = 0.45
-local BADGE_MIN_HEIGHT = 130
+local BADGE_MIN_HEIGHT, DETAIL_MIN_HEIGHT = 130, 104
 local SKELETON_BARS = table.freeze({ 0.35, 0.55, 0.45, 0.7, 0.6, 0.85, 0.65, 0.9, 0.75, 0.6, 0.8, 0.5 })
 local ERROR_GLYPHS: { [string]: string } = {
   auth = "lock",
@@ -144,7 +144,7 @@ local function message(props: Props, glyph: string, color: string, title: string
 
   table.insert(children, sentence(title, style.TYPE.body, "on_surface", inner, 2))
 
-  if detail then
+  if detail and (#props.actions == 0 or props.height >= DETAIL_MIN_HEIGHT) then
     table.insert(children, sentence(detail, style.TYPE.caption, "on_surface_variant", inner, if isTall then 3 else 2))
   end
 
