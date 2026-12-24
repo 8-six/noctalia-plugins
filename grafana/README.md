@@ -103,7 +103,7 @@ Cards:
 | `card_radius` | `int` | `-1` | In pixels, under the corner scale of the shell. -1 follows the cards of the shell. Up to 40. |
 | `card_gap` | `int` | `-1` | In pixels. -1 follows the shell. Up to 40. |
 | `card_padding` | `int` | `-1` | In pixels. -1 follows the cards of the shell. From 4 to 32. |
-| `show_card_age` | `bool` | `true` | Old data is always marked. |
+| `show_card_age` | `bool` | `false` | Old data is always marked. |
 | `card_actions` | `select` | `hover` | `hover`, `always`. When the buttons of a card show. |
 | `text_scale` | `double` | `1.0` | 1 is the normal size. From 0.85 to 1.2. |
 | `animations` | `bool` | `true` | Also follows the animation setting of the shell. |

@@ -66,7 +66,7 @@ local RULES: { [string]: Rule? } = {
   corner = { key = "card_radius", default = FOLLOW, token = tokens.RADIUS.xl, low = 0, high = 40 },
   gap = { key = "card_gap", default = FOLLOW, token = tokens.SPACE.md, low = 0, high = 40 },
   padding = { key = "card_padding", default = FOLLOW, token = tokens.CARD_PADDING, low = 4, high = 32 },
-  hasAge = { key = "show_card_age", default = true },
+  hasAge = { key = "show_card_age", default = false },
   cardActions = { key = "card_actions", default = "hover", options = { "hover", "always" } },
   textScale = { key = "text_scale", default = 1, low = 0.85, high = 1.2 },
   isAnimated = { key = "animations", default = true },

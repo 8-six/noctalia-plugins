@@ -114,7 +114,7 @@ key = "show_card_age"
 type = "bool"
 label_key = "settings.show_card_age.label"
 description_key = "settings.show_card_age.description"
-default = true
+default = false
 
 [[setting]]
 key = "card_actions"
