@@ -77,7 +77,8 @@ local function mainButton(
     key = "main",
     text = text.action(action, phase),
     glyph = text.actionGlyph(action),
-    variant = if action == "cancel" then "secondary" else "primary",
+    -- In the previous version, the band has the button that matters.
+    variant = if action == "cancel" or phase == "previous" then "secondary" else "primary",
     controlSize = "md",
     contentAlign = "center",
     enabled = canAct and isPossible and not isWaiting and not isSpent,
@@ -91,7 +92,7 @@ end
 
 function M.draw(
   data: Data,
-  canAct: boolean,
+  hasQuestion: boolean,
   isListOpen: boolean,
   maxRows: number,
   state: motion.Motion,
@@ -127,8 +128,9 @@ function M.draw(
     return nil
   end
 
-  if main then
-    table.insert(children, mainButton(main, data, canAct, state, handlers.run))
+  -- A question has its own buttons, in the band.
+  if main and not hasQuestion then
+    table.insert(children, mainButton(main, data, not current.isRestarting, state, handlers.run))
   end
 
   return style.card("updates", children)

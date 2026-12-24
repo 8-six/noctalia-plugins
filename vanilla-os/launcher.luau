@@ -33,7 +33,7 @@ local function appResults(wanted: string): { LauncherResult }
     return list
   end
 
-  local function add(target: string, title: string, subtitle: string, icon: string?)
+  local function add(target: string, title: string, subtitle: string, glyph: string, icon: string?)
     local score = if wanted == "" then APP_SCORE - #list * ORDER_WEIGHT else noctalia.fuzzyScore(wanted, title)
 
     if score then
@@ -42,17 +42,17 @@ local function appResults(wanted: string): { LauncherResult }
         title = title,
         subtitle = subtitle,
         icon = icon,
-        glyph = if icon then nil else "package",
+        glyph = if icon then nil else glyph,
         score = score,
       })
     end
   end
 
-  add(flatpak.ALL, noctalia.tr("apps.update_all_apps"), text.apps(apps), nil)
+  add(flatpak.ALL, noctalia.tr("apps.update_all_apps"), text.apps(apps), "apps", nil)
 
   for _, app in apps.list do
     local icon = if app.icon ~= "" then app.icon else nil
-    add(app.ref, noctalia.tr("apps.update_one", { name = app.name }), app.size, icon)
+    add(app.ref, noctalia.tr("apps.update_one", { name = app.name }), app.size, "package", icon)
   end
 
   return list
@@ -67,7 +67,13 @@ local function packagesResult(wanted: string): LauncherResult?
   return if packages
       and not packages.isUpdating
       and score
-    then { id = PACKAGES_ID, title = title, subtitle = noctalia.tr("container.detail"), glyph = "box", score = score }
+    then {
+      id = PACKAGES_ID,
+      title = title,
+      subtitle = noctalia.tr("container.detail"),
+      glyph = "terminal-2",
+      score = score,
+    }
     else nil
 end
 

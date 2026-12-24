@@ -27,7 +27,7 @@ local LOOKS: { [snapshot.Phase]: Look } = {
   available = accent("package-import"),
   downloading = accent("cloud-download"),
   installing = accent("package"),
-  stopping = quiet("player-stop"),
+  stopping = quiet("x"),
   switching = { glyph = "pin", color = "tertiary", fill = "tertiary_container", onFill = "on_tertiary_container" },
   ready = { glyph = "refresh-dot", color = "tertiary", fill = "tertiary_container", onFill = "on_tertiary_container" },
   failed = { glyph = "alert-triangle", color = "error", fill = "error_container", onFill = "on_error_container" },
@@ -54,12 +54,23 @@ function M.title(phase: snapshot.Phase): string
   return noctalia.tr(`phase.{phase}`)
 end
 
+-- Whether what there is to say is that the user cancelled the last update.
+function M.isCancelled(current: snapshot.Snapshot): boolean
+  return current.isBlocked and (current.phase == "available" or current.phase == "current")
+end
+
 function M.actionGlyph(action: actions.Action): string
   return ACTION_GLYPHS[action]
 end
 
 function M.action(action: actions.Action, phase: snapshot.Phase): string
-  return noctalia.tr(if action == "update" and phase == "failed" then "action.retry" else `action.{action}`)
+  if action == "update" and phase == "failed" then
+    return noctalia.tr("action.retry")
+  elseif action == "update_all" and phase ~= "available" then
+    return noctalia.tr("apps.update_all_apps")
+  end
+
+  return noctalia.tr(`action.{action}`)
 end
 
 -- A span in its largest whole unit, under a minute as zero minutes.
@@ -90,24 +101,17 @@ function M.lastCheck(current: snapshot.Snapshot): string
 end
 
 function M.detail(current: snapshot.Snapshot): string
-  local isWaiting = current.phase == "available" or current.phase == "current"
-
-  if current.isBlocked and isWaiting then
-    return noctalia.tr("detail.blocked")
-  end
-
-  return noctalia.tr(`detail.{current.phase}`)
+  return noctalia.tr(if M.isCancelled(current) then "detail.blocked" else `detail.{current.phase}`)
 end
 
--- When this version was installed and which one it is.
+function M.digest(version: snapshot.Version): string
+  return string.sub(string.match(version.digest, ":(.+)$") or version.digest, 1, SHORT_DIGEST)
+end
+
 function M.version(version: snapshot.Version): string
-  local digest = string.sub(string.match(version.digest, ":(.+)$") or version.digest, 1, SHORT_DIGEST)
-
-  if version.installedAt == nil then
-    return digest
-  end
-
-  return `{noctalia.formatTime("%x", version.installedAt)} · {digest}`
+  return if version.installedAt
+    then noctalia.tr("versions.installed", { date = noctalia.formatTime("%x", version.installedAt) })
+    else M.digest(version)
 end
 
 -- Nobody knows whether there is something new, so after an update it says when that was.
@@ -115,7 +119,7 @@ function M.packages(packages: container.Container): string
   if packages.isUpdating then
     return noctalia.tr("apps.updating")
   elseif packages.result == "failed" then
-    return noctalia.tr("container.failed")
+    return noctalia.tr("apps.not_updated")
   elseif packages.endedAt == nil then
     return noctalia.tr("container.detail")
   end

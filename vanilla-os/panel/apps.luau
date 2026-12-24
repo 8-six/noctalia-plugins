@@ -160,14 +160,18 @@ function M.line(
   local buttons = ending(apps, state, isOpen, hasButton, handlers)
   motion.showRows(state, count)
 
+  local hasFailed = apps.updating == nil and flatpak.hasFailed(apps)
+  local role = if hasFailed then "error_container" elseif count > 0 then "primary_container" else nil
+
   return line.draw({
     key = "apps",
-    badge = line.glyph("apps"),
+    badge = if role then line.glyph("apps", role, `on_{role}`) else line.glyph("apps"),
     title = if count > 0 then noctalia.trp("apps.count", count) else noctalia.tr("apps.title"),
     detail = text.apps(apps),
-    isError = apps.updating == nil and flatpak.hasFailed(apps),
+    isError = hasFailed,
     trailing = if #buttons > 0 then ui.row({ key = "buttons" }, buttons) else nil,
     trailingWidth = #buttons * style.CONTROL.sm,
+    onClick = if count > 0 then handlers.toggleList else nil,
   }, width)
 end
 

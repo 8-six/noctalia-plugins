@@ -20,24 +20,24 @@
     "current": "This is the latest version of your system image.",
     "available": "It installs in the background, and you choose when to restart.",
     "downloading": "You can keep using the computer.",
-    "installing": "Keep the computer on until it ends.",
+    "installing": "Too late to cancel. Keep the computer on.",
     "stopping": "It stops at the end of the current step.",
     "ready": "The new version starts with the next restart.",
     "failed": "This version was not changed. Try again, or read /var/log/abroot.log.1.",
     "previous": "The next restart goes back to the newer version, unless you keep this one.",
-    "blocked": "The update was cancelled. Automatic updates wait until you update or restart.",
+    "blocked": "Automatic updates wait until you update or restart.",
     "switching": "It takes a few seconds."
   },
   "action": {
     "check": "Check for updates",
-    "update": "Update now",
+    "update": "Update the system",
     "retry": "Try again",
     "cancel": "Cancel update",
     "restart": "Restart",
-    "back": "Go back",
+    "back": "Go back to the previous version",
     "keep": "Keep this version",
     "details": "Details",
-    "update_all": "Update all"
+    "update_all": "Update system and apps"
   },
   "action_detail": {
     "check": "Look for updates of the system and the apps",
@@ -67,8 +67,8 @@
   },
   "check": {
     "running": "Checking for updates…",
-    "failed": "Could not check. Is the network on?",
-    "never": "Never checked",
+    "failed": "Not checked. Is the network on?",
+    "never": "Not checked yet",
     "now": "Checked just now",
     "ago": "Checked {time} ago"
   },
@@ -90,7 +90,8 @@
     "in_use": "Version in use",
     "back": "Go back to {root}",
     "next": "{root}: new version",
-    "newer": "{root}: newer version"
+    "newer": "{root}: newer version",
+    "installed": "Installed on {date}"
   },
   "schedule": {
     "title": "Automatic updates",
@@ -150,7 +151,7 @@
     "title": "apt packages",
     "detail": "What you installed in the terminal",
     "update_all": "Update apt packages",
-    "failed": "The update failed",
+    "failed": "The apt packages were not updated",
     "failed_detail": "Open the panel to try again.",
     "updated_now": "Updated just now",
     "updated_ago": "Updated {time} ago"
@@ -163,7 +164,8 @@
     "arguments": "Kernel parameters",
     "added": "Packages added to the system",
     "removed": "Packages removed from the system",
-    "pending": "Waiting for the next update"
+    "pending": "Packages waiting for the next update",
+    "image": "System image"
   },
   "updates": {
     "title": "Updates"
@@ -175,7 +177,8 @@
     },
     "both": "System and apps",
     "apps": "Apps",
-    "updating_apps": "Updating the apps"
+    "updating_apps": "Updating the apps",
+    "cancelled": "Update cancelled"
   },
   "system": {
     "title": "System",
@@ -187,7 +190,7 @@
     "installing": "Installing the new version",
     "stopping": "Stopping",
     "ready": "New version installed",
-    "failed": "Not updated",
+    "failed": "Could not update",
     "previous": "In the previous version",
     "switching": "Keeping this version"
   }

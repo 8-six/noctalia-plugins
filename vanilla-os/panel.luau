@@ -106,7 +106,7 @@ local function cards(current: snapshot.Snapshot, width: number, appRows: number)
       client.send("schedule", picked)
     end)
 
-    return details.page(current.system, automatic, width, function()
+    return details.page(current, automatic, width, function()
       showDetails(false)
     end)
   end
@@ -124,7 +124,7 @@ local function cards(current: snapshot.Snapshot, width: number, appRows: number)
   add(
     updates.draw(
       { current = current, apps = client.apps(), packages = client.container() },
-      canAct,
+      confirmation ~= nil,
       isListOpen,
       appRows,
       state,

@@ -11,6 +11,7 @@ export type Line = {
   isError: boolean?,
   trailing: UiNode?,
   trailingWidth: number?,
+  onClick: (() -> ())?,
 }
 
 local SPACE, TYPE = style.SPACE, style.TYPE
@@ -69,7 +70,13 @@ function M.draw(line: Line, width: number): UiNode
     table.insert(children, line.trailing)
   end
 
-  return ui.row({ key = line.key, minHeight = BADGE, gap = SPACE.md, align = "center" }, children)
+  return ui.row({
+    key = line.key,
+    minHeight = BADGE,
+    gap = SPACE.md,
+    align = "center",
+    onClick = line.onClick,
+  }, children)
 end
 
 return table.freeze(M)

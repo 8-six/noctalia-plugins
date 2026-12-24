@@ -14,12 +14,16 @@ function M.draw(current: container.Container?, state: motion.Motion, width: numb
     return nil
   end
 
+  local hasFailed = current.result == "failed" and not current.isUpdating
+
   return line.draw({
     key = "container",
-    badge = line.glyph("terminal-2"),
+    badge = if hasFailed
+      then line.glyph("terminal-2", "error_container", "on_error_container")
+      else line.glyph("terminal-2"),
     title = noctalia.tr("container.title"),
     detail = text.packages(current),
-    isError = current.result == "failed" and not current.isUpdating,
+    isError = hasFailed,
     trailing = if current.isUpdating
       then spinner.draw(state)
       else ui.button({

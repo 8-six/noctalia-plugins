@@ -4,6 +4,7 @@
 
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
+local text = require("../ui/text.luau")
 
 local SPACE, TYPE = style.SPACE, style.TYPE
 local MAX_LINES = 20
@@ -32,7 +33,7 @@ function M.has(current: snapshot.Snapshot): boolean
   return current.phase ~= "unsupported" and (current.system ~= nil or current.schedule ~= nil)
 end
 
-local function facts(system: snapshot.System, room: number): UiNode
+local function facts(system: snapshot.System, version: snapshot.Version?, room: number): UiNode
   local entries = {
     entry("kernel", system.kernel, room),
     entry("arguments", if system.arguments ~= "" then system.arguments else noctalia.tr("details.none"), room),
@@ -44,11 +45,15 @@ local function facts(system: snapshot.System, room: number): UiNode
     table.insert(entries, entry("pending", names(system.pending), room))
   end
 
+  if version then
+    table.insert(entries, 1, entry("image", text.digest(version), room))
+  end
+
   return style.card("entries", entries)
 end
 
 -- The page, which takes the place of the other cards: what is rarely looked at or changed.
-function M.page(system: snapshot.System?, updates: UiNode?, width: number, onBack: () -> ()): { UiNode }
+function M.page(current: snapshot.Snapshot, updates: UiNode?, width: number, onBack: () -> ()): { UiNode }
   local children = {
     ui.row({ key = "head", gap = SPACE.sm, align = "center" }, {
       ui.button({
@@ -59,7 +64,7 @@ function M.page(system: snapshot.System?, updates: UiNode?, width: number, onBac
         tooltip = noctalia.tr("details.back"),
         onClick = onBack,
       }),
-      ui.label({ text = noctalia.tr("details.title"), fontSize = TYPE.header, fontWeight = "bold", maxLines = 1 }),
+      ui.label({ text = noctalia.tr("details.title"), fontSize = TYPE.title, fontWeight = "bold", maxLines = 1 }),
     }),
   }
 
@@ -67,8 +72,8 @@ function M.page(system: snapshot.System?, updates: UiNode?, width: number, onBac
     table.insert(children, updates)
   end
 
-  if system then
-    table.insert(children, facts(system, width - 2 * SPACE.lg))
+  if current.system then
+    table.insert(children, facts(current.system, current.version, width - 2 * SPACE.lg))
   end
 
   return children
