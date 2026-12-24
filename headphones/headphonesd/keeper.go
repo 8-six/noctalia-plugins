@@ -234,18 +234,26 @@ func (keeper *keeper) run(ctx context.Context) {
 	}
 }
 
+// isWanted says whether to connect the controls. A release ends when the headphones leave.
 func (keeper *keeper) isWanted() bool {
 	isConnected := keeper.isConnected()
 
 	keeper.mutex.Lock()
 	defer keeper.mutex.Unlock()
 
+	keeper.isReleased = keeper.isReleased && isConnected
+
 	return isConnected && !keeper.isReleased
 }
 
+// idleStatus explains why the controls are not wanted.
 func (keeper *keeper) idleStatus() string {
+	keeper.mutex.Lock()
+	isReleased := keeper.isReleased
+	keeper.mutex.Unlock()
+
 	switch {
-	case keeper.isConnected():
+	case isReleased:
 		return statusReleased
 	case keeper.restartLeft() > 0:
 		return statusRestarting
