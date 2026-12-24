@@ -33,3 +33,16 @@ icon = "versions"
 description = "System, Flatpak and apt updates of Vanilla OS in your shell: check, install, restart and go back."
 plugin_api = 63
 tags = ["bar", "launcher", "panel", "service", "system", "utility"]
+
+[[plugin]]
+id = "8-six/headphones"
+name = "Headphones"
+version = "0.1.0"
+updated_at = 1798132389
+added_at = 1798132389
+author = "8-six"
+license = "MIT"
+icon = "headphones"
+description = "Noise cancelling, equalizer, buttons and battery of the QCY H3 Pro and the SOUNDPEATS Capsule3 Pro+."
+plugin_api = 63
+tags = ["audio", "bar", "hardware", "panel", "service"]
