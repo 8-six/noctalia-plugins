@@ -14,6 +14,7 @@ local footer = require("./footer.luau")
 local grid = require("./grid.luau")
 local interaction = require("../lib/interaction.luau")
 local keys = require("../lib/keys.luau")
+local kit = require("../ui/kit.luau")
 local modelText = require("../ui/text.luau")
 local motion = require("../ui/motion.luau")
 local style = require("../ui/style.luau")
@@ -37,7 +38,6 @@ local FOCUS_MAX_AGE_MS = 5000
 local SLIDE = 28
 local MAX_COLUMNS = 4
 local FORM_HEIGHT = 834
-local WARNING_HEIGHT, SNACK_HEIGHT = 44, 48
 -- How deep each screen is: going deeper slides from the right, coming back from the left.
 local DEPTH: { [string]: number } = { grid = 0, detail = 1, connections = 1, add = 1, edit = 2, connection = 2 }
 
@@ -208,11 +208,11 @@ local function gridRoom(self: Panel): number
   local taken = chrome.HEADER + style.SPACE.md + grid.END_HEIGHT
 
   if chrome.warning(self) then
-    taken += WARNING_HEIGHT + style.SPACE.md
+    taken += kit.BANNER_HEIGHT + style.SPACE.md
   end
 
   if self.snack then
-    taken += SNACK_HEIGHT + style.SPACE.md
+    taken += kit.BANNER_HEIGHT + style.SPACE.md
   end
 
   return self.maxHeight - taken
@@ -224,12 +224,8 @@ local function drawGrid(self: Panel, actions: cardView.Actions): UiNode
   local plan = grid.plan(self, room)
   self.isScrolling = plan.height > room
 
-  local cards = ui.scroll({
-    key = "grid",
-    flexGrow = 1,
-    gap = self.look.gap,
-    revealKey = if isRevealing then self.revealKey else nil,
-  }, grid.draw(self, plan, actions))
+  local revealKey = if isRevealing then self.revealKey else nil
+  local cards = kit.scroll("grid", self.width, self.look.gap, grid.draw(self, plan, actions), revealKey)
 
   return ui.column({ key = "home", flexGrow = 1, gap = 0 }, { cards, grid.drawEnd(self) })
 end

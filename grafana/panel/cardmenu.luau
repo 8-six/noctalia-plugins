@@ -9,7 +9,7 @@ export type Item = { id: string, glyph: string, isEnabled: boolean, run: () -> (
 
 local WIDE = 480
 local VERY_WIDE, MAX_ROW = 720, 48
-local GAP = 6
+local GAP = style.SPACE.sm
 
 local M = {}
 

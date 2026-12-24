@@ -32,7 +32,10 @@ local pgDash: any = {
         type = "query",
         datasource = { type = "grafana-postgresql-datasource", uid = "pg1" },
         definition = "SELECT id FROM site WHERE region_id IN ($region)",
-        query = { rawSql = "SELECT id FROM site WHERE region_id IN ($region)", refId = "PostgresVariableQueryEditor" },
+        query = {
+          rawSql = "SELECT id FROM site WHERE region_id IN ($region)",
+          refId = "PostgresVariableQueryEditor",
+        },
         refresh = 1,
         includeAll = true,
         multi = true,
@@ -93,7 +96,9 @@ check("kind loki", varresolve.kind("loki"), nil)
 local regionResponse = {
   results = {
     tempvar = {
-      frames = { { schema = { fields = { { name = "id", type = "number" } } }, data = { values = { { 1, 2, 2 } } } } },
+      frames = {
+        { schema = { fields = { { name = "id", type = "number" } } }, data = { values = { { 1, 2, 2 } } } },
+      },
     },
   },
 }

@@ -91,7 +91,7 @@ local FALLBACK_SCREEN = 1080
 
 local REVEAL, CHART = "reveal", "chart"
 
-local M = { GUTTER = 12, CHART = CHART }
+local M = { CHART = CHART }
 
 function M.new(source: string, isExpanded: boolean, width: number): Panel
   return {
@@ -126,16 +126,6 @@ function M.invalidate(self: Panel)
 
   self.isDirty = true
   panel.setNeedsFrameTick(true)
-end
-
--- The width a form can use, clear of the scroll bar.
-function M.contentWidth(self: Panel): number
-  return self.width - M.GUTTER
-end
-
--- The grid only gives up that width when it scrolls, so its margins stay even.
-function M.gridWidth(self: Panel): number
-  return if self.isScrolling then self.width - M.GUTTER else self.width
 end
 
 local function screenHeight(): number

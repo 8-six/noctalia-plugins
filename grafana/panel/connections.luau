@@ -68,15 +68,24 @@ local function connectionRow(self: Panel, connection: Connection, width: number)
         color = "on_surface",
         maxLines = 1,
       }),
-      ui.label({ text = connection.url, fontSize = style.TYPE.caption, color = "on_surface_variant", maxLines = 1 }),
+      ui.label({
+        text = connection.url,
+        fontSize = style.TYPE.caption,
+        color = "on_surface_variant",
+        maxLines = 1,
+      }),
     }),
-    ui.label({ text = detail, fontSize = style.TYPE.label, color = if stopped then "error" else "on_surface_variant" }),
+    ui.label({
+      text = detail,
+      fontSize = style.TYPE.label,
+      color = if stopped then "error" else "on_surface_variant",
+    }),
     ui.glyph({ name = "chevron-right", size = 16, color = "on_surface_variant" }),
   })
 end
 
 function M.drawList(self: Panel): UiNode
-  local width = context.contentWidth(self)
+  local width = self.width
   local rows: { UiNode } = {}
 
   for _, connection in if self.config then self.config.connections else {} do
@@ -95,7 +104,7 @@ function M.drawList(self: Panel): UiNode
   end)
 
   return ui.column({ flexGrow = 1, gap = style.SPACE.md }, {
-    ui.scroll({ key = "connections", flexGrow = 1, gap = style.SPACE.sm }, rows),
+    kit.scroll("connections", width, style.SPACE.sm, rows),
     footer.draw({ kit.caption(noctalia.tr("conn.groups_hint")) }, { add }),
   })
 end
@@ -262,11 +271,11 @@ local function options(prefix: string, values: { string }): { kit.Option }
 end
 
 local function chooser(self: Panel, form: Form, name: string, prefix: string, values: { string }): UiNode
-  return kit.segmented(name, options(prefix, values), form.fields[name], function(value)
+  return kit.choice(name, options(prefix, values), form.fields[name], function(value)
     form.fields[name] = value
     form.problems, form.test = {}, nil
     context.invalidate(self)
-  end)
+  end, self.width - 2 * style.SPACE.lg)
 end
 
 local function serverSection(self: Panel, form: Form, width: number): UiNode
@@ -362,13 +371,11 @@ local function advancedSection(self: Panel, form: Form, width: number): UiNode
   )
 
   return kit.section(noctalia.tr("conn.advanced"), {
-    kit.columns({
-      kit.field(noctalia.tr("conn.org"), org, noctalia.tr("conn.org_hint"), nil, 260),
-      kit.toggle(noctalia.tr("conn.insecure"), form.fields.insecureTls == true, function(isOn)
-        form.fields.insecureTls = isOn
-        context.invalidate(self)
-      end),
-    }),
+    kit.columns({ kit.field(noctalia.tr("conn.org"), org, noctalia.tr("conn.org_hint"), nil, 260) }),
+    kit.toggle(noctalia.tr("conn.insecure"), form.fields.insecureTls == true, function(isOn)
+      form.fields.insecureTls = isOn
+      context.invalidate(self)
+    end),
   }, width)
 end
 
@@ -387,10 +394,10 @@ end
 
 function M.drawForm(self: Panel): UiNode
   local form = formOf(self)
-  local width = context.contentWidth(self)
+  local width = self.width
   local sections =
     { serverSection(self, form, width), loginSection(self, form, width), advancedSection(self, form, width) }
-  local children = { ui.scroll({ key = "form", flexGrow = 1, gap = style.SPACE.md }, sections) }
+  local children = { kit.scroll("form", width, style.SPACE.md, sections) }
   local result = testResult(form, self.width)
 
   if result then
@@ -410,7 +417,7 @@ function M.drawForm(self: Panel): UiNode
 
   local bar = footer.question(self, form.returnTo)
     or footer.draw(left, {
-      kit.button("test", noctalia.tr("conn.test"), "plug-connected", "ghost", function()
+      kit.button("test", noctalia.tr("conn.test"), "plug-connected", "secondary", function()
         test(self, form)
       end, not form.isTesting),
       kit.button(

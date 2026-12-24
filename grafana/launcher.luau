@@ -89,7 +89,12 @@ local function results(typed: string): { LauncherResult }
 
   if config == nil then
     return {
-      { id = "open", title = noctalia.tr("title"), subtitle = noctalia.tr("widget.starting"), glyph = DEFAULT_GLYPH },
+      {
+        id = "open",
+        title = noctalia.tr("title"),
+        subtitle = noctalia.tr("widget.starting"),
+        glyph = DEFAULT_GLYPH,
+      },
     }
   end
 

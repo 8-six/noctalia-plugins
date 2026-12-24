@@ -209,12 +209,12 @@ local function tile(model: Model, item: ItemModel, index: number, width: number,
   local accent = if color == "on_surface" then palette.accent(box.look.palette) else color
   local sparkHeight = math.max(MIN_SPARK, height - TILE_TEXT)
   local spark = if box.look.hasSpark
-    then sparkOf(model, item, width, sparkHeight, box.reveal, accent, TILE_FILL)
+    then sparkOf(model, item, width - 2 * GAP, sparkHeight - GAP, box.reveal, accent, TILE_FILL)
     else nil
   local layers: { UiNode } = {}
 
   if spark then
-    table.insert(layers, stack.at(0, height - sparkHeight, spark))
+    table.insert(layers, stack.at(GAP, height - sparkHeight, spark))
   end
 
   local label = ui.label({

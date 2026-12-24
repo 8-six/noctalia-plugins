@@ -5,11 +5,14 @@
 local style = require("./style.luau")
 
 local SPACE, TYPE = style.SPACE, style.TYPE
-local CHIP_HEIGHT, EDITOR_PADDING = 32, 4
+local EDITOR_PADDING = 4
+local CHOICE_HEIGHT, CHARACTER, CHOICE_PADDING, CHOICE_GLYPH = 38, 7.5, 24, 22
+local SCROLL_BAR = 12 -- the host's bar and its gap
+
 export type Option = { value: string, label: string, glyph: string? }
 type Variant = "default" | "primary" | "secondary" | "destructive" | "outline" | "ghost"
 
-local M = {}
+local M = { BANNER_HEIGHT = 54 } -- with buttons in it, and the same without
 
 function M.caption(content: string, color: string?, width: number?): UiNode
   return ui.label({
@@ -28,7 +31,13 @@ function M.section(title: string?, children: { UiNode }, width: number?): UiNode
   if title then
     table.insert(
       content,
-      ui.label({ key = "title", text = title, fontSize = TYPE.body, fontWeight = "semibold", color = "on_surface" })
+      ui.label({
+        key = "title",
+        text = title,
+        fontSize = TYPE.body,
+        fontWeight = "semibold",
+        color = "on_surface",
+      })
     )
   end
 
@@ -54,6 +63,8 @@ function M.field(label: string, control: UiNode, hint: string?, problem: string?
       fontSize = TYPE.label,
       fontWeight = "medium",
       color = if problem then "error" else "on_surface_variant",
+      maxWidth = width,
+      maxLines = 1,
     }),
     control,
   }
@@ -62,7 +73,7 @@ function M.field(label: string, control: UiNode, hint: string?, problem: string?
     table.insert(
       children,
       ui.row(
-        { key = "hint", gap = 4, align = "center" },
+        { key = "hint", gap = SPACE.xs, align = "center" },
         if problem
           then {
             ui.glyph({ name = "alert-circle", size = 12, color = "error" }),
@@ -73,7 +84,7 @@ function M.field(label: string, control: UiNode, hint: string?, problem: string?
     )
   end
 
-  return ui.column({ key = `field:{label}`, width = width, gap = 6, align = "stretch" }, children)
+  return ui.column({ key = `field:{label}`, width = width, gap = SPACE.sm, align = "stretch" }, children)
 end
 
 function M.columns(children: { UiNode }): UiNode
@@ -119,32 +130,10 @@ function M.editor(
     padding = EDITOR_PADDING,
     align = "stretch",
     radius = style.radius(style.CORNER.sm, style.cornerScale()),
-    fill = "surface_container_high",
+    fill = "surface_container",
     border = if hasProblem then "error" else "outline_variant",
     borderWidth = 1,
   }, { input })
-end
-
-function M.segmented(key: string, options: { Option }, selected: string?, onPick: (string) -> ()): UiNode
-  local shown = table.create(#options) :: { UiSegmentedOption }
-  local selectedIndex: number? = nil
-
-  for i, option in options do
-    shown[i] = { label = option.label, value = option.value, glyph = option.glyph }
-
-    if option.value == selected then
-      selectedIndex = i - 1
-    end
-  end
-
-  return ui.segmented({
-    key = key,
-    options = shown,
-    selectedIndex = selectedIndex,
-    onChange = function(_index, value)
-      onPick(value)
-    end,
-  })
 end
 
 -- With nothing chosen the host shows the first option as if it were, so then the placeholder is one.
@@ -201,8 +190,14 @@ function M.toggle(label: string, isOn: boolean, onChange: (boolean) -> ()): UiNo
   })
 end
 
--- Pickable values that wrap by their estimated width.
-function M.chips(
+-- The host puts 4 px between an icon and its text, and a space brings that to about 8.
+function M.besideGlyph(label: string, glyph: string?): string
+  return if glyph then ` {label}` else label
+end
+
+-- Buttons to pick from, with the chosen ones filled. They wrap by their estimated width. `ui.segmented`
+-- glues its parts together, so no form uses it.
+function M.choices(
   key: string,
   options: { Option },
   isOn: (string) -> boolean,
@@ -213,13 +208,20 @@ function M.chips(
   local row: { UiNode } = {}
   local used = 0
 
-  for i, option in options do
-    local selected = isOn(option.value)
-    local size = (utf8.len(option.label) or #option.label) * 7.5 + 30 + (if selected then 20 else 0)
-
-    if used + size > width and #row > 0 then
-      table.insert(rows, ui.row({ height = CHIP_HEIGHT, gap = SPACE.sm, align = "center" }, row))
+  local function wrap()
+    if #row > 0 then
+      table.insert(rows, ui.row({ key = `row{#rows}`, gap = SPACE.sm, align = "center" }, row))
       row, used = {}, 0
+    end
+  end
+
+  for i, option in options do
+    local size = (utf8.len(option.label) or #option.label) * CHARACTER
+      + CHOICE_PADDING
+      + (if option.glyph then CHOICE_GLYPH else 0)
+
+    if used + size > width then
+      wrap()
     end
 
     used += size + SPACE.sm
@@ -227,12 +229,10 @@ function M.chips(
     table.insert(
       row,
       ui.button({
-        -- A glyph cannot be taken away from a button, so a chosen chip is another button.
-        key = `{key}{i}{selected}`,
-        text = option.label,
-        glyph = if selected then "check" else nil,
-        controlSize = "sm",
-        variant = if selected then "secondary" else "outline",
+        key = `{key}{i}`,
+        text = M.besideGlyph(option.label, option.glyph),
+        glyph = option.glyph,
+        variant = if isOn(option.value) then "primary" else "outline",
         onClick = function()
           onPick(option.value)
         end,
@@ -240,19 +240,24 @@ function M.chips(
     )
   end
 
-  if #row > 0 then
-    table.insert(rows, ui.row({ height = CHIP_HEIGHT, gap = SPACE.sm, align = "center" }, row))
-  end
+  wrap()
+  local height = #rows * (CHOICE_HEIGHT + SPACE.sm) - SPACE.sm
 
-  local height = #rows * (CHIP_HEIGHT + SPACE.sm) - SPACE.sm
-
-  return ui.column({ key = key, height = height, gap = SPACE.sm }, rows)
+  return ui.column({ key = key, height = height, gap = SPACE.sm, align = "start" }, rows)
 end
 
--- A scrolling column of fixed width: ui.scroll alone takes the width it finds.
-function M.scroll(key: string, width: number, children: { UiNode }): UiNode
-  return ui.column({ key = key, width = width, align = "stretch" }, {
-    ui.scroll({ key = "scroll", flexGrow = 1, gap = SPACE.md }, children),
+-- One of `options`.
+function M.choice(key: string, options: { Option }, selected: string?, onPick: (string) -> (), width: number): UiNode
+  return M.choices(key, options, function(value)
+    return value == selected
+  end, onPick, width)
+end
+
+-- A scrolling column with `width` for its content. The bar shows to the right of it, in a gap or in
+-- the margin of the panel, so the content keeps the same edges with and without one.
+function M.scroll(key: string, width: number, gap: number, children: { UiNode }, revealKey: string?): UiNode
+  return ui.column({ key = key, width = width + SCROLL_BAR, flexGrow = 1, align = "stretch" }, {
+    ui.scroll({ key = "scroll", flexGrow = 1, gap = gap, revealKey = revealKey }, children),
   })
 end
 
@@ -266,7 +271,7 @@ function M.button(
 ): UiNode
   return ui.button({
     key = key,
-    text = label,
+    text = M.besideGlyph(label, glyph),
     glyph = glyph,
     variant = variant,
     enabled = isEnabled ~= false,
@@ -298,11 +303,11 @@ function M.banner(
   return ui.row({
     key = key,
     width = width,
-    minHeight = 44,
+    minHeight = M.BANNER_HEIGHT,
     gap = SPACE.sm,
     align = "center",
     paddingH = SPACE.md,
-    paddingV = SPACE.xs,
+    paddingV = SPACE.sm,
     radius = style.radius(style.CORNER.md, style.cornerScale()),
     fill = if string.sub(color, 1, 1) == "#" then color .. "24" else `{color}/0.14`,
   }, children)
@@ -311,12 +316,16 @@ end
 -- A centered invitation: what is missing and what to do.
 function M.empty(glyph: string, title: string, detail: string, action: UiNode?, width: number): UiNode
   local children = {
-    ui.row(
-      { width = 64, height = 64, radius = style.FULL, fill = "primary/0.14", align = "center", justify = "center" },
-      {
-        ui.glyph({ name = glyph, size = 30, color = "primary" }),
-      }
-    ),
+    ui.row({
+      width = 64,
+      height = 64,
+      radius = style.FULL,
+      fill = "primary/0.14",
+      align = "center",
+      justify = "center",
+    }, {
+      ui.glyph({ name = glyph, size = 30, color = "primary" }),
+    }),
     ui.label({ text = title, fontSize = TYPE.title, fontWeight = "bold", color = "on_surface" }),
     ui.label({
       text = detail,

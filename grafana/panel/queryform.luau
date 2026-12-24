@@ -226,7 +226,7 @@ local function lookSection(self: Panel, form: Form, width: number): UiNode
   local children = {
     kit.field(
       noctalia.tr("query.type"),
-      picker.typeChips(fields.type, function(kind)
+      picker.types(fields.type, function(kind)
         set(self, form, "type", kind)
       end, inner)
     ),
@@ -243,7 +243,7 @@ local function lookSection(self: Panel, form: Form, width: number): UiNode
       ),
       kit.field(
         noctalia.tr("edit.unit"),
-        kit.input(`unit{self.revision}`, fields.unit, "short, percent, s, bytes…", function(value)
+        kit.input(`unit{self.revision}`, fields.unit, "percent, ms, bytes", function(value)
           set(self, form, "unit", value)
         end),
         nil,
@@ -255,7 +255,7 @@ local function lookSection(self: Panel, form: Form, width: number): UiNode
       noctalia.tr("edit.range"),
       picker.ranges(fields.from, false, function(from)
         set(self, form, "from", from)
-      end)
+      end, inner)
     ),
   }
 
@@ -278,7 +278,7 @@ function M.draw(self: Panel, onCreated: types.ReplyFn): UiNode
     loadDatasources(self, form)
   end
 
-  local width = context.contentWidth(self)
+  local width = self.width
   local previewWidth = math.floor(width * PREVIEW_SHARE)
   local formWidth = width - previewWidth - style.SPACE.md
   local half = (formWidth - 2 * style.SPACE.lg - style.SPACE.md) / 2
@@ -307,8 +307,8 @@ function M.draw(self: Panel, onCreated: types.ReplyFn): UiNode
     )
 
   return ui.column({ key = "query", flexGrow = 1, gap = style.SPACE.md }, {
-    ui.row({ flexGrow = 1, gap = style.SPACE.md, align = "stretch" }, {
-      kit.scroll("query-form", formWidth + context.GUTTER, sections),
+    ui.row({ flexGrow = 1, gap = 0, align = "stretch" }, {
+      kit.scroll("query-form", formWidth, style.SPACE.md, sections),
       ui.column({ width = previewWidth, align = "start" }, { result }),
     }),
     footer.draw({}, {

@@ -26,7 +26,12 @@ local response: any = {
             refId = "A",
             fields = {
               { name = "time", type = "time" },
-              { name = "Value", type = "number", labels = { instance = "b" }, config = { displayNameFromDS = "B!" } },
+              {
+                name = "Value",
+                type = "number",
+                labels = { instance = "b" },
+                config = { displayNameFromDS = "B!" },
+              },
             },
           },
           data = { values = { { 1000, 2000, 3000 }, { 5, nil :: any, 7 } } },

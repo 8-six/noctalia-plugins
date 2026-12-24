@@ -177,14 +177,21 @@ local function numberFields(self: Panel, form: Form, spec: types.Spec, inner: nu
   })
 end
 
-local function choice(self: Panel, form: Form, name: string, labels: { [string]: string }, values: { string }): UiNode
+local function choice(
+  self: Panel,
+  form: Form,
+  name: string,
+  labels: { [string]: string },
+  values: { string },
+  width: number
+): UiNode
   local options: { kit.Option } = {}
 
   for i, value in values do
     options[i] = { value = value, label = noctalia.tr(labels[value]) }
   end
 
-  return kit.segmented(name, options, tostring(form.patch[name]), function(value)
+  return kit.choice(name, options, tostring(form.patch[name]), function(value)
     form.patch[name] = tonumber(value) or value
 
     -- A size picked here replaces the one that was dragged.
@@ -193,12 +200,13 @@ local function choice(self: Panel, form: Form, name: string, labels: { [string]:
     end
 
     changed(self, form)
-  end)
+  end, width)
 end
 
 local function shapeFields(self: Panel, form: Form, spec: types.Spec, kind: string, inner: number): { UiNode }
   local children: { UiNode } = {}
   local overrides = form.patch.overrides
+  local half = (inner - style.SPACE.md) / 2
 
   if kind == "barchart" then
     local isStacked = if overrides.isStacked ~= "" then overrides.isStacked else spec.isStacked == true
@@ -216,10 +224,10 @@ local function shapeFields(self: Panel, form: Form, spec: types.Spec, kind: stri
     kit.columns({
       kit.field(
         noctalia.tr("edit.span"),
-        choice(self, form, "span", { ["1"] = "edit.span1", ["2"] = "edit.span2" }, { "1", "2" }),
+        choice(self, form, "span", { ["1"] = "edit.span1", ["2"] = "edit.span2" }, { "1", "2" }, half),
         nil,
         nil,
-        inner / 2 - 6
+        half
       ),
       kit.field(
         noctalia.tr("edit.colors"),
@@ -228,11 +236,12 @@ local function shapeFields(self: Panel, form: Form, spec: types.Spec, kind: stri
           form,
           "colors",
           { theme = "edit.colors_theme", grafana = "edit.colors_grafana" },
-          { "theme", "grafana" }
+          { "theme", "grafana" },
+          half
         ),
         nil,
         nil,
-        inner / 2 - 6
+        half
       ),
     })
   )
@@ -293,7 +302,7 @@ local function lookSection(self: Panel, form: Form, card: Card, width: number): 
     ),
     kit.field(
       noctalia.tr("edit.type"),
-      picker.typeChips(kind, function(value)
+      picker.types(kind, function(value)
         override(self, form, "type", if value == spec.type then "" else value)
       end, inner)
     ),
@@ -308,7 +317,8 @@ local function lookSection(self: Panel, form: Form, card: Card, width: number): 
     table.insert(children, node)
   end
 
-  local heights = choice(self, form, "height", { sm = "edit.sm", md = "edit.md", lg = "edit.lg" }, { "sm", "md", "lg" })
+  local sizes = { sm = "edit.sm", md = "edit.md", lg = "edit.lg" }
+  local heights = choice(self, form, "height", sizes, { "sm", "md", "lg" }, inner)
   table.insert(children, kit.field(noctalia.tr("edit.height"), heights))
 
   return kit.section(noctalia.tr("edit.sec_look"), children, width)
@@ -385,7 +395,7 @@ local function variableField(self: Panel, form: Form, var: types.Var, known: { s
 
   return kit.field(
     label,
-    kit.chips(`var:{name}`, options, function(value)
+    kit.choices(`var:{name}`, options, function(value)
       return table.find(current, value) ~= nil
     end, function(value)
       form.patch.vars[name] = toggled(current, var, value)
@@ -408,7 +418,7 @@ local function rangeFields(self: Panel, form: Form, half: number): { UiNode }
         end
 
         changed(self, form)
-      end)
+      end, 2 * half + style.SPACE.md)
     ),
   }
 
@@ -536,7 +546,8 @@ local function syncSection(self: Panel, form: Form, card: Card, width: number): 
         form,
         "sync",
         { auto = "sync.mode_auto", warn = "sync.mode_warn", off = "sync.mode_off" },
-        { "auto", "warn", "off" }
+        { "auto", "warn", "off" },
+        width - 2 * style.SPACE.lg
       ),
       noctalia.tr(`sync.hint.{mode}`),
       nil,
@@ -579,7 +590,7 @@ function M.draw(self: Panel, onDelete: (id: string) -> ()): UiNode
     return ui.spacer({ flexGrow = 1 })
   end
 
-  local width = context.contentWidth(self)
+  local width = self.width
   local previewWidth = math.floor(width * PREVIEW_SHARE)
   local formWidth = width - previewWidth - style.SPACE.md
   local sections = { lookSection(self, form, card, formWidth), dataSection(self, form, card, formWidth) }
@@ -593,8 +604,8 @@ function M.draw(self: Panel, onDelete: (id: string) -> ()): UiNode
   local bar = footer.question(self, "grid") or actionBar(self, form, onDelete)
 
   return ui.column({ flexGrow = 1, gap = style.SPACE.md }, {
-    ui.row({ flexGrow = 1, gap = style.SPACE.md, align = "stretch" }, {
-      kit.scroll("edit-form", formWidth + context.GUTTER, sections),
+    ui.row({ flexGrow = 1, gap = 0, align = "stretch" }, {
+      kit.scroll("edit-form", formWidth, style.SPACE.md, sections),
       ui.column({ width = previewWidth, align = "start" }, {
         preview.draw(self, {
           title = title,

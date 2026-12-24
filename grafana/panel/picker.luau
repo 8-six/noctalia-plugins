@@ -25,23 +25,21 @@ local M = {
   }) :: { [string]: string },
 }
 
-function M.typeChips(selected: string, onPick: (string) -> (), width: number): UiNode
+function M.types(selected: string, onPick: (string) -> (), width: number): UiNode
   local options: { kit.Option } = {}
 
   for i, kind in M.TYPES do
     options[i] = { value = kind, label = noctalia.tr(`type.{kind}`) }
   end
 
-  return kit.chips("type", options, function(value)
-    return value == selected
-  end, onPick, width)
+  return kit.choice("type", options, selected, onPick, width)
 end
 
 function M.isPreset(from: string?, to: string?): boolean
   return (to == nil or to == "now") and table.find(RANGES, from or "") ~= nil
 end
 
-function M.ranges(selected: string?, hasCustom: boolean, onPick: (string) -> ()): UiNode
+function M.ranges(selected: string?, hasCustom: boolean, onPick: (string) -> (), width: number): UiNode
   local options: { kit.Option } = {}
 
   for i, from in RANGES do
@@ -52,7 +50,7 @@ function M.ranges(selected: string?, hasCustom: boolean, onPick: (string) -> ())
     table.insert(options, { value = M.CUSTOM, label = noctalia.tr("edit.range_custom") })
   end
 
-  return kit.segmented("range", options, selected, onPick)
+  return kit.choice("range", options, selected, onPick, width)
 end
 
 function M.connections(self: Panel, selected: string?, onPick: (string) -> ()): UiNode

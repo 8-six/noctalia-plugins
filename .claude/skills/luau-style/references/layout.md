@@ -37,5 +37,5 @@ translations/      en.json is the source
 
 ## Function
 
-Parameters: the subject, then the inputs, then the options, then the callback. Four or more become a record. The body
-is guards, then steps, then one `return`.
+Parameters: the subject, then the inputs, then the options, then the callback. When a call no
+longer reads without looking up the names, they become a record. The body is guards, then steps, then one `return`.

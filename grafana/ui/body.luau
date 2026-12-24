@@ -5,6 +5,7 @@
 local chart = require("./chart.luau")
 local columnchart = require("./columnchart.luau")
 local interaction = require("../lib/interaction.luau")
+local kit = require("./kit.luau")
 local legend = require("./legend.luau")
 local looks = require("../lib/look.luau")
 local modelLib = require("../lib/model.luau")
@@ -36,7 +37,7 @@ export type Props = {
 
 local PULSE_MS = 1400
 local AXIS_MIN_HEIGHT, MIN_PLOT = 90, 108 -- the legend grows only while the plot keeps this much
-local LEGEND_ROW = 28
+local LEGEND_ROW = 32
 local QUIET_OPACITY = 0.45
 local BADGE_MIN_HEIGHT, DETAIL_MIN_HEIGHT = 130, 104
 local SKELETON_BARS = table.freeze({ 0.35, 0.55, 0.45, 0.7, 0.6, 0.85, 0.65, 0.9, 0.75, 0.6, 0.8, 0.5 })
@@ -97,7 +98,7 @@ local function actionButtons(actions: { Action }): { UiNode }
   for i, action in actions do
     local button = ui.button({
       key = `action{i}`,
-      text = action.label,
+      text = kit.besideGlyph(action.label, action.glyph),
       glyph = action.glyph,
       controlSize = "sm",
       variant = if i == 1 then "secondary" else "ghost",
@@ -189,7 +190,7 @@ local function charted(props: Props, model: Model, reveal: number): UiNode
     events = props.events,
   }
   local legendHeight = legend.height(legendProps)
-  local taken = if legendHeight > 0 then legendHeight + style.SPACE.sm else 0
+  local taken = if legendHeight > 0 then legendHeight + style.SPACE.md else 0
   local chartHeight = math.max(24, props.height - taken)
   local isBelow = look.legend == "bottom" and not legend.isHeadline(model)
 
@@ -209,7 +210,7 @@ local function charted(props: Props, model: Model, reveal: number): UiNode
   local layers = { stack.at(props.padding, if isBelow then 0 else taken, drawn) }
 
   if legendHeight > 0 then
-    local y = if isBelow then chartHeight + style.SPACE.sm else 0
+    local y = if isBelow then chartHeight + style.SPACE.md else 0
     -- Under the chart, so that a tooltip taller than the plot covers it.
     table.insert(layers, 1, stack.at(props.padding, y, legend.draw(legendProps, props.tween)))
   end

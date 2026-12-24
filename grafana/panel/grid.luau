@@ -22,7 +22,6 @@ export type Plan = {
   height: number,
 }
 
-local BANNER = 44
 local DROP_HEIGHT, DROP_REACH = 2, 48 -- the place after the last card, and how far it hears a drop
 -- Errors of the connection and not of the card. One card alone still explains itself.
 local SHARED_ERRORS: { [string]: boolean } = {
@@ -119,7 +118,7 @@ function M.plan(self: Panel, room: number): Plan
   local taken = math.max(0, #rows - 1) * look.gap
 
   for _ in troubles do
-    taken += BANNER + look.gap
+    taken += kit.BANNER_HEIGHT + look.gap
   end
 
   for r, row in rows do
@@ -153,14 +152,7 @@ local function banner(self: Panel, trouble: Trouble, actions: cardView.Actions):
     actions.fixConnection(trouble.card)
   end)
 
-  return kit.banner(
-    `trouble:{connection.id}`,
-    message,
-    "plug-connected-x",
-    "error",
-    context.gridWidth(self),
-    { retry, fix }
-  )
+  return kit.banner(`trouble:{connection.id}`, message, "plug-connected-x", "error", self.width, { retry, fix })
 end
 
 -- Where a card dropped after the last one lands. It opens up under a card being dragged.
@@ -181,7 +173,7 @@ end
 
 local function drawRows(self: Panel, plan: Plan, actions: cardView.Actions): { UiNode }
   local gap = self.look.gap
-  local width = context.gridWidth(self)
+  local width = self.width
   local unit = (width + gap) / layout.UNITS
   local count = if self.config then #self.config.cards else 0
   local nodes: { UiNode } = {}

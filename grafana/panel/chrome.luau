@@ -40,7 +40,12 @@ local function brand(self: Panel): UiNode
       ui.glyph({ name = "chart-area-line", size = 22, color = "primary" }),
     }),
     ui.column({ gap = 0 }, {
-      ui.label({ text = noctalia.tr("title"), fontSize = style.TYPE.title, fontWeight = "bold", color = "on_surface" }),
+      ui.label({
+        text = noctalia.tr("title"),
+        fontSize = style.TYPE.title,
+        fontWeight = "bold",
+        color = "on_surface",
+      }),
       ui.label({
         text = detail,
         fontSize = style.TYPE.caption,
@@ -128,7 +133,7 @@ function M.header(self: Panel, title: string?, onBack: () -> (), home: Home): Ui
     end)
   )
 
-  return ui.row({ key = "header", height = HEADER, gap = style.SPACE.xs, align = "center" }, children)
+  return ui.row({ key = "header", height = HEADER, gap = style.SPACE.sm, align = "center" }, children)
 end
 
 function M.warning(self: Panel): UiNode?
@@ -180,11 +185,11 @@ function M.snack(self: Panel): UiNode?
 
   return ui.row({
     key = "snack",
-    minHeight = 48,
+    minHeight = kit.BANNER_HEIGHT,
     gap = style.SPACE.sm,
     align = "center",
     paddingH = style.SPACE.lg,
-    paddingV = style.SPACE.xs,
+    paddingV = style.SPACE.sm,
     radius = context.radius(self, style.CORNER.md),
     fill = if snack.isError then "error_container" else "surface_container_highest",
     opacity = math.clamp(shown, 0, 1),

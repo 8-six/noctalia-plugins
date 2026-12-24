@@ -30,6 +30,7 @@ type Plot = {
   width: number,
   height: number,
   step: number, -- width of one category
+  hasValues: boolean, -- whether each column says what it is worth
   scale: axis.Scale,
   ticks: { plotlib.Tick },
   marks: { plotlib.Mark },
@@ -39,7 +40,7 @@ type Plot = {
 local COLUMN_SHARE, MAX_COLUMN = 0.66, 36
 local GROUP_GAP, MIN_GROUP_STEP = 2, 6
 local LABEL_ROOM = 12
-local VALUE_MIN_STEP, VALUE_HEIGHT = 40, 16
+local VALUE_MIN_STEP, VALUE_HEIGHT, VALUED_MIN_HEIGHT = 40, 16, 80
 local TICK_HEIGHT = 4
 local DIMMED = 0.2
 local INSET = 4
@@ -101,24 +102,60 @@ local function scaleOf(model: Model, columns: ColumnsModel, focus: number?): axi
   return axis.scale(own)
 end
 
+-- What one column adds up to above the zero line.
+local function totalOf(columns: ColumnsModel, category: number, focus: number?): number
+  local total = 0
+
+  for g, group in columns.groups do
+    if focus == nil or focus == g then
+      total += math.max(0, group.values[category])
+    end
+  end
+
+  return total
+end
+
+-- Lifts the top of the scale until the value of the tallest column fits above it.
+local function withValueRoom(scale: axis.Scale, columns: ColumnsModel, focus: number?, height: number): axis.Scale
+  local highest = scale.low
+
+  for i in columns.names do
+    highest = math.max(highest, totalOf(columns, i, focus))
+  end
+
+  local roomy = table.clone(scale)
+  roomy.high = math.max(scale.high, scale.low + (highest - scale.low) * height / (height - VALUE_HEIGHT))
+
+  return roomy
+end
+
 local function buildPlot(props: Props, columns: ColumnsModel): Plot
   local model = props.model
   local scale = scaleOf(model, columns, props.state.focus)
   local height = props.height - (if props.hasAxis then plotlib.FOOTER else 0)
 
-  local ticks = if props.hasAxis
-    then plotlib.ticks(scale, model.unit, function(fraction)
-      return height * (1 - fraction)
-    end)
-    else {}
+  local function toY(fraction: number): number
+    return height * (1 - fraction)
+  end
 
+  local ticks = if props.hasAxis then plotlib.ticks(scale, model.unit, toY) else {}
   local width = props.width - plotlib.gutter(ticks)
   local step = (width - 2 * INSET) / #columns.names
+
+  local isOnePerCategory = columns.isStacked or #columns.groups == 1 or props.state.focus ~= nil
+  local hasRoom = step >= VALUE_MIN_STEP and height >= VALUED_MIN_HEIGHT
+  local hasValues = props.look.hasColumnValues and isOnePerCategory and hasRoom
+
+  if hasValues then
+    scale = withValueRoom(scale, columns, props.state.focus, height)
+    ticks = if props.hasAxis then plotlib.ticks(scale, model.unit, toY) else {}
+  end
 
   return {
     width = width,
     height = height,
     step = step,
+    hasValues = hasValues,
     scale = scale,
     ticks = ticks,
     marks = if props.hasAxis then marksOf(columns.names, step, width) else {},
@@ -274,15 +311,8 @@ end
 
 -- What a wide column is worth, written above it.
 local function valueLabel(props: Props, plot: Plot, columns: ColumnsModel, i: number): UiNode
-  local model, focus = props.model, props.state.focus
-  local total = 0
-
-  for g, group in columns.groups do
-    if focus == nil or focus == g then
-      total += math.max(0, group.values[i])
-    end
-  end
-
+  local model = props.model
+  local total = totalOf(columns, i, props.state.focus)
   local y = plot.height * (1 - plotlib.fractionOf(plot.scale, total)) - VALUE_HEIGHT
   local label = cell.new(`label{i}`, plot.step, "center", {
     text = text.value(total, model.unit, model.decimals),
@@ -304,13 +334,11 @@ local function barsOf(props: Props, plot: Plot, columns: ColumnsModel): UiNode
 
   local layers: { UiNode } = {}
   local draw = if columns.isStacked then stackedColumn else sideBySide
-  local isOnePerCategory = columns.isStacked or #columns.groups == 1 or props.state.focus ~= nil
-  local hasLabels = props.look.hasColumnValues and plot.step >= VALUE_MIN_STEP and isOnePerCategory
 
   for i in columns.names do
     draw(layers, props, plot, columns, i)
 
-    if hasLabels then
+    if plot.hasValues then
       table.insert(layers, valueLabel(props, plot, columns, i))
     end
   end

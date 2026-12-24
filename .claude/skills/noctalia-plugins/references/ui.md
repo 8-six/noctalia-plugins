@@ -25,7 +25,9 @@ controls that are already there. It matches children by **type and `key`**.
   `ui.column` of that width, as `grafana/ui/cell.luau` does. Columns of a table only line up this way.
 - A script cannot measure text. An estimate per letter is good for reserving room, never for alignment.
 - `ui.button`, `ui.select`, `ui.segmented` and `ui.input` are 32, 38 or 44 px high (`controlSize` of `sm`, `md`,
-  `lg`). The parts of `ui.segmented` are as wide as their text, not equal.
+  `lg`). The parts of `ui.segmented` are as wide as their text, and always touch. For separate buttons use
+  `kit.choice` or `kit.choices` of `grafana/ui/kit.luau`.
+- The icon and the text of a `ui.button` are 4 px apart, and no prop changes that. `kit.besideGlyph` makes it 8.
 - There is no stacking container. A child drawn later covers an earlier one, so layers are siblings of a row, each
   moved back over the first with `translateX` (`grafana/ui/stack.luau`). The pointer follows the painted place.
 - `clip = true` on a container cuts what sticks out, for the eye and for the pointer.

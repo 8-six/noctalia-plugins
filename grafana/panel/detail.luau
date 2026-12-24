@@ -123,7 +123,7 @@ local function rangeBar(self: Panel, view: View): { UiNode }
 
       view.from, view.zooms = from, {}
       load(self, view)
-    end),
+    end, self.width),
   }
 
   if isZoomed then
@@ -152,11 +152,18 @@ function M.draw(self: Panel, onEdit: (types.Card) -> (), openLink: (types.Card) 
   local bar = rangeBar(self, view)
 
   if cardlib.isImport(card) then
+    local function open()
+      openLink(card)
+    end
+
+    -- The way back from a range needs the room of the words in the small panel.
+    local isShort = #view.zooms > 0 and not self.isExpanded
+    local label = noctalia.tr("menu.open")
     table.insert(
       bar,
-      kit.button("open", noctalia.tr("menu.open"), "external-link", "ghost", function()
-        openLink(card)
-      end)
+      if isShort
+        then kit.iconButton("open", "external-link", label, open)
+        else kit.button("open", label, "external-link", "ghost", open)
     )
   end
 

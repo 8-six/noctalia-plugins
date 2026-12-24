@@ -97,12 +97,15 @@ local function grip(self: Panel, id: string): UiNode
     liftFromLayout = false,
     tooltip = noctalia.tr("card.drag_tip"),
   }, {
-    ui.row(
-      { width = ICON, height = ICON, align = "center", justify = "center", onHover = hoverHandler(self, id, "grip") },
-      {
-        ui.glyph({ name = "grip-vertical", size = 16, color = "on_surface_variant" }),
-      }
-    ),
+    ui.row({
+      width = ICON,
+      height = ICON,
+      align = "center",
+      justify = "center",
+      onHover = hoverHandler(self, id, "grip"),
+    }, {
+      ui.glyph({ name = "grip-vertical", size = 16, color = "on_surface_variant" }),
+    }),
   })
 end
 
@@ -506,7 +509,7 @@ function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
     chrome = M.chrome(card, self.look),
     unit = slot.unit,
     gap = self.look.gap,
-    room = context.gridWidth(self) - slot.x,
+    room = self.width - slot.x,
   }, hover)
 
   table.move(edges, 1, #edges, #layers + 1, layers)

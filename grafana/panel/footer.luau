@@ -55,7 +55,7 @@ function M.deleteButton(self: Panel, run: () -> ()): UiNode
     "delete",
     noctalia.tr(if isArmed then "common.confirm_delete" else "common.delete"),
     "trash",
-    if isArmed then "destructive" else "ghost",
+    if isArmed then "destructive" else "outline",
     function()
       context.confirm(self, "delete", run)
     end

@@ -271,7 +271,7 @@
     "stacked": "Empilhar as colunas",
     "sync_mode": "Quando o painel mudar no Grafana",
     "detach": "Escrever minha consulta",
-    "look_follow": "Como nas configurações"
+    "look_follow": "Das configurações"
   },
   "sync": {
     "mode_auto": "Atualizar",
@@ -532,7 +532,7 @@
       "description": "Em pixels."
     },
     "line_fill": {
-      "label": "Preenchimento sob as linhas",
+      "label": "Preenchimento",
       "description": "Muitas séries preenchidas podem se esconder.",
       "options": {
         "none": "Nenhum",

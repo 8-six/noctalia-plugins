@@ -39,7 +39,7 @@ type Grid = { columns: number, rows: number, width: number, hasValues: boolean }
 
 local ENTRY_WIDTH, NARROW_ENTRY_WIDTH, ENTRY_HEIGHT = 148, 84, 24
 local HEADLINE_HEIGHT = 44
-local GAP = style.SPACE.xs
+local GAP = style.SPACE.sm
 local MAX_ENTRY_WIDTH = 220
 local MAX_NAMES = 12 -- in the tooltip of "+N"
 
@@ -98,6 +98,13 @@ end
 
 local function gridOf(props: Props, count: number, entryWidth: number, hasValues: boolean): Grid
   local columns = math.max(1, (props.width + GAP) // (entryWidth + GAP))
+  local lines = math.ceil(count / columns)
+
+  -- As many rows with fewer columns fills the last one better: 2 and 2, not 3 and 1.
+  while lines > 1 and lines <= props.maxRows and math.ceil(count / (columns - 1)) == lines do
+    columns -= 1
+  end
+
   -- A few entries share the whole width, but a name stays close to its value.
   local shared = (props.width - (math.min(columns, count) - 1) * GAP) / math.min(columns, count)
 

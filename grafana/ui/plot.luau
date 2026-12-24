@@ -28,7 +28,7 @@ export type TooltipProps = {
 -- Widths of characters by font size, on the wide side: the host does not measure text for a plugin.
 local WIDE, NORMAL, NARROW = 0.96, 0.66, 0.34
 local WIDE_CHARACTERS, NARROW_CHARACTERS = "[MWmw%%@]", "[ .,:;'|!ijlft%-]"
-local LABEL_GAP = 8
+local LABEL_GAP = style.SPACE.md -- the dot at the end of a line reaches into it
 local CAPTION_HEIGHT = 16
 local MIN_TICK_DISTANCE = 18
 local TOOLTIP_WIDTH, TOOLTIP_ROW, TOOLTIP_PADDING = 192, 17, 8

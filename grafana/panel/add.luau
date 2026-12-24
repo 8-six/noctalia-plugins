@@ -182,7 +182,7 @@ local function chosenIds(form: Form, listing: Listing): { number }
 end
 
 local function drawListing(self: Panel, form: Form, listing: Listing): UiNode
-  local width = context.contentWidth(self)
+  local width = self.width
   local added = addedPanels(self, listing.uid)
   local rows: { UiNode } = {}
 
@@ -199,9 +199,9 @@ local function drawListing(self: Panel, form: Form, listing: Listing): UiNode
       fontWeight = "semibold",
       color = "on_surface",
     }),
-    ui.scroll({ key = "panels", flexGrow = 1, gap = style.SPACE.xs }, rows),
+    kit.scroll("panels", width, style.SPACE.sm, rows),
     footer.draw({
-      kit.button("back", noctalia.tr("common.back"), "arrow-left", "ghost", function()
+      kit.button("back", noctalia.tr("common.back"), "arrow-left", "outline", function()
         form.listing = nil
         context.invalidate(self)
       end),
@@ -308,7 +308,7 @@ local function dashboardRow(self: Panel, form: Form, entry: any, width: number):
 end
 
 local function sourceRow(self: Panel, form: Form): UiNode
-  local width = context.contentWidth(self)
+  local width = self.width
   local inputWidth = if form.connection then width - CONNECTION_WIDTH - style.SPACE.md else width
 
   local input = kit.input(`source{self.revision}`, form.typed, noctalia.tr("add.source_ph"), function(value)
@@ -389,7 +389,7 @@ local function drawLink(self: Panel, form: Form): UiNode
 end
 
 local function drawSource(self: Panel, form: Form): UiNode
-  local width = context.contentWidth(self)
+  local width = self.width
   local children = { sourceRow(self, form) }
 
   if form.problem then
@@ -415,7 +415,7 @@ local function drawSource(self: Panel, form: Form): UiNode
     end
 
     local rows = dashboardRows(self, form, width)
-    table.insert(children, ui.scroll({ key = "dashboards", flexGrow = 1, gap = style.SPACE.xs }, rows))
+    table.insert(children, kit.scroll("dashboards", width, style.SPACE.sm, rows))
   end
 
   return ui.column({ key = "source", flexGrow = 1, gap = style.SPACE.md }, children)
@@ -445,7 +445,7 @@ function M.draw(self: Panel): UiNode
     content = drawSource(self, form)
   end
 
-  local tabs = kit.segmented(
+  local tabs = kit.choice(
     "tabs",
     {
       { value = "grafana", label = noctalia.tr("add.tab_grafana"), glyph = "layout-dashboard" },
@@ -454,7 +454,8 @@ function M.draw(self: Panel): UiNode
     form.tab,
     function(tab)
       M.setTab(self, tab)
-    end
+    end,
+    self.width
   )
 
   return ui.column({ flexGrow = 1, gap = style.SPACE.md }, { ui.row({ key = "tabs" }, { tabs }), content })

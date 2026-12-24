@@ -22,7 +22,10 @@ local d: any = {
           thresholds = { steps = { { color = "green" }, { value = 80, color = "red" } } },
         },
         overrides = {
-          { matcher = { id = "byName", options = "a" }, properties = { { id = "displayName", value = "Alpha" } } },
+          {
+            matcher = { id = "byName", options = "a" },
+            properties = { { id = "displayName", value = "Alpha" } },
+          },
         },
       },
     },
