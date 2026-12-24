@@ -26,11 +26,13 @@ type Form = {
   dashboards: { any }?,
   listing: Listing?,
   chosen: { [number]: boolean },
+  hovered: string?, -- the row under the pointer
 }
 
 local ROW = style.CONTROL.lg + style.SPACE.xs
 local CONNECTION_WIDTH = 220
 local SKELETONS = 5
+local HOVER, CLEAR = "on_surface/0.08", "on_surface/0"
 
 local M = {}
 
@@ -133,23 +135,37 @@ local function addedPanels(self: Panel, uid: string): { [number]: boolean }
   return added
 end
 
+local function hoverOf(self: Panel, form: Form, key: string): (string, string) -> ()
+  return function(state, _: string)
+    if state == "true" then
+      form.hovered = key
+    elseif form.hovered == key then
+      form.hovered = nil
+    end
+
+    context.invalidate(self)
+  end
+end
+
 local function panelRow(self: Panel, form: Form, entry: PanelEntry, isAdded: boolean, width: number): UiNode
+  local key = `panel{entry.id}`
   local isChosen = form.chosen[entry.id] == true
-  local kind = text.optional(`type.{entry.type}`) or entry.type
-  local detail = if isAdded
-    then noctalia.tr("add.already")
-    elseif entry.supported then kind
-    else noctalia.tr("add.unsupported", { type = kind })
+  local kind = if picker.GLYPHS[entry.type] then noctalia.tr(`type.{entry.type}`) else entry.type
+  local detail = if not entry.supported
+    then noctalia.tr("add.unsupported", { type = kind })
+    elseif isAdded then `{kind} · {noctalia.tr("add.already")}`
+    else kind
 
   return ui.row({
-    key = `panel{entry.id}`,
+    key = key,
     width = width,
     height = style.text(ROW),
     gap = style.SPACE.md,
     paddingH = style.SPACE.md,
     align = "center",
     radius = style.radius(style.RADIUS.md),
-    fill = if isChosen then "primary/0.14" else "surface_container",
+    fill = if isChosen then "primary/0.14" elseif form.hovered == key and entry.supported then HOVER else CLEAR,
+    onHover = hoverOf(self, form, key),
     opacity = if entry.supported then 1 else 0.5,
     onClick = if entry.supported
       then function()
@@ -180,41 +196,61 @@ local function chosenIds(form: Form, listing: Listing): { number }
   return ids
 end
 
+local function chooseAll(self: Panel, form: Form, listing: Listing, isOn: boolean)
+  form.chosen = {}
+
+  for _, entry in listing.panels do
+    if isOn and entry.supported then
+      form.chosen[entry.id] = true
+    end
+  end
+
+  context.invalidate(self)
+end
+
+local function listingFooter(self: Panel, form: Form, listing: Listing, ids: { number }): UiNode
+  local label = if form.isBusy
+    then noctalia.tr("add.importing")
+    elseif #ids == 0 then noctalia.tr("add.import")
+    else noctalia.trp("add.import_n", #ids)
+
+  return footer.draw({
+    kit.button("back", noctalia.tr("add.other"), "arrow-left", "outline", function()
+      form.listing = nil
+      context.invalidate(self)
+    end),
+  }, {
+    kit.button("import", label, "download", "primary", function()
+      import(self, form, { url = listing.url, connection = listing.connection, panels = ids })
+    end, #ids > 0 and not form.isBusy),
+  })
+end
+
 local function drawListing(self: Panel, form: Form, listing: Listing): UiNode
-  local width = kit.scrollRoom(self.width)
   local added = addedPanels(self, listing.uid)
   local rows: { UiNode } = {}
 
   for _, entry in listing.panels do
-    table.insert(rows, panelRow(self, form, entry, added[entry.id] == true, width))
+    table.insert(rows, panelRow(self, form, entry, added[entry.id] == true, kit.paneRoom(self.width)))
   end
 
   local ids = chosenIds(form, listing)
+  local hasSome = #ids > 0
 
   return ui.column({ key = "listing", flexGrow = 1, gap = style.SPACE.md }, {
-    ui.label({
-      text = noctalia.tr("add.choose", { title = listing.title }),
-      fontSize = style.TYPE.body,
-      fontWeight = "semibold",
-    }),
-    kit.scroll("panels", width, style.SPACE.sm, rows),
-    footer.draw({
-      kit.button("back", noctalia.tr("common.back"), "arrow-left", "outline", function()
-        form.listing = nil
-        context.invalidate(self)
+    ui.row({ key = "heading", height = style.CONTROL.md, gap = style.SPACE.sm, align = "center" }, {
+      ui.label({
+        text = noctalia.tr("add.choose", { title = listing.title }),
+        fontWeight = "semibold",
+        flexGrow = 1,
+        maxLines = 1,
+      }),
+      kit.button("all", noctalia.tr(if hasSome then "add.none" else "add.all"), nil, "ghost", function()
+        chooseAll(self, form, listing, not hasSome)
       end),
-    }, {
-      kit.button(
-        "import",
-        if form.isBusy then noctalia.tr("add.importing") else noctalia.tr("add.import_n", { count = #ids }),
-        "download",
-        "primary",
-        function()
-          import(self, form, { url = listing.url, connection = listing.connection, panels = ids })
-        end,
-        #ids > 0 and not form.isBusy
-      ),
     }),
+    kit.pane("panels", self.width, style.SPACE.xs, rows),
+    listingFooter(self, form, listing, ids),
   })
 end
 
@@ -281,15 +317,18 @@ local function openDashboard(self: Panel, form: Form, uid: string)
 end
 
 local function dashboardRow(self: Panel, form: Form, entry: any, width: number): UiNode
+  local key = `dashboard{entry.uid}`
+
   return ui.row({
-    key = `dashboard{entry.uid}`,
+    key = key,
     width = width,
     height = style.text(ROW),
     gap = style.SPACE.md,
     paddingH = style.SPACE.md,
     align = "center",
     radius = style.radius(style.RADIUS.md),
-    fill = style.cardFill(),
+    fill = if form.hovered == key then HOVER else CLEAR,
+    onHover = hoverOf(self, form, key),
     onClick = function()
       openDashboard(self, form, entry.uid)
     end,
@@ -412,9 +451,10 @@ local function drawSource(self: Panel, form: Form): UiNode
       search(self, form)
     end
 
-    local room = kit.scrollRoom(width)
-    local rows = dashboardRows(self, form, room)
-    table.insert(children, kit.scroll("dashboards", room, style.SPACE.sm, rows))
+    table.insert(
+      children,
+      kit.pane("dashboards", width, style.SPACE.xs, dashboardRows(self, form, kit.paneRoom(width)))
+    )
   end
 
   return ui.column({ key = "source", flexGrow = 1, gap = style.SPACE.md }, children)
@@ -444,7 +484,7 @@ function M.draw(self: Panel): UiNode
     content = drawSource(self, form)
   end
 
-  local tabs = kit.choice(
+  local tabs = kit.tabs(
     "tabs",
     {
       { value = "grafana", label = noctalia.tr("add.tab_grafana"), glyph = "layout-dashboard" },

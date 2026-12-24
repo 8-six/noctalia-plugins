@@ -179,7 +179,10 @@
     "already": "Already on the panel",
     "unsupported": "{type} (not supported)",
     "import": "Import",
-    "import_n": "Import {count}",
+    "import_n": {
+      "one": "Import {count} panel",
+      "other": "Import {count} panels"
+    },
     "importing": "Importing…",
     "need_url": "Paste a Grafana link first",
     "no_conn": "Create a connection first, or paste a link to create it from there.",
@@ -198,7 +201,10 @@
     "source_ph": "Paste a Grafana link or type a name",
     "source_hint": "A link to one panel (View or Share) imports just that panel.",
     "paste": "Paste a Grafana link",
-    "paste_hint": "The connection is created from the link, and only asks for your access."
+    "paste_hint": "The connection is created from the link, and only asks for your access.",
+    "all": "Choose all",
+    "none": "Choose none",
+    "other": "Other dashboard"
   },
   "browse": {
     "none": "No dashboards found",
@@ -263,15 +269,21 @@
     "colors": "Colors",
     "colors_theme": "Theme",
     "colors_grafana": "Grafana",
-    "sync": "Grafana",
+    "sync": "When the panel changes in Grafana",
     "var_free": "Type the value; commas for several",
     "sec_look": "Appearance",
     "sec_data": "Data",
     "range_custom": "Custom",
     "stacked": "Stack the columns",
-    "sync_mode": "When the panel changes in Grafana",
     "detach": "Write my own query",
-    "look_follow": "As in the settings"
+    "look_follow": "Default ({value})",
+    "sec_chart": "Chart",
+    "sec_sync": "Grafana",
+    "undo": "Undo changes",
+    "columns": "Columns",
+    "dragged": "Set by dragging the edge of the card.",
+    "detach_title": "Leave Grafana behind",
+    "detach_hint": "Turns this into your own query. It no longer follows the panel."
   },
   "sync": {
     "mode_auto": "Update",

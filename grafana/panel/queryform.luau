@@ -9,7 +9,6 @@ local picker = require("./picker.luau")
 local preview = require("./preview.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
-local tokens = require("../lib/tokens.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
@@ -25,9 +24,10 @@ type Form = {
   problems: { [string]: string },
 }
 
-local PREVIEW_SHARE = 0.46
-local EDITOR_HEIGHT = 190
-local PREVIEW_HEIGHT, EXPANDED_PREVIEW_HEIGHT = 240, 420
+local FORM_WIDTH = 560 -- beside the preview, in the large panel
+local EDITOR_HEIGHT, WIDE_EDITOR_HEIGHT = 110, 220
+local PREVIEW_HEIGHT, WIDE_PREVIEW_HEIGHT = 184, 260
+local QUARTERS = 4
 local SQL_TYPES = table.freeze({ "postgres", "mysql", "mssql", "sqlite", "clickhouse", "oracle", "snowflake" })
 
 local M = {}
@@ -179,7 +179,7 @@ local function sourceFields(self: Panel, form: Form, half: number): UiNode
   })
 end
 
-local function editor(self: Panel, form: Form, width: number): UiNode
+local function editor(self: Panel, form: Form, width: number, height: number): UiNode
   local isTimeseries = form.fields.type == "timeseries"
   local isSqlSource = isSql(form)
   local placeholder = noctalia.tr(
@@ -190,7 +190,7 @@ local function editor(self: Panel, form: Form, width: number): UiNode
     `query{self.revision}`,
     form.fields.query,
     placeholder,
-    EDITOR_HEIGHT,
+    height,
     form.problems.query ~= nil,
     function(value)
       form.fields.query = value
@@ -219,10 +219,22 @@ local function editor(self: Panel, form: Form, width: number): UiNode
   )
 end
 
-local function lookSection(self: Panel, form: Form, width: number): UiNode
-  local inner = width - 2 * style.SPACE.lg
-  local half = (inner - style.SPACE.md) / 2
+local function lookFields(self: Panel, form: Form, inner: number): { UiNode }
+  local half, quarter = kit.part(inner, 1, 2), kit.part(inner, 1, QUARTERS)
   local fields = form.fields
+
+  local title = kit.input(`title{self.revision}`, fields.title, noctalia.tr("query.title_ph"), function(value)
+    fields.title = value
+    context.invalidate(self)
+  end)
+
+  local unit = kit.input(`unit{self.revision}`, fields.unit, "ms, bytes", function(value)
+    set(self, form, "unit", value)
+  end)
+
+  local range = picker.rangeSelect(fields.from, function(from)
+    set(self, form, "from", from)
+  end)
 
   local children = {
     kit.field(
@@ -232,32 +244,10 @@ local function lookSection(self: Panel, form: Form, width: number): UiNode
       end, inner)
     ),
     kit.columns({
-      kit.field(
-        noctalia.tr("query.title"),
-        kit.input(`title{self.revision}`, fields.title, noctalia.tr("query.title_ph"), function(value)
-          fields.title = value
-          context.invalidate(self)
-        end),
-        nil,
-        nil,
-        half
-      ),
-      kit.field(
-        noctalia.tr("edit.unit"),
-        kit.input(`unit{self.revision}`, fields.unit, "percent, ms, bytes", function(value)
-          set(self, form, "unit", value)
-        end),
-        nil,
-        nil,
-        half
-      ),
+      kit.field(noctalia.tr("query.title"), title, nil, nil, half),
+      kit.field(noctalia.tr("edit.unit"), unit, nil, nil, quarter),
+      kit.field(noctalia.tr("edit.range"), range, nil, nil, quarter),
     }),
-    kit.field(
-      noctalia.tr("edit.range"),
-      picker.ranges(fields.from, false, function(from)
-        set(self, form, "from", from)
-      end, inner)
-    ),
   }
 
   if fields.type == "barchart" then
@@ -269,7 +259,56 @@ local function lookSection(self: Panel, form: Form, width: number): UiNode
     )
   end
 
-  return kit.section(noctalia.tr("edit.sec_look"), children, width)
+  return children
+end
+
+local function drawResult(self: Panel, form: Form, width: number, isWide: boolean): UiNode
+  local height = if isWide then WIDE_PREVIEW_HEIGHT else PREVIEW_HEIGHT
+
+  if not form.hasRun then
+    local title, hint = noctalia.tr("query.preview"), noctalia.tr("query.preview_hint")
+    return kit.empty("chart-line", title, hint, nil, width, if isWide then nil else preview.heightOf(self.look, height))
+  end
+
+  return preview.stage(self, {
+    title = util.asText(form.fields.title) or noctalia.tr("query.preview"),
+    width = width,
+    height = height,
+    look = self.look,
+  }, width, isWide)
+end
+
+local function drawForm(self: Panel, form: Form, width: number, isWide: boolean): UiNode
+  local inner = kit.paneRoom(width)
+
+  local children = {
+    sourceFields(self, form, kit.part(inner, 1, 2)),
+    editor(self, form, inner, if isWide then WIDE_EDITOR_HEIGHT else EDITOR_HEIGHT),
+  }
+
+  for _, node in lookFields(self, form, inner) do
+    table.insert(children, node)
+  end
+
+  return kit.pane("query-form", width, style.SPACE.lg, children)
+end
+
+local function actionBar(self: Panel, form: Form, onCreated: types.ReplyFn): UiNode
+  return footer.draw({}, {
+    kit.button("run", noctalia.tr("query.run"), "player-play", "outline", function()
+      run(self, form)
+    end),
+    kit.button(
+      "create",
+      noctalia.tr(if form.isSaving then "common.saving" else "query.create"),
+      "check",
+      "primary",
+      function()
+        create(self, form, onCreated)
+      end,
+      not form.isSaving
+    ),
+  })
 end
 
 function M.draw(self: Panel, onCreated: types.ReplyFn): UiNode
@@ -279,54 +318,20 @@ function M.draw(self: Panel, onCreated: types.ReplyFn): UiNode
     loadDatasources(self, form)
   end
 
-  local width = self.width
-  local previewWidth = math.floor(width * PREVIEW_SHARE)
-  local formWidth = width - previewWidth - style.SPACE.lg -- the scroll bar fits between them
-  local half = (formWidth - 2 * style.SPACE.lg - style.SPACE.md) / 2
-  local sections = {
-    kit.section(
-      noctalia.tr("edit.sec_data"),
-      { sourceFields(self, form, half), editor(self, form, formWidth - 2 * style.SPACE.lg) },
-      formWidth
-    ),
-    lookSection(self, form, formWidth),
-  }
-  local title = util.asText(form.fields.title) or noctalia.tr("query.preview")
-  local result = if form.hasRun
-    then preview.draw(self, {
-      title = title,
-      width = previewWidth,
-      height = if self.isExpanded then EXPANDED_PREVIEW_HEIGHT else PREVIEW_HEIGHT,
-      look = self.look,
-    })
-    else kit.empty(
-      "player-play",
-      noctalia.tr("query.preview"),
-      noctalia.tr("query.preview_hint"),
-      nil,
-      previewWidth
-    )
+  local width, gap = self.width, style.SPACE.md
+  local isWide = self.isExpanded and width > 2 * FORM_WIDTH
+  local formWidth = if isWide then FORM_WIDTH else width
 
-  return ui.column({ key = "query", flexGrow = 1, gap = style.SPACE.md }, {
-    ui.row({ flexGrow = 1, gap = 0, align = "stretch", justify = "space_between" }, {
-      kit.scroll("query-form", formWidth, style.SPACE.md, sections),
-      ui.column({ width = previewWidth, paddingV = tokens.SCROLL_INSET.y, align = "start" }, { result }),
-    }),
-    footer.draw({}, {
-      kit.button("run", noctalia.tr("query.run"), "player-play", "secondary", function()
-        run(self, form)
-      end),
-      kit.button(
-        "create",
-        noctalia.tr(if form.isSaving then "common.saving" else "query.create"),
-        "check",
-        "primary",
-        function()
-          create(self, form, onCreated)
-        end,
-        not form.isSaving
-      ),
-    }),
+  local parts = {
+    drawResult(self, form, if isWide then width - formWidth - gap else width, isWide),
+    drawForm(self, form, formWidth, isWide),
+  }
+
+  return ui.column({ key = "query", flexGrow = 1, gap = gap }, {
+    if isWide
+      then ui.row({ key = "wide", flexGrow = 1, gap = gap, align = "stretch" }, parts)
+      else ui.column({ key = "narrow", flexGrow = 1, gap = gap, align = "stretch" }, parts),
+    actionBar(self, form, onCreated),
   })
 end
 

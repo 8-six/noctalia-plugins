@@ -9,6 +9,7 @@ local SPACE, TYPE = style.SPACE, style.TYPE
 local EDITOR_PADDING = SPACE.xs
 local CHARACTER = 0.54 -- of the font size, on average
 local CHOICE_PADDING, CHOICE_GLYPH = 2 * SPACE.md, tokens.TYPE.body + SPACE.sm -- inside the host's button
+local TILE = 72
 local BADGE = 2 * style.CONTROL.sm
 
 export type Option = { value: string, label: string, glyph: string? }
@@ -196,6 +197,28 @@ function M.besideGlyph(label: string, glyph: string?): string
   return if glyph then ` {label}` else label
 end
 
+local function labelWidth(option: Option): number
+  return (utf8.len(option.label) or #option.label) * CHARACTER * style.text(tokens.TYPE.body)
+    + CHOICE_PADDING
+    + (if option.glyph then CHOICE_GLYPH else 0)
+end
+
+local function choiceButton(key: string, option: Option, isOn: boolean, onPick: (string) -> (), width: number?): UiNode
+  return ui.button({
+    key = key,
+    width = width,
+    text = M.besideGlyph(option.label, option.glyph),
+    glyph = option.glyph,
+    variant = "outline",
+    selected = isOn,
+    controlSize = "md",
+    contentAlign = "center",
+    onClick = function()
+      onPick(option.value)
+    end,
+  })
+end
+
 -- Buttons to pick from, with the chosen ones selected. They wrap by their estimated width.
 -- `ui.segmented` always glues its parts together, so no form uses it.
 function M.choices(
@@ -217,9 +240,7 @@ function M.choices(
   end
 
   for i, option in options do
-    local size = (utf8.len(option.label) or #option.label) * CHARACTER * style.text(tokens.TYPE.body)
-      + CHOICE_PADDING
-      + (if option.glyph then CHOICE_GLYPH else 0)
+    local size = labelWidth(option)
 
     if used + size > width then
       wrap()
@@ -227,20 +248,7 @@ function M.choices(
 
     used += size + SPACE.sm
 
-    table.insert(
-      row,
-      ui.button({
-        key = `{key}{i}`,
-        text = M.besideGlyph(option.label, option.glyph),
-        glyph = option.glyph,
-        variant = "outline",
-        selected = isOn(option.value),
-        controlSize = "md",
-        onClick = function()
-          onPick(option.value)
-        end,
-      })
-    )
+    table.insert(row, choiceButton(`{key}{i}`, option, isOn(option.value), onPick))
   end
 
   wrap()
@@ -249,11 +257,119 @@ function M.choices(
   return ui.column({ key = key, height = height, gap = SPACE.sm, align = "start" }, rows)
 end
 
--- One of `options`.
+-- The width of equal cells that share a row, at least `least` wide, in rows as even as they can be.
+function M.fitting(count: number, width: number, least: number): number
+  local fits = math.clamp((width + SPACE.sm) // (least + SPACE.sm), 1, math.max(1, count))
+  local columns = math.ceil(count / math.ceil(count / fits))
+
+  return (width - (columns - 1) * SPACE.sm) / columns
+end
+
+-- One of `options`, as buttons of one size that fill `width`.
 function M.choice(key: string, options: { Option }, selected: string?, onPick: (string) -> (), width: number): UiNode
-  return M.choices(key, options, function(value)
-    return value == selected
-  end, onPick, width)
+  local widest = 0
+
+  for _, option in options do
+    widest = math.max(widest, labelWidth(option))
+  end
+
+  local size = M.fitting(#options, width, widest)
+  local columns = (width + SPACE.sm + 1) // (size + SPACE.sm)
+  local rows: { UiNode } = {}
+
+  for first = 1, #options, columns do
+    local row: { UiNode } = {}
+
+    for i = first, math.min(first + columns - 1, #options) do
+      local option = options[i]
+      table.insert(row, choiceButton(`{key}{i}`, option, option.value == selected, onPick, size))
+    end
+
+    table.insert(rows, ui.row({ key = `row{first}`, gap = SPACE.sm }, row))
+  end
+
+  return ui.column({ key = key, width = width, gap = SPACE.sm, align = "start" }, rows)
+end
+
+-- One of `options`, as an icon with its name under it. Names of any length then take the same room.
+function M.tiles(key: string, options: { Option }, selected: string, onPick: (string) -> (), width: number): UiNode
+  local size = M.fitting(#options, width, style.text(TILE))
+  local columns = (width + SPACE.sm + 1) // (size + SPACE.sm)
+  local rows: { UiNode } = {}
+  local row: { UiNode } = {}
+
+  for i, option in options do
+    local function pick()
+      onPick(option.value)
+    end
+
+    local isOn = option.value == selected
+
+    table.insert(
+      row,
+      ui.column({ key = `{key}{i}`, width = size, gap = SPACE.xs, align = "stretch", onClick = pick }, {
+        ui.button({
+          glyph = option.glyph,
+          glyphSize = style.GLYPH.lg,
+          variant = "outline",
+          selected = isOn,
+          controlSize = "md",
+          contentAlign = "center",
+          onClick = pick,
+        }),
+        ui.label({
+          text = option.label,
+          fontSize = TYPE.mini,
+          fontWeight = if isOn then "semibold" else nil,
+          color = if isOn then nil else "on_surface_variant",
+          textAlign = "center",
+          maxLines = 1,
+        }),
+      })
+    )
+
+    if #row == columns or i == #options then
+      table.insert(rows, ui.row({ key = `row{i}`, gap = SPACE.sm }, row))
+      row = {}
+    end
+  end
+
+  return ui.column({ key = key, width = width, gap = SPACE.sm, align = "start" }, rows)
+end
+
+-- Parts of one screen, in a strip of their own so they do not look like one more choice.
+function M.tabs(key: string, options: { Option }, selected: string, onPick: (string) -> (), width: number): UiNode
+  local size = (width - 2 * SPACE.xs - (#options - 1) * SPACE.xs) / #options
+  local tabs: { UiNode } = {}
+
+  for i, option in options do
+    tabs[i] = ui.button({
+      key = `{key}{i}`,
+      width = size,
+      text = M.besideGlyph(option.label, option.glyph),
+      glyph = option.glyph,
+      variant = if option.value == selected then "default" else "ghost",
+      controlSize = "sm",
+      contentAlign = "center",
+      onClick = function()
+        onPick(option.value)
+      end,
+    })
+  end
+
+  return ui.row({
+    key = key,
+    width = width,
+    gap = SPACE.xs,
+    padding = SPACE.xs,
+    radius = style.radius(style.RADIUS.lg),
+    fill = style.cardFill(),
+  }, tabs)
+end
+
+-- The width of `count` of `total` equal columns, with the gaps between them.
+function M.part(width: number, count: number, total: number): number
+  return (width - (total - 1) * SPACE.md) / total * count + (count - 1) * SPACE.md
 end
 
 -- What a scrolling column leaves for its content when nothing stands beside it. The panel cuts what
@@ -279,6 +395,24 @@ function M.scroll(key: string, width: number, gap: number, children: { UiNode },
       ui.scroll({ key = "scroll", flexGrow = 1, gap = gap, revealKey = revealKey }, children),
     }),
   })
+end
+
+-- A card that scrolls inside. The bar shows in its padding, so the content lines up on both sides.
+function M.pane(key: string, width: number, gap: number, children: { UiNode }): UiNode
+  return ui.column({
+    key = key,
+    width = width,
+    flexGrow = 1,
+    paddingH = SPACE.lg,
+    paddingV = SPACE.lg - tokens.SCROLL_INSET.y,
+    align = "start",
+    radius = style.radius(style.RADIUS.xl),
+    fill = style.cardFill(),
+  }, { M.scroll("pane", M.paneRoom(width), gap, children) })
+end
+
+function M.paneRoom(width: number): number
+  return width - 2 * SPACE.lg
 end
 
 function M.button(
@@ -342,7 +476,7 @@ function M.banner(
 end
 
 -- A centered invitation: what is missing and what to do.
-function M.empty(glyph: string, title: string, detail: string, action: UiNode?, width: number): UiNode
+function M.empty(glyph: string, title: string, detail: string, action: UiNode?, width: number, height: number?): UiNode
   local children = {
     ui.row({
       width = BADGE,
@@ -372,9 +506,11 @@ function M.empty(glyph: string, title: string, detail: string, action: UiNode?, 
   return ui.column({
     key = "empty",
     width = width,
+    height = height,
     gap = SPACE.md,
-    paddingV = 2 * SPACE.xl,
+    paddingV = if height then nil else 2 * SPACE.xl,
     align = "center",
+    justify = "center",
     radius = style.radius(style.RADIUS.xl),
     fill = style.cardFill(),
   }, children)

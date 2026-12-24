@@ -72,6 +72,11 @@ local function unitsOf(card: Card, options: Options): number
   return math.max(MIN_UNITS, math.min(card.span or 1, columns) * UNITS // columns)
 end
 
+-- How many twelfths of a row a card asks for.
+function M.widthOf(card: Card, options: Options): number
+  return unitsOf(card, options)
+end
+
 function M.body(card: Card, options: Options): number
   local own = (if options.draft then options.draft.bodies[card.id] else nil) or card.bodyHeight
 

@@ -28,6 +28,8 @@ local TALL = "lg"
 local SHORT_KINDS: { [string]: boolean } = { stat = true, gauge = true, piechart = true, bargauge = true }
 local BAR_ROW = 40
 
+local RANGES, WIDE_RANGES = 330, 610 -- the second has the button for another range
+
 local M = {}
 
 local views: { [Panel]: View } = setmetatable({}, { __mode = "k" }) :: any
@@ -124,7 +126,7 @@ local function rangeBar(self: Panel, view: View): { UiNode }
 
       view.from, view.zooms = from, {}
       load(self, view)
-    end, self.width),
+    end, style.text(if isOther then WIDE_RANGES else RANGES)),
   }
 
   if isZoomed then

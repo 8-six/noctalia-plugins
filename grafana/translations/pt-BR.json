@@ -179,7 +179,10 @@
     "already": "Já no painel",
     "unsupported": "{type} (não suportado)",
     "import": "Importar",
-    "import_n": "Importar {count}",
+    "import_n": {
+      "one": "Importar {count} painel",
+      "other": "Importar {count} painéis"
+    },
     "importing": "Importando…",
     "need_url": "Cole um link do Grafana primeiro",
     "no_conn": "Crie uma conexão antes, ou cole um link para criá-la a partir dele.",
@@ -198,7 +201,10 @@
     "source_ph": "Cole um link do Grafana ou digite um nome",
     "source_hint": "O link de um painel (View ou Share) importa só aquele painel.",
     "paste": "Cole um link do Grafana",
-    "paste_hint": "A conexão é criada a partir do link e só pede o seu acesso."
+    "paste_hint": "A conexão é criada a partir do link e só pede o seu acesso.",
+    "all": "Escolher todos",
+    "none": "Limpar escolha",
+    "other": "Outro dashboard"
   },
   "browse": {
     "none": "Nenhum dashboard encontrado",
@@ -263,15 +269,21 @@
     "colors": "Cores",
     "colors_theme": "Tema",
     "colors_grafana": "Grafana",
-    "sync": "Grafana",
+    "sync": "Quando o painel mudar no Grafana",
     "var_free": "Digite o valor; vírgula separa vários",
     "sec_look": "Aparência",
     "sec_data": "Dados",
     "range_custom": "Outro",
     "stacked": "Empilhar as colunas",
-    "sync_mode": "Quando o painel mudar no Grafana",
     "detach": "Escrever minha consulta",
-    "look_follow": "Das configurações"
+    "look_follow": "Padrão ({value})",
+    "sec_chart": "Gráfico",
+    "sec_sync": "Grafana",
+    "undo": "Desfazer",
+    "columns": "Colunas",
+    "dragged": "Definida ao arrastar a borda do cartão.",
+    "detach_title": "Desligar do Grafana",
+    "detach_hint": "Vira uma consulta sua e deixa de seguir o painel."
   },
   "sync": {
     "mode_auto": "Atualizar",

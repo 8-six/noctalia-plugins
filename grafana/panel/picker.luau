@@ -29,10 +29,10 @@ function M.types(selected: string, onPick: (string) -> (), width: number): UiNod
   local options: { kit.Option } = {}
 
   for i, kind in M.TYPES do
-    options[i] = { value = kind, label = noctalia.tr(`type.{kind}`) }
+    options[i] = { value = kind, label = noctalia.tr(`type.{kind}`), glyph = M.GLYPHS[kind] }
   end
 
-  return kit.choice("type", options, selected, onPick, width)
+  return kit.tiles("type", options, selected, onPick, width)
 end
 
 function M.isPreset(from: string?, to: string?): boolean
@@ -51,6 +51,17 @@ function M.ranges(selected: string?, hasCustom: boolean, onPick: (string) -> (),
   end
 
   return kit.choice("range", options, selected, onPick, width)
+end
+
+-- The same ranges in the room of one field.
+function M.rangeSelect(selected: string, onPick: (string) -> ()): UiNode
+  local options: { kit.Option } = {}
+
+  for i, from in RANGES do
+    options[i] = { value = from, label = timerange.shortLabel(from, "now") }
+  end
+
+  return kit.select("range", options, selected, "", onPick)
 end
 
 function M.connections(self: Panel, selected: string?, onPick: (string) -> ()): UiNode

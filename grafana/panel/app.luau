@@ -41,7 +41,9 @@ local AGE_SECONDS = 15
 local FOCUS_MAX_AGE_MS = 5000
 local SLIDE = 2 * style.SPACE.lg
 local MAX_COLUMNS = 4
-local FORM_HEIGHT = 834
+-- Forms keep one height, so the panel does not jump from one tab to the next.
+local FORM_HEIGHT = 780
+local FORM_HEIGHTS: { [string]: number } = { add = 880 }
 -- How deep each screen is: going deeper slides from the right, coming back from the left.
 local DEPTH: { [string]: number } = { grid = 0, detail = 1, connections = 1, add = 1, edit = 2, connection = 2 }
 
@@ -346,8 +348,10 @@ local function heightsOf(self: Panel): (number?, number?)
     return nil, self.maxHeight
   end
 
-  -- Forms keep one height, so the panel does not jump from one tab to the next.
-  return if isGrid or self.view == "detail" then nil else math.min(FORM_HEIGHT, self.maxHeight), nil
+  return if isGrid or self.view == "detail"
+    then nil
+    else math.min(FORM_HEIGHTS[self.view] or FORM_HEIGHT, self.maxHeight),
+    nil
 end
 
 local function draw(self: Panel, known: { [string]: Screen })
@@ -493,12 +497,14 @@ local function ipcCallback(self: Panel): (string, string) -> ()
       local view: string = string.match(payload, "^%w+") or ""
       local tab: string = string.match(payload, ":(%w+)$") or ""
 
-      if DEPTH[view] then
+      if DEPTH[view] and view ~= self.view then
         context.go(self, view)
       end
 
-      if view == "add" and tab ~= "" then
+      if tab ~= "" and view == "add" then
         add.setTab(self, tab)
+      elseif tab ~= "" and view == "edit" then
+        edit.setTab(self, tab)
       end
     end,
     edit = function(payload)

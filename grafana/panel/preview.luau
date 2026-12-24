@@ -5,13 +5,18 @@ local body = require("../ui/body.luau")
 local context = require("./context.luau")
 local interaction = require("../lib/interaction.luau")
 local looks = require("../lib/look.luau")
+local motion = require("../ui/motion.luau")
 local style = require("../ui/style.luau")
 
 type Panel = context.Panel
 
 local HEADER = style.CONTROL.lg
 
-local M = {}
+local M = { MAX_BODY = 300, STAGE_PADDING = style.SPACE.lg }
+
+function M.heightOf(look: looks.Look, bodyHeight: number): number
+  return HEADER + bodyHeight + look.padding
+end
 
 export type Props = {
   title: string,
@@ -67,7 +72,7 @@ function M.draw(self: Panel, props: Props): UiNode
   return ui.column({
     key = "preview",
     width = width,
-    height = HEADER + props.height + padding,
+    height = M.heightOf(props.look, props.height),
     align = "start",
     radius = style.radius(props.look.corner),
     fill = style.cardFill(),
@@ -87,6 +92,25 @@ function M.draw(self: Panel, props: Props): UiNode
       actions = {},
     }),
   })
+end
+
+-- The preview at the size the card has on the panel. Beside a form it stands on a floor of its own, as
+-- high as the form; above one it takes only the height of the card.
+function M.stage(self: Panel, props: Props, width: number, isBeside: boolean): UiNode
+  local shown = table.clone(props)
+  local room = if isBeside then width - 2 * M.STAGE_PADDING else width
+  shown.width = motion.value(self.animator, "stage:width", math.min(props.width, room), motion.SPATIAL)
+  shown.height = motion.value(self.animator, "stage:height", math.min(props.height, M.MAX_BODY), motion.SPATIAL)
+
+  return ui.row({
+    key = "stage",
+    width = width,
+    height = if isBeside then nil else M.heightOf(props.look, shown.height),
+    align = "center",
+    justify = "center",
+    radius = style.radius(style.RADIUS.xl),
+    border = if isBeside then "outline_variant" else nil,
+  }, { M.draw(self, shown) })
 end
 
 return table.freeze(M)
