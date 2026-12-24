@@ -13,7 +13,7 @@ battery, without the app on the phone.
 ## Requirements
 
 - Headphones paired over Bluetooth, with BlueZ.
-- [Go](https://go.dev/dl/) 1.27 or newer.
+- `go`, version 1.27 or newer. See [how to install it](https://go.dev/dl/).
 - `bash`, `sed`, `sha256sum` and `sort`, which every distribution has.
 
 The panel offers to install `headphonesd`, the program in [`headphonesd/`](headphonesd/) that talks to the headphones.
