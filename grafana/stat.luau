@@ -7,14 +7,15 @@ local chart = require("./ui/chart.luau")
 local fixedCell = require("./ui/cell.luau")
 local headline = require("./ui/headline.luau")
 local palette = require("./ui/palette.luau")
+local style = require("./ui/style.luau")
 local text = require("./ui/text.luau")
 local thresholds = require("./lib/thresholds.luau")
 local types = require("./lib/types.luau")
 local viewer = require("./lib/viewer.luau")
 
-local GAUGE_WIDTH, GAUGE_HEIGHT = 4, 14
+local GAUGE_WIDTH, GAUGE_HEIGHT = style.SPACE.xs, style.TYPE.body
 local SPARK_WIDTH, SPARK_HEIGHT = 40, 16
-local VERTICAL_FONT = 10
+local VERTICAL_FONT = style.TYPE.mini
 local HOVER_INTERVAL_MS = 5000
 
 local function setting(key: string, fallback: any): any
@@ -37,12 +38,20 @@ local view: viewer.Viewer
 type Part = { value: headline.Headline?, state: types.CardState? }
 
 local function gauge(progress: number, color: string): UiNode
-  return ui.column(
-    { width = GAUGE_WIDTH, height = GAUGE_HEIGHT, radius = 2, fill = "on_surface/0.16", justify = "end" },
-    {
-      ui.box({ width = GAUGE_WIDTH, height = math.max(1, GAUGE_HEIGHT * progress), radius = 2, fill = color }),
-    }
-  )
+  return ui.column({
+    width = GAUGE_WIDTH,
+    height = GAUGE_HEIGHT,
+    radius = style.round(GAUGE_WIDTH),
+    fill = "on_surface/0.16",
+    justify = "end",
+  }, {
+    ui.box({
+      width = GAUGE_WIDTH,
+      height = math.max(1, GAUGE_HEIGHT * progress),
+      radius = style.round(GAUGE_WIDTH),
+      fill = color,
+    }),
+  })
 end
 
 local function spark(value: headline.Headline, color: string): UiNode?
@@ -105,7 +114,7 @@ local function cell(part: Part, isVertical: boolean): UiNode
   }
   table.insert(children, if width > 0 then fixedCell.new("value", width, "end", label) else ui.label(label))
 
-  return ui.row({ gap = 5, align = "center" }, children)
+  return ui.row({ gap = style.SPACE.xs, align = "center" }, children)
 end
 
 local function parts(): { Part }
@@ -179,7 +188,7 @@ local function paint()
 
   if setting("show_glyph", true) then
     local color = palette.severity(worstSeverity(list), "on_surface")
-    table.insert(children, ui.glyph({ name = setting("glyph", "chart-line"), size = 14, color = color }))
+    table.insert(children, ui.glyph({ name = setting("glyph", "chart-line"), size = style.GLYPH.sm, color = color }))
   end
 
   local label = setting("label", "")
@@ -190,7 +199,7 @@ local function paint()
 
   for i, part in list do
     if i > 1 and not isVertical then
-      table.insert(children, ui.box({ width = 1, height = 12, fill = "outline_variant" }))
+      table.insert(children, ui.box({ width = style.BORDER, height = style.SPACE.md, fill = "outline_variant" }))
     end
 
     table.insert(children, cell(part, isVertical))
@@ -198,13 +207,14 @@ local function paint()
 
   barWidget.render(
     if isVertical
-      then ui.column({ gap = 2, align = "center" }, children)
-      else ui.row({ gap = 6, align = "center" }, children)
+      then ui.column({ gap = style.SPACE.xs / 2, align = "center" }, children)
+      else ui.row({ gap = style.SPACE.sm, align = "center" }, children)
   )
   barWidget.setTooltip(tooltip(list))
 end
 
 function update()
+  style.follow(1)
   local wait = viewer.tick(view)
   noctalia.setUpdateInterval(if isHovered then math.min(wait, HOVER_INTERVAL_MS) else wait)
   paint()
@@ -230,5 +240,6 @@ function onRightClick()
   viewer.openPanel(view, true)
 end
 
+style.follow(1)
 view = viewer.new("bar", references, paint)
 paint()

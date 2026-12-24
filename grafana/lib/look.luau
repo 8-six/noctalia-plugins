@@ -2,6 +2,8 @@
 -- Every choice about appearance: read from the plugin's settings once, checked, and passed down to
 -- whatever draws. A card can replace the choices about its own chart.
 
+local tokens = require("./tokens.luau")
+
 export type Look = {
   hasOutline: boolean,
   outlineWidth: number, -- 0 follows the panel's own outline
@@ -46,6 +48,7 @@ export type Look = {
 type Rule = {
   key: string, -- in plugin.toml
   default: any,
+  token: number?, -- what a negative value stands for
   low: number?,
   high: number?,
   options: { string }?,
@@ -53,15 +56,16 @@ type Rule = {
 
 -- The host wants a color as the default of a color setting, so the shell's own one means "as the panel".
 local PANEL_OUTLINE = "outline_variant"
+local FOLLOW = -1 -- the shell's own size
 
 local RULES: { [string]: Rule } = {
   hasOutline = { key = "card_outline", default = true },
   outlineWidth = { key = "card_outline_width", default = 0, low = 0, high = 6 },
   outlineColor = { key = "card_outline_color", default = PANEL_OUTLINE },
   background = { key = "card_background", default = "filled", options = { "filled", "soft", "clear" } },
-  corner = { key = "card_radius", default = 20, low = 0, high = 40 },
-  gap = { key = "card_gap", default = 12, low = 0, high = 40 },
-  padding = { key = "card_padding", default = 16, low = 4, high = 32 },
+  corner = { key = "card_radius", default = FOLLOW, token = tokens.RADIUS.xl, low = 0, high = 40 },
+  gap = { key = "card_gap", default = FOLLOW, token = tokens.SPACE.md, low = 0, high = 40 },
+  padding = { key = "card_padding", default = FOLLOW, token = tokens.CARD_PADDING, low = 4, high = 32 },
   hasAge = { key = "show_card_age", default = true },
   cardActions = { key = "card_actions", default = "hover", options = { "hover", "always" } },
   textScale = { key = "text_scale", default = 1, low = 0.85, high = 1.2 },
@@ -87,7 +91,7 @@ local RULES: { [string]: Rule } = {
   tooltip = { key = "tooltip", default = "all", options = { "all", "single", "none" } },
   sharedCrosshair = { key = "shared_crosshair", default = true },
   chartClick = { key = "chart_click", default = "inspect", options = { "inspect", "open" } },
-  columnRadius = { key = "column_radius", default = 4, low = 0, high = 12 },
+  columnRadius = { key = "column_radius", default = FOLLOW, token = tokens.RADIUS.sm, low = 0, high = 12 },
   hasColumnValues = { key = "show_column_values", default = true },
   pie = { key = "pie_style", default = "donut", options = { "donut", "bar" } },
   gauge = { key = "gauge_style", default = "arc", options = { "arc", "ring" } },
@@ -103,7 +107,11 @@ local M = {
 
 local function check(rule: Rule, value: any): any
   if type(value) ~= type(rule.default) then
-    return rule.default
+    value = rule.default
+  end
+
+  if rule.token and value < 0 then
+    return rule.token
   end
 
   if rule.options then

@@ -14,6 +14,7 @@ local resize = require("./resize.luau")
 local stack = require("../ui/stack.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
+local tokens = require("../lib/tokens.luau")
 local types = require("../lib/types.luau")
 
 type Panel = context.Panel
@@ -41,11 +42,12 @@ export type Actions = {
   zoom: (card: Card, from: number, to: number) -> (), -- a range in ms
 }
 
-local HEADER, NOTICE = 44, 44
-local ACTIONS_WIDTH, ICON = 128, 32
+local HEADER, NOTICE = style.CONTROL.lg, style.CONTROL.lg
+local ICON = style.CONTROL.sm
+local ACTIONS_WIDTH = 4 * ICON
 local AGE_WIDTH = 76 -- what the title leaves free while the actions are hidden
-local STAGGER_MS, MAX_STAGGER = 35, 8
-local SPIN_MS = 900
+local STAGGER_MS, MAX_STAGGER = tokens.ANIMATION_MS.fast / 3, 8
+local SPIN_MS = 2 * tokens.ANIMATION_MS.slow
 local CONNECTION_ERRORS: { [string]: boolean } = {
   auth = true,
   forbidden = true,
@@ -104,7 +106,7 @@ local function grip(self: Panel, id: string): UiNode
       justify = "center",
       onHover = hoverHandler(self, id, "grip"),
     }, {
-      ui.glyph({ name = "grip-vertical", size = 16, color = "on_surface_variant" }),
+      ui.glyph({ name = "grip-vertical", size = style.GLYPH.md, color = "on_surface_variant" }),
     }),
   })
 end
@@ -141,9 +143,12 @@ local function statusParts(self: Panel, state: CardState): { UiNode }
 
   if state.loading then
     local turn = noctalia.nowMs() % SPIN_MS / SPIN_MS * 360
-    table.insert(parts, ui.glyph({ name = "loader-2", size = 14, color = "on_surface_variant", rotation = turn }))
+    table.insert(
+      parts,
+      ui.glyph({ name = "loader-2", size = style.GLYPH.sm, color = "on_surface_variant", rotation = turn })
+    )
   elseif hasFailed then
-    table.insert(parts, ui.glyph({ name = "alert-triangle", size = 14, color = palette.warning() }))
+    table.insert(parts, ui.glyph({ name = "alert-triangle", size = style.GLYPH.sm, color = palette.warning() }))
   end
 
   if state.fetchedAt and state.model and (self.look.hasAge or isOld) then
@@ -151,7 +156,7 @@ local function statusParts(self: Panel, state: CardState): { UiNode }
       parts,
       ui.label({
         text = text.age(state.fetchedAt),
-        fontSize = style.TYPE.caption,
+        fontSize = style.TYPE.mini,
         color = if isOld then palette.warning() else "on_surface_variant",
       })
     )
@@ -167,7 +172,7 @@ local function status(self: Panel, state: CardState?, opacity: number): UiNode
     key = "status",
     width = ACTIONS_WIDTH,
     height = ICON,
-    gap = 6,
+    gap = style.SPACE.sm,
     align = "center",
     justify = "end",
     opacity = opacity,
@@ -182,7 +187,7 @@ local function header(self: Panel, card: Card, slot: Slot, state: CardState?, ac
 
   local title = ui.label({
     text = cards.title(card),
-    maxWidth = width - (if shown > 0 then ACTIONS_WIDTH else AGE_WIDTH),
+    maxWidth = width - (if shown > 0 then ACTIONS_WIDTH else style.text(AGE_WIDTH)),
     fontSize = style.TYPE.body,
     fontWeight = "semibold",
     color = "on_surface",
@@ -229,10 +234,10 @@ local function noticeBar(self: Panel, card: Card, notice: types.Notice, width: n
   end
 
   local children = {
-    ui.glyph({ name = "refresh-dot", size = 16, color = "primary" }),
+    ui.glyph({ name = "refresh-dot", size = style.GLYPH.md, color = "primary" }),
     ui.label({
       text = noticeText(notice),
-      fontSize = style.TYPE.caption,
+      fontSize = style.TYPE.mini,
       color = "on_surface",
       flexGrow = 1,
       maxLines = 2,
@@ -250,17 +255,20 @@ local function noticeBar(self: Panel, card: Card, notice: types.Notice, width: n
     table.insert(children, button("sync.ok", "card.dismiss", "ghost"))
   end
 
-  return ui.row({ key = "notice", width = width, height = NOTICE, paddingH = math.max(0, self.look.padding - 8) }, {
-    ui.row({
-      flexGrow = 1,
-      height = NOTICE - 8,
-      gap = style.SPACE.sm,
-      align = "center",
-      paddingH = 8,
-      radius = context.radius(self, style.CORNER.sm),
-      fill = "primary/0.1",
-    }, children),
-  })
+  return ui.row(
+    { key = "notice", width = width, height = NOTICE, paddingH = math.max(0, self.look.padding - style.SPACE.sm) },
+    {
+      ui.row({
+        flexGrow = 1,
+        height = NOTICE - style.SPACE.sm,
+        gap = style.SPACE.sm,
+        align = "center",
+        paddingH = style.SPACE.sm,
+        radius = style.radius(style.RADIUS.md),
+        fill = "primary/0.1",
+      }, children),
+    }
+  )
 end
 
 -- ── Body ────────────────────────────────────────────────────────────────────
@@ -353,15 +361,15 @@ end
 -- The card has the outline of the panel itself, unless the settings say otherwise.
 local function outline(self: Panel, hover: number, glow: number): (string, number)
   if glow > 0.01 then
-    return palette.alpha("primary", glow), math.max(2, self.outline.width)
+    return palette.alpha("primary", glow), math.max(style.FOCUS_BORDER, self.outline.width)
   end
 
-  if self.look.hasOutline then
+  if self.look.hasOutline and style.hasCardBorders() then
     local rest = OUTLINE_AT_REST + (1 - OUTLINE_AT_REST) * hover
     return palette.alpha(palette.base(self.outline.color), rest), self.outline.width
   end
 
-  return palette.alpha("outline_variant", 0.3 * hover), 1
+  return palette.alpha("outline_variant", 0.3 * hover), style.BORDER
 end
 
 local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hover: number, glow: number): UiNode
@@ -389,7 +397,7 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
     height = slot.height,
     gap = 0,
     align = "start",
-    radius = context.radius(self, self.look.corner),
+    radius = style.radius(self.look.corner),
     fill = FILLS[self.look.background],
     border = color,
     borderWidth = width,
@@ -440,7 +448,7 @@ local function signatureOf(self: Panel, card: Card, slot: Slot, hover: number, g
     self.outline.width,
     palette.stamp(),
     slot.isQuiet,
-    self.corner,
+    style.stamp(),
     self.menuFor == card.id,
   }
 end
@@ -472,7 +480,7 @@ end
 local function enter(self: Panel, id: string, slot: Slot)
   local delay = math.min(slot.index - 1, MAX_STAGGER) * STAGGER_MS
   context.cardUi(self, id).hasEntered = true
-  motion.enter(self.animator, `rise:{id}`, 18, 0, motion.SPATIAL, delay)
+  motion.enter(self.animator, `rise:{id}`, style.SPACE.lg, 0, motion.SPATIAL, delay)
   motion.enter(self.animator, `fade:{id}`, 0, 1, motion.EFFECT, delay)
   motion.forget(self.animator, `at:{id}:`)
 end

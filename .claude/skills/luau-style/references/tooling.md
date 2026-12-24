@@ -8,6 +8,7 @@
 | Cyclomatic complexity [cyclop] | 12 | selene |
 | Cognitive complexity [gocognit] | 14 | `check_limits.py` |
 | Nested `if` [nestif] | 3 | `check_limits.py` |
+| Raw size in a style prop (`radius = 8`) | none; use a [token](../../noctalia-plugins/references/tokens.md) | `check_limits.py` |
 | Function length [funlen] | 60 lines, 40 statements | `check_limits.py` |
 
 - **stylua** decides the format and sorts the `require` block. Change the code, never the format around it.

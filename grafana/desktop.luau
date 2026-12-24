@@ -13,8 +13,8 @@ local viewer = require("./lib/viewer.luau")
 
 local MIN_WIDTH, MAX_WIDTH = 160, 1600
 local MIN_HEIGHT, MAX_HEIGHT = 40, 1000
-local PADDING = 4 -- the shell draws the background and its padding
-local HEADER = 40
+local PADDING = style.SPACE.xs -- the shell draws the background and its padding
+local HEADER = style.CONTROL.md
 
 local function setting(key: string, fallback: any): any
   local value = noctalia.getConfig(key)
@@ -58,7 +58,7 @@ local function header(title: string): UiNode
   if state and isOld then
     table.insert(
       children,
-      ui.label({ text = text.age(state.fetchedAt), fontSize = style.TYPE.caption, color = palette.warning() })
+      ui.label({ text = text.age(state.fetchedAt), fontSize = style.TYPE.mini, color = palette.warning() })
     )
   end
 
@@ -150,6 +150,7 @@ function onFrameTick(deltaMs: any)
 end
 
 function update()
+  style.follow(look.textScale)
   motion.readShell(animator)
   animator.isEnabled = animator.isEnabled and look.isAnimated
   noctalia.setUpdateInterval(viewer.tick(view))
@@ -158,7 +159,7 @@ end
 
 motion.readShell(animator)
 animator.isEnabled = animator.isEnabled and look.isAnimated
-style.setTextScale(look.textScale)
+style.follow(look.textScale)
 view = viewer.new("desktop", { setting("card", "") }, queueDraw)
 draw()
 queueDraw()

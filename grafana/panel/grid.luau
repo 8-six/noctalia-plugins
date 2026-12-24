@@ -5,6 +5,7 @@ local cardView = require("./card.luau")
 local context = require("./context.luau")
 local kit = require("../ui/kit.luau")
 local layout = require("../lib/layout.luau")
+local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local types = require("../lib/types.luau")
 
@@ -164,7 +165,7 @@ local function dropAtEnd(self: Panel, count: number, width: number, height: numb
     width = width,
     height = height,
     hitSlop = DROP_REACH,
-    radius = context.radius(self, self.look.corner),
+    radius = style.radius(self.look.corner),
     onDrop = function(payload, value)
       context.send(self, "layout.move", { id = payload, to = tonumber(value) })
     end,

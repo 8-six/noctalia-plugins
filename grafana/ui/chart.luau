@@ -9,6 +9,7 @@ local looks = require("../lib/look.luau")
 local palette = require("./palette.luau")
 local plotlib = require("./plot.luau")
 local stack = require("./stack.luau")
+local style = require("./style.luau")
 local text = require("./text.luau")
 local types = require("../lib/types.luau")
 
@@ -112,11 +113,11 @@ local function timeLabels(model: Model, width: number): { plotlib.Mark }
   local span = model.toMs - model.fromMs
   local moments: { plotlib.Mark } = {}
 
-  for _, time in axis.times(model.fromMs, model.toMs, math.max(2, width // TIME_LABEL_ROOM)) do
-    local x = (time - model.fromMs) / span * width - TIME_LABEL_WIDTH / 2
+  for _, time in axis.times(model.fromMs, model.toMs, math.max(2, width // style.text(TIME_LABEL_ROOM))) do
+    local x = (time - model.fromMs) / span * width - style.text(TIME_LABEL_WIDTH) / 2
 
-    if x >= 0 and x + TIME_LABEL_WIDTH <= width then
-      table.insert(moments, { x = x, width = TIME_LABEL_WIDTH, label = text.time(time, span) })
+    if x >= 0 and x + style.text(TIME_LABEL_WIDTH) <= width then
+      table.insert(moments, { x = x, width = style.text(TIME_LABEL_WIDTH), label = text.time(time, span) })
     end
   end
 
@@ -149,7 +150,7 @@ local function buildPlot(props: Props): Plot
   local model, focus = props.model, props.state.focus
   local lineWidth = props.look.lineWidth
   local scale = scaleOf(model, focus)
-  local height = props.height - (if props.hasAxis then plotlib.FOOTER else 0)
+  local height = props.height - (if props.hasAxis then plotlib.footer() else 0)
 
   local ticks = if props.hasAxis
     then plotlib.ticks(scale, model.unit, function(fraction)
@@ -196,6 +197,7 @@ local function plotOf(props: Props): Plot
     tostring(look.hasPoints),
     look.palette,
     palette.stamp(),
+    style.stamp(),
   }, ":")
   local plot = known[key]
 

@@ -3,7 +3,7 @@
 # folder, edited from the panel: a plugin cannot write its own settings.
 id = "8-six/grafana"
 name = "Grafana"
-version = "2.1.0"
+version = "2.2.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -86,8 +86,8 @@ key = "card_radius"
 type = "int"
 label_key = "settings.card_radius.label"
 description_key = "settings.card_radius.description"
-default = 20
-min = 0
+default = -1
+min = -1
 max = 40
 advanced = true
 
@@ -96,8 +96,8 @@ key = "card_gap"
 type = "int"
 label_key = "settings.card_gap.label"
 description_key = "settings.card_gap.description"
-default = 12
-min = 0
+default = -1
+min = -1
 max = 40
 
 [[setting]]
@@ -105,8 +105,8 @@ key = "card_padding"
 type = "int"
 label_key = "settings.card_padding.label"
 description_key = "settings.card_padding.description"
-default = 16
-min = 4
+default = -1
+min = -1
 max = 32
 
 [[setting]]
@@ -339,8 +339,8 @@ key = "column_radius"
 type = "int"
 label_key = "settings.column_radius.label"
 description_key = "settings.column_radius.description"
-default = 4
-min = 0
+default = -1
+min = -1
 max = 12
 advanced = true
 

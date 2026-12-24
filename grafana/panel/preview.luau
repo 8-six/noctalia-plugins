@@ -9,7 +9,7 @@ local style = require("../ui/style.luau")
 
 type Panel = context.Panel
 
-local HEADER = 44
+local HEADER = style.CONTROL.lg
 
 local M = {}
 
@@ -57,18 +57,23 @@ function M.draw(self: Panel, props: Props): UiNode
   }
 
   if preview and preview.isLoading then
-    table.insert(headerRow, ui.glyph({ key = "busy", name = "loader-2", size = 14, color = "on_surface_variant" }))
+    table.insert(
+      headerRow,
+      ui.glyph({ key = "busy", name = "loader-2", size = style.GLYPH.sm, color = "on_surface_variant" })
+    )
   end
+
+  local hasOutline = props.look.hasOutline and style.hasCardBorders()
 
   return ui.column({
     key = "preview",
     width = width,
     height = HEADER + props.height + padding,
     align = "start",
-    radius = context.radius(self, props.look.corner),
+    radius = style.radius(props.look.corner),
     fill = "surface_container",
-    border = if props.look.hasOutline then self.outline.color else "outline_variant/0.18",
-    borderWidth = if props.look.hasOutline then self.outline.width else 1,
+    border = if hasOutline then self.outline.color else "outline_variant/0.18",
+    borderWidth = if hasOutline then self.outline.width else style.BORDER,
   }, {
     ui.row({ width = width, height = HEADER, paddingH = padding, gap = style.SPACE.sm, align = "center" }, headerRow),
     body.draw({

@@ -28,7 +28,7 @@ type Form = {
   chosen: { [number]: boolean },
 }
 
-local ROW = 48
+local ROW = style.CONTROL.lg + style.SPACE.xs
 local CONNECTION_WIDTH = 220
 local SKELETONS = 5
 
@@ -144,11 +144,11 @@ local function panelRow(self: Panel, form: Form, entry: PanelEntry, isAdded: boo
   return ui.row({
     key = `panel{entry.id}`,
     width = width,
-    height = ROW,
+    height = style.text(ROW),
     gap = style.SPACE.md,
     paddingH = style.SPACE.md,
     align = "center",
-    radius = context.radius(self, style.CORNER.sm),
+    radius = style.radius(style.RADIUS.md),
     fill = if isChosen then "primary/0.14" else "surface_container",
     opacity = if entry.supported then 1 else 0.5,
     onClick = if entry.supported
@@ -160,12 +160,12 @@ local function panelRow(self: Panel, form: Form, entry: PanelEntry, isAdded: boo
   }, {
     ui.glyph({
       name = if isChosen then "square-check-filled" else "square",
-      size = 18,
+      size = style.GLYPH.md,
       color = if isChosen then "primary" else "on_surface_variant",
     }),
-    ui.glyph({ name = picker.GLYPHS[entry.type] or "puzzle-off", size = 18, color = "on_surface_variant" }),
+    ui.glyph({ name = picker.GLYPHS[entry.type] or "puzzle-off", size = style.GLYPH.md, color = "on_surface_variant" }),
     ui.label({ text = entry.title, fontSize = style.TYPE.body, color = "on_surface", flexGrow = 1, maxLines = 1 }),
-    ui.label({ text = detail, fontSize = style.TYPE.caption, color = "on_surface_variant" }),
+    ui.label({ text = detail, fontSize = style.TYPE.mini, color = "on_surface_variant" }),
   })
 end
 
@@ -286,24 +286,24 @@ local function dashboardRow(self: Panel, form: Form, entry: any, width: number):
   return ui.row({
     key = `dashboard{entry.uid}`,
     width = width,
-    height = ROW,
+    height = style.text(ROW),
     gap = style.SPACE.md,
     paddingH = style.SPACE.md,
     align = "center",
-    radius = context.radius(self, style.CORNER.sm),
+    radius = style.radius(style.RADIUS.md),
     fill = "surface_container",
     onClick = function()
       openDashboard(self, form, entry.uid)
     end,
   }, {
-    ui.glyph({ name = "layout-dashboard", size = 18, color = "primary" }),
+    ui.glyph({ name = "layout-dashboard", size = style.GLYPH.md, color = "primary" }),
     ui.label({ text = entry.title, fontSize = style.TYPE.body, color = "on_surface", flexGrow = 1, maxLines = 1 }),
     ui.label({
       text = util.asText(entry.folder) or "",
-      fontSize = style.TYPE.caption,
+      fontSize = style.TYPE.mini,
       color = "on_surface_variant",
     }),
-    ui.glyph({ name = "chevron-right", size = 16, color = "on_surface_variant" }),
+    ui.glyph({ name = "chevron-right", size = style.GLYPH.md, color = "on_surface_variant" }),
   })
 end
 
@@ -352,7 +352,7 @@ local function dashboardRows(self: Panel, form: Form, width: number): { UiNode }
       local fill = `on_surface/{0.08 - i * 0.012}`
       table.insert(
         rows,
-        ui.box({ key = `wait{i}`, height = ROW, radius = context.radius(self, style.CORNER.sm), fill = fill })
+        ui.box({ key = `wait{i}`, height = style.text(ROW), radius = style.radius(style.RADIUS.md), fill = fill })
       )
     end
   elseif form.connection then
@@ -379,7 +379,7 @@ local function drawLink(self: Panel, form: Form): UiNode
   return ui.row({ key = "link", gap = style.SPACE.md, align = "center" }, {
     ui.label({
       text = util.trim(form.typed),
-      fontSize = style.TYPE.label,
+      fontSize = style.TYPE.caption,
       color = "on_surface_variant",
       flexGrow = 1,
       maxLines = 1,

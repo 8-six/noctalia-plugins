@@ -23,7 +23,8 @@ type Form = {
   returnTo: string,
 }
 
-local ROW_HEIGHT = 68
+local BADGE = style.CONTROL.md
+local ROW_HEIGHT = BADGE + 2 * style.SPACE.lg
 local HALF_GAP = style.SPACE.md
 
 local M = {}
@@ -40,27 +41,27 @@ local function connectionRow(self: Panel, connection: Connection, width: number)
   return ui.row({
     key = connection.id,
     width = width,
-    height = ROW_HEIGHT,
+    height = style.text(ROW_HEIGHT),
     gap = style.SPACE.md,
     paddingH = style.SPACE.lg,
     align = "center",
-    radius = context.radius(self, style.CORNER.lg),
+    radius = style.radius(style.RADIUS.xl),
     fill = "surface_container",
     onClick = function()
       M.edit(self, connection, "connections")
     end,
   }, {
     ui.row({
-      width = 40,
-      height = 40,
-      radius = style.FULL,
+      width = BADGE,
+      height = BADGE,
+      radius = style.round(BADGE),
       fill = palette.alpha(color, 0.14),
       align = "center",
       justify = "center",
     }, {
-      ui.glyph({ name = if stopped then "lock" else "plug-connected", size = 20, color = color }),
+      ui.glyph({ name = if stopped then "lock" else "plug-connected", size = style.GLYPH.lg, color = color }),
     }),
-    ui.column({ flexGrow = 1, gap = 2 }, {
+    ui.column({ flexGrow = 1, gap = style.SPACE.xs / 2 }, {
       ui.label({
         text = connection.name,
         fontSize = style.TYPE.body,
@@ -70,17 +71,17 @@ local function connectionRow(self: Panel, connection: Connection, width: number)
       }),
       ui.label({
         text = connection.url,
-        fontSize = style.TYPE.caption,
+        fontSize = style.TYPE.mini,
         color = "on_surface_variant",
         maxLines = 1,
       }),
     }),
     ui.label({
       text = detail,
-      fontSize = style.TYPE.label,
+      fontSize = style.TYPE.caption,
       color = if stopped then "error" else "on_surface_variant",
     }),
-    ui.glyph({ name = "chevron-right", size = 16, color = "on_surface_variant" }),
+    ui.glyph({ name = "chevron-right", size = style.GLYPH.md, color = "on_surface_variant" }),
   })
 end
 

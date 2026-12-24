@@ -9,6 +9,7 @@ local looks = require("../lib/look.luau")
 local motion = require("../ui/motion.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
+local tokens = require("../lib/tokens.luau")
 local types = require("../lib/types.luau")
 
 export type CardUi = {
@@ -54,7 +55,8 @@ export type Panel = {
   hoveredCard: string?,
   source: string, -- "panel" or "expanded"
   isExpanded: boolean,
-  width: number,
+  fullWidth: number, -- as in plugin.toml, without the padding
+  width: number, -- what the screen has room for
   isOpen: boolean,
   isDirty: boolean, -- draw on the next frame
   view: string,
@@ -65,7 +67,6 @@ export type Panel = {
   watched: { [string]: boolean },
   queue: cmd.Queue,
   animator: motion.Animator,
-  corner: number,
   cards: { [string]: CardUi },
   look: looks.Look,
   outline: Outline,
@@ -83,11 +84,12 @@ export type Panel = {
 
 local SNACK_MS, ACTION_SNACK_MS = 5000, 10000
 local PREVIEW_DELAY_MS = 450
-local PADDING = 28 -- the host's own, on both sides
+local PADDING = 2 * tokens.PANEL_PADDING -- the host's own, on both sides
 local REVEAL_MS = 2500
 local LINGER_MS = 700 -- the edges of a card hide its hover, so it stays lit for a moment
 local SCREEN_MARGIN = 96 -- the bar, its gap and the margin the host keeps
-local FALLBACK_SCREEN = 1080
+local FALLBACK_SCREEN = { width = 1920, height = 1080 }
+local SIDE_MARGIN = 16 -- the least the host leaves beside a panel
 
 local REVEAL, CHART = "reveal", "chart"
 
@@ -97,6 +99,7 @@ function M.new(source: string, isExpanded: boolean, width: number): Panel
   return {
     source = source,
     isExpanded = isExpanded,
+    fullWidth = width - PADDING,
     width = width - PADDING,
     isOpen = false,
     isDirty = false,
@@ -107,11 +110,10 @@ function M.new(source: string, isExpanded: boolean, width: number): Panel
     watched = {},
     queue = cmd.new(source),
     animator = motion.new(),
-    corner = 1,
     cards = {},
     look = looks.read(),
-    outline = { color = "outline_variant", width = 1 },
-    maxHeight = FALLBACK_SCREEN - SCREEN_MARGIN - PADDING,
+    outline = { color = "outline_variant", width = style.BORDER },
+    maxHeight = FALLBACK_SCREEN.height - SCREEN_MARGIN - PADDING,
     isScrolling = false,
     revealUntil = 0,
     revision = 0,
@@ -128,10 +130,10 @@ function M.invalidate(self: Panel)
   panel.setNeedsFrameTick(true)
 end
 
-local function screenHeight(): number
+local function screenSize(): { width: number, height: number }
   for _, output in noctalia.outputs() do
     if output.focused then
-      return output.height
+      return { width = output.width, height = output.height }
     end
   end
 
@@ -157,26 +159,26 @@ function M.readLook(self: Panel)
     M.invalidate(self)
   end
 
-  style.setTextScale(self.look.textScale)
+  style.follow(self.look.textScale)
   local color, width = self.look.outlineColor, self.look.outlineWidth
 
   self.outline = {
     color = if color ~= "" and color ~= looks.PANEL_OUTLINE
       then color
       else tostring(noctalia.getSetting("shell.panel.border_color") or ""),
-    width = if width > 0 then width else tonumber(noctalia.getSetting("shell.panel.border_width")) or 1,
+    width = if width > 0 then width else tonumber(noctalia.getSetting("shell.panel.border_width")) or style.BORDER,
   }
 
   if self.outline.color == "" then
     self.outline.color = "outline_variant"
   end
 
-  local limit = if self.look.panelHeight == "fixed" then self.look.maxHeight else screenHeight() - SCREEN_MARGIN
+  local screen = screenSize()
+  local limit = if self.look.panelHeight == "fixed"
+    then self.look.maxHeight
+    else style.fromScreen(screen.height - SCREEN_MARGIN)
   self.maxHeight = limit - PADDING
-end
-
-function M.radius(self: Panel, corner: number): number
-  return style.radius(corner, self.corner)
+  self.width = math.min(self.fullWidth, style.fromScreen(screen.width - 2 * SIDE_MARGIN) - PADDING)
 end
 
 function M.go(self: Panel, view: string)

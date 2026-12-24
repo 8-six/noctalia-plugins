@@ -22,7 +22,8 @@ type View = {
 local HEIGHT, EXPANDED_HEIGHT = 640, 720
 local SHORT_HEIGHT = 340 -- a dial or a number gains nothing from more
 local TABLE_ROW, TABLE_HEAD = 32, 24
-local CHROME = 190 -- the header, the ranges and the frame of the card
+-- The header, the ranges and the frame of the card.
+local CHROME = 3 * style.CONTROL.lg + 2 * style.SPACE.md + 2 * style.SPACE.lg
 local TALL = "lg"
 local SHORT_KINDS: { [string]: boolean } = { stat = true, gauge = true, piechart = true, bargauge = true }
 local BAR_ROW = 40
@@ -99,12 +100,12 @@ local function heightFor(self: Panel, card: types.Card): number
   local most = math.min(if self.isExpanded then EXPANDED_HEIGHT else HEIGHT, self.maxHeight - CHROME)
 
   if model and model.table and kind == "table" then
-    return math.clamp(TABLE_HEAD + model.table.total * TABLE_ROW, SHORT_HEIGHT, most)
+    return math.clamp(style.text(TABLE_HEAD) + model.table.total * style.text(TABLE_ROW), SHORT_HEIGHT, most)
   end
 
   if SHORT_KINDS[kind] then
     local items = if model and model.items then #model.items else 0
-    return math.clamp(items * BAR_ROW, math.min(SHORT_HEIGHT, most), most)
+    return math.clamp(items * style.text(BAR_ROW), math.min(SHORT_HEIGHT, most), most)
   end
 
   return most

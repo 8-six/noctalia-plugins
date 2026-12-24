@@ -436,7 +436,7 @@
     },
     "card_outline": {
       "label": "Contorno nos cartões",
-      "description": "Dá a cada cartão o mesmo contorno do painel."
+      "description": "Dá a cada cartão o mesmo contorno do painel. A opção de bordas dos cartões do shell também o desliga."
     },
     "card_outline_width": {
       "label": "Espessura do contorno",
@@ -457,15 +457,15 @@
     },
     "card_radius": {
       "label": "Cantos dos cartões",
-      "description": "Raio em pixels, sob a escala de cantos do shell."
+      "description": "Em pixels, sob a escala de cantos do shell. -1 segue os cartões do shell."
     },
     "card_gap": {
       "label": "Espaço entre os cartões",
-      "description": "Em pixels."
+      "description": "Em pixels. -1 segue o shell."
     },
     "card_padding": {
       "label": "Espaço dentro dos cartões",
-      "description": "Em pixels."
+      "description": "Em pixels. -1 segue os cartões do shell."
     },
     "show_card_age": {
       "label": "Mostrar a idade dos dados",
@@ -606,7 +606,7 @@
     },
     "column_radius": {
       "label": "Cantos das colunas",
-      "description": "Em pixels."
+      "description": "Em pixels, sob a escala de cantos do shell. -1 segue o shell."
     },
     "show_column_values": {
       "label": "Valores nas colunas",

@@ -9,6 +9,7 @@ local palette = require("./palette.luau")
 local stack = require("./stack.luau")
 local style = require("./style.luau")
 local text = require("./text.luau")
+local tokens = require("../lib/tokens.luau")
 local types = require("../lib/types.luau")
 
 export type Tick = { y: number, label: string }
@@ -29,22 +30,31 @@ export type TooltipProps = {
 local WIDE, NORMAL, NARROW = 0.96, 0.66, 0.34
 local WIDE_CHARACTERS, NARROW_CHARACTERS = "[MWmw%%@]", "[ .,:;'|!ijlft%-]"
 local LABEL_GAP = style.SPACE.md -- the dot at the end of a line reaches into it
-local CAPTION_HEIGHT = 16
+local CAPTION_HEIGHT = 16 -- of a line of the smallest text
 local MIN_TICK_DISTANCE = 18
-local TOOLTIP_WIDTH, TOOLTIP_ROW, TOOLTIP_PADDING = 192, 17, 8
-local CURSOR_GAP = 12
+local TOOLTIP_WIDTH, TOOLTIP_ROW = 200, 17
+local TOOLTIP_PADDING, TOOLTIP_SIDE = style.SPACE.sm, style.SPACE.md
+local SWATCH, SWATCH_HEIGHT = style.SPACE.sm, style.SPACE.xs
+local CURSOR_GAP = style.SPACE.md
 local Y_STEPS = 24 -- a finer position would draw again without showing anything new
-local PIN_GLYPH = 12
+local PIN_GLYPH = style.SPACE.md
 local SLIDER_PADDING = 2 -- the host keeps this much on each side of a slider's track
 
-local M = { FOOTER = 20 }
+local FOOTER = CAPTION_HEIGHT + style.SPACE.xs
+
+local M = {}
 
 function M.textWidth(label: string): number
   local _, wide = string.gsub(label, WIDE_CHARACTERS, "")
   local _, narrow = string.gsub(label, NARROW_CHARACTERS, "")
   local rest = (utf8.len(label) or #label) - wide - narrow
 
-  return math.ceil((wide * WIDE + narrow * NARROW + rest * NORMAL) * style.TYPE.caption)
+  return math.ceil((wide * WIDE + narrow * NARROW + rest * NORMAL) * style.text(tokens.TYPE.mini))
+end
+
+-- Room for the times or the names under the plot.
+function M.footer(): number
+  return style.text(FOOTER)
 end
 
 function M.fractionOf(scale: axis.Scale, value: number): number
@@ -59,7 +69,7 @@ function M.ticks(scale: axis.Scale, unit: string?, toY: (number) -> number): { T
   for _, value in scale.ticks do
     local y = toY(M.fractionOf(scale, value))
 
-    if lastY - y >= MIN_TICK_DISTANCE then
+    if lastY - y >= style.text(MIN_TICK_DISTANCE) then
       table.insert(ticks, { y = y, label = text.value(value, unit, nil) })
       lastY = y
     end
@@ -94,8 +104,8 @@ function M.dot(x: number, y: number, size: number, color: string, key: string): 
 end
 
 local function caption(key: string, label: string, width: number, align: "start" | "center" | "end"): UiNode
-  local props: UiLabelProps = { text = label, fontSize = style.TYPE.caption, color = "on_surface_variant" }
-  return cell.new(key, width, align, props, CAPTION_HEIGHT)
+  local props: UiLabelProps = { text = label, fontSize = style.TYPE.mini, color = "on_surface_variant" }
+  return cell.new(key, width, align, props, style.text(CAPTION_HEIGHT))
 end
 
 function M.grid(look: looks.Look, ticks: { Tick }, marks: { Mark }, plotWidth: number, plotHeight: number): { UiNode }
@@ -108,18 +118,21 @@ function M.grid(look: looks.Look, ticks: { Tick }, marks: { Mark }, plotWidth: n
         key = `grid{i}`,
         path = "assets/dash.png",
         width = plotWidth,
-        height = 1,
+        height = style.BORDER,
         fit = "cover",
       })
       table.insert(layers, stack.at(0, tick.y, line))
     end
 
-    local y = math.clamp(tick.y - CAPTION_HEIGHT / 2, 0, plotHeight - CAPTION_HEIGHT / 2)
+    local y = math.clamp(tick.y - style.text(CAPTION_HEIGHT) / 2, 0, plotHeight - style.text(CAPTION_HEIGHT) / 2)
     table.insert(layers, stack.at(plotWidth + LABEL_GAP, y, caption(`value{i}`, tick.label, room, "end")))
   end
 
   for i, mark in marks do
-    table.insert(layers, stack.at(mark.x, plotHeight + 4, caption(`mark{i}`, mark.label, mark.width, "center")))
+    table.insert(
+      layers,
+      stack.at(mark.x, plotHeight + style.SPACE.xs, caption(`mark{i}`, mark.label, mark.width, "center"))
+    )
   end
 
   return layers
@@ -139,7 +152,8 @@ function M.thresholds(model: types.Model, scale: axis.Scale, width: number, toY:
     local color = palette.threshold(step.color, model.colors, "outline_variant")
     local y = toY(M.fractionOf(scale, value))
     local region = ui.box({ key = `region{i}`, width = width, height = y, fill = palette.alpha(color, 0.05) })
-    local line = ui.box({ key = `threshold{i}`, width = width, height = 1, fill = palette.alpha(color, 0.7) })
+    local line =
+      ui.box({ key = `threshold{i}`, width = width, height = style.BORDER, fill = palette.alpha(color, 0.7) })
     table.insert(layers, stack.at(0, 0, region))
     table.insert(layers, stack.at(0, y, line))
   end
@@ -151,32 +165,35 @@ end
 
 local function readingRow(reading: Reading, i: number, isNearest: boolean): UiNode
   local children = {
-    ui.box({ width = 10, height = 4, radius = 2, fill = reading.color }),
+    ui.box({ width = SWATCH, height = SWATCH_HEIGHT, radius = style.round(SWATCH_HEIGHT), fill = reading.color }),
     ui.label({
       text = reading.name,
-      fontSize = style.TYPE.caption,
+      fontSize = style.TYPE.mini,
       fontWeight = if isNearest then "semibold" else "normal",
       color = if isNearest then "on_surface" else "on_surface_variant",
       flexGrow = 1,
       maxLines = 1,
     }),
-    ui.label({ text = reading.label, fontSize = style.TYPE.caption, fontWeight = "semibold", color = "on_surface" }),
+    ui.label({ text = reading.label, fontSize = style.TYPE.mini, fontWeight = "semibold", color = "on_surface" }),
   }
 
   if reading.change then
     table.insert(
       children,
-      ui.label({ text = reading.change, fontSize = style.TYPE.caption, color = "on_surface_variant" })
+      ui.label({ text = reading.change, fontSize = style.TYPE.mini, color = "on_surface_variant" })
     )
   end
 
-  return ui.row({ key = `reading{i}`, height = TOOLTIP_ROW, gap = 6, align = "center" }, children)
+  return ui.row(
+    { key = `reading{i}`, height = style.text(TOOLTIP_ROW), gap = style.SPACE.sm, align = "center" },
+    children
+  )
 end
 
 -- As many rows as the plot is tall; the rest is counted, never dropped in silence.
 local function readingRows(props: TooltipProps): { UiNode }
   local extra = 1 + (if props.hint then 1 else 0)
-  local fits = math.max(1, (props.plotHeight - 2 * TOOLTIP_PADDING) // TOOLTIP_ROW - extra)
+  local fits = math.max(1, (props.plotHeight - 2 * TOOLTIP_PADDING) // style.text(TOOLTIP_ROW) - extra)
   local shown = if #props.readings > fits then math.max(1, fits - 1) else #props.readings
   local rows: { UiNode } = {}
   local isNearestShown = false
@@ -198,7 +215,7 @@ local function readingRows(props: TooltipProps): { UiNode }
 
   if #props.readings > shown then
     local rest = noctalia.tr("card.more", { count = #props.readings - shown })
-    table.insert(rows, caption("more", rest, TOOLTIP_WIDTH - 20, "start"))
+    table.insert(rows, caption("more", rest, style.text(TOOLTIP_WIDTH) - 2 * TOOLTIP_SIDE, "start"))
   end
 
   return rows
@@ -206,24 +223,26 @@ end
 
 -- The values under the pointer, on the side of the cursor that has room.
 function M.tooltip(props: TooltipProps): UiNode
-  local rows: { UiNode } = { caption("title", props.title, TOOLTIP_WIDTH - 20, "start") }
+  local rows: { UiNode } = { caption("title", props.title, style.text(TOOLTIP_WIDTH) - 2 * TOOLTIP_SIDE, "start") }
   M.append(rows, readingRows(props))
 
   if props.hint then
-    table.insert(rows, caption("hint", props.hint, TOOLTIP_WIDTH - 20, "start"))
+    table.insert(rows, caption("hint", props.hint, style.text(TOOLTIP_WIDTH) - 2 * TOOLTIP_SIDE, "start"))
   end
 
-  local left = if props.x > props.plotWidth / 2 then props.x - TOOLTIP_WIDTH - CURSOR_GAP else props.x + CURSOR_GAP
+  local left = if props.x > props.plotWidth / 2
+    then props.x - style.text(TOOLTIP_WIDTH) - CURSOR_GAP
+    else props.x + CURSOR_GAP
   local box = ui.column({
     key = "tooltip",
-    width = TOOLTIP_WIDTH,
+    width = style.text(TOOLTIP_WIDTH),
     gap = 0,
-    paddingH = 10,
+    paddingH = TOOLTIP_SIDE,
     paddingV = TOOLTIP_PADDING,
-    radius = style.radius(style.CORNER.sm, style.cornerScale()),
+    radius = style.radius(style.RADIUS.md),
     fill = "surface_container_highest",
     border = "outline_variant",
-    borderWidth = 1,
+    borderWidth = style.BORDER,
   }, rows)
 
   return stack.at(math.max(0, left), 0, box)
@@ -251,7 +270,7 @@ end
 -- The mark of a column that a click fixed.
 function M.pin(x: number, height: number): { UiNode }
   return {
-    stack.at(x, 0, ui.box({ key = "pin", width = 1, height = height, fill = "primary" })),
+    stack.at(x, 0, ui.box({ key = "pin", width = style.BORDER, height = height, fill = "primary" })),
     stack.at(
       x - PIN_GLYPH / 2,
       height - PIN_GLYPH / 2,
@@ -262,7 +281,7 @@ function M.pin(x: number, height: number): { UiNode }
         radius = PIN_GLYPH / 2,
         fill = "primary",
         border = "surface_container",
-        borderWidth = 3,
+        borderWidth = style.THICK_BORDER,
       })
     ),
   }
@@ -340,7 +359,7 @@ function M.brush(width: number, steps: number, events: interaction.Events): UiNo
     onDragEnd = onBrushEnd,
   })
 
-  return ui.row({ key = "brush", width = width, height = M.FOOTER, clip = true, align = "start" }, { slider })
+  return ui.row({ key = "brush", width = width, height = M.footer(), clip = true, align = "start" }, { slider })
 end
 
 -- The range being dragged.
@@ -352,7 +371,7 @@ function M.selection(from: number, to: number, height: number): UiNode
     height = height,
     fill = "primary/0.16",
     border = "primary/0.6",
-    borderWidth = 1,
+    borderWidth = style.BORDER,
   })
 
   return stack.at(left, 0, box)
@@ -362,7 +381,7 @@ end
 function M.cursor(x: number, height: number, isGhost: boolean): UiNode
   local box = ui.box({
     key = if isGhost then "ghost" else "cursor",
-    width = 1,
+    width = style.BORDER,
     height = height,
     fill = if isGhost then "on_surface/0.18" else "on_surface/0.4",
   })

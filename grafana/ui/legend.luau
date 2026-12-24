@@ -38,7 +38,8 @@ type Entry = {
 type Grid = { columns: number, rows: number, width: number, hasValues: boolean }
 
 local ENTRY_WIDTH, NARROW_ENTRY_WIDTH, ENTRY_HEIGHT = 148, 84, 24
-local HEADLINE_HEIGHT = 44
+local HEADLINE_HEIGHT = style.CONTROL.lg
+local SWATCH, SWATCH_HEIGHT = style.SPACE.sm, style.SPACE.xs
 local GAP = style.SPACE.sm
 local MAX_ENTRY_WIDTH = 220
 local MAX_NAMES = 12 -- in the tooltip of "+N"
@@ -111,7 +112,7 @@ local function gridOf(props: Props, count: number, entryWidth: number, hasValues
   return {
     columns = columns,
     rows = math.min(math.max(1, props.maxRows), math.ceil(count / columns)),
-    width = math.max((props.width - (columns - 1) * GAP) / columns, math.min(shared, MAX_ENTRY_WIDTH)),
+    width = math.max((props.width - (columns - 1) * GAP) / columns, math.min(shared, style.text(MAX_ENTRY_WIDTH))),
     hasValues = hasValues,
   }
 end
@@ -119,13 +120,14 @@ end
 -- Values are dropped when that lets more series show.
 local function bestGrid(props: Props, count: number): Grid
   local hasValues = props.look.legendValue ~= "none"
-  local wide = gridOf(props, count, if hasValues then ENTRY_WIDTH else NARROW_ENTRY_WIDTH, hasValues)
+  local wide =
+    gridOf(props, count, if hasValues then style.text(ENTRY_WIDTH) else style.text(NARROW_ENTRY_WIDTH), hasValues)
 
   if not hasValues or wide.columns * wide.rows >= count then
     return wide
   end
 
-  local narrow = gridOf(props, count, NARROW_ENTRY_WIDTH, false)
+  local narrow = gridOf(props, count, style.text(NARROW_ENTRY_WIDTH), false)
 
   return if narrow.columns * narrow.rows >= count or wide.columns * wide.rows < 2 then narrow else wide
 end
@@ -139,7 +141,7 @@ function M.height(props: Props): number
   local count = countOf(props.model)
 
   if count <= 1 then
-    return HEADLINE_HEIGHT
+    return style.text(HEADLINE_HEIGHT)
   end
 
   if props.look.legend == "hidden" then
@@ -148,7 +150,7 @@ function M.height(props: Props): number
 
   local rows = bestGrid(props, count).rows
 
-  return rows * ENTRY_HEIGHT + (rows - 1) * GAP
+  return rows * style.text(ENTRY_HEIGHT) + (rows - 1) * GAP
 end
 
 function M.isHeadline(model: Model): boolean
@@ -166,14 +168,17 @@ local function headline(props: Props, source: Entry, tween: readouts.Tween): UiN
   local delta = if props.look.hasDelta then readouts.delta(source.first, source.value) else nil
 
   if delta then
-    table.insert(children, ui.column({ paddingV = 7 }, { delta }))
+    table.insert(children, ui.column({ paddingV = style.SPACE.sm }, { delta }))
   elseif isTotal then
     local total =
-      ui.label({ text = noctalia.tr("card.total"), fontSize = style.TYPE.label, color = "on_surface_variant" })
-    table.insert(children, ui.column({ paddingV = 7 }, { total }))
+      ui.label({ text = noctalia.tr("card.total"), fontSize = style.TYPE.caption, color = "on_surface_variant" })
+    table.insert(children, ui.column({ paddingV = style.SPACE.sm }, { total }))
   end
 
-  return ui.row({ key = "headline", height = HEADLINE_HEIGHT, gap = style.SPACE.md, align = "end" }, children)
+  return ui.row(
+    { key = "headline", height = style.text(HEADLINE_HEIGHT), gap = style.SPACE.md, align = "end" },
+    children
+  )
 end
 
 local function shownValue(entry: Entry, kind: string): number?
@@ -188,10 +193,10 @@ local function chip(props: Props, source: Entry, index: number, grid: Grid): UiN
   local state, events = props.state, props.events
   local isFocused = state.focus == index
   local children = {
-    ui.box({ width = 10, height = 4, radius = 2, fill = source.color }),
+    ui.box({ width = SWATCH, height = SWATCH_HEIGHT, radius = style.round(SWATCH_HEIGHT), fill = source.color }),
     ui.label({
       text = source.name,
-      fontSize = style.TYPE.caption,
+      fontSize = style.TYPE.mini,
       color = if isFocused then "on_surface" else "on_surface_variant",
       flexGrow = 1,
       maxLines = 1,
@@ -203,7 +208,7 @@ local function chip(props: Props, source: Entry, index: number, grid: Grid): UiN
       children,
       ui.label({
         text = text.value(shownValue(source, props.look.legendValue), source.unit, props.model.decimals),
-        fontSize = style.TYPE.caption,
+        fontSize = style.TYPE.mini,
         fontWeight = "semibold",
         color = "on_surface",
       })
@@ -213,11 +218,11 @@ local function chip(props: Props, source: Entry, index: number, grid: Grid): UiN
   return ui.row({
     key = `entry{index}`,
     width = grid.width,
-    height = ENTRY_HEIGHT,
-    gap = 6,
+    height = style.text(ENTRY_HEIGHT),
+    gap = style.SPACE.sm,
     align = "center",
-    paddingH = 8,
-    radius = style.FULL,
+    paddingH = style.SPACE.sm,
+    radius = style.round(style.text(ENTRY_HEIGHT)),
     fill = if isFocused then "primary/0.16" elseif state.hint == index then "on_surface/0.1" else "on_surface/0.05",
     opacity = if state.focus == nil or isFocused then 1 else 0.5,
     onClick = if events
@@ -252,14 +257,14 @@ local function rest(entries: { Entry }, shown: number, total: number, width: num
   return ui.row({
     key = "rest",
     width = width,
-    height = ENTRY_HEIGHT,
+    height = style.text(ENTRY_HEIGHT),
     align = "center",
-    paddingH = 8,
+    paddingH = style.SPACE.sm,
     tooltip = table.concat(names, "\n"),
   }, {
     ui.label({
       text = noctalia.tr("card.more", { count = total - shown }),
-      fontSize = style.TYPE.caption,
+      fontSize = style.TYPE.mini,
       color = "on_surface_variant",
     }),
   })

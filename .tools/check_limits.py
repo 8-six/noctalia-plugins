@@ -2,7 +2,8 @@
 """Enforces the limits of the luau-style skill that selene, stylua and luau-lsp do not cover.
 
 Works on the syntax tree from `luau-ast`: function length and statements, cognitive complexity, nested
-ifs, discarded returns, forbidden calls, line length and blank lines around blocks.
+ifs, discarded returns, forbidden calls, line length, blank lines around blocks and sizes written as
+numbers instead of tokens.
 
 Usage: check_limits.py [--fix] FILE...    --fix inserts the missing blank lines.
 """
@@ -20,6 +21,12 @@ MAX_STATEMENTS = 40
 MAX_COGNITIVE = 14
 MAX_NESTED_IF = 3
 FORBIDDEN = {"loadstring", "load", "getfenv", "setfenv"}
+# Sizes come from the shell's tokens, so that the plugin changes with the shell.
+TOKEN_FILE = "tokens.luau"
+RAW_SIZE = re.compile(
+    r"\b(radius|gap|padding[HV]?|fontSize|borderWidth|thickness|spacing) = [1-9][\d.]*(?![\d.]| \*)"
+    r"|ui\.glyph\(\{.*\bsize = [1-9]"
+)
 TEST_FILE = re.compile(r"(_test|\.spec|_bench)\.luau$")
 SUPPRESSION = re.compile(r"--!nocheck|--!nonstrict|selene: allow\([^)]*\)\s*$|\bTODO\s*$")
 
@@ -176,6 +183,15 @@ def check_tree(node, is_test):
         yield from check_tree(child, is_test)
 
 
+def raw_sizes(path, lines):
+    """Lines that give a style prop a number instead of a token of the shell."""
+    if TEST_FILE.search(path) or path.endswith(TOKEN_FILE):
+        return
+    for number, line in enumerate(lines, 1):
+        if not line.lstrip().startswith("--") and RAW_SIZE.search(line):
+            yield number, "raw size; use a token or work it out from one"
+
+
 def parse(path):
     result = subprocess.run(["luau-ast", path], capture_output=True, text=True, errors="replace", check=False)
     if result.returncode != 0:
@@ -206,6 +222,7 @@ def check_file(path):
         root = parse(path)
     except SyntaxError as error:
         return path, [(1, f"does not parse: {error}")]
+    problems += raw_sizes(path, lines)
     problems += check_tree(root, bool(TEST_FILE.search(path)))
     problems += [(number, "add a blank line after this line") for number in missing_blanks(root, lines)]
     return path, sorted(problems)

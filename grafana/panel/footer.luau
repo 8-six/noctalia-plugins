@@ -16,7 +16,7 @@ function M.draw(left: { UiNode }, right: { UiNode }): UiNode
   table.insert(children, ui.spacer({ key = "gap", flexGrow = 1 }))
   table.move(right, 1, #right, #children + 1, children)
 
-  return ui.row({ key = "footer", height = 44, gap = style.SPACE.sm, align = "center" }, children)
+  return ui.row({ key = "footer", height = style.CONTROL.lg, gap = style.SPACE.sm, align = "center" }, children)
 end
 
 -- Leaves at once when nothing changed; otherwise the footer turns into the question.
@@ -35,7 +35,7 @@ function M.question(self: Panel, view: string): UiNode?
   end
 
   return M.draw({
-    ui.glyph({ name = "alert-triangle", size = 16, color = "error" }),
+    ui.glyph({ name = "alert-triangle", size = style.GLYPH.md, color = "error" }),
     ui.label({ text = noctalia.tr("common.unsaved"), fontSize = style.TYPE.body, color = "on_surface" }),
   }, {
     kit.button("keep", noctalia.tr("common.keep_editing"), nil, "ghost", function()

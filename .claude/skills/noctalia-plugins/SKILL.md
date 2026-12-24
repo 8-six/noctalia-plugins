@@ -25,6 +25,8 @@ its own, off the UI thread, on a CPU budget, and talks to the others through `no
    - **Entry scripts** (callbacks, ticks, scroll, launcher, service, reload, budget, `noctalia.state`):
      [`entries.md`](references/entries.md).
    - **Drawing** (`ui.*`, layout, callbacks of controls, drag and drop, motion, color): [`ui.md`](references/ui.md).
+   - **Sizes and corners** (any `radius`, `gap`, `padding`, `fontSize`, border or duration, and settings about them):
+     [`tokens.md`](references/tokens.md).
    - **Host functions** (`noctalia.*`: HTTP, processes, files, secrets, time, translations):
      [`runtime.md`](references/runtime.md).
    - **The test container** (driving it, recording motion, fixtures, scenarios): [`nox.md`](references/nox.md).

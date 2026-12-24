@@ -35,7 +35,7 @@ export type App = {
 local HEARTBEAT_SECONDS = 30
 local AGE_SECONDS = 15
 local FOCUS_MAX_AGE_MS = 5000
-local SLIDE = 28
+local SLIDE = 2 * style.SPACE.lg
 local MAX_COLUMNS = 4
 local FORM_HEIGHT = 834
 -- How deep each screen is: going deeper slides from the right, coming back from the left.
@@ -458,7 +458,6 @@ local function openCallback(self: Panel, known: { [string]: Screen }): (any) -> 
   return function(argument)
     self.isOpen = true
     self.shownView, self.menuFor = nil, nil
-    self.corner = style.cornerScale()
     self.sizing, self.pointed = nil, nil
     context.readLook(self)
     motion.readShell(self.animator)

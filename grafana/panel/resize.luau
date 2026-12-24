@@ -8,6 +8,7 @@ local context = require("./context.luau")
 local layout = require("../lib/layout.luau")
 local palette = require("../ui/palette.luau")
 local stack = require("../ui/stack.luau")
+local style = require("../ui/style.luau")
 
 type Panel = context.Panel
 
@@ -24,10 +25,10 @@ export type Edge = {
   room: number, -- from the left of the card to the right of the grid
 }
 
-local GRIP, GRIP_THICKNESS, GRIP_INSET = 28, 4, 3
+local GRIP, GRIP_THICKNESS, GRIP_INSET = 28, style.SPACE.xs, 3
 local HANDLE = 9 -- how close to the edge the pointer has to be
 local MAX_HEIGHT = 1400
-local SLIDER_HEIGHT, SLIDER_PADDING = 38, 2 -- the host's own
+local SLIDER_HEIGHT, SLIDER_PADDING = style.CONTROL.md, 2 -- the host's own
 local GRIP_OPACITY = 0.35
 
 local M = {}
@@ -134,7 +135,7 @@ local function grip(x: number, y: number, width: number, height: number, opacity
     key = "grip",
     width = width,
     height = height,
-    radius = GRIP_THICKNESS / 2,
+    radius = style.round(GRIP_THICKNESS),
     fill = if isHeld then "primary" else palette.alpha("on_surface", GRIP_OPACITY),
     opacity = if isHeld then 1 else opacity,
   })

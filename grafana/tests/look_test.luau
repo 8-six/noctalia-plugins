@@ -4,6 +4,7 @@
 local testing = require("../../.tools/testing.luau")
 
 local looks = require("../lib/look.luau")
+local tokens = require("../lib/tokens.luau")
 
 local check = testing.check
 
@@ -18,6 +19,14 @@ check("a wrong type gives the default", look.hasOutline, true)
 check("a number stays in its range", look.lineWidth, 5)
 check("an unknown choice gives the default", look.lineStyle, "smooth")
 check("a good value stays", { look.legend, look.gap }, { "bottom", 4 } :: { any })
+
+check("sizes follow the shell", { look.corner, look.padding, look.columnRadius }, {
+  tokens.RADIUS.xl,
+  tokens.CARD_PADDING,
+  tokens.RADIUS.sm,
+})
+check("a size already chosen stays", from({ card_radius = 20, card_padding = 16 }).corner, 20)
+check("a square corner is a choice too", from({ card_radius = 0 }).corner, 0)
 
 local own = { lineStyle = "step", legend = "sideways", gap = 30 }
 local mine = looks.forCard(look, own)

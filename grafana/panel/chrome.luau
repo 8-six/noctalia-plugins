@@ -8,7 +8,7 @@ local style = require("../ui/style.luau")
 
 type Panel = context.Panel
 
-local HEADER = 44
+local HEADER, BADGE = style.CONTROL.lg, style.CONTROL.md
 
 local M = { HEADER = HEADER }
 
@@ -30,14 +30,14 @@ local function brand(self: Panel): UiNode
 
   return ui.row({ key = "brand", gap = style.SPACE.md, align = "center" }, {
     ui.row({
-      width = 40,
-      height = 40,
-      radius = context.radius(self, style.CORNER.md),
+      width = BADGE,
+      height = BADGE,
+      radius = style.radius(style.RADIUS.lg),
       fill = "primary/0.14",
       align = "center",
       justify = "center",
     }, {
-      ui.glyph({ name = "chart-area-line", size = 22, color = "primary" }),
+      ui.glyph({ name = "chart-area-line", size = style.GLYPH.lg, color = "primary" }),
     }),
     ui.column({ gap = 0 }, {
       ui.label({
@@ -48,7 +48,7 @@ local function brand(self: Panel): UiNode
       }),
       ui.label({
         text = detail,
-        fontSize = style.TYPE.caption,
+        fontSize = style.TYPE.mini,
         color = if hasTrouble then "error" else "on_surface_variant",
       }),
     }),
@@ -166,7 +166,7 @@ function M.snack(self: Panel): UiNode?
   local children = {
     ui.glyph({
       name = if snack.isError then "alert-triangle" else "circle-check",
-      size = 18,
+      size = style.GLYPH.md,
       color = if snack.isError then color else "primary",
     }),
     ui.label({ text = snack.message, fontSize = style.TYPE.body, color = color, flexGrow = 1, maxLines = 3 }),
@@ -190,10 +190,10 @@ function M.snack(self: Panel): UiNode?
     align = "center",
     paddingH = style.SPACE.lg,
     paddingV = style.SPACE.sm,
-    radius = context.radius(self, style.CORNER.md),
+    radius = style.radius(style.RADIUS.lg),
     fill = if snack.isError then "error_container" else "surface_container_highest",
     opacity = math.clamp(shown, 0, 1),
-    translateY = (1 - shown) * 20,
+    translateY = (1 - shown) * style.SPACE.lg,
   }, children)
 end
 

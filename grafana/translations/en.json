@@ -436,7 +436,7 @@
     },
     "card_outline": {
       "label": "Card outline",
-      "description": "Gives each card the same outline as the panel."
+      "description": "Gives each card the same outline as the panel. The shell's \"card borders\" turns it off too."
     },
     "card_outline_width": {
       "label": "Outline width",
@@ -457,15 +457,15 @@
     },
     "card_radius": {
       "label": "Card corners",
-      "description": "Radius in pixels, under the corner scale of the shell."
+      "description": "In pixels, under the corner scale of the shell. -1 follows the cards of the shell."
     },
     "card_gap": {
       "label": "Space between cards",
-      "description": "In pixels."
+      "description": "In pixels. -1 follows the shell."
     },
     "card_padding": {
       "label": "Space inside cards",
-      "description": "In pixels."
+      "description": "In pixels. -1 follows the cards of the shell."
     },
     "show_card_age": {
       "label": "Show the age of the data",
@@ -606,7 +606,7 @@
     },
     "column_radius": {
       "label": "Column corners",
-      "description": "In pixels."
+      "description": "In pixels, under the corner scale of the shell. -1 follows the shell."
     },
     "show_column_values": {
       "label": "Values on columns",

@@ -35,6 +35,7 @@ export type Box = {
 
 local GAP = style.SPACE.md
 local TILE_HEIGHT, TILE_WIDTH, MAX_TILE_HEIGHT = 58, 104, 120
+local DELTA_HEIGHT = 20 -- the pill of the change over the period
 local TILE_TEXT = 48 -- the name and the value of a tile
 local MIN_SPARK, SPARK_FILL, TILE_FILL = 22, 0.24, 0.12
 local HERO_LINE, VALUE_LINE = 42, 28
@@ -43,7 +44,7 @@ local RING_LABEL, LIMITS_MIN = 18, 100 -- in a smaller arc the limits would touc
 -- An arc leaves the bottom quarter of the circle open.
 local ARC_SHARE, ARC_START = 0.75, 225
 local BAND_THICKNESS, BAND_SPACE, BAND_GAP = 3, 4, 0.012
-local ROW_HEIGHT, BAR_HEIGHT, BAR_RADIUS, MAX_BAR_GAP = 36, 12, 4, 28
+local ROW_HEIGHT, BAR_HEIGHT, MAX_BAR_GAP = 36, style.SPACE.md, 28
 local TABLE_ROW, MAX_TABLE_ROW, TABLE_HEAD, REST_HEIGHT = 28, 36, 24, 16
 local PERCENT_WIDTH = 46
 local CHARACTER, MIN_COLUMN, MAX_COLUMN = 7, 6, 28
@@ -73,21 +74,21 @@ function M.delta(first: number?, last: number?): UiNode?
 
   return ui.row({
     key = "delta",
-    gap = 3,
+    gap = style.SPACE.xs,
     align = "center",
-    paddingH = 7,
-    paddingV = 2,
-    radius = style.FULL,
+    paddingH = style.SPACE.sm,
+    paddingV = style.SPACE.xs / 2,
+    radius = style.round(style.text(DELTA_HEIGHT)),
     fill = "on_surface/0.08",
     tooltip = noctalia.tr("card.delta_tip"),
   }, {
-    ui.glyph({ name = glyph, size = 12, color = "on_surface_variant" }),
+    ui.glyph({ name = glyph, size = style.GLYPH.xs, color = "on_surface_variant" }),
     ui.label({
       text = units.format(
         percent,
         { unit = "percent", decimals = if percent < 100 then 1 else 0, separator = text.separator() }
       ),
-      fontSize = style.TYPE.caption,
+      fontSize = style.TYPE.mini,
       fontWeight = "medium",
       color = "on_surface_variant",
     }),
@@ -118,7 +119,7 @@ function M.number(
       ui.column({ key = "unit", paddingV = math.floor(size * 0.14) }, {
         ui.label({
           text = suffix,
-          fontSize = math.max(style.TYPE.caption, size * 0.45),
+          fontSize = math.max(style.TYPE.mini, size * 0.45),
           fontWeight = "medium",
           color = "on_surface_variant",
         }),
@@ -126,7 +127,7 @@ function M.number(
     )
   end
 
-  return ui.row({ key = "value", gap = 4, align = "end" }, children)
+  return ui.row({ key = "value", gap = style.SPACE.xs, align = "end" }, children)
 end
 
 local function itemColor(model: Model, item: ItemModel, normal: string): string
@@ -182,22 +183,22 @@ local function hero(model: Model, item: ItemModel, box: Box): UiNode
   local delta = if box.look.hasDelta then M.delta(item.first, item.value) else nil
 
   if delta then
-    table.insert(headline, ui.column({ paddingV = 7 }, { delta }))
+    table.insert(headline, ui.column({ paddingV = style.SPACE.sm }, { delta }))
   end
 
   local layers: { UiNode } = {}
-  local sparkHeight = box.height - HERO_LINE - style.SPACE.sm
+  local sparkHeight = box.height - style.text(HERO_LINE) - style.SPACE.sm
   local hasRoom = box.look.hasSpark and sparkHeight >= MIN_SPARK
   local spark = if hasRoom then sparkOf(model, item, inner, sparkHeight, box.reveal, accent, SPARK_FILL) else nil
 
   if spark then
-    local base = ui.box({ key = "base", width = inner, height = 1, fill = "outline_variant/0.6" })
+    local base = ui.box({ key = "base", width = inner, height = style.BORDER, fill = "outline_variant/0.6" })
     table.insert(layers, stack.at(box.padding, box.height - 1, base))
     table.insert(layers, stack.at(box.padding, box.height - sparkHeight, spark))
   end
 
-  local top = if spark then 0 else (box.height - HERO_LINE) / 2 - 4
-  local row = ui.row({ key = "value", height = HERO_LINE, gap = GAP, align = "end" }, headline)
+  local top = if spark then 0 else (box.height - style.text(HERO_LINE)) / 2 - 4
+  local row = ui.row({ key = "value", height = style.text(HERO_LINE), gap = GAP, align = "end" }, headline)
   table.insert(layers, stack.at(box.padding, top, row))
 
   return stack.new(box.width, box.height, layers, "stat")
@@ -207,8 +208,8 @@ end
 local function tile(model: Model, item: ItemModel, index: number, width: number, height: number, box: Box): UiNode
   local color = itemColor(model, item, "on_surface")
   local accent = if color == "on_surface" then palette.accent(box.look.palette) else color
-  local sparkHeight = math.max(MIN_SPARK, height - TILE_TEXT)
-  local spark = if box.look.hasSpark
+  local sparkHeight = height - style.text(TILE_TEXT)
+  local spark = if box.look.hasSpark and sparkHeight >= MIN_SPARK
     then sparkOf(model, item, width - 2 * GAP, sparkHeight - GAP, box.reveal, accent, TILE_FILL)
     else nil
   local layers: { UiNode } = {}
@@ -219,19 +220,19 @@ local function tile(model: Model, item: ItemModel, index: number, width: number,
 
   local label = ui.label({
     text = itemName(item, index),
-    fontSize = style.TYPE.caption,
+    fontSize = style.TYPE.mini,
     color = "on_surface_variant",
     maxLines = 1,
     maxWidth = width - 2 * GAP,
   })
-  local value = ui.row({ height = VALUE_LINE, align = "end" }, {
-    M.number(item.value, model.unit, model.decimals, color, style.TYPE.value, box.tween, `stat{index}`),
+  local value = ui.row({ height = style.text(VALUE_LINE), align = "end" }, {
+    M.number(item.value, model.unit, model.decimals, color, style.TYPE.header, box.tween, `stat{index}`),
   })
-  local hasRoomBelow = spark ~= nil and height > TILE_TEXT + MIN_SPARK
+  local hasRoomBelow = spark ~= nil
   local words = ui.column({
     key = "text",
     width = width,
-    height = if hasRoomBelow then TILE_TEXT + style.SPACE.sm else height,
+    height = if hasRoomBelow then style.text(TILE_TEXT) + style.SPACE.sm else height,
     gap = 0,
     justify = "center",
     align = "start",
@@ -245,7 +246,7 @@ local function tile(model: Model, item: ItemModel, index: number, width: number,
     height = height,
     align = "start",
     clip = true,
-    radius = style.radius(style.CORNER.sm, style.cornerScale()),
+    radius = style.radius(style.RADIUS.md),
     fill = "on_surface/0.04",
   }, { stack.new(width, height, layers) })
 end
@@ -305,7 +306,7 @@ function M.stat(model: Model, box: Box): UiNode
     return hero(model, items[1], box)
   end
 
-  return grid(#items, box, TILE_WIDTH, TILE_HEIGHT, function(index, width, height)
+  return grid(#items, box, style.text(TILE_WIDTH), style.text(TILE_HEIGHT), function(index, width, height)
     -- Without a history to draw, a tall tile would be mostly empty.
     local segments: { types.Segment } = items[index].segments or {}
     local hasHistory = box.look.hasSpark and #segments > 0
@@ -371,10 +372,10 @@ local function limits(layers: { UiNode }, model: Model, item: ItemModel, size: n
   for i, limit in ends :: any do
     local label = cell.new(`limit{i}`, half, if i == 1 then "start" else "end", {
       text = text.value(limit[2], model.unit, nil),
-      fontSize = style.TYPE.caption,
+      fontSize = style.TYPE.mini,
       color = "on_surface_variant",
     })
-    table.insert(layers, stack.at((i - 1) * half, size - RING_LABEL, label))
+    table.insert(layers, stack.at((i - 1) * half, size - style.text(RING_LABEL), label))
   end
 end
 
@@ -410,7 +411,7 @@ local function dial(model: Model, item: ItemModel, index: number, size: number, 
 
   table.insert(layers, part("track", sweep, "on_surface/0.1"))
   table.insert(layers, part("value", progress * sweep, color))
-  local fontSize = math.clamp(math.floor(size * 0.2), 13, 34)
+  local fontSize = math.clamp(math.floor(size * 0.2), style.TYPE.caption, style.TYPE.hero)
 
   table.insert(
     layers,
@@ -435,7 +436,7 @@ local function gaugeCell(
   box: Box,
   isNamed: boolean
 ): UiNode
-  local size = math.min(width, height - (if isNamed then RING_LABEL else 0), MAX_RING)
+  local size = math.min(width, height - (if isNamed then style.text(RING_LABEL) else 0), MAX_RING)
   local children = { dial(model, item, index, size, box, not isNamed) }
 
   if isNamed then
@@ -444,7 +445,7 @@ local function gaugeCell(
       ui.label({
         key = "name",
         text = itemName(item, index),
-        fontSize = style.TYPE.caption,
+        fontSize = style.TYPE.mini,
         color = "on_surface_variant",
         maxLines = 1,
         maxWidth = width,
@@ -462,7 +463,7 @@ end
 function M.gauge(model: Model, box: Box): UiNode
   local items = model.items or {}
   local isNamed = #items > 1
-  local size = if #items > 3 then RING_MIN + RING_LABEL else math.min(box.height, 110)
+  local size = if #items > 3 then RING_MIN + style.text(RING_LABEL) else math.min(box.height, 110)
 
   return grid(#items, box, size, size, function(index, width, height)
     return gaugeCell(model, items[index], index, width, height, box, isNamed)
@@ -493,40 +494,43 @@ local function bar(model: Model, item: ItemModel, index: number, width: number, 
     place, alarm = marker(model, item)
   end
 
-  return ui.column({ key = `bar{index}`, width = width, height = ROW_HEIGHT, gap = 5, justify = "center" }, {
-    ui.row({ gap = GAP, align = "center" }, {
-      ui.label({
-        text = itemName(item, index),
-        fontSize = style.TYPE.label,
-        color = "on_surface_variant",
-        flexGrow = 1,
-        maxLines = 1,
+  return ui.column(
+    { key = `bar{index}`, width = width, height = style.text(ROW_HEIGHT), gap = style.SPACE.xs, justify = "center" },
+    {
+      ui.row({ gap = GAP, align = "center" }, {
+        ui.label({
+          text = itemName(item, index),
+          fontSize = style.TYPE.caption,
+          color = "on_surface_variant",
+          flexGrow = 1,
+          maxLines = 1,
+        }),
+        ui.label({
+          text = text.value(item.value, model.unit, model.decimals),
+          fontSize = style.TYPE.caption,
+          fontWeight = "semibold",
+          color = if color == accent then "on_surface" else color,
+        }),
       }),
-      ui.label({
-        text = text.value(item.value, model.unit, model.decimals),
-        fontSize = style.TYPE.label,
-        fontWeight = "semibold",
-        color = if color == accent then "on_surface" else color,
+      ui.progress({
+        width = width,
+        height = BAR_HEIGHT,
+        radius = style.radius(style.RADIUS.sm),
+        progress = box.tween(`bar{index}`, share(item), motion.SLOW_EFFECT),
+        fill = color,
+        track = "on_surface/0.1",
+        marker = place,
+        markerColor = alarm,
       }),
-    }),
-    ui.progress({
-      width = width,
-      height = BAR_HEIGHT,
-      radius = BAR_RADIUS,
-      progress = box.tween(`bar{index}`, share(item), motion.SLOW_EFFECT),
-      fill = color,
-      track = "on_surface/0.1",
-      marker = place,
-      markerColor = alarm,
-    }),
-  })
+    }
+  )
 end
 
 local function moreLabel(count: number, key: string): UiNode
   return ui.label({
     key = "more",
     text = noctalia.tr(key, { count = count }),
-    fontSize = style.TYPE.caption,
+    fontSize = style.TYPE.mini,
     color = "on_surface_variant",
   })
 end
@@ -555,22 +559,22 @@ local function sliceParts(
   local color = palette.series(index, item.color, model.colors, box.look.palette)
 
   local children = {
-    ui.box({ width = 10, height = 10, radius = 3, fill = color }),
+    ui.box({ width = style.SPACE.sm, height = style.SPACE.sm, radius = style.radius(style.RADIUS.sm), fill = color }),
     ui.label({
       text = itemName(item, index),
-      fontSize = style.TYPE.label,
+      fontSize = style.TYPE.caption,
       color = if isPicked then "on_surface" else "on_surface_variant",
       flexGrow = 1,
       maxLines = 1,
     }),
   }
 
-  if width >= SLICE_VALUE_WIDTH then
+  if width >= style.text(SLICE_VALUE_WIDTH) then
     table.insert(
       children,
       ui.label({
         text = text.value(item.value, model.unit, model.decimals),
-        fontSize = style.TYPE.label,
+        fontSize = style.TYPE.caption,
         fontWeight = "semibold",
         color = "on_surface",
       })
@@ -579,9 +583,9 @@ local function sliceParts(
 
   table.insert(
     children,
-    cell.new("percent", PERCENT_WIDTH, "end", {
+    cell.new("percent", style.text(PERCENT_WIDTH), "end", {
       text = percentOf(item.value, total),
-      fontSize = style.TYPE.caption,
+      fontSize = style.TYPE.mini,
       color = "on_surface_variant",
     })
   )
@@ -603,11 +607,11 @@ local function sliceRow(
   return ui.row({
     key = `slice{index}`,
     width = width,
-    height = SLICE_ROW,
+    height = style.text(SLICE_ROW),
     gap = style.SPACE.sm,
     align = "center",
-    paddingH = 6,
-    radius = 6,
+    paddingH = style.SPACE.sm,
+    radius = style.radius(style.RADIUS.md),
     fill = if isPicked then "on_surface/0.06" else "on_surface/0",
     onClick = if events
       then function()
@@ -715,7 +719,7 @@ local function donut(model: Model, items: { ItemModel }, total: number, size: nu
     ui.label({
       key = "total",
       text = text.value(if picked then picked.value else total, model.unit, model.decimals),
-      fontSize = math.clamp(size * 0.14, 12, 24),
+      fontSize = math.clamp(size * 0.14, style.TYPE.caption, style.TYPE.header),
       fontWeight = "bold",
       color = "on_surface",
     }),
@@ -727,7 +731,7 @@ local function donut(model: Model, items: { ItemModel }, total: number, size: nu
       ui.label({
         key = "percent",
         text = percentOf(picked.value, total),
-        fontSize = style.TYPE.caption,
+        fontSize = style.TYPE.mini,
         color = "on_surface_variant",
       })
     )
@@ -762,7 +766,7 @@ local function shareBar(model: Model, items: { ItemModel }, total: number, width
           key = `part{i}`,
           width = math.max(1, value / total * room * box.reveal),
           height = SHARE_BAR_HEIGHT,
-          radius = BAR_RADIUS,
+          radius = style.radius(style.RADIUS.sm),
           fill = sliceColor(model, items, i, box),
         })
       )
@@ -780,7 +784,7 @@ local function sliceRows(
   height: number,
   box: Box
 ): UiNode
-  local fits = math.max(1, height // SLICE_ROW)
+  local fits = math.max(1, height // style.text(SLICE_ROW))
   local shown = if #items > fits then fits - 1 else #items
   local rows: { UiNode } = {}
 
@@ -813,7 +817,7 @@ function M.pie(model: Model, box: Box): UiNode
   end
 
   -- In a narrow card the names matter more than a large donut.
-  local spare = math.max(RING_MIN, inner - MIN_LIST - style.SPACE.md)
+  local spare = math.max(RING_MIN, inner - style.text(MIN_LIST) - style.SPACE.md)
   local size = math.min(box.height, inner * DONUT_SHARE, MAX_DONUT, spare)
   local listWidth = math.min(MAX_SLICE_ROW, inner - size - style.SPACE.md)
 
@@ -834,7 +838,7 @@ end
 function M.bars(model: Model, box: Box): UiNode
   local items = model.items or {}
   local width = box.width - 2 * box.padding
-  local fits = math.max(1, box.height // ROW_HEIGHT)
+  local fits = math.max(1, box.height // style.text(ROW_HEIGHT))
   local shown = if #items > fits then fits - 1 else #items
   local rows: { UiNode } = {}
 
@@ -851,7 +855,7 @@ function M.bars(model: Model, box: Box): UiNode
     width = box.width,
     height = box.height,
     paddingH = box.padding,
-    gap = math.clamp((box.height - #rows * ROW_HEIGHT) / math.max(1, #rows - 1), 0, MAX_BAR_GAP),
+    gap = math.clamp((box.height - #rows * style.text(ROW_HEIGHT)) / math.max(1, #rows - 1), 0, MAX_BAR_GAP),
   }, rows)
 end
 
@@ -867,7 +871,7 @@ local function columnWidths(source: types.TableModel, total: number): { number }
       longest = math.max(longest, utf8.len(row[c]) or #row[c])
     end
 
-    widths[c] = math.clamp(longest, MIN_COLUMN, MAX_COLUMN) * CHARACTER + GAP
+    widths[c] = math.clamp(longest, MIN_COLUMN, MAX_COLUMN) * style.text(CHARACTER) + GAP
     sum += widths[c]
   end
 
@@ -894,7 +898,7 @@ local function headCell(source: types.TableModel, c: number, width: number, box:
   return ui.row({
     key = `cell{c}`,
     width = width,
-    height = TABLE_HEAD,
+    height = style.text(TABLE_HEAD),
     align = "center",
     justify = if source.numeric[c] then "end" else "start",
     onClick = if events
@@ -905,7 +909,7 @@ local function headCell(source: types.TableModel, c: number, width: number, box:
   }, {
     ui.label({
       text = source.columns[c] .. arrow,
-      fontSize = style.TYPE.caption,
+      fontSize = style.TYPE.mini,
       fontWeight = if isSorted then "semibold" else "normal",
       color = if isSorted then "on_surface" else "on_surface_variant",
       maxWidth = width,
@@ -929,7 +933,7 @@ local function tableRow(source: types.TableModel, row: TableRow, widths: { numbe
       labels,
       cell.new(`cell{c}`, widths[c] - GAP, if isNumber then "end" else "start", {
         text = value,
-        fontSize = style.TYPE.label,
+        fontSize = style.TYPE.caption,
         fontWeight = if isNumber then "semibold" else "normal",
         color = if row.colors then row.colors[c] or "on_surface" else "on_surface",
       })
@@ -954,16 +958,16 @@ function M.table(model: Model, box: Box): UiNode
   local source: types.TableModel = model.table or { columns = {}, numeric = {}, rows = {}, total = 0 }
   local widths = columnWidths(source, box.width - 2 * box.padding + GAP)
   local hasHead = table.concat(source.columns) ~= ""
-  local room = box.height - (if hasHead then TABLE_HEAD else 0)
-  local fits = math.max(1, room // (TABLE_ROW + 1))
+  local room = box.height - (if hasHead then style.text(TABLE_HEAD) else 0)
+  local fits = math.max(1, room // (style.text(TABLE_ROW) + 1))
   local shown = math.min(#source.rows, if source.total > fits then math.max(1, fits - 1) else source.total)
   local lines = if source.total > shown then shown + 1 else shown
   -- The rows share what is left over, so a cut table ends where its card does.
-  local height = math.clamp(room // math.max(1, lines) - 1, TABLE_ROW, MAX_TABLE_ROW)
+  local height = math.clamp(room // math.max(1, lines) - 1, style.text(TABLE_ROW), style.text(MAX_TABLE_ROW))
   local rows: { UiNode } = {}
 
   if hasHead then
-    local head: TableRow = { key = "head", cells = source.columns, height = TABLE_HEAD, isHead = true }
+    local head: TableRow = { key = "head", cells = source.columns, height = style.text(TABLE_HEAD), isHead = true }
     table.insert(rows, tableRow(source, head, widths, box))
   end
 
@@ -973,7 +977,7 @@ function M.table(model: Model, box: Box): UiNode
     end
 
     if #rows > 0 then
-      table.insert(rows, ui.box({ key = `rule{i}`, height = 1, fill = "outline_variant/0.5" }))
+      table.insert(rows, ui.box({ key = `rule{i}`, height = style.BORDER, fill = "outline_variant/0.5" }))
     end
 
     local row: TableRow =
@@ -983,7 +987,7 @@ function M.table(model: Model, box: Box): UiNode
 
   local rest = math.min(height, room - shown * (height + 1))
 
-  if source.total > shown and rest >= REST_HEIGHT then
+  if source.total > shown and rest >= style.text(REST_HEIGHT) then
     table.insert(
       rows,
       ui.row({ key = "rest", height = rest, align = "center" }, { moreLabel(source.total - shown, "card.more_rows") })

@@ -82,8 +82,9 @@ In the launcher, `/gf latency` finds cards and shows their current values, and a
 | `cache_max_mb` | `int` | `32` | Limit for the responses kept in memory and on disk, in MB. |
 | `sync_check_hours` | `int` | `6` | How often imported cards check their panel in Grafana, in hours. |
 
-How everything looks. A change shows at once, also with the panel open. A card can choose its own line style, fill,
-legend, shares and gauge under **Edit**.
+How everything looks. By default sizes, corners, borders and animation follow the shell: its corner scale, UI scale,
+font scale, card borders and animation speed. A change shows at once, also with the panel open. A card can choose its
+own line style, fill, legend, shares and gauge under **Edit**.
 
 ![The same cards in three looks](docs/looks.webp)
 
@@ -95,13 +96,13 @@ Cards:
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
-| `card_outline` | `bool` | `true` | Gives each card the same outline as the panel. |
+| `card_outline` | `bool` | `true` | Gives each card the same outline as the panel. Off when `shell.card_borders` is. |
 | `card_outline_width` | `int` | `0` | In pixels. 0 follows the panel. From 0 to 6. |
 | `card_outline_color` | `color` | `outline_variant` | The default follows the panel. |
 | `card_background` | `select` | `filled` | `filled`, `soft`, `clear`. How much the cards stand out from the panel. |
-| `card_radius` | `int` | `20` | Radius in pixels, under the corner scale of the shell. From 0 to 40. |
-| `card_gap` | `int` | `12` | In pixels. From 0 to 40. |
-| `card_padding` | `int` | `16` | In pixels. From 4 to 32. |
+| `card_radius` | `int` | `-1` | In pixels, under the corner scale of the shell. -1 follows the cards of the shell. Up to 40. |
+| `card_gap` | `int` | `-1` | In pixels. -1 follows the shell. Up to 40. |
+| `card_padding` | `int` | `-1` | In pixels. -1 follows the cards of the shell. From 4 to 32. |
 | `show_card_age` | `bool` | `true` | Old data is always marked. |
 | `card_actions` | `select` | `hover` | `hover`, `always`. When the buttons of a card show. |
 | `text_scale` | `double` | `1.0` | 1 is the normal size. From 0.85 to 1.2. |
@@ -135,7 +136,7 @@ Charts:
 | `tooltip` | `select` | `all` | `all`, `single`, `none`. What shows when you point at a chart. |
 | `shared_crosshair` | `bool` | `true` | The other time charts mark the same moment. |
 | `chart_click` | `select` | `inspect` | `inspect`, `open`. Pinning keeps the values on screen and compares other moments with them. |
-| `column_radius` | `int` | `4` | In pixels. From 0 to 12. |
+| `column_radius` | `int` | `-1` | In pixels, under the corner scale of the shell. -1 follows the shell. Up to 12. |
 | `show_column_values` | `bool` | `true` | Written above columns wide enough for them. |
 | `pie_style` | `select` | `donut` | `donut`, `bar`. How a pie chart is drawn. |
 | `gauge_style` | `select` | `arc` | `arc`, `ring`. An arc shows the ends of its scale. |

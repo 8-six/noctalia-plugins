@@ -24,7 +24,7 @@ local function row(self: context.Panel, item: Item, width: number, height: numbe
     gap = style.SPACE.sm,
     paddingH = style.SPACE.md,
     align = "center",
-    radius = context.radius(self, style.CORNER.sm),
+    radius = style.radius(style.RADIUS.md),
     fill = if isDanger then "error/0.1" else "on_surface/0.05",
     opacity = if item.isEnabled then 1 else 0.4,
     onClick = function()
@@ -37,10 +37,10 @@ local function row(self: context.Panel, item: Item, width: number, height: numbe
       context.invalidate(self)
     end,
   }, {
-    ui.glyph({ name = item.glyph, size = 16, color = color }),
+    ui.glyph({ name = item.glyph, size = style.GLYPH.md, color = color }),
     ui.label({
       text = noctalia.tr(`menu.{item.id}`),
-      fontSize = style.TYPE.label,
+      fontSize = style.TYPE.caption,
       fontWeight = "medium",
       color = color,
       maxLines = 1,

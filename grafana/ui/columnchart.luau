@@ -39,11 +39,11 @@ type Plot = {
 
 local COLUMN_SHARE, MAX_COLUMN = 0.66, 36
 local GROUP_GAP, MIN_GROUP_STEP = 2, 6
-local LABEL_ROOM = 12
+local LABEL_ROOM = style.SPACE.md
 local VALUE_MIN_STEP, VALUE_HEIGHT, VALUED_MIN_HEIGHT = 40, 16, 80
-local TICK_HEIGHT = 4
+local TICK_HEIGHT = style.SPACE.xs
 local DIMMED = 0.2
-local INSET = 4
+local INSET = style.SPACE.xs
 local MAX_KEPT = 6
 local MIN_TOOLTIP_HEIGHT = 60
 
@@ -124,7 +124,7 @@ local function withValueRoom(scale: axis.Scale, columns: ColumnsModel, focus: nu
   end
 
   local roomy = table.clone(scale)
-  roomy.high = math.max(scale.high, scale.low + (highest - scale.low) * height / (height - VALUE_HEIGHT))
+  roomy.high = math.max(scale.high, scale.low + (highest - scale.low) * height / (height - style.text(VALUE_HEIGHT)))
 
   return roomy
 end
@@ -132,7 +132,7 @@ end
 local function buildPlot(props: Props, columns: ColumnsModel): Plot
   local model = props.model
   local scale = scaleOf(model, columns, props.state.focus)
-  local height = props.height - (if props.hasAxis then plotlib.FOOTER else 0)
+  local height = props.height - (if props.hasAxis then plotlib.footer() else 0)
 
   local function toY(fraction: number): number
     return height * (1 - fraction)
@@ -143,7 +143,7 @@ local function buildPlot(props: Props, columns: ColumnsModel): Plot
   local step = (width - 2 * INSET) / #columns.names
 
   local isOnePerCategory = columns.isStacked or #columns.groups == 1 or props.state.focus ~= nil
-  local hasRoom = step >= VALUE_MIN_STEP and height >= VALUED_MIN_HEIGHT
+  local hasRoom = step >= style.text(VALUE_MIN_STEP) and height >= VALUED_MIN_HEIGHT
   local hasValues = props.look.hasColumnValues and isOnePerCategory and hasRoom
 
   if hasValues then
@@ -181,6 +181,7 @@ local function plotOf(props: Props, columns: ColumnsModel): Plot
     tostring(look.hasColumnValues),
     look.palette,
     palette.stamp(),
+    style.stamp(),
   }, ":")
   local plot = known[key]
 
@@ -227,7 +228,7 @@ local function addBar(layers: { UiNode }, props: Props, plot: Plot, bar: Bar)
 
   -- A box rounds its four corners. The end of a column goes on under what comes before it, so only
   -- its far corners show: the next segment or the edge of the plot covers the others.
-  local radius = if bar.isEnd then math.min(props.look.columnRadius, bar.width / 3, height) else 0
+  local radius = if bar.isEnd then math.min(style.radius(props.look.columnRadius), bar.width / 3, height) else 0
   local isDown = bar.to < bar.from
   local isOnLine = bar.from == 0 and plot.scale.low < 0 -- the zero line is inside the plot
   local extra = if isOnLine then 0 else radius
@@ -313,13 +314,13 @@ end
 local function valueLabel(props: Props, plot: Plot, columns: ColumnsModel, i: number): UiNode
   local model = props.model
   local total = totalOf(columns, i, props.state.focus)
-  local y = plot.height * (1 - plotlib.fractionOf(plot.scale, total)) - VALUE_HEIGHT
+  local y = plot.height * (1 - plotlib.fractionOf(plot.scale, total)) - style.text(VALUE_HEIGHT)
   local label = cell.new(`label{i}`, plot.step, "center", {
     text = text.value(total, model.unit, model.decimals),
-    fontSize = style.TYPE.caption,
+    fontSize = style.TYPE.mini,
     fontWeight = "medium",
     color = "on_surface_variant",
-  }, VALUE_HEIGHT)
+  }, style.text(VALUE_HEIGHT))
 
   return stack.at(INSET + (i - 1) * plot.step, math.max(0, y), label)
 end
@@ -354,7 +355,7 @@ local function ticksOf(plot: Plot): { UiNode }
   local layers: { UiNode } = {}
 
   for i, mark in plot.marks do
-    local box = ui.box({ key = `tick{i}`, width = 1, height = TICK_HEIGHT, fill = "outline_variant" })
+    local box = ui.box({ key = `tick{i}`, width = style.BORDER, height = TICK_HEIGHT, fill = "outline_variant" })
     table.insert(layers, stack.at(mark.x + mark.width / 2, plot.height, box))
   end
 
@@ -416,7 +417,7 @@ local function band(plot: Plot, category: number, isPinned: boolean): UiNode
     key = if isPinned then "pinned" else "band",
     width = plot.step,
     height = plot.height,
-    radius = 4,
+    radius = style.radius(style.RADIUS.sm),
     fill = if isPinned then "primary/0.12" else "on_surface/0.08",
   })
 

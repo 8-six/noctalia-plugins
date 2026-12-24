@@ -14,6 +14,7 @@ local readouts = require("./readouts.luau")
 local stack = require("./stack.luau")
 local style = require("./style.luau")
 local text = require("./text.luau")
+local tokens = require("../lib/tokens.luau")
 local types = require("../lib/types.luau")
 
 type Model = types.Model
@@ -35,9 +36,10 @@ export type Props = {
   isQuiet: boolean?, -- something else on the screen already explains the error
 }
 
-local PULSE_MS = 1400
+local PULSE_MS = 4 * tokens.ANIMATION_MS.slow
 local AXIS_MIN_HEIGHT, MIN_PLOT = 90, 108 -- the legend grows only while the plot keeps this much
-local LEGEND_ROW = 32
+local LEGEND_ROW = 32 -- an entry and the gap under it
+local BADGE = style.CONTROL.md
 local QUIET_OPACITY = 0.45
 local BADGE_MIN_HEIGHT, DETAIL_MIN_HEIGHT = 130, 104
 local SKELETON_BARS = table.freeze({ 0.35, 0.55, 0.45, 0.7, 0.6, 0.85, 0.65, 0.9, 0.75, 0.6, 0.8, 0.5 })
@@ -63,9 +65,9 @@ end
 local function skeleton(props: Props): UiNode
   local wave = math.sin(noctalia.nowMs() % PULSE_MS / PULSE_MS * 2 * math.pi)
   local fill = string.format("on_surface/%.3f", 0.07 + 0.025 * wave)
-  local radius = style.radius(style.CORNER.xs, style.cornerScale())
+  local radius = style.radius(style.RADIUS.sm)
   local inner = props.width - 2 * props.padding
-  local barsHeight = math.max(16, props.height - 48)
+  local barsHeight = math.max(16, props.height - 2 * style.SPACE.xl)
   local bars = table.create(#SKELETON_BARS) :: { UiNode }
   local gap = style.SPACE.sm
 
@@ -87,7 +89,7 @@ local function skeleton(props: Props): UiNode
     gap = style.SPACE.md,
     align = "start",
   }, {
-    ui.box({ width = 120, height = 28, radius = radius, fill = fill }),
+    ui.box({ width = props.width / 4, height = style.TYPE.header, radius = radius, fill = fill }),
     ui.row({ height = barsHeight, gap = gap, align = "end" }, bars),
   })
 end
@@ -125,13 +127,13 @@ end
 local function badge(glyph: string, color: string): UiNode
   return ui.row({
     key = "badge",
-    width = 40,
-    height = 40,
-    radius = style.FULL,
+    width = BADGE,
+    height = BADGE,
+    radius = style.round(BADGE),
     fill = `{color}/0.14`,
     align = "center",
     justify = "center",
-  }, { ui.glyph({ name = glyph, size = 20, color = color }) })
+  }, { ui.glyph({ name = glyph, size = style.GLYPH.lg, color = color }) })
 end
 
 local function message(props: Props, glyph: string, color: string, title: string, detail: string?): UiNode
@@ -146,7 +148,7 @@ local function message(props: Props, glyph: string, color: string, title: string
   table.insert(children, sentence(title, style.TYPE.body, "on_surface", inner, 2))
 
   if detail and (#props.actions == 0 or props.height >= DETAIL_MIN_HEIGHT) then
-    table.insert(children, sentence(detail, style.TYPE.caption, "on_surface_variant", inner, if isTall then 3 else 2))
+    table.insert(children, sentence(detail, style.TYPE.mini, "on_surface_variant", inner, if isTall then 3 else 2))
   end
 
   if #props.actions > 0 then
@@ -176,7 +178,7 @@ local function quiet(props: Props, glyph: string): UiNode
     align = "center",
     justify = "center",
     opacity = QUIET_OPACITY,
-  }, { ui.glyph({ name = glyph, size = 24, color = "on_surface_variant" }) })
+  }, { ui.glyph({ name = glyph, size = style.GLYPH.lg, color = "on_surface_variant" }) })
 end
 
 local function charted(props: Props, model: Model, reveal: number): UiNode
@@ -184,7 +186,7 @@ local function charted(props: Props, model: Model, reveal: number): UiNode
   local legendProps: legend.Props = {
     model = model,
     width = inner,
-    maxRows = math.clamp((props.height - MIN_PLOT) // LEGEND_ROW, 1, look.legendRows),
+    maxRows = math.clamp((props.height - MIN_PLOT) // style.text(LEGEND_ROW), 1, look.legendRows),
     look = look,
     state = props.chart,
     events = props.events,
