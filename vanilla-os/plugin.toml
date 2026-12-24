@@ -1,0 +1,60 @@
+# The service reads ABRoot's state and runs its commands; the widget, the panel and the launcher draw
+# what it publishes and ask it to act.
+id = "8-six/vanilla-os"
+name = "Vanilla OS"
+version = "0.1.0"
+plugin_api = 63
+author = "8-six"
+license = "MIT"
+icon = "versions"
+description = "System updates of Vanilla OS in your shell: check, install, restart and go back to the previous version."
+tags = ["bar", "launcher", "panel", "service", "system", "utility"]
+dependencies = ["abroot", "env", "pkexec", "sh", "systemctl", "vso"]
+
+[[setting]]
+key = "check_hours"
+type = "int"
+label_key = "settings.check_hours.label"
+description_key = "settings.check_hours.description"
+default = 6
+min = 0
+max = 168
+
+[[setting]]
+key = "notifications"
+type = "bool"
+label_key = "settings.notifications.label"
+description_key = "settings.notifications.description"
+default = true
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "status"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key = "always_show"
+  type = "bool"
+  label_key = "settings.always_show.label"
+  description_key = "settings.always_show.description"
+  default = false
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 400
+height = "content"
+max_height = 840
+placement = "attached"
+position = "auto"
+open_near_click = true
+
+[[launcher_provider]]
+id = "launcher"
+entry = "launcher.luau"
+prefix = "vos"
+glyph = "versions"
+include_in_global_search = false

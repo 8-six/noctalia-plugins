@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Pretends to be ABRoot 2.6: the same files in /run/abroot, words and exit codes, in seconds.
+set -uo pipefail
+
+state=/run/abroot
+scenario=$(</run/fake/scenario)
+info() { printf '\e[30;46m INFO \e[0m \e[96m%s\e[0m\n' "$1"; }
+error() { printf '\e[30;101m  ERROR  \e[0m \e[91m%s\e[0m\n' "$1"; }
+
+status() {
+  local present=a future=b
+  [[ $scenario != previous ]] || { present=b future=a; }
+  cat <<J
+{"present":"vos-$present","future":"vos-$future","cpu":"Fake","gpu":["Fake"],"memory":"16 GB","abimage":{"digest":"sha256:5a60e8c485803f1c9d2b7a6e4f80c1d2e3b4a5968778695a4b3c2d1e0f102132","timestamp":"2026-12-01T09:30:00.123456789-03:00","image":"ghcr.io/vanilla-os/desktop:main"},"kargs":"quiet","pkgsAdd":null,"pkgsRm":null,"pkgsUnstg":null,"pkgMngStatus":2,"pkgMngAg":true}
+J
+}
+
+check() {
+  info "Checking for system updates..."
+  sleep 1.5
+  case $scenario in
+  offline)
+    error "pinging container registry ghcr.io: dial tcp: lookup ghcr.io: no such host"
+    exit 1
+    ;;
+  current)
+    info "No update available."
+    info "Checking for package updates..."
+    info "No update available."
+    exit 1
+    ;;
+  esac
+  info "There is an update for your system."
+}
+
+stop_if_asked() {
+  [[ ! -e $state/userStop ]] || {
+    error "operation stopped per user request"
+    exit 1
+  }
+}
+
+upgrade() {
+  [[ ! -e $state/operation.lock ]] || {
+    error "could not create lock file: another operation is currently running"
+    exit 1
+  }
+  echo -n $$ >"$state/operation.lock"
+  trap 'rm -f "$state/operation.lock"' EXIT
+  rm -f "$state/finalizing"
+  info "Checking for system updates..."
+  sleep 8
+  stop_if_asked
+  touch "$state/finalizing"
+  sleep 6
+  [[ $scenario != failing ]] || {
+    error "write /part-future/usr/lib/libLLVM.so.19.1: no space left on device"
+    exit 1
+  }
+  touch "$state/finished"
+  info "Upgrade completed successfully."
+}
+
+case "$*" in
+"status --json") status ;;
+"upgrade --check-only") check ;;
+"upgrade --cancel") touch "$state/userStop" ;;
+"upgrade --unblock")
+  rm -f "$state/userStop"
+  upgrade
+  ;;
+"rollback --check-only") [[ $scenario == previous ]] ;;
+rollback)
+  sleep 1
+  echo current >/run/fake/scenario
+  info "Rollback completed successfully."
+  ;;
+*)
+  error "unknown command"
+  exit 1
+  ;;
+esac

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Notes the restart instead of doing it.
+echo "$*" >>/out/systemctl.log

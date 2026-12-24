@@ -1,0 +1,109 @@
+--!strict
+-- How each phase looks and reads in the bar, the panel and the launcher.
+
+local actions = require("../lib/actions.luau")
+local snapshot = require("../lib/snapshot.luau")
+
+export type Look = { glyph: string, color: string, fill: string, onFill: string }
+
+local MINUTE_MS, HOUR_MS, DAY_MS = 60000, 3600000, 86400000
+local SHORT_DIGEST = 12
+
+local function accent(glyph: string): Look
+  return { glyph = glyph, color = "primary", fill = "primary_container", onFill = "on_primary_container" }
+end
+
+local function quiet(glyph: string): Look
+  return { glyph = glyph, color = "on_surface", fill = "surface_container_highest", onFill = "on_surface_variant" }
+end
+
+local LOOKS: { [snapshot.Phase]: Look } = {
+  unsupported = quiet("plug-connected-x"),
+  unknown = quiet("versions"),
+  current = quiet("circle-check"),
+  available = accent("package-import"),
+  downloading = accent("cloud-download"),
+  installing = accent("package"),
+  stopping = quiet("player-stop"),
+  switching = { glyph = "pin", color = "tertiary", fill = "tertiary_container", onFill = "on_tertiary_container" },
+  ready = { glyph = "refresh-dot", color = "tertiary", fill = "tertiary_container", onFill = "on_tertiary_container" },
+  failed = { glyph = "alert-triangle", color = "error", fill = "error_container", onFill = "on_error_container" },
+  previous = { glyph = "history", color = "tertiary", fill = "tertiary_container", onFill = "on_tertiary_container" },
+}
+
+local ACTION_GLYPHS: { [actions.Action]: string } = {
+  check = "refresh",
+  update = "download",
+  cancel = "x",
+  restart = "power",
+  back = "history",
+  keep = "pin",
+}
+
+local M = {}
+
+function M.look(phase: snapshot.Phase): Look
+  return LOOKS[phase]
+end
+
+function M.title(phase: snapshot.Phase): string
+  return noctalia.tr(`phase.{phase}`)
+end
+
+function M.actionGlyph(action: actions.Action): string
+  return ACTION_GLYPHS[action]
+end
+
+function M.action(action: actions.Action, phase: snapshot.Phase): string
+  return noctalia.tr(if action == "update" and phase == "failed" then "action.retry" else `action.{action}`)
+end
+
+-- A span in its largest whole unit, under a minute as zero minutes.
+function M.duration(milliseconds: number): string
+  if milliseconds >= DAY_MS then
+    return noctalia.trp("time.days", milliseconds // DAY_MS)
+  elseif milliseconds >= HOUR_MS then
+    return noctalia.trp("time.hours", milliseconds // HOUR_MS)
+  end
+
+  return noctalia.trp("time.minutes", math.max(0, milliseconds // MINUTE_MS))
+end
+
+function M.lastCheck(current: snapshot.Snapshot): string
+  if current.phase == "unsupported" then
+    return ""
+  elseif current.isChecking then
+    return noctalia.tr("check.running")
+  elseif current.hasCheckFailed then
+    return noctalia.tr("check.failed")
+  elseif current.checkedAt == nil then
+    return noctalia.tr("check.never")
+  end
+
+  local age = noctalia.nowMs() - current.checkedAt
+
+  return if age < MINUTE_MS then noctalia.tr("check.now") else noctalia.tr("check.ago", { time = M.duration(age) })
+end
+
+function M.detail(current: snapshot.Snapshot): string
+  local isWaiting = current.phase == "available" or current.phase == "current"
+
+  if current.isBlocked and isWaiting then
+    return noctalia.tr("detail.blocked")
+  end
+
+  return noctalia.tr(`detail.{current.phase}`)
+end
+
+-- When this version was installed and which one it is.
+function M.version(version: snapshot.Version): string
+  local digest = string.sub(string.match(version.digest, ":(.+)$") or version.digest, 1, SHORT_DIGEST)
+
+  if version.installedAt == nil then
+    return digest
+  end
+
+  return `{noctalia.formatTime("%x", version.installedAt)} · {digest}`
+end
+
+return table.freeze(M)

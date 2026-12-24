@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# fake SCENARIO: puts the pretended system into a state. `check` answers and update results follow it.
+set -euo pipefail
+
+scenario=${1:?usage: fake current|available|offline|downloading|installing|ready|failing|previous|unsupported}
+state=/run/abroot
+mkdir -p "$state" /run/fake
+[[ ! -s $state/operation.lock ]] || kill "$(<"$state/operation.lock")" 2>/dev/null || true
+rm -f "$state"/{operation.lock,finalizing,finished,userStop}
+echo "$scenario" >/run/fake/scenario
+
+case $scenario in
+downloading | installing)
+  sleep infinity </dev/null >/dev/null 2>&1 &
+  echo -n $! >"$state/operation.lock"
+  [[ $scenario == downloading ]] || touch "$state/finalizing"
+  ;;
+ready) touch "$state/finished" ;;
+esac

@@ -1,0 +1,129 @@
+{
+  "title": "Vanilla OS",
+  "starting": "Iniciando…",
+  "phase": {
+    "unsupported": "O ABRoot não foi encontrado",
+    "unknown": "Ainda não verificado",
+    "current": "Sistema atualizado",
+    "available": "Atualização disponível",
+    "downloading": "Baixando a atualização",
+    "installing": "Instalando a atualização",
+    "stopping": "Parando a atualização",
+    "ready": "Pronto para reiniciar",
+    "failed": "A atualização falhou",
+    "previous": "Você está na versão anterior",
+    "switching": "Mantendo esta versão"
+  },
+  "detail": {
+    "unsupported": "Este plugin precisa do Vanilla OS 2 ou mais novo, com abroot e pkexec.",
+    "unknown": "Verifique para saber se há uma versão mais nova.",
+    "current": "Esta é a imagem mais nova do sistema.",
+    "available": "Ela é instalada em segundo plano, e você escolhe quando reiniciar.",
+    "downloading": "Você pode continuar usando o computador.",
+    "installing": "Deixe o computador ligado até terminar.",
+    "stopping": "Ela para no fim da etapa atual.",
+    "ready": "A nova versão começa a valer ao reiniciar.",
+    "failed": "Esta versão não foi alterada. Tente de novo ou leia /var/log/abroot.log.1.",
+    "previous": "Ao reiniciar, o computador volta para a versão mais nova, a menos que você mantenha esta.",
+    "blocked": "A atualização foi cancelada. As automáticas esperam até você atualizar ou reiniciar.",
+    "switching": "Leva alguns segundos."
+  },
+  "action": {
+    "check": "Verificar atualizações",
+    "update": "Atualizar agora",
+    "retry": "Tentar de novo",
+    "cancel": "Cancelar atualização",
+    "restart": "Reiniciar",
+    "back": "Voltar",
+    "keep": "Manter versão",
+    "details": "Detalhes"
+  },
+  "action_detail": {
+    "check": "Procurar uma imagem mais nova do sistema",
+    "update": "Instalar em segundo plano",
+    "cancel": "Parar antes que algo seja instalado",
+    "restart": "Pergunta antes",
+    "back": "Iniciar a versão anterior pelo menu de inicialização",
+    "keep": "Fazer desta a versão que inicia"
+  },
+  "confirm": {
+    "dismiss": "Agora não",
+    "restart": {
+      "title": "Reiniciar agora?",
+      "detail": "Salve seu trabalho antes. Todos os programas abertos serão fechados.",
+      "accept": "Reiniciar"
+    },
+    "back": {
+      "title": "Voltar para a versão {root}?",
+      "detail": "Reinicie e escolha “Previous State ({root})” no menu inicial. Depois, mantenha a versão aqui.",
+      "accept": "Reiniciar"
+    },
+    "keep": {
+      "title": "Manter esta versão?",
+      "detail": "O computador passa a iniciar nela. A mais nova fica em {root} até a próxima atualização.",
+      "accept": "Manter"
+    }
+  },
+  "check": {
+    "running": "Verificando atualizações…",
+    "failed": "Não foi possível verificar. A rede está ligada?",
+    "never": "Nunca verificado",
+    "now": "Verificado agora",
+    "ago": "Verificado há {time}"
+  },
+  "time": {
+    "minutes": {
+      "one": "{count} minuto",
+      "other": "{count} minutos"
+    },
+    "hours": {
+      "one": "{count} hora",
+      "other": "{count} horas"
+    },
+    "days": {
+      "one": "{count} dia",
+      "other": "{count} dias"
+    }
+  },
+  "versions": {
+    "in_use": "Em uso",
+    "previous": "Outra versão",
+    "next": "Versão nova, após reiniciar",
+    "current": "Versão mais nova",
+    "writing": "Recebendo a versão nova"
+  },
+  "schedule": {
+    "title": "Atualizações automáticas",
+    "detail": "Mudar pede sua senha",
+    "saving": "Esperando sua senha…",
+    "never": "Nunca",
+    "daily": "Diária",
+    "weekly": "Semanal",
+    "monthly": "Mensal"
+  },
+  "notify": {
+    "ready": "O Vanilla OS está pronto para reiniciar",
+    "ready_detail": "A atualização está instalada e começa a valer ao reiniciar.",
+    "failed_detail": "Esta versão não foi alterada. Abra o painel para tentar de novo.",
+    "restart_failed": "Não foi possível reiniciar o computador",
+    "keep_failed": "Não foi possível manter esta versão"
+  },
+  "settings": {
+    "check_hours": {
+      "label": "Verificar atualizações a cada",
+      "description": "Horas entre duas verificações. Com 0, verifica só quando você pede. A instalação automática segue as atualizações automáticas do Vanilla OS."
+    },
+    "notifications": {
+      "label": "Notificações",
+      "description": "Uma quando o sistema está pronto para reiniciar e uma quando a atualização falha."
+    },
+    "always_show": {
+      "label": "Sempre mostrar o ícone",
+      "description": "Mantém o ícone na barra quando o sistema está atualizado."
+    }
+  },
+  "restarting": {
+    "title": "Reiniciando",
+    "detail": "Os programas estão sendo fechados."
+  }
+}

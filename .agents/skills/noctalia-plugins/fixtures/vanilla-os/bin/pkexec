@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# The real one asks nothing for these ABRoot commands. For the others, a pause stands for the password.
+[[ $1 == abroot ]] || sleep 3
+exec "$@"

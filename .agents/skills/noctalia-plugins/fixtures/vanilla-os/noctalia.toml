@@ -1,0 +1,10 @@
+[plugins]
+enabled = ["8-six/vanilla-os"]
+
+[bar.main]
+start = ["workspaces"]
+center = ["clock"]
+end = ["vanilla", "control-center"]
+
+[widget.vanilla]
+type = "8-six/vanilla-os:status"

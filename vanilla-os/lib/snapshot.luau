@@ -1,0 +1,78 @@
+--!strict
+-- What the service publishes about the system, and how ABRoot's files add up to one phase.
+
+export type Phase =
+  "unsupported"
+  | "unknown" -- not checked yet
+  | "current"
+  | "available"
+  | "downloading"
+  | "installing"
+  | "stopping"
+  | "ready"
+  | "failed"
+  | "previous" -- the computer was started into the version before the current one
+  | "switching" -- `abroot rollback` makes that version the one that starts
+
+export type Version = { root: string, digest: string, installedAt: number? }
+
+export type Snapshot = {
+  phase: Phase,
+  isChecking: boolean,
+  hasCheckFailed: boolean,
+  isRestarting: boolean, -- asked for, and the session is about to end
+  isBlocked: boolean, -- a cancelled update blocks every other one until a restart or `--unblock`
+  checkedAt: number?, -- milliseconds
+  failure: string?, -- ABRoot's own words
+  version: Version?,
+  schedule: string?,
+  isSavingSchedule: boolean,
+}
+
+export type Signals = {
+  isSupported: boolean,
+  isSwitching: boolean,
+  isRunning: boolean,
+  isFinalizing: boolean,
+  hasFinished: boolean,
+  isStopRequested: boolean,
+  isPrevious: boolean,
+  hasFailed: boolean,
+  hasUpdate: boolean?, -- nil when nobody has checked
+}
+
+local M = {}
+
+local function runningPhase(signals: Signals): Phase
+  if signals.isFinalizing then
+    return "installing"
+  end
+
+  return if signals.isStopRequested then "stopping" else "downloading"
+end
+
+function M.phase(signals: Signals): Phase
+  if not signals.isSupported then
+    return "unsupported"
+  elseif signals.isSwitching then
+    return "switching"
+  elseif signals.isRunning then
+    return runningPhase(signals)
+  elseif signals.hasFinished then
+    return "ready"
+  elseif signals.isPrevious then
+    return "previous"
+  elseif signals.hasFailed then
+    return "failed"
+  elseif signals.hasUpdate == nil then
+    return "unknown"
+  end
+
+  return if signals.hasUpdate then "available" else "current"
+end
+
+function M.isBusy(phase: Phase): boolean
+  return phase == "downloading" or phase == "installing" or phase == "stopping" or phase == "switching"
+end
+
+return table.freeze(M)

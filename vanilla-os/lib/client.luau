@@ -1,0 +1,35 @@
+--!strict
+-- How an entry reads the service's snapshot, asks it to act and brings up the panel.
+
+local actions = require("./actions.luau")
+local keys = require("./keys.luau")
+local snapshot = require("./snapshot.luau")
+
+export type Command = { op: string, value: string?, t: number }
+export type View = { view: actions.Confirmation, t: number }
+
+local M = {}
+
+-- nil until the service has published for the first time.
+function M.snapshot(): snapshot.Snapshot?
+  return noctalia.state.get(keys.SNAPSHOT)
+end
+
+function M.send(op: string, value: string?)
+  local command: Command = { op = op, value = value, t = noctalia.nowMs() }
+  noctalia.state.set(keys.COMMAND, command)
+end
+
+-- `view` is a confirmation to start with. An open panel changes to it instead of closing.
+function M.openPanel(view: actions.Confirmation?)
+  if view then
+    local request: View = { view = view, t = noctalia.nowMs() }
+    noctalia.state.set(keys.PANEL_VIEW, request)
+  end
+
+  if noctalia.state.get(keys.PANEL_OPEN) ~= true then
+    noctalia.togglePanel(keys.PANEL_ID)
+  end
+end
+
+return table.freeze(M)

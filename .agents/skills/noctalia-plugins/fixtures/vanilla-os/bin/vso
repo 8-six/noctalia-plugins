@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Pretends to be `vso config set updates.schedule VALUE`.
+[[ "$1 $2 $3" == "config set updates.schedule" ]] || exit 1
+sed -i "s/\"schedule\":\"[a-z]*\"/\"schedule\":\"$4\"/" /etc/vso/config.json

@@ -1,0 +1,129 @@
+{
+  "title": "Vanilla OS",
+  "starting": "Starting…",
+  "phase": {
+    "unsupported": "ABRoot was not found",
+    "unknown": "Not checked yet",
+    "current": "Up to date",
+    "available": "Update available",
+    "downloading": "Downloading the update",
+    "installing": "Installing the update",
+    "stopping": "Stopping the update",
+    "ready": "Ready to restart",
+    "failed": "The update failed",
+    "previous": "You are in the previous version",
+    "switching": "Keeping this version"
+  },
+  "detail": {
+    "unsupported": "This plugin needs Vanilla OS 2 or later, with abroot and pkexec.",
+    "unknown": "Check for updates to know if there is a newer version.",
+    "current": "This is the latest version of your system image.",
+    "available": "It installs in the background, and you choose when to restart.",
+    "downloading": "You can keep using the computer.",
+    "installing": "Keep the computer on until it ends.",
+    "stopping": "It stops at the end of the current step.",
+    "ready": "The new version starts with the next restart.",
+    "failed": "This version was not changed. Try again, or read /var/log/abroot.log.1.",
+    "previous": "The next restart goes back to the newer version, unless you keep this one.",
+    "blocked": "The update was cancelled. Automatic updates wait until you update or restart.",
+    "switching": "It takes a few seconds."
+  },
+  "action": {
+    "check": "Check for updates",
+    "update": "Update now",
+    "retry": "Try again",
+    "cancel": "Cancel update",
+    "restart": "Restart",
+    "back": "Go back",
+    "keep": "Keep this version",
+    "details": "Details"
+  },
+  "action_detail": {
+    "check": "Look for a newer system image",
+    "update": "Install in the background",
+    "cancel": "Stop before anything is installed",
+    "restart": "Asks first",
+    "back": "Start the previous version from the boot menu",
+    "keep": "Make the running version the one that starts"
+  },
+  "confirm": {
+    "dismiss": "Not now",
+    "restart": {
+      "title": "Restart now?",
+      "detail": "Save your work first. All open programs close.",
+      "accept": "Restart"
+    },
+    "back": {
+      "title": "Go back to version {root}?",
+      "detail": "Restart and choose “Previous State ({root})” in the boot menu. Then keep that version here.",
+      "accept": "Restart"
+    },
+    "keep": {
+      "title": "Keep this version?",
+      "detail": "The computer will start in it from now on. The newer one stays in {root} until the next update.",
+      "accept": "Keep it"
+    }
+  },
+  "check": {
+    "running": "Checking for updates…",
+    "failed": "Could not check. Is the network on?",
+    "never": "Never checked",
+    "now": "Checked just now",
+    "ago": "Checked {time} ago"
+  },
+  "time": {
+    "minutes": {
+      "one": "{count} minute",
+      "other": "{count} minutes"
+    },
+    "hours": {
+      "one": "{count} hour",
+      "other": "{count} hours"
+    },
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    }
+  },
+  "versions": {
+    "in_use": "In use",
+    "previous": "Other version",
+    "next": "New version, after a restart",
+    "current": "Newer version",
+    "writing": "Receiving the new version"
+  },
+  "schedule": {
+    "title": "Automatic updates",
+    "detail": "Password needed to change",
+    "saving": "Waiting for your password…",
+    "never": "Never",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "monthly": "Monthly"
+  },
+  "notify": {
+    "ready": "Vanilla OS is ready to restart",
+    "ready_detail": "The update is installed and starts with the next restart.",
+    "failed_detail": "This version was not changed. Open the panel to try again.",
+    "restart_failed": "The computer could not restart",
+    "keep_failed": "This version could not be kept"
+  },
+  "settings": {
+    "check_hours": {
+      "label": "Check for updates every",
+      "description": "Hours between two checks. 0 checks only when you ask. Installing on its own follows the automatic updates of Vanilla OS."
+    },
+    "notifications": {
+      "label": "Notifications",
+      "description": "One when the system is ready to restart and one when an update fails."
+    },
+    "always_show": {
+      "label": "Always show the icon",
+      "description": "Keep the icon in the bar when the system is up to date."
+    }
+  },
+  "restarting": {
+    "title": "Restarting",
+    "detail": "The programs are closing."
+  }
+}
