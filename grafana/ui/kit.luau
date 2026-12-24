@@ -188,7 +188,8 @@ function M.chips(
     table.insert(
       row,
       ui.button({
-        key = `{key}{i}`,
+        -- A glyph cannot be taken away from a button, so a chosen chip is another button.
+        key = `{key}{i}{selected}`,
         text = option.label,
         glyph = if selected then "check" else nil,
         controlSize = "sm",

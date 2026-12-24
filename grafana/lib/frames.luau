@@ -18,7 +18,9 @@ export type Table = {
   rows: { { string } },
   raw: { { any } }, -- raw[row][column] may be nil
 }
-export type Parsed = { series: { Series }, tables: { Table }, errors: { string }, notices: { string } }
+-- Text for every cell is slow to make, and charts rarely need it: a table is built when asked for.
+export type LazyTable = () -> Table
+export type Parsed = { series: { Series }, tables: { LazyTable }, errors: { string }, notices: { string } }
 
 local MAX_ROWS = 200
 local DAY_MS = 86400000
@@ -133,7 +135,7 @@ local function addSeries(out: Parsed, frame: Frame, timeColumn: number, numberCo
   end
 end
 
-local function addTable(out: Parsed, frame: Frame)
+local function buildTable(frame: Frame): Table
   local result: Table = { columns = {}, numeric = {}, isTime = {}, rows = {}, raw = {} }
   local count = 0
 
@@ -156,7 +158,18 @@ local function addTable(out: Parsed, frame: Frame)
     result.rows[r], result.raw[r] = row, raw
   end
 
-  table.insert(out.tables, result)
+  return result
+end
+
+local function lazyTable(frame: Frame): LazyTable
+  local built: Table? = nil
+
+  return function()
+    local result = built or buildTable(frame)
+    built = result
+
+    return result
+  end
 end
 
 local function addNotices(out: Parsed, schema: any)
@@ -196,7 +209,7 @@ local function readFrame(out: Parsed, refId: string, raw: any)
     addSeries(out, frame, timeColumn, numberColumns)
   end
 
-  addTable(out, frame)
+  table.insert(out.tables, lazyTable(frame))
 end
 
 function M.parse(response: any): Parsed

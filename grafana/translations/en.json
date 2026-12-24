@@ -67,7 +67,7 @@
     "series": "Series {n}",
     "cached": "cache · {age}",
     "refresh": "Refresh",
-    "menu_tip": "More (right click: edit)",
+    "menu_tip": "More",
     "drag_tip": "Drag to reorder",
     "untitled": "Untitled",
     "copied": "Copied: {value}",

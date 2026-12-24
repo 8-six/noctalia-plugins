@@ -3,6 +3,7 @@
 
 local body = require("../ui/body.luau")
 local cards = require("../lib/card.luau")
+local cardmenu = require("./cardmenu.luau")
 local context = require("./context.luau")
 local motion = require("../ui/motion.luau")
 local palette = require("../ui/palette.luau")
@@ -22,7 +23,7 @@ export type Actions = {
   open: (card: Card) -> (),
   edit: (card: Card) -> (),
   fixConnection: (card: Card) -> (),
-  menu: (card: Card) -> boolean,
+  menu: (card: Card) -> { cardmenu.Item },
 }
 
 local HEADER, NOTICE, BOTTOM = 44, 44, 14
@@ -51,6 +52,18 @@ end
 
 -- ── Header ──────────────────────────────────────────────────────────────────
 
+-- A card that moves away from under the pointer is never told that the pointer left.
+local function leaveOthers(self: Panel, id: string)
+  local before = self.hoveredCard
+  self.hoveredCard = id
+
+  if before and before ~= id then
+    local cardUi = context.cardUi(self, before)
+    table.clear(cardUi.hovered)
+    cardUi.column = nil
+  end
+end
+
 -- Only the innermost node hears the pointer, so each part of the card reports for itself.
 local function hoverHandler(self: Panel, id: string, part: string): (string, string) -> ()
   local hovered = context.cardUi(self, id).hovered
@@ -63,18 +76,16 @@ local function hoverHandler(self: Panel, id: string, part: string): (string, str
     end
 
     hovered[part] = if isIn then true else nil
+
+    if isIn then
+      leaveOthers(self, id)
+    end
+
     context.invalidate(self)
   end
 end
 
-local function iconButton(
-  self: Panel,
-  id: string,
-  glyph: string,
-  tooltip: string,
-  onClick: () -> (),
-  onRightClick: (() -> ())?
-): UiNode
+local function iconButton(self: Panel, id: string, glyph: string, tooltip: string, onClick: () -> ()): UiNode
   return ui.button({
     key = glyph,
     glyph = glyph,
@@ -82,7 +93,6 @@ local function iconButton(
     controlSize = "sm",
     tooltip = tooltip,
     onClick = onClick,
-    onRightClick = onRightClick,
     onHover = hoverHandler(self, id, glyph),
   })
 end
@@ -107,6 +117,7 @@ end
 
 local function actionRow(self: Panel, card: Card, actions: Actions, opacity: number): UiNode
   local id = card.id
+  local isOpen = self.menuFor == id
 
   return ui.row(
     { key = "actions", width = ACTIONS_WIDTH, height = ICON, gap = 0, justify = "end", opacity = opacity },
@@ -118,12 +129,9 @@ local function actionRow(self: Panel, card: Card, actions: Actions, opacity: num
       iconButton(self, id, "pencil", noctalia.tr("menu.edit"), function()
         actions.edit(card)
       end),
-      iconButton(self, id, "dots-vertical", noctalia.tr("card.menu_tip"), function()
-        if not actions.menu(card) then
-          actions.edit(card)
-        end
-      end, function()
-        actions.menu(card)
+      iconButton(self, id, if isOpen then "x" else "dots-vertical", noctalia.tr("card.menu_tip"), function()
+        self.menuFor = if isOpen then nil else id
+        context.invalidate(self)
       end),
     }
   )
@@ -296,6 +304,11 @@ local function bodyOf(self: Panel, card: Card, slot: Slot, state: CardState?, ac
 
       cardUi.column = column
       cardUi.hovered.chart = if column then true else nil
+
+      if column then
+        leaveOthers(self, id)
+      end
+
       context.invalidate(self)
     end,
     onFocus = function(index)
@@ -316,7 +329,12 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
   end
 
   local height = BODY_HEIGHTS[card.height or "md"] or BODY_HEIGHTS.md
-  table.insert(children, bodyOf(self, card, slot, state, actions, height))
+
+  if self.menuFor == card.id then
+    table.insert(children, cardmenu.draw(self, actions.menu(card), slot.width, height))
+  else
+    table.insert(children, bodyOf(self, card, slot, state, actions, height))
+  end
 
   return ui.column({
     key = "frame",
@@ -377,6 +395,7 @@ local function memoized(self: Panel, card: Card, slot: Slot, actions: Actions, h
     cardUi.column or -1,
     cardUi.focus or 0,
     self.corner,
+    self.menuFor == card.id,
   }
   local isLive = M.isLive(self, card)
   local memo = known[card.id]

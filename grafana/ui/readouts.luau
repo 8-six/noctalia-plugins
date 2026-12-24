@@ -565,12 +565,21 @@ end
 function M.table(model: Model, box: Box): UiNode
   local source: types.TableModel = model.table or { columns = {}, numeric = {}, rows = {}, total = 0 }
   local widths = columnWidths(source, box.width - 2 * box.padding + GAP)
-  local fits = math.max(1, (box.height - TABLE_HEAD) // (TABLE_ROW + 1))
+  local hasHead = table.concat(source.columns) ~= ""
+  local headHeight = if hasHead then TABLE_HEAD else 0
+  local fits = math.max(1, (box.height - headHeight) // (TABLE_ROW + 1))
   local shown = if source.total > fits then fits - 1 else source.total
-  local rows = { tableRow(source, source.columns, widths, true, "head") }
+  local rows: { UiNode } = {}
+
+  if hasHead then
+    table.insert(rows, tableRow(source, source.columns, widths, true, "head"))
+  end
 
   for r = 1, math.min(shown, #source.rows) do
-    table.insert(rows, ui.box({ key = `rule{r}`, height = 1, fill = "outline_variant/0.5" }))
+    if #rows > 0 then
+      table.insert(rows, ui.box({ key = `rule{r}`, height = 1, fill = "outline_variant/0.5" }))
+    end
+
     table.insert(rows, tableRow(source, source.rows[r], widths, false, `row{r}`, rowColors(model, r)))
   end
 

@@ -13,7 +13,7 @@ type Panel = context.Panel
 
 type View = { id: string, from: string? }
 
-local HEIGHT, EXPANDED_HEIGHT = 440, 660
+local HEIGHT, EXPANDED_HEIGHT = 640, 720
 local TALL = "lg"
 
 local M = {}

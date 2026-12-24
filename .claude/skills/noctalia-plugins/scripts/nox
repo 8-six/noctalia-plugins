@@ -15,7 +15,7 @@ engine=${NOX_ENGINE:-$engine}
 die() { printf 'nox: %s\n' "$*" >&2; exit 1; }
 
 inside() {
-  "$engine" exec "$name" bash -c '
+  "$engine" exec -i "$name" bash -c '
     export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
     export WAYLAND_DISPLAY=$(<$XDG_RUNTIME_DIR/display) SWAYSOCK=$(<$XDG_RUNTIME_DIR/swaysock)
     exec "$@"' nox "$@"
@@ -92,26 +92,29 @@ record() {
   sleep 1
   [[ $# -gt 0 ]] && "$0" "$@"
   wait "$recorder" || true
-  inside python3 - "$file" "/out/$label" <<'PY'
+  inside python3 - "$file" "/out/$label" "${NOX_CROP:-iw:ih:0:0}" <<'PY'
 import re, subprocess, sys
 
-video, prefix = sys.argv[1:]
-run = lambda *a: subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-y", *a], capture_output=True, text=True).stderr
-# Frames that differ from the previous one: what the shell actually repainted.
-log = run("-i", video, "-vf", "mpdecimate=hi=1:lo=1:frac=0:max=0,showinfo", "-f", "null", "-")
-times = [float(t) for t in re.findall(r"pts_time:([\d.]+)", log)]
+video, prefix, crop = sys.argv[1:]
+run = lambda *a: subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-y", *a], capture_output=True, text=True)
+# The brightest pixel of the difference to the previous frame; compression noise stays under 12.
+filters = f"crop={crop},tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YMAX:file=-"
+log = run("-i", video, "-vf", filters, "-f", "null", "-").stdout
+frames = re.findall(r"pts_time:([\d.]+)\s+lavfi.signalstats.YMAX=(\d+)", log)
+times = [float(t) for t, peak in frames if int(peak) > 12]
 gaps = [b - a for a, b in zip(times, times[1:])]
 # Gaps over 150 ms separate one animation from the next; they are rest, not jank.
 moving = sorted(g * 1000 for g in gaps if g < 0.15)
-if moving:
-    p95 = moving[int(len(moving) * 0.95)]
-    mean = sum(moving) / len(moving)
-    print(f"{len(times)} changed frames, mean {mean:.1f} ms ({1000 / mean:.0f} fps), p95 {p95:.1f} ms, worst {moving[-1]:.1f} ms")
-else:
-    print("nothing moved")
-run("-i", video, "-vf", "mpdecimate=hi=1:lo=1:frac=0:max=0,scale=640:-1,tile=4x4", "-frames:v", "1", f"{prefix}-sheet.png")
+if not moving:
+    raise SystemExit("nothing moved")
+p95 = moving[int(len(moving) * 0.95)]
+mean = sum(moving) / len(moving)
+print(f"{len(times)} of {len(frames)} frames changed, mean {mean:.1f} ms ({1000 / mean:.0f} fps), p95 {p95:.1f} ms, worst {moving[-1]:.1f} ms")
+start, span = times[0], min(times[-1] - times[0], 0.9)
+sheet = f"crop={crop},fps={12 / max(span, 0.1):.2f},scale=320:-1,tile=6x2"
+run("-ss", f"{start:.3f}", "-t", f"{span + 0.1:.3f}", "-i", video, "-vf", sheet, "-frames:v", "1", "-q:v", "6", f"{prefix}-sheet.jpg")
 PY
-  echo "$out/$label.mp4 $out/$label-sheet.png"
+  echo "$out/$label.mp4 $out/$label-sheet.jpg"
 }
 
 case ${1:-help} in
@@ -149,6 +152,7 @@ nox drag x1 y1 x2 y2 [ms]          press, glide, release
 nox scroll up|down [steps]         wheel at the pointer
 nox type <text> | nox key <Key>    keyboard into the focused surface
 nox record <name> <secs> [cmd...]  record while running a nox command; prints frame pacing
+                                   (NOX_CROP=w:h:x:y looks at one part of the screen)
 nox log [n] | nox problems         shell log | only plugin warnings (exit 1 if any)
 nox lint [path]                    `noctalia plugins lint`
 nox sh [cmd...]                    run a command inside

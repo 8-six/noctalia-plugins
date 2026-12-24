@@ -29,7 +29,3 @@ end
 function onIpc(event: string, payload: any)
   dashboard.ipc(event, tostring(payload or ""))
 end
-
-function onCardMenu(action: string, id: any)
-  dashboard.cardMenu(action, tostring(id))
-end

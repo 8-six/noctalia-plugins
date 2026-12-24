@@ -33,6 +33,8 @@ export type Preview = {
 }
 
 export type Panel = {
+  menuFor: string?, -- the card whose menu is open
+  hoveredCard: string?,
   source: string, -- "panel" or "expanded"
   isExpanded: boolean,
   width: number,

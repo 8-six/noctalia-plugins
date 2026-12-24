@@ -94,7 +94,7 @@ function M.text(effective: card.Effective, nowMs: number): Model
   return model
 end
 
-type Sources = { series: { SeriesModel }, parsed: frames.Parsed, table: frames.Table? }
+type Sources = { series: { SeriesModel }, parsed: frames.Parsed, table: frames.LazyTable? }
 
 local function fillTimeseries(model: Model, spec: Spec, series: { SeriesModel })
   local low, high = valueBounds(series)
@@ -107,7 +107,7 @@ local function fillColumns(model: Model, spec: Spec, sources: Sources)
   local source = sources.table
   local built = if #sources.parsed.series > 0
     then columns.fromSeries(spec, sources.parsed.series)
-    elseif source then columns.fromTable(spec, source)
+    elseif source then columns.fromTable(spec, source())
     else nil
 
   if built == nil then
@@ -127,10 +127,12 @@ local function fill(model: Model, spec: Spec, sources: Sources, separator: strin
   elseif model.kind == "barchart" then
     fillColumns(model, spec, sources)
   elseif ITEM_KINDS[model.kind] then
-    model.items = items.build(spec, sources.series, sources.table)
+    local source = if #sources.series == 0 and sources.table then sources.table() else nil
+    model.items = items.build(spec, sources.series, source)
   elseif model.kind == "table" then
     local isOneFrame = #sources.parsed.tables == 1
-    local source = if isOneFrame then sources.table else tables.fromSeries(sources.series) or sources.table
+    local joined = if isOneFrame then nil else tables.fromSeries(sources.series)
+    local source = joined or (if sources.table then sources.table() else nil)
     model.table = if source then tables.build(spec, source, separator) else nil
   end
 end
@@ -143,11 +145,15 @@ local function transformed(spec: Spec, parsed: frames.Parsed): frames.Parsed
     return parsed
   end
 
-  local result = transform.apply(source, spec.transforms)
+  local result = transform.apply(source(), spec.transforms)
 
   return {
     series = frames.seriesFromTable(result),
-    tables = { result },
+    tables = {
+      function()
+        return result
+      end,
+    },
     errors = parsed.errors,
     notices = parsed.notices,
   }

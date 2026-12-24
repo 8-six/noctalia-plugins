@@ -3,6 +3,7 @@
 
 local add = require("./add.luau")
 local cardlib = require("../lib/card.luau")
+local cardmenu = require("./cardmenu.luau")
 local cardView = require("./card.luau")
 local chrome = require("./chrome.luau")
 local connections = require("./connections.luau")
@@ -27,7 +28,6 @@ export type App = {
   frame: (deltaMs: number) -> (),
   second: () -> (),
   ipc: (event: string, payload: string) -> (),
-  cardMenu: (action: string, id: string) -> (),
 }
 
 local HEARTBEAT_SECONDS = 30
@@ -92,8 +92,8 @@ local function deleteCard(self: Panel, id: string)
   end)
 end
 
-local function syncCard(self: Panel, id: string)
-  context.send(self, "card.syncNow", { id = id }, function(reply)
+local function syncCard(self: Panel, card: Card)
+  context.send(self, "card.syncNow", { id = card.id }, function(reply)
     if reply.ok then
       context.say(self, noctalia.tr(if reply.changed > 0 then "sync.done_changed" else "sync.done_same"))
     else
@@ -124,60 +124,40 @@ local function copyValue(self: Panel, card: Card)
   end
 end
 
-local function menuActions(self: Panel): { [string]: (card: Card) -> () }
-  return {
-    edit = function(card)
-      edit.open(self, card)
-    end,
-    refresh = function(card)
-      context.send(self, "card.refresh", { id = card.id })
-    end,
-    sync = function(card)
-      syncCard(self, card.id)
-    end,
-    open = function(card)
-      openLink(self, card)
-    end,
-    copy = function(card)
-      copyValue(self, card)
-    end,
-    duplicate = function(card)
-      context.send(self, "card.duplicate", { id = card.id }, function(reply)
-        if reply.ok then
-          context.reveal(self, reply.cards[1])
-        end
-      end)
-    end,
-    delete = function(card)
-      deleteCard(self, card.id)
-    end,
-  }
+local function duplicate(self: Panel, card: Card)
+  context.send(self, "card.duplicate", { id = card.id }, function(reply)
+    if reply.ok then
+      context.reveal(self, reply.cards[1])
+    else
+      context.say(self, modelText.replyError(reply), true)
+    end
+  end)
 end
 
-local function menuItem(id: string, isEnabled: boolean?): PanelContextMenuItem
-  local item: PanelContextMenuAction = { id = id, label = noctalia.tr(`menu.{id}`), enabled = isEnabled ~= false }
-  return item
-end
-
-local function openMenu(self: Panel, card: Card): boolean
+local function menuItems(self: Panel, card: Card): { cardmenu.Item }
   local isImport = cardlib.isImport(card)
-  local separator: PanelContextMenuSeparator = { kind = "separator" }
 
-  return panel.openContextMenu({
-    items = {
-      menuItem("edit"),
-      menuItem("refresh"),
-      menuItem("copy", headlineOf(self.states[card.id]) ~= nil),
-      separator,
-      menuItem("open", isImport),
-      menuItem("sync", isImport),
-      separator,
-      menuItem("duplicate"),
-      menuItem("delete"),
-    },
-    onActivate = "onCardMenu",
-    context = card.id,
-  })
+  local function item(id: string, glyph: string, isEnabled: boolean, run: (Panel, Card) -> ()): cardmenu.Item
+    return {
+      id = id,
+      glyph = glyph,
+      isEnabled = isEnabled,
+      run = function()
+        run(self, card)
+      end,
+    }
+  end
+
+  return {
+    item("open", "external-link", isImport, openLink),
+    item("sync", "cloud-download", isImport, syncCard),
+    item("copy", "copy", headlineOf(self.states[card.id]) ~= nil, copyValue),
+    item("duplicate", "copy-plus", true, duplicate),
+    item("edit", "pencil", true, edit.open),
+    item("delete", "trash", true, function(_, target)
+      deleteCard(self, target.id)
+    end),
+  }
 end
 
 local function cardActions(self: Panel): cardView.Actions
@@ -192,7 +172,7 @@ local function cardActions(self: Panel): cardView.Actions
       connections.edit(self, context.findConnection(self, card.connection), "grid")
     end,
     menu = function(card)
-      return openMenu(self, card)
+      return menuItems(self, card)
     end,
   }
 end
@@ -419,7 +399,7 @@ end
 local function openCallback(self: Panel, known: { [string]: Screen }): (any) -> ()
   return function(argument)
     self.isOpen = true
-    self.shownView = nil
+    self.shownView, self.menuFor = nil, nil
     self.corner = style.cornerScale()
     motion.readShell(self.animator)
     motion.forget(self.animator, "")
@@ -554,7 +534,6 @@ end
 function M.new(source: string, isExpanded: boolean, width: number): App
   local self = context.new(source, isExpanded, width)
   local known = screens(self)
-  local actions = menuActions(self)
   local seconds = 0
   watchService(self)
 
@@ -571,14 +550,6 @@ function M.new(source: string, isExpanded: boolean, width: number): App
       second(self, seconds)
     end,
     ipc = ipcCallback(self),
-    cardMenu = function(action, id)
-      local card = context.findCard(self, id)
-      local run = actions[action]
-
-      if card and run then
-        run(card)
-      end
-    end,
   }
 end
 
