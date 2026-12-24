@@ -110,6 +110,9 @@ export type Card = {
   refresh: string?,
   span: number?,
   height: string?, -- sm, md or lg
+  size: { compact: number?, wide: number? }?, -- widths set by dragging, in twelfths of a row
+  bodyHeight: number?, -- set by dragging, in pixels; wins over `height`
+  look: { [string]: any }?, -- how its chart looks, where it differs from the settings
   colors: string?, -- theme or grafana
   aliases: { string }?,
 }
@@ -180,6 +183,7 @@ export type TableModel = {
   numeric: { boolean },
   rows: { { string } },
   colors: { { string } }?, -- colors[row][column], "" for none
+  ranks: { { number } }?, -- ranks[column][row], the place of the row in ascending order
   total: number,
 }
 

@@ -7,6 +7,7 @@ local card = require("../lib/card.luau")
 local dashboard = require("../lib/dashboard.luau")
 local frames = require("../lib/frames.luau")
 local model = require("../lib/model.luau")
+local tables = require("../lib/tables.luau")
 local types = require("../lib/types.luau")
 
 local check = testing.check
@@ -126,6 +127,19 @@ check("table: threshold colors", {
   if drawn.colors then drawn.colors[1][2] else "",
   if drawn.colors then drawn.colors[2][2] else "",
 }, { "green", "red" })
+
+local sortable = build({ type = "table", fieldConfig = { defaults = { unit = "bytes" } } }, {
+  column("host", "string", { "b", "a", "c" }),
+  column("used", "number", { 900, 2048, 5 }),
+})
+local sortedTable = sortable.table :: types.TableModel
+check("table: as it came", tables.order(sortedTable, nil), { 1, 2, 3 })
+check(
+  "table: numbers sort by value and not by their text",
+  tables.order(sortedTable, { column = 2, isDescending = true }),
+  { 2, 1, 3 }
+)
+check("table: names sort too", tables.order(sortedTable, { column = 1, isDescending = false }), { 2, 1, 3 })
 
 -- ── Empty ───────────────────────────────────────────────────────────────────
 

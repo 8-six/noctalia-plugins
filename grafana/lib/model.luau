@@ -18,7 +18,7 @@ type SeriesModel = types.SeriesModel
 
 export type Options = { buckets: number, separator: string }
 
-local VERSION = 4 -- bump when the shape changes: an older cached model is discarded
+local VERSION = 5 -- bump when the shape changes: an older cached model is discarded
 local MAX_SERIES = 24
 local ITEM_KINDS: { [string]: boolean } = { stat = true, gauge = true, bargauge = true, piechart = true }
 

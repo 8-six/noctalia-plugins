@@ -1,0 +1,182 @@
+--!strict
+-- Every choice about appearance: read from the plugin's settings once, checked, and passed down to
+-- whatever draws. A card can replace the choices about its own chart.
+
+export type Look = {
+  hasOutline: boolean,
+  outlineWidth: number, -- 0 follows the panel's own outline
+  outlineColor: string, -- "" follows the panel's own outline
+  background: string, -- filled, soft or clear
+  corner: number,
+  gap: number,
+  padding: number,
+  hasAge: boolean,
+  cardActions: string, -- hover or always
+  textScale: number,
+  isAnimated: boolean,
+
+  panelHeight: string, -- fit, content or fixed
+  maxHeight: number,
+  rowHeight: number,
+  fillsRows: boolean,
+
+  palette: string,
+  lineWidth: number,
+  lineStyle: string, -- smooth, linear or step
+  fill: string, -- none, single or all
+  fillOpacity: number,
+  hasGrid: boolean,
+  hasAxis: boolean,
+  hasThresholds: boolean,
+  hasPoints: boolean,
+  legend: string, -- top, bottom or hidden
+  legendRows: number,
+  legendValue: string, -- last, min, max or none
+  tooltip: string, -- all, single or none
+  sharedCrosshair: boolean,
+  chartClick: string, -- inspect or open
+  columnRadius: number,
+  hasColumnValues: boolean,
+  pie: string, -- donut or bar
+  gauge: string, -- arc or ring
+  hasSpark: boolean,
+  hasDelta: boolean,
+}
+
+type Rule = {
+  key: string, -- in plugin.toml
+  default: any,
+  low: number?,
+  high: number?,
+  options: { string }?,
+}
+
+local RULES: { [string]: Rule } = {
+  hasOutline = { key = "card_outline", default = true },
+  outlineWidth = { key = "card_outline_width", default = 0, low = 0, high = 6 },
+  outlineColor = { key = "card_outline_color", default = "" },
+  background = { key = "card_background", default = "filled", options = { "filled", "soft", "clear" } },
+  corner = { key = "card_radius", default = 20, low = 0, high = 40 },
+  gap = { key = "card_gap", default = 12, low = 0, high = 40 },
+  padding = { key = "card_padding", default = 16, low = 4, high = 32 },
+  hasAge = { key = "show_card_age", default = true },
+  cardActions = { key = "card_actions", default = "hover", options = { "hover", "always" } },
+  textScale = { key = "text_scale", default = 1, low = 0.85, high = 1.2 },
+  isAnimated = { key = "animations", default = true },
+
+  panelHeight = { key = "panel_height", default = "fit", options = { "fit", "content", "fixed" } },
+  maxHeight = { key = "panel_max_height", default = 860, low = 400, high = 4000 },
+  rowHeight = { key = "row_height", default = 184, low = 90, high = 600 },
+  fillsRows = { key = "fill_rows", default = true },
+
+  palette = { key = "palette", default = "theme", options = { "theme", "cool", "warm", "mono" } },
+  lineWidth = { key = "line_width", default = 2, low = 1, high = 5 },
+  lineStyle = { key = "line_style", default = "smooth", options = { "smooth", "linear", "step" } },
+  fill = { key = "line_fill", default = "single", options = { "none", "single", "all" } },
+  fillOpacity = { key = "fill_opacity", default = 0.24, low = 0, high = 0.8 },
+  hasGrid = { key = "show_grid", default = true },
+  hasAxis = { key = "show_axis", default = true },
+  hasThresholds = { key = "show_thresholds", default = true },
+  hasPoints = { key = "show_points", default = false },
+  legend = { key = "legend", default = "top", options = { "top", "bottom", "hidden" } },
+  legendRows = { key = "legend_rows", default = 2, low = 1, high = 6 },
+  legendValue = { key = "legend_value", default = "last", options = { "last", "min", "max", "none" } },
+  tooltip = { key = "tooltip", default = "all", options = { "all", "single", "none" } },
+  sharedCrosshair = { key = "shared_crosshair", default = true },
+  chartClick = { key = "chart_click", default = "inspect", options = { "inspect", "open" } },
+  columnRadius = { key = "column_radius", default = 4, low = 0, high = 12 },
+  hasColumnValues = { key = "show_column_values", default = true },
+  pie = { key = "pie_style", default = "donut", options = { "donut", "bar" } },
+  gauge = { key = "gauge_style", default = "arc", options = { "arc", "ring" } },
+  hasSpark = { key = "show_sparkline", default = true },
+  hasDelta = { key = "show_change", default = true },
+}
+
+local M = {
+  -- What a card may choose for itself, in the order its form shows.
+  CARD_FIELDS = table.freeze({ "lineStyle", "fill", "legend", "legendValue", "pie", "gauge" }),
+}
+
+local function check(rule: Rule, value: any): any
+  if type(value) ~= type(rule.default) then
+    return rule.default
+  end
+
+  if rule.options then
+    return if table.find(rule.options, value) then value else rule.default
+  end
+
+  return if rule.low and rule.high then math.clamp(value, rule.low, rule.high) else value
+end
+
+-- `get` answers the value of a setting by its key; anything unusable becomes the default.
+function M.from(get: (key: string) -> any): Look
+  local look: any = {}
+
+  for field, rule in RULES do
+    look[field] = check(rule, get(rule.key))
+  end
+
+  return look
+end
+
+function M.read(): Look
+  return M.from(noctalia.getConfig)
+end
+
+-- The key of a field in plugin.toml, which its translations use too.
+function M.key(field: string): string
+  return RULES[field].key
+end
+
+function M.options(field: string): { string }
+  return RULES[field].options or {}
+end
+
+local merged: { [Look]: { [any]: Look } } = setmetatable({}, { __mode = "k" }) :: any
+
+-- The look of one card. The same inputs give the same table, so drawings can be cached by it.
+function M.forCard(look: Look, own: { [string]: any }?): Look
+  if own == nil or next(own) == nil then
+    return look
+  end
+
+  local known = merged[look]
+
+  if known == nil then
+    known = setmetatable({}, { __mode = "k" }) :: any
+    merged[look] = known
+  end
+
+  if known[own] == nil then
+    local result: any = table.clone(look)
+
+    for _, field in M.CARD_FIELDS do
+      local value = own[field]
+      local options = RULES[field].options or {}
+
+      if table.find(options, value) then
+        result[field] = value
+      end
+    end
+
+    known[own] = result
+  end
+
+  return known[own]
+end
+
+local large: { [Look]: Look } = setmetatable({}, { __mode = "k" }) :: any
+
+-- The same look with the room of a whole panel.
+function M.detailed(look: Look): Look
+  if large[look] == nil then
+    local copy = table.clone(look)
+    copy.legendRows = RULES.legendRows.high or look.legendRows
+    large[look] = copy
+  end
+
+  return large[look]
+end
+
+return table.freeze(M)
