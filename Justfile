@@ -8,6 +8,8 @@ set default-script
 set script-interpreter := ['bash', '-euo', 'pipefail']
 
 dprint := require("dprint")
+go := require("go")
+golangci_lint := require("golangci-lint")
 luau := require("luau")
 luau_lsp := require("luau-lsp")
 python := require("python3")
@@ -15,9 +17,17 @@ selene := require("selene")
 
 skill := justfile_directory() / '.agents/skills/noctalia-plugins'
 
-# Run everything that CI runs
+# Check everything but the Go code
 [parallel]
 check: fmt-check lint types translations test
+
+# Check the Go code, as CI does
+[working-directory('headphones/headphonesd')]
+check-go:
+    {{ golangci_lint }} fmt --diff
+    {{ golangci_lint }} run
+    {{ go }} test -race -shuffle=on ./...
+    {{ go }} run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
 # Format the files
 fmt:

@@ -63,3 +63,36 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           just check
+
+  go:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: headphones/headphonesd
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Go
+        uses: actions/setup-go@v7
+        with:
+          # The versions of the tools below are in this file.
+          cache-dependency-path: |
+            .github/workflows/validate-plugins.yml
+            headphones/headphonesd/go.sum
+          go-version-file: headphones/headphonesd/go.mod
+
+      - name: Install golangci-lint
+        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
+
+      - name: Check the format
+        run: golangci-lint fmt --diff
+
+      - name: Lint
+        run: golangci-lint run
+
+      - name: Test
+        run: go test -race -shuffle=on ./...
+
+      - name: Look for known vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...

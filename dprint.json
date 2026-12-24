@@ -2,6 +2,10 @@
   "lineWidth": 120,
   "indentWidth": 2,
   "useTabs": false,
+  "gofumpt": {
+    "langVersion": "go1.27",
+    "modulePath": "github.com/8-six/noctalia-plugins/headphones/headphonesd"
+  },
   "stylua": {
     "syntax": "luau",
     "sortRequires": true
@@ -13,7 +17,7 @@
     "indentWidth": 4
   },
   "includes": [
-    "**/*.{yml,yaml,toml,json,jsonc,luau,sh,py}",
+    "**/*.{yml,yaml,toml,json,jsonc,luau,sh,py,go}",
     ".agents/skills/noctalia-plugins/scripts/*"
   ],
   "excludes": [
@@ -26,6 +30,7 @@
     "npm:@dprint/toml@0.11.3",
     "npm:@dprint/stylua@0.4.0",
     "npm:@dprint/shuck@0.4.1",
-    "npm:@dprint/ruff@0.12.8"
+    "npm:@dprint/ruff@0.12.8",
+    "npm:@jakebailey/dprint-plugin-gofumpt@0.0.20"
   ]
 }

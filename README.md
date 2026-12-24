@@ -21,18 +21,20 @@ You can do the same in **Settings → Plugins**.
 
 ## Develop
 
-You need [`just`](https://just.systems), [`dprint`](https://dprint.dev), `luau`, `luau-lsp`, `selene` and Python 3. On
-Arch, all but `luau-lsp` are in the official repositories.
+You need [`just`](https://just.systems), [`dprint`](https://dprint.dev), `luau`, `luau-lsp`, `selene` and Python 3, plus
+Go and `golangci-lint` for the daemon of the headphones plugin. On Arch, all but `luau-lsp` are in the official
+repositories.
 
 ```sh
-just check            # everything CI runs
+just check            # all but the Go code
+just check-go         # the daemon of the headphones plugin
 just new my-plugin    # start a plugin
 just up grafana       # run it in a headless Noctalia, in podman or docker
 just nox look         # and take a picture
 ```
 
 - [AGENTS.md](AGENTS.md): the rules of the repository.
-- [`.agents/skills`](.agents/skills): the code standards (`luau-style`), how to build, run and record a plugin
+- [`.agents/skills`](.agents/skills): the code standards (`luau-style`, `golang`), how to build, run and record a plugin
   (`noctalia-plugins`), and how to write (`anti-slop`).
 - [Plugin development docs](https://docs.noctalia.dev/noctalia/plugins/development/): the API.
 
