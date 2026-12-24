@@ -61,7 +61,10 @@ function M.headphones(current: headset.Headset, width: number, onRelease: () -> 
     }
   end
 
-  return M.plain(text.glyph(current), model, `{brand} · {text.status(current)}`, width, buttons)
+  -- That it is connected goes without saying: its controls are below.
+  local detail = if current.status == "ready" then brand else `{brand} · {text.status(current)}`
+
+  return M.plain(text.glyph(current), model, detail, width, buttons)
 end
 
 function M.page(title: string, onBack: () -> (), action: UiNode?): UiNode

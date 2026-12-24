@@ -1,5 +1,5 @@
 --!strict
--- The band with the charge of each side.
+-- The card with the charge of each side.
 
 local battery = require("../lib/battery.luau")
 local headset = require("../lib/headset.luau")
@@ -79,13 +79,7 @@ function M.draw(batteries: { [string]: headset.Battery? }, width: number): UiNod
     cells[i] = cell(side, batteries[side] :: headset.Battery, room, limit)
   end
 
-  return ui.row({
-    key = "band",
-    gap = SPACE.lg,
-    padding = SPACE.lg,
-    radius = style.radius(style.RADIUS.xl),
-    fill = "primary/0.14",
-  }, cells)
+  return style.card("band", { ui.row({ key = "sides", gap = SPACE.lg }, cells) })
 end
 
 return table.freeze(M)
