@@ -102,8 +102,13 @@ linters:
         linters: [gosec]
         text: ^G302
 
+      # The tests run this program and a bus of their own.
+      - path: _test\.go
+        linters: [gosec]
+        text: ^G(204|702)
+
       # The tables and the bytes of the protocols.
-      - path: ^(capsule|equalizer|equalizer_capsule|equalizer_h3pro|h3pro|headset|gatt|item|daemon)\.go$
+      - path: ^(capsule|equalizer|equalizer_capsule|equalizer_h3pro|h3pro|headset|gatt|item|daemon|fake_capsule_test)\.go$
         linters: [gosec, mnd]
         text: ^(G115|Magic number)
 
