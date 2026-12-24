@@ -1,4 +1,5 @@
 --!strict
+-- Query variables without options: which to ask for, how, and what goes into the query.
 
 local testing = require("../../.tools/testing.luau")
 
@@ -202,6 +203,22 @@ check(
 )
 local _, perr = varresolve.request("prometheus", "query_result(up)", { uid = "prom" }, 0, 1)
 check("prom unsupported", perr, "unsupported_query")
-check("refs", varresolve.references("a $x ${y:csv} [[z]] $__interval $__timeFilter(t)"), { "y", "z", "x" })
+
+local chain = varresolve.definitions({
+  templating = {
+    list = {
+      { name = "x", type = "query" },
+      { name = "y", type = "query" },
+      { name = "z", type = "query" },
+      { name = "other", type = "query" },
+      { name = "wanted", type = "query", query = "a $x ${y:csv} [[z]] $__interval $__timeFilter(t)" },
+    },
+  },
+})
+check(
+  "plans every variable a query mentions, in order",
+  varresolve.plan({ "wanted" }, chain),
+  { "x", "y", "z", "wanted" }
+)
 
 testing.finish()

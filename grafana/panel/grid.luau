@@ -11,16 +11,16 @@ local types = require("../lib/types.luau")
 type Panel = context.Panel
 type Card = types.Card
 
--- A connection whose cards all fail for the same reason.
-type Trouble = { connection: types.Connection, errorKind: string, card: Card }
-
 -- What the screen will show, measured before it is drawn.
-export type Plan = {
+type Plan = {
   rows: { layout.Row },
   heights: { number }, -- of each row, frame included
   troubles: { [string]: Trouble },
   height: number,
 }
+
+-- A connection whose cards all fail for the same reason.
+type Trouble = { connection: types.Connection, errorKind: string, card: Card }
 
 local DROP_HEIGHT, DROP_REACH = 2, 48 -- the place after the last card, and how far it hears a drop
 -- Errors of the connection and not of the card. One card alone still explains itself.

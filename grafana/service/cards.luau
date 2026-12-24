@@ -35,9 +35,9 @@ local PLAIN_FIELDS = table.freeze({
   "connection",
 })
 
-local M = {}
-
 local NOT_FOUND: types.Reply = { ok = false, error = "not_found" }
+
+local M = {}
 
 -- Stops following Grafana, so the query can be written by hand. The dashboard is not touched.
 local function toOwnQuery(card: Card)
@@ -132,13 +132,13 @@ function M.preview(app: App, args: any, reply: ReplyFn)
   pipeline.load(app, card, { maxAgeMs = PREVIEW_MAX_AGE_MS }, function(result)
     local state: types.CardState = {
       status = if result.model then "ok" else "error",
-      loading = false,
+      isLoading = false,
       errorKind = result.error,
       error = result.message,
       errorVar = result.var,
       varOptions = result.varOptions,
       fetchedAt = noctalia.nowMs(),
-      stale = false,
+      isStale = false,
       model = result.model,
     }
     noctalia.state.set(keys.PREVIEW, { token = args.token, state = state })

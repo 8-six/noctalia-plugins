@@ -9,7 +9,7 @@ local util = require("./util.luau")
 type Spec = types.Spec
 type Var = types.Var
 
-export type PanelEntry = { id: number, title: string, type: string, supported: boolean }
+export type PanelEntry = { id: number, title: string, type: string, isSupported: boolean }
 
 local asTable, asText = util.asTable, util.asText
 
@@ -33,7 +33,7 @@ local OVERRIDE_MATCHERS: { [string]: boolean } = { byName = true, byFrameRefID =
 local M = {}
 
 -- Every panel, including the ones inside collapsed rows.
-function M.flatten(dashboard: any): { any }
+local function flatten(dashboard: any): { any }
   local panels = {}
 
   local function walk(list: any)
@@ -56,7 +56,7 @@ function M.flatten(dashboard: any): { any }
 end
 
 function M.findPanel(dashboard: any, id: number): any?
-  for _, panel in M.flatten(dashboard) do
+  for _, panel in flatten(dashboard) do
     if tonumber(panel.id) == id then
       return panel
     end
@@ -330,13 +330,13 @@ end
 function M.panelList(dashboard: any): { PanelEntry }
   local entries: { PanelEntry } = {}
 
-  for _, panel in M.flatten(dashboard) do
+  for _, panel in flatten(dashboard) do
     local rawType = tostring(panel.type or "")
     table.insert(entries, {
       id = tonumber(panel.id) or 0,
       title = asText(panel.title) or `#{panel.id}`,
       type = PANEL_TYPES[rawType] or rawType,
-      supported = PANEL_TYPES[rawType] ~= nil or panel.libraryPanel ~= nil,
+      isSupported = PANEL_TYPES[rawType] ~= nil or panel.libraryPanel ~= nil,
     })
   end
 

@@ -26,7 +26,7 @@ export type Job = {
 }
 
 -- `name` and `reason` tell which variable has no value and why.
-export type OnResolved = (name: string?, reason: string?) -> ()
+type OnResolved = (name: string?, reason: string?) -> ()
 type OnOptions = (options: { string }?, reason: string?) -> ()
 
 local TTL_MS = 10 * 60 * 1000

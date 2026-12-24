@@ -81,6 +81,11 @@ local GLUED: { [string]: boolean } =
 
 local M = { NO_VALUE = NO_VALUE }
 
+-- The decimal separator of the user's language.
+function M.separator(): string
+  return if noctalia.tr("fmt.decimal_sep") == "," then "," else "."
+end
+
 local function autoDecimals(value: number): number
   local size = math.abs(value)
 
@@ -135,7 +140,7 @@ local function scaled(value: number, scale: Scale, options: Options): (string, s
 
   local text = M.number(rest, options.decimals or scale.decimals, options.separator)
 
-  return (scale.prefix or "") .. text, scale.suffixes[index] .. (scale.tail or "")
+  return `{scale.prefix or ""}{text}`, `{scale.suffixes[index]}{scale.tail or ""}`
 end
 
 local function duration(seconds: number, options: Options): (string, string)
@@ -206,16 +211,16 @@ function M.split(value: number?, options: Options?): (string, string)
 end
 
 -- "42.1%", "250 ms", "R$ 1,23 mil".
-function M.join(number: string, unit: string): string
+local function join(number: string, unit: string): string
   if unit == "" then
     return number
   end
 
-  return if GLUED[unit] then number .. unit else `{number} {unit}`
+  return if GLUED[unit] then `{number}{unit}` else `{number} {unit}`
 end
 
 function M.format(value: number?, options: Options?): string
-  return M.join(M.split(value, options))
+  return join(M.split(value, options))
 end
 
 return table.freeze(M)

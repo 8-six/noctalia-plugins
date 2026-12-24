@@ -7,11 +7,12 @@ local log = require("./log.luau")
 local types = require("./types.luau")
 
 type ReplyFn = types.ReplyFn
-type Command = { seq: number, op: string, args: any }
 
 export type Queue = {
   send: (op: string, args: any?, onReply: ReplyFn?) -> (),
 }
+
+type Command = { seq: number, op: string, args: any }
 
 local MAX_PENDING = 30
 
@@ -53,12 +54,12 @@ function M.new(source: string): Queue
   local lastSeq = 0
 
   local function publish()
-    noctalia.state.set(keys.CMD_PREFIX .. source, { cmds = pending })
+    noctalia.state.set(`{keys.CMD_PREFIX}{source}`, { cmds = pending })
   end
 
   -- The service confirms a number at once and sends its result later, so the queue shrinks by
   -- number and a callback waits for its own result.
-  noctalia.state.watch(keys.ACK_PREFIX .. source, function(ack)
+  noctalia.state.watch(`{keys.ACK_PREFIX}{source}`, function(ack)
     if type(ack) ~= "table" then
       return
     end

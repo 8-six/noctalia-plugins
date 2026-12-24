@@ -4,11 +4,6 @@
 
 local tokens = require("../lib/tokens.luau")
 
-local MAX_CORNER_SCALE = 2
-local HERO_RATIO = 1.7 -- the number a card is about, beside a header
-
-local SPACE, TYPE = tokens.SPACE, tokens.TYPE
-
 type Sizes = {
   hero: number,
   header: number, -- one of several numbers
@@ -17,6 +12,11 @@ type Sizes = {
   caption: number,
   mini: number, -- axes, legends and hints
 }
+
+local MAX_CORNER_SCALE = 2
+local HERO_RATIO = 1.7 -- the number a card is about, beside a header
+
+local SPACE, TYPE = tokens.SPACE, tokens.TYPE
 
 local SIZES: { [string]: number } = {
   hero = TYPE.header * HERO_RATIO,
@@ -35,7 +35,7 @@ local M = {
   FOCUS_BORDER = tokens.FOCUS_BORDER,
   THICK_BORDER = tokens.THICK_BORDER,
   CONTROL = tokens.CONTROL,
-  GLYPH = table.freeze({ xs = TYPE.mini, sm = TYPE.body, lg = TYPE.header, xl = 2 * TYPE.title }), -- md is the default,
+  GLYPH = table.freeze({ xs = TYPE.mini, sm = TYPE.body, lg = TYPE.header, xl = 2 * TYPE.title }), -- md is the default
 }
 
 local cornerScale, textScale, uiScale = 1, 1, 1

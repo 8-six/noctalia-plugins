@@ -36,7 +36,7 @@ local EMPTY_VALUES: { [string]: string } = { regex = ".*", glob = "*", sqlstring
 
 local M = { ALL = ALL }
 
-function M.defaultFormat(dsType: string?): string
+local function defaultFormat(dsType: string?): string
   for _, entry in DEFAULT_FORMATS do
     if string.find(dsType or "", entry.match, 1, true) then
       return entry.format
@@ -69,7 +69,7 @@ end
 local function quoted(quote: string, escape: (string) -> string): Formatter
   return function(values)
     return mapConcat(values, ",", function(value)
-      return quote .. escape(value) .. quote
+      return `{quote}{escape(value)}{quote}`
     end)
   end
 end
@@ -125,7 +125,7 @@ local FORMATTERS: { [string]: Formatter } = {
     return `({terms})`
   end,
   glob = function(values)
-    return if #values == 1 then values[1] else "{" .. table.concat(values, ",") .. "}"
+    return if #values == 1 then values[1] else `\{{table.concat(values, ",")}}`
   end,
 }
 
@@ -141,7 +141,7 @@ local function knownOptions(var: Var): { string }
   return known
 end
 
-function M.formatValue(var: Var, format: string?, dsType: string?): string
+local function formatValue(var: Var, format: string?, dsType: string?): string
   local isAll = M.isAll(var)
 
   if isAll and var.allValue and var.allValue ~= "" then
@@ -149,7 +149,7 @@ function M.formatValue(var: Var, format: string?, dsType: string?): string
   end
 
   local values = if isAll then knownOptions(var) else var.values
-  local name = format or M.defaultFormat(dsType)
+  local name = format or defaultFormat(dsType)
 
   if #values == 0 then
     return EMPTY_VALUES[name] or ""
@@ -167,7 +167,7 @@ local function lookup(context: Context, name: string, format: string?): string?
 
   local var = context.vars[name]
 
-  return if var then M.formatValue(var, util.asText(format), context.dsType) else nil
+  return if var then formatValue(var, util.asText(format), context.dsType) else nil
 end
 
 function M.text(text: string, context: Context): string

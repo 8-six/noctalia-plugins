@@ -28,26 +28,26 @@ end
 function M.run(): boolean
   local dir = noctalia.pluginDataDir()
 
-  if dir == nil or noctalia.fileExists(dir .. "/config.json") then
+  if dir == nil or noctalia.fileExists(`{dir}/config.json`) then
     return false
   end
 
   local old = `{string.gsub(dir, "/[^/]+/?$", "")}/{OLD_FOLDER}`
 
-  if not noctalia.fileExists(old .. "/config.json") then
+  if not noctalia.fileExists(`{old}/config.json`) then
     return false
   end
 
-  if noctalia.fileExists(old .. "/secrets") then
-    noctalia.mkdirAll(dir .. "/secrets")
+  if noctalia.fileExists(`{old}/secrets`) then
+    noctalia.mkdirAll(`{dir}/secrets`)
 
-    for _, name in noctalia.listDir(old .. "/secrets") or {} do
+    for _, name in noctalia.listDir(`{old}/secrets`) or {} do
       copy(`{old}/secrets/{name}`, `{dir}/secrets/{name}`)
     end
   end
 
   -- Last, because a config.json here means the migration is done.
-  return copy(old .. "/config.json", dir .. "/config.json")
+  return copy(`{old}/config.json`, `{dir}/config.json`)
 end
 
 return table.freeze(M)

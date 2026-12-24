@@ -3,21 +3,22 @@
 
 local connections = require("./connections.luau")
 local context = require("./context.luau")
+local dashboard = require("../lib/dashboard.luau")
 local footer = require("./footer.luau")
 local kit = require("../ui/kit.luau")
 local picker = require("./picker.luau")
-local queryForm = require("./queryform.luau")
+local queryform = require("./queryform.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
 type Panel = context.Panel
-type PanelEntry = { id: number, title: string, type: string, supported: boolean }
+type PanelEntry = dashboard.PanelEntry
 type Listing = { uid: string, title: string, url: string, connection: string, panels: { PanelEntry } }
 
 type Form = {
-  tab: string, -- grafana or query
+  tab: "grafana" | "query",
   typed: string, -- a link, or what to search for
   problem: string?,
   missingBase: string?, -- a link to a Grafana with no connection yet
@@ -69,11 +70,11 @@ local function finish(self: Panel, reply: types.Reply)
   local message = noctalia.trp("add.done", #ids)
 
   if #util.asTable(reply.problems) > 0 then
-    message ..= " " .. noctalia.trp("add.problems", #reply.problems)
+    message ..= ` {noctalia.trp("add.problems", #reply.problems)}`
   end
 
   if reply.relativized then
-    message ..= " " .. noctalia.tr("add.relativized")
+    message ..= ` {noctalia.tr("add.relativized")}`
   end
 
   context.say(self, message)
@@ -155,7 +156,7 @@ local function panelRow(self: Panel, form: Form, entry: PanelEntry, isAdded: boo
   local key = `panel{entry.id}`
   local isChosen = form.chosen[entry.id] == true
   local kind = if picker.GLYPHS[entry.type] then noctalia.tr(`type.{entry.type}`) else entry.type
-  local detail = if not entry.supported
+  local detail = if not entry.isSupported
     then noctalia.tr("add.unsupported", { type = kind })
     elseif isAdded then `{kind} · {noctalia.tr("add.already")}`
     else kind
@@ -168,10 +169,10 @@ local function panelRow(self: Panel, form: Form, entry: PanelEntry, isAdded: boo
     paddingH = style.SPACE.md,
     align = "center",
     radius = style.radius(style.RADIUS.md),
-    fill = if isChosen then "primary/0.14" elseif form.hovered == key and entry.supported then HOVER else CLEAR,
+    fill = if isChosen then "primary/0.14" elseif form.hovered == key and entry.isSupported then HOVER else CLEAR,
     onHover = hoverOf(self, form, key),
-    opacity = if entry.supported then 1 else 0.5,
-    onClick = if entry.supported
+    opacity = if entry.isSupported then 1 else 0.5,
+    onClick = if entry.isSupported
       then function()
         form.chosen[entry.id] = if isChosen then nil else true
         context.invalidate(self)
@@ -212,7 +213,7 @@ local function chooseAll(self: Panel, form: Form, listing: Listing, isOn: boolea
   form.chosen = {}
 
   for _, entry in listing.panels do
-    if isOn and entry.supported and not added[entry.id] then
+    if isOn and entry.isSupported and not added[entry.id] then
       form.chosen[entry.id] = true
     end
   end
@@ -250,7 +251,7 @@ local function drawListing(self: Panel, form: Form, listing: Listing): UiNode
   local hasSome, hasNew = #ids > 0, false
 
   for _, entry in listing.panels do
-    hasNew = hasNew or (entry.supported and not added[entry.id])
+    hasNew = hasNew or (entry.isSupported and not added[entry.id])
   end
 
   return ui.column({ key = "listing", flexGrow = 1, gap = style.SPACE.md }, {
@@ -298,10 +299,9 @@ local function search(self: Panel, form: Form)
   context.invalidate(self)
 end
 
-local function typed(self: Panel, form: Form, value: string)
+local function readTyped(self: Panel, form: Form, value: string)
   form.typed = value
   form.problem, form.missingBase = nil, nil
-
   form.isSearching = false
 
   if not isLink(value) and form.connection then
@@ -368,7 +368,7 @@ local function sourceRow(self: Panel, form: Form): UiNode
   local inputWidth = if form.connection then width - CONNECTION_WIDTH - style.SPACE.md else width
 
   local input = kit.input(`source{self.revision}`, form.typed, noctalia.tr("add.source_ph"), function(value)
-    typed(self, form, value)
+    readTyped(self, form, value)
   end, {
     focus = true,
     onSubmit = function()
@@ -484,12 +484,13 @@ end
 
 function M.setTab(self: Panel, tab: string)
   local form = formOf(self)
-  form.tab, form.listing, form.problem = tab, nil, nil
+  form.tab = if tab == "query" then "query" else "grafana"
+  form.listing, form.problem = nil, nil
   self.preview = nil
   self.revision += 1
 
-  if tab == "query" then
-    queryForm.resume(self)
+  if form.tab == "query" then
+    queryform.resume(self)
   end
 
   context.invalidate(self)
@@ -502,7 +503,7 @@ function M.draw(self: Panel): UiNode
   if form.listing then
     content = drawListing(self, form, form.listing)
   elseif form.tab == "query" then
-    content = queryForm.draw(self, function(reply)
+    content = queryform.draw(self, function(reply)
       finish(self, reply)
     end)
   else

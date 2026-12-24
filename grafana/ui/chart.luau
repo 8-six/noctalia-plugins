@@ -41,6 +41,8 @@ type Plot = {
   drawn: { [number]: UiNode }, -- the lines, by the series pointed at (0 for none)
 }
 
+type Stroke = { index: number, color: string, opacity: number, fill: number }
+
 local SPARK_WIDTH = 2
 local DAY_MS = 86400000
 local ANTIALIAS = 0.5
@@ -228,8 +230,6 @@ function M.color(model: Model, index: number, look: looks.Look): string
 end
 
 -- ── Lines ───────────────────────────────────────────────────────────────────
-
-type Stroke = { index: number, color: string, opacity: number, fill: number }
 
 local function strokeOf(props: Props, index: number, isAlone: boolean): Stroke
   local look, hint = props.look, props.state.hint

@@ -1,18 +1,15 @@
 --!strict
 -- Passwords and tokens. Only the service uses this module, and they stay in its memory: never in
 -- noctalia.state, the log or JSON.
---   keyring   secret-tool (libsecret); the value goes through its stdin, never the command line
---   file      <plugin data>/secrets/<id>, mode 0600
---   external  a file you manage (pass, sops), read only
 
 local log = require("../lib/log.luau")
 local types = require("../lib/types.luau")
 
 type Connection = types.Connection
 
-export type Vault = { cache: { [string]: string } }
-export type OnSecret = (secret: string?, err: string?) -> ()
-export type OnStored = (ok: boolean, err: string?, backend: string) -> ()
+export type Vault = { cache: { [string]: string? } }
+type OnSecret = (secret: string?, err: string?) -> ()
+type OnStored = (ok: boolean, err: string?, backend: string) -> ()
 
 -- The attribute the old plugin id used: changing it would orphan saved passwords.
 local KEYRING_APP = "noctalia-grafana"
@@ -59,7 +56,7 @@ end
 local function lookUpKeyring(id: string, onSecret: OnSecret)
   local command = { "secret-tool", "lookup", "application", KEYRING_APP, "connection", id }
 
-  local started = noctalia.runAsync(command, function(result)
+  local isStarted = noctalia.runAsync(command, function(result)
     if result.exitCode == 0 and result.stdout ~= "" then
       onSecret((string.gsub(result.stdout, "[\r\n]+$", "")), nil)
     else
@@ -67,11 +64,15 @@ local function lookUpKeyring(id: string, onSecret: OnSecret)
     end
   end, LOOKUP_TIMEOUT_MS)
 
-  if not started then
+  if not isStarted then
     onSecret(nil, "keyring_unavailable")
   end
 end
 
+-- Where the secret is depends on `connection.secretStore`:
+--   keyring   secret-tool (libsecret); the value goes through its stdin, never the command line
+--   file      <plugin data>/secrets/<id>, mode 0600
+--   external  a file you manage (pass, sops), read only
 function M.get(vault: Vault, connection: Connection, onSecret: OnSecret)
   local id = connection.id
 
@@ -106,9 +107,9 @@ local function storeInFile(vault: Vault, connection: Connection, secret: string,
     return
   end
 
-  local madeDir, dirErr = noctalia.mkdirAll((string.gsub(path, "/[^/]+$", "")))
+  local hasDir, dirErr = noctalia.mkdirAll((string.gsub(path, "/[^/]+$", "")))
 
-  if not madeDir then
+  if not hasDir then
     onStored(false, dirErr, "file")
     return
   end
@@ -136,7 +137,7 @@ local function storeInKeyring(vault: Vault, connection: Connection, secret: stri
 
   local command = { "sh", "-c", STORE_SCRIPT, "sh", temporary, `Grafana: {connection.name}`, KEYRING_APP, id }
 
-  local started = noctalia.runAsync(command, function(result)
+  local isStarted = noctalia.runAsync(command, function(result)
     removeFile(temporary)
 
     if result.exitCode ~= 0 then
@@ -151,7 +152,7 @@ local function storeInKeyring(vault: Vault, connection: Connection, secret: stri
     onStored(true, nil, "keyring")
   end, STORE_TIMEOUT_MS)
 
-  if not started then
+  if not isStarted then
     removeFile(temporary)
     storeInFile(vault, connection, secret, onStored)
   end

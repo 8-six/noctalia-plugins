@@ -43,7 +43,7 @@ end
 
 local function header(title: string): UiNode
   local state = viewer.state(view, 1)
-  local isOld = state ~= nil and (state.stale or state.status == "error") and state.fetchedAt ~= nil
+  local isOld = state ~= nil and (state.isStale or state.status == "error") and state.fetchedAt ~= nil
   local children = {
     ui.label({
       text = title,

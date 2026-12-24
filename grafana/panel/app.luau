@@ -16,10 +16,10 @@ local interaction = require("../lib/interaction.luau")
 local keys = require("../lib/keys.luau")
 local kit = require("../ui/kit.luau")
 local looks = require("../lib/look.luau")
-local modelText = require("../ui/text.luau")
 local motion = require("../ui/motion.luau")
 local resize = require("./resize.luau")
 local style = require("../ui/style.luau")
+local text = require("../ui/text.luau")
 local tokens = require("../lib/tokens.luau")
 local types = require("../lib/types.luau")
 local urlparse = require("../lib/urlparse.luau")
@@ -35,6 +35,8 @@ export type App = {
   second: () -> (),
   ipc: (event: string, payload: string) -> (),
 }
+
+type Screen = { title: (() -> string)?, draw: () -> UiNode, back: (() -> ())? }
 
 local HEARTBEAT_SECONDS = 30
 local AGE_SECONDS = 15
@@ -121,7 +123,7 @@ local function headlineOf(state: types.CardState?): string?
   local series = if model.series then model.series[1] else nil
   local value = if first then first.value elseif series then series.last else nil
 
-  return if value then modelText.value(value, model.unit, model.decimals) else nil
+  return if value then text.value(value, model.unit, model.decimals) else nil
 end
 
 local function copyValue(self: Panel, card: Card)
@@ -206,8 +208,6 @@ local function cardActions(self: Panel): cardView.Actions
 end
 
 -- ── Drawing ─────────────────────────────────────────────────────────────────
-
-type Screen = { title: (() -> string)?, draw: () -> UiNode, back: (() -> ())? }
 
 -- What the header, a warning and a message leave for the grid.
 local function gridRoom(self: Panel): number
@@ -308,7 +308,6 @@ end
 
 local function homeOf(self: Panel): chrome.Home
   local columns = grid.columns(self)
-
   local config = self.config
 
   return {
@@ -424,9 +423,9 @@ local function watchCards(self: Panel)
     end
 
     self.watched[id] = true
-    self.states[id] = noctalia.state.get(keys.CARD_PREFIX .. id)
+    self.states[id] = noctalia.state.get(`{keys.CARD_PREFIX}{id}`)
 
-    noctalia.state.watch(keys.CARD_PREFIX .. id, function(state)
+    noctalia.state.watch(`{keys.CARD_PREFIX}{id}`, function(state)
       self.states[id] = state
       context.invalidate(self)
     end)
@@ -610,7 +609,7 @@ local function second(self: Panel, count: number)
   end
 end
 
-function M.new(source: string, isExpanded: boolean, width: number): App
+function M.new(source: context.Source, isExpanded: boolean, width: number): App
   local self = context.new(source, isExpanded, width)
   local known = screens(self)
   local seconds = 0

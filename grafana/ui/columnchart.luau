@@ -37,6 +37,16 @@ type Plot = {
   bars: { [string]: UiNode }, -- the drawn columns by the series picked and pointed at
 }
 
+type Bar = {
+  x: number,
+  width: number,
+  from: number,
+  to: number,
+  group: number,
+  category: number,
+  isEnd: boolean, -- the far end of the column, which is the rounded one
+}
+
 local COLUMN_SHARE, MAX_COLUMN = 0.66, 36
 local GROUP_GAP, MIN_GROUP_STEP = 2, 6
 local LABEL_ROOM = style.SPACE.md
@@ -206,16 +216,6 @@ local function plotOf(props: Props, columns: ColumnsModel): Plot
 end
 
 -- ── Columns ─────────────────────────────────────────────────────────────────
-
-type Bar = {
-  x: number,
-  width: number,
-  from: number,
-  to: number,
-  group: number,
-  category: number,
-  isEnd: boolean, -- the far end of the column, which is the rounded one
-}
 
 local function addBar(layers: { UiNode }, props: Props, plot: Plot, bar: Bar)
   local top = plot.height * (1 - plotlib.fractionOf(plot.scale, math.max(bar.from, bar.to)))

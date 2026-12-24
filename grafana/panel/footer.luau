@@ -21,8 +21,8 @@ end
 
 -- Leaves at once when nothing changed; otherwise the footer turns into the question.
 function M.leave(self: Panel, isDirty: boolean, view: string)
-  if isDirty and self.isConfirming ~= LEAVING then
-    self.isConfirming = LEAVING
+  if isDirty and self.confirming ~= LEAVING then
+    self.confirming = LEAVING
     context.invalidate(self)
   else
     context.go(self, view)
@@ -30,7 +30,7 @@ function M.leave(self: Panel, isDirty: boolean, view: string)
 end
 
 function M.question(self: Panel, view: string): UiNode?
-  if self.isConfirming ~= LEAVING then
+  if self.confirming ~= LEAVING then
     return nil
   end
 
@@ -39,7 +39,7 @@ function M.question(self: Panel, view: string): UiNode?
     ui.label({ text = noctalia.tr("common.unsaved"), fontSize = style.TYPE.body }),
   }, {
     kit.button("keep", noctalia.tr("common.keep_editing"), nil, "ghost", function()
-      self.isConfirming = nil
+      self.confirming = nil
       context.invalidate(self)
     end),
     kit.button("discard", noctalia.tr("common.discard"), "trash", "destructive", function()
@@ -49,7 +49,7 @@ function M.question(self: Panel, view: string): UiNode?
 end
 
 function M.deleteButton(self: Panel, run: () -> ()): UiNode
-  local isArmed = self.isConfirming == "delete"
+  local isArmed = self.confirming == "delete"
 
   return kit.button(
     "delete",

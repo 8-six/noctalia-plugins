@@ -3,6 +3,8 @@
 -- "Effect" springs (opacity, color, numbers) stop at the target and never pass it.
 
 export type Spec = { damping: number, stiffness: number, isEffect: boolean }
+export type Animator = { isEnabled: boolean, speed: number, springs: { [string]: Spring } }
+
 type Spring = {
   value: number,
   velocity: number,
@@ -12,7 +14,6 @@ type Spring = {
   spec: Spec,
   isUsed: boolean,
 }
-export type Animator = { isEnabled: boolean, speed: number, springs: { [string]: Spring } }
 
 local STEP_SECONDS = 1 / 240 -- fixed step, so the curve does not depend on the frame rate
 local MAX_FRAME_SECONDS = 0.064 -- a long frame is a pause, not a jump

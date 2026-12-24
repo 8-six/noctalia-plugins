@@ -11,6 +11,7 @@ local models = require("../lib/model.luau")
 local query = require("../lib/query.luau")
 local timerange = require("../lib/timerange.luau")
 local types = require("../lib/types.luau")
+local units = require("../lib/units.luau")
 local util = require("../lib/util.luau")
 local variables = require("./variables.luau")
 
@@ -24,17 +25,31 @@ export type Result = {
   varOptions: { [string]: { string } }?,
   effective: card.Effective,
 }
-export type OnResult = (Result) -> ()
 
 -- maxAgeMs > 0 accepts an answer that recent instead of asking again.
 export type Options = { maxAgeMs: number }
+
+type OnResult = (Result) -> ()
+
+-- The width a card asks its data for, and how many columns it draws.
+type Size = { read width: number, read buckets: number }
+
+type Step = {
+  app: App,
+  card: types.Card,
+  connection: types.Connection,
+  effective: card.Effective,
+  options: Options,
+  fail: (kind: string?, message: string?, var: string?) -> (),
+  done: OnResult,
+}
 
 -- The host ends a request at 30 seconds without saying why. A little less names the reason.
 local QUERY_TIMEOUT_MS = 28000
 local RESPONSE_TTL_MS = 60000
 local FULL_SPAN = 2
-local WIDE = table.freeze({ width = 760, buckets = 240 })
-local NARROW = table.freeze({ width = 380, buckets = 120 })
+local WIDE: Size = table.freeze({ width = 760, buckets = 240 })
+local NARROW: Size = table.freeze({ width = 380, buckets = 120 })
 
 local M = {}
 
@@ -46,19 +61,15 @@ local function localOffsetMs(): number
   return (now - os.time(utc)) * 1000
 end
 
-function M.separator(): string
-  return if noctalia.tr("fmt.decimal_sep") == "," then "," else "."
-end
-
-local function resolveRange(effective: card.Effective): (number?, number?)
-  local fromMs, toMs = timerange.resolve(effective.from, effective.to, noctalia.nowMs(), localOffsetMs())
+local function resolveRange(effective: card.Effective): timerange.Span?
+  local span = timerange.resolve(effective.from, effective.to, noctalia.nowMs(), localOffsetMs())
   local shiftMs = (util.parseDuration(effective.spec.timeShift) or 0) * 1000
 
-  if fromMs == nil or toMs == nil then
-    return nil, nil
+  if span == nil then
+    return nil
   end
 
-  return fromMs - shiftMs, toMs - shiftMs
+  return { fromMs = span.fromMs - shiftMs, toMs = span.toMs - shiftMs }
 end
 
 local function forgetOldResponses(app: App)
@@ -113,26 +124,19 @@ local function runQuery(
   end)
 end
 
-type Step = {
-  app: App,
-  card: types.Card,
-  connection: types.Connection,
-  effective: card.Effective,
-  options: Options,
-  fail: (kind: string?, message: string?, var: string?) -> (),
-  done: OnResult,
-}
+local function sizeOf(target: types.Card): Size
+  return if target.span == FULL_SPAN then WIDE else NARROW
+end
 
-local function readAnswer(step: Step, response: client.Response, fromMs: number, toMs: number)
+local function readAnswer(step: Step, response: client.Response, span: timerange.Span)
   if not response.ok then
     step.fail(response.error, response.message)
     return
   end
 
   local parsed = frames.parse(response.data)
-  local size = if step.card.span == FULL_SPAN then WIDE else NARROW
-  local modelOptions = { buckets = size.buckets, separator = M.separator() }
-  local model = models.build(step.effective, parsed, fromMs, toMs, modelOptions)
+  local modelOptions = { buckets = sizeOf(step.card).buckets, separator = units.separator() }
+  local model = models.build(step.effective, parsed, span.fromMs, span.toMs, modelOptions)
   local isBroken = #parsed.errors > 0 and not models.hasData(model)
   step.done({
     model = if isBroken then nil else model,
@@ -143,9 +147,9 @@ local function readAnswer(step: Step, response: client.Response, fromMs: number,
   })
 end
 
-local function ask(step: Step, known: query.Datasources, fromMs: number, toMs: number)
-  local size = if step.card.span == FULL_SPAN then WIDE else NARROW
-  local body, failure = query.build(step.effective, known, fromMs, toMs, size.width)
+local function ask(step: Step, known: query.Datasources, span: timerange.Span)
+  local width = sizeOf(step.card).width
+  local body, failure = query.build(step.effective, known, span.fromMs, span.toMs, width)
 
   if body == nil then
     local problem: query.Failure = failure or { kind = "no_queries" }
@@ -155,15 +159,15 @@ local function ask(step: Step, known: query.Datasources, fromMs: number, toMs: n
   end
 
   runQuery(step.app, step.connection, body, step.options, function(response)
-    readAnswer(step, response, fromMs, toMs)
+    readAnswer(step, response, span)
   end)
 end
 
 local function prepare(step: Step, known: query.Datasources)
   local effective = step.effective
-  local fromMs, toMs = resolveRange(effective)
+  local span = resolveRange(effective)
 
-  if fromMs == nil or toMs == nil then
+  if span == nil then
     step.fail("bad_range", `{effective.from} → {effective.to}`)
     return
   end
@@ -173,15 +177,15 @@ local function prepare(step: Step, known: query.Datasources)
     source = step.card.source,
     effective = effective,
     known = known,
-    fromMs = fromMs,
-    toMs = toMs,
+    fromMs = span.fromMs,
+    toMs = span.toMs,
   }
 
   variables.resolve(step.app, job, function(name, reason)
     if name then
       step.fail("var_unresolved", reason, name)
     else
-      ask(step, known, fromMs, toMs)
+      ask(step, known, span)
     end
   end)
 end

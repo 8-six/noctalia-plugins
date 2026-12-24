@@ -17,8 +17,20 @@ export type Link = {
   orgId: number?,
   vars: { [string]: { string } },
   varOrder: { string },
-  solo: boolean,
+  isSolo: boolean,
 }
+
+type Target = {
+  base: string,
+  uid: string,
+  slug: string?,
+  panelId: number?,
+  from: string?,
+  to: string?,
+  vars: { [string]: { string } }?,
+}
+
+type Path = { prefix: string, isSolo: boolean, uid: string, slug: string? }
 
 local VAR_PREFIX = "var-"
 local PANEL_KEYS: { [string]: boolean } = { viewPanel = true, editPanel = true, panelId = true }
@@ -71,8 +83,6 @@ local function readParam(link: Link, key: string, value: string)
   end
 end
 
-type Path = { prefix: string, solo: boolean, uid: string, slug: string? }
-
 -- Finds /d/ or /d-solo/; whatever comes before it is the subpath.
 local function splitPath(path: string): (Path?, string?)
   for _, kind in { "d%-solo", "d" } do
@@ -80,7 +90,8 @@ local function splitPath(path: string): (Path?, string?)
 
     if prefix and uid and rest then
       local slug = string.match(rest, "^/([^/]+)")
-      return { prefix = prefix, solo = kind ~= "d", uid = decode(uid), slug = if slug then decode(slug) else nil }, nil
+      return { prefix = prefix, isSolo = kind ~= "d", uid = decode(uid), slug = if slug then decode(slug) else nil },
+        nil
     end
   end
 
@@ -116,7 +127,7 @@ function M.parse(raw: string): (Link?, string?)
     slug = path.slug,
     vars = {},
     varOrder = {},
-    solo = path.solo,
+    isSolo = path.isSolo,
   }
 
   for pair in string.gmatch(query or "", "[^&]+") do
@@ -144,16 +155,6 @@ local function varParams(vars: { [string]: { string } }): { string }
 
   return params
 end
-
-export type Target = {
-  base: string,
-  uid: string,
-  slug: string?,
-  panelId: number?,
-  from: string?,
-  to: string?,
-  vars: { [string]: { string } }?,
-}
 
 function M.build(target: Target): string
   local params = {}

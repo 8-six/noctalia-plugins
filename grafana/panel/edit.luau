@@ -6,6 +6,7 @@ local cardlib = require("../lib/card.luau")
 local context = require("./context.luau")
 local footer = require("./footer.luau")
 local grid = require("./grid.luau")
+local interpolate = require("../lib/interpolate.luau")
 local kit = require("../ui/kit.luau")
 local layout = require("../lib/layout.luau")
 local looks = require("../lib/look.luau")
@@ -34,7 +35,6 @@ local FORM_WIDTH = 640 -- beside the preview, in the large panel
 local MAX_OPTIONS = 40
 local EDITOR_HEIGHT = 130
 local OVERRIDES = table.freeze({ "title", "type", "unit", "decimals", "min", "max", "isStacked" })
-local ALL = "$__all"
 local DRAGGED: { [string]: string } = { span = "size", height = "bodyHeight" }
 local FOLLOW = "" -- a choice left to the settings
 -- What each kind of chart can choose for itself.
@@ -45,7 +45,6 @@ local LOOK_FIELDS: { [string]: { string } } = {
   gauge = { "gauge" },
 }
 local QUARTERS = 4
-local UNITS = 12 -- of a row, as in lib/layout.luau
 local FULL, HALF = "2", "1"
 
 local M = {}
@@ -340,7 +339,7 @@ local function lookTab(self: Panel, form: Form, card: Card, inner: number): { Ui
 end
 
 local function toggled(values: { string }, var: types.Var, option: string): { string }
-  if option == ALL or not var.multi then
+  if option == interpolate.ALL or not var.multi then
     return { option }
   end
 
@@ -350,7 +349,7 @@ local function toggled(values: { string }, var: types.Var, option: string): { st
   for _, value in values do
     if value == option then
       wasOn = true
-    elseif value ~= ALL then
+    elseif value ~= interpolate.ALL then
       table.insert(result, value)
     end
   end
@@ -359,7 +358,7 @@ local function toggled(values: { string }, var: types.Var, option: string): { st
     table.insert(result, option)
   end
 
-  return if #result == 0 and var.includeAll then { ALL } else result
+  return if #result == 0 and var.includeAll then { interpolate.ALL } else result
 end
 
 local function typedValues(value: string, var: types.Var): { string }
@@ -373,7 +372,7 @@ local function typedValues(value: string, var: types.Var): { string }
     end
   end
 
-  return if #values == 0 and var.includeAll then { ALL } else values
+  return if #values == 0 and var.includeAll then { interpolate.ALL } else values
 end
 
 local function variableField(self: Panel, form: Form, var: types.Var, known: { string }?, inner: number): UiNode
@@ -383,7 +382,7 @@ local function variableField(self: Panel, form: Form, var: types.Var, known: { s
   local list = if var.options and #var.options > 0 then var.options else known or {}
 
   if #list == 0 then
-    local typed = if current[1] == ALL then "" else table.concat(current, ", ")
+    local typed = if current[1] == interpolate.ALL then "" else table.concat(current, ", ")
 
     local input = kit.input(
       `var:{name}{self.revision}`,
@@ -401,7 +400,7 @@ local function variableField(self: Panel, form: Form, var: types.Var, known: { s
   local options: { kit.Option } = {}
 
   if var.includeAll then
-    table.insert(options, { value = ALL, label = noctalia.tr("edit.all") })
+    table.insert(options, { value = interpolate.ALL, label = noctalia.tr("edit.all") })
   end
 
   for i = 1, math.min(#list, MAX_OPTIONS) do
@@ -686,7 +685,7 @@ local function drawPreview(self: Panel, form: Form, card: Card, width: number, i
   }
 
   local room = if isWide then width - 2 * preview.STAGE_PADDING else width
-  local step = (room + look.gap) / UNITS
+  local step = (room + look.gap) / layout.UNITS
 
   return preview.stage(self, {
     title = util.asText(patch.overrides.title) or cardlib.title(card),

@@ -1,4 +1,5 @@
 --!strict
+-- Numbers with their units, and the severity of a threshold.
 
 local testing = require("../../.tools/testing.luau")
 

@@ -54,7 +54,7 @@ end
 local function recordSuccess(app: App, card: Card, runtime: Runtime, result: pipeline.Result)
   local now = noctalia.nowMs()
   local effective = result.effective
-  runtime.status, runtime.failures, runtime.stale = "ok", 0, false
+  runtime.status, runtime.failures, runtime.isStale = "ok", 0, false
   runtime.errorKind, runtime.error, runtime.errorVar = nil, nil, nil
   runtime.model, runtime.fetchedAt = result.model, now
   runtime.varOptions = result.varOptions
@@ -64,22 +64,23 @@ local function recordSuccess(app: App, card: Card, runtime: Runtime, result: pip
   cache.write(app, card.id)
 end
 
-function M.fetch(app: App, card: Card)
+local function fetch(app: App, card: Card)
   local runtime = apps.runtimeOf(app, card.id)
 
-  if runtime.inflight then
+  if runtime.isFetching then
     return
   end
 
-  runtime.inflight = true
+  runtime.isFetching = true
   apps.publishCard(app, card.id)
 
   pipeline.load(app, card, { maxAgeMs = 0 }, function(result)
+    -- The card was deleted in the meantime.
     if app.runtime[card.id] ~= runtime then
       return
-    end -- deleted meanwhile
+    end
 
-    runtime.inflight = false
+    runtime.isFetching = false
 
     if result.model then
       recordSuccess(app, card, runtime, result)
@@ -106,7 +107,7 @@ end
 function M.tick(app: App)
   local now = noctalia.nowMs()
   client.tick(app.client, now)
-  local panelIsOpen = isPanelOpen(app, now)
+  local isAnyOpen = isPanelOpen(app, now)
   local started = 0
 
   for _, id in app.config.layout.order do
@@ -115,12 +116,12 @@ function M.tick(app: App)
     end
 
     local runtime = apps.runtimeOf(app, id)
-    local isShown = panelIsOpen or (app.subscribers[id] or 0) > now
-    local card = if isShown and not runtime.inflight and now >= runtime.nextAt then apps.findCard(app, id) else nil
+    local isShown = isAnyOpen or (app.subscribers[id] or 0) > now
+    local card = if isShown and not runtime.isFetching and now >= runtime.nextAt then apps.findCard(app, id) else nil
 
     if card then
       started += 1
-      M.fetch(app, card)
+      fetch(app, card)
     end
   end
 end
@@ -129,7 +130,7 @@ end
 function M.refresh(app: App, id: string?)
   local isEvery = id == nil or id == "" or id == "all"
   local untilMs = noctalia.nowMs() + MANUAL_WINDOW_MS
-  local resumed = false
+  local hasResumed = false
 
   for _, card in app.config.cards do
     if not isEvery and card.id ~= id then
@@ -141,11 +142,11 @@ function M.refresh(app: App, id: string?)
 
     if app.authStopped[card.connection] then
       app.authStopped[card.connection] = nil
-      resumed = true
+      hasResumed = true
     end
   end
 
-  if resumed then
+  if hasResumed then
     apps.publishConfig(app)
   end
 end
@@ -157,12 +158,12 @@ function M.heartbeat(app: App, value: any): boolean
   end
 
   local now = noctalia.nowMs()
-  local justOpened = false
+  local hasJustOpened = false
 
   if value.open ~= nil then
     local wasOpen = (app.openUntil[value.id] or 0) > now
     app.openUntil[value.id] = if value.open then now + SUBSCRIPTION_MS else 0
-    justOpened = value.open and not wasOpen
+    hasJustOpened = value.open and not wasOpen
   end
 
   for _, id in value.cards or {} do
@@ -173,7 +174,7 @@ function M.heartbeat(app: App, value: any): boolean
     end
   end
 
-  return justOpened
+  return hasJustOpened
 end
 
 -- After suspend the network may still be coming back.

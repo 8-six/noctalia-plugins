@@ -16,7 +16,7 @@ export type Tick = { y: number, label: string }
 export type Mark = { x: number, width: number, label: string }
 export type Reading = { index: number, name: string, value: number, label: string, color: string, change: string? }
 
-export type TooltipProps = {
+type TooltipProps = {
   title: string,
   readings: { Reading },
   nearest: number?, -- the series closest to the pointer
@@ -24,6 +24,16 @@ export type TooltipProps = {
   plotWidth: number,
   plotHeight: number,
   hint: string?,
+}
+
+type PointerProps = {
+  width: number,
+  height: number,
+  steps: number, -- how many columns there are
+  isCentered: boolean, -- a column has a width, a sample does not
+  state: interaction.State,
+  events: interaction.Events,
+  placeOf: (column: number) -> number, -- what a click on a column pins
 }
 
 -- Widths of characters by font size, on the wide side: the host does not measure text for a plugin.
@@ -284,16 +294,6 @@ function M.pin(x: number, height: number): { UiNode }
     ),
   }
 end
-
-export type PointerProps = {
-  width: number,
-  height: number,
-  steps: number, -- how many columns there are
-  isCentered: boolean, -- a column has a width, a sample does not
-  state: interaction.State,
-  events: interaction.Events,
-  placeOf: (column: number) -> number, -- what a click on a column pins
-}
 
 -- An empty graph covers the plot only to hear the pointer. The row around it takes the click, at the
 -- column the pointer was last seen on, because a graph takes none.

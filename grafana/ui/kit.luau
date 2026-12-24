@@ -5,15 +5,16 @@
 local style = require("./style.luau")
 local tokens = require("../lib/tokens.luau")
 
+export type Option = { value: string, label: string, glyph: string? }
+
+type Variant = "default" | "primary" | "secondary" | "destructive" | "outline" | "ghost"
+
 local SPACE, TYPE = style.SPACE, style.TYPE
 local EDITOR_PADDING = SPACE.xs
 local CHARACTER = 0.54 -- of the font size, on average
 local CHOICE_PADDING, CHOICE_GLYPH = 2 * SPACE.md, tokens.TYPE.body + SPACE.sm -- inside the host's button
 local TILE = 72
 local BADGE = 2 * style.CONTROL.sm
-
-export type Option = { value: string, label: string, glyph: string? }
-type Variant = "default" | "primary" | "secondary" | "destructive" | "outline" | "ghost"
 
 local M = { BANNER_HEIGHT = style.CONTROL.md + 2 * SPACE.sm } -- with buttons in it, and the same without
 
@@ -258,7 +259,7 @@ function M.choices(
 end
 
 -- The width of equal cells that share a row, at least `least` wide, in rows as even as they can be.
-function M.fitting(count: number, width: number, least: number): number
+local function fitting(count: number, width: number, least: number): number
   local fits = math.clamp((width + SPACE.sm) // (least + SPACE.sm), 1, math.max(1, count))
   local columns = math.ceil(count / math.ceil(count / fits))
 
@@ -273,7 +274,7 @@ function M.choice(key: string, options: { Option }, selected: string?, onPick: (
     widest = math.max(widest, labelWidth(option))
   end
 
-  local size = M.fitting(#options, width, widest)
+  local size = fitting(#options, width, widest)
   local columns = (width + SPACE.sm + 1) // (size + SPACE.sm)
   local rows: { UiNode } = {}
 
@@ -293,7 +294,7 @@ end
 
 -- One of `options`, as an icon with its name under it. Names of any length then take the same room.
 function M.tiles(key: string, options: { Option }, selected: string, onPick: (string) -> (), width: number): UiNode
-  local size = M.fitting(#options, width, style.text(TILE))
+  local size = fitting(#options, width, style.text(TILE))
   local columns = (width + SPACE.sm + 1) // (size + SPACE.sm)
   local rows: { UiNode } = {}
   local row: { UiNode } = {}
@@ -471,7 +472,7 @@ function M.banner(
     paddingH = SPACE.md,
     paddingV = SPACE.sm,
     radius = style.radius(style.RADIUS.lg),
-    fill = if string.sub(color, 1, 1) == "#" then color .. "24" else `{color}/0.14`,
+    fill = if string.sub(color, 1, 1) == "#" then `{color}24` else `{color}/0.14`,
   }, children)
 end
 

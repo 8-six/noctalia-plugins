@@ -1,8 +1,5 @@
 --!strict
 -- [[panel]] The same dashboard, larger, in the middle of the screen.
---
--- noctalia msg plugin 8-six/grafana:expanded all view grid|connections|connection|add[:query]
--- noctalia msg plugin 8-six/grafana:expanded all edit|detail|focus <card> | import <link>
 
 local app = require("./panel/app.luau")
 
@@ -31,6 +28,8 @@ function onConfigChanged()
   dashboard.configure()
 end
 
+-- noctalia msg plugin 8-six/grafana:expanded all view grid|connections|connection|add[:query]
+-- noctalia msg plugin 8-six/grafana:expanded all edit|detail|focus <card> | import <link>
 function onIpc(event: string, payload: any)
   dashboard.ipc(event, tostring(payload or ""))
 end

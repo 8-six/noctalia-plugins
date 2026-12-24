@@ -13,7 +13,17 @@ local util = require("../lib/util.luau")
 
 type App = apps.App
 type Card = types.Card
+
 type Problem = { panel: number, reason: string }
+
+type Import = {
+  app: App,
+  connection: types.Connection,
+  link: urlparse.Link,
+  url: string,
+  loaded: grafana.Dashboard,
+  range: types.Range?,
+}
 
 local WIDE_TYPES: { [string]: boolean } = { timeseries = true, barchart = true, table = true }
 
@@ -43,15 +53,6 @@ function M.add(app: App, card: Card)
   table.insert(app.config.layout.order, card.id)
   apps.schedule(app, card.id)
 end
-
-type Import = {
-  app: App,
-  connection: types.Connection,
-  link: urlparse.Link,
-  url: string,
-  loaded: grafana.Dashboard,
-  range: types.Range?,
-}
 
 local function buildCard(import: Import, panelId: number, panelJson: any): Card
   local link, loaded = import.link, import.loaded

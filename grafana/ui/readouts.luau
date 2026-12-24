@@ -33,6 +33,16 @@ export type Box = {
   events: interaction.Events?,
 }
 
+type Marker = { place: number, color: string }
+
+type TableRow = {
+  key: string,
+  cells: { string },
+  height: number,
+  isHead: boolean,
+  colors: { [number]: string }?,
+}
+
 local GAP = style.SPACE.md
 local TILE_HEIGHT, TILE_WIDTH, MAX_TILE_HEIGHT = 58, 104, 120
 local DELTA_HEIGHT = 20 -- the pill of the change over the period
@@ -87,7 +97,7 @@ function M.delta(first: number?, last: number?): UiNode?
     ui.label({
       text = units.format(
         percent,
-        { unit = "percent", decimals = if percent < 100 then 1 else 0, separator = text.separator() }
+        { unit = "percent", decimals = if percent < 100 then 1 else 0, separator = units.separator() }
       ),
       fontSize = style.TYPE.mini,
       fontWeight = "medium",
@@ -487,28 +497,27 @@ function M.gauge(model: Model, box: Box): UiNode
 end
 
 -- Where the first alarming threshold sits on the bar, and its color.
-local function marker(model: Model, item: ItemModel): (number?, string?)
+local function markerOf(model: Model, item: ItemModel): Marker?
   local low, high = item.lo or 0, item.hi or 100
 
   for _, step in model.thresholds or {} do
     local isAlarm = step.value ~= nil and thresholds.severityOf(step.color) >= thresholds.WARNING
 
     if isAlarm and step.value and step.value > low and step.value < high then
-      return (step.value - low) / (high - low), palette.threshold(step.color, model.colors, "on_surface")
+      return {
+        place = (step.value - low) / (high - low),
+        color = palette.threshold(step.color, model.colors, "on_surface"),
+      }
     end
   end
 
-  return nil, nil
+  return nil
 end
 
 local function bar(model: Model, item: ItemModel, index: number, width: number, box: Box): UiNode
   local accent = palette.accent(box.look.palette)
   local color = itemColor(model, item, accent)
-  local place: number?, alarm: string? = nil, nil
-
-  if box.look.hasThresholds then
-    place, alarm = marker(model, item)
-  end
+  local marker = if box.look.hasThresholds then markerOf(model, item) else nil
 
   return ui.column(
     { key = `bar{index}`, width = width, height = style.text(ROW_HEIGHT), gap = style.SPACE.xs, justify = "center" },
@@ -534,8 +543,8 @@ local function bar(model: Model, item: ItemModel, index: number, width: number, 
         progress = box.tween(`bar{index}`, share(item), motion.SLOW_EFFECT),
         fill = color,
         track = "on_surface/0.1",
-        marker = place,
-        markerColor = alarm,
+        marker = if marker then marker.place else nil,
+        markerColor = if marker then marker.color else nil,
       }),
     }
   )
@@ -550,7 +559,7 @@ local function sliceColor(model: Model, items: { ItemModel }, i: number, box: Bo
 end
 
 local function percentOf(value: number?, total: number): string
-  return units.format((value or 0) / total * 100, { unit = "percent", decimals = 1, separator = text.separator() })
+  return units.format((value or 0) / total * 100, { unit = "percent", decimals = 1, separator = units.separator() })
 end
 
 local function sliceParts(
@@ -886,14 +895,6 @@ local function columnWidths(source: types.TableModel, total: number): { number }
   return widths
 end
 
-type TableRow = {
-  key: string,
-  cells: { string },
-  height: number,
-  isHead: boolean,
-  colors: { [number]: string }?,
-}
-
 local function headCell(source: types.TableModel, c: number, width: number, box: Box): UiNode
   local sort, events = box.state.sort, box.events
   local isSorted = sort ~= nil and sort.column == c
@@ -912,7 +913,7 @@ local function headCell(source: types.TableModel, c: number, width: number, box:
       else nil,
   }, {
     ui.label({
-      text = source.columns[c] .. arrow,
+      text = `{source.columns[c]}{arrow}`,
       fontSize = style.TYPE.mini,
       fontWeight = if isSorted then "semibold" else "normal",
       color = if isSorted then "on_surface" else "on_surface_variant",

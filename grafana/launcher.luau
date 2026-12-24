@@ -25,7 +25,7 @@ local GLYPHS: { [string]: string } = {
 local queue = cmd.new("launcher")
 
 local function subtitle(card: types.Card): string
-  local state: types.CardState? = noctalia.state.get(keys.CARD_PREFIX .. card.id)
+  local state: types.CardState? = noctalia.state.get(`{keys.CARD_PREFIX}{card.id}`)
   local values = headline.list(state, MAX_VALUES)
   local parts: { string } = {}
 

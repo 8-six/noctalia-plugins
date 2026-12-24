@@ -3,6 +3,8 @@
 
 local types = require("../lib/types.luau")
 
+export type Scale = { low: number, high: number, ticks: { number } }
+
 local TARGET_STEPS = 3
 local ROUND_STEPS = table.freeze({ 1, 2, 2.5, 5, 10 })
 local BINARY = 1024
@@ -35,8 +37,6 @@ local TIME_STEPS = table.freeze({
   90 * DAY,
   365 * DAY,
 })
-
-export type Scale = { low: number, high: number, ticks: { number } }
 
 local M = {}
 

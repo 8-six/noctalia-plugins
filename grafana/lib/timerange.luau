@@ -2,6 +2,10 @@
 -- Grafana time expressions to epoch milliseconds: "now-6h", "now-1d/d", epoch, ISO 8601.
 -- Rounding ("/d") uses the local offset, like Grafana in the browser: `from` rounds down, `to` up.
 
+export type Span = { fromMs: number, toMs: number }
+
+type Civil = { year: number, month: number, day: number }
+
 local SECOND, MINUTE, HOUR, DAY = 1000, 60000, 3600000, 86400000
 local EPOCH_SECONDS_DIGITS = 10
 local LAST_COMMON_DAY = 28 -- every month has it
@@ -26,8 +30,6 @@ local function daysFromCivil(year: number, month: number, day: number): number
 
   return era * 146097 + yearOfEra * 365 + yearOfEra // 4 - yearOfEra // 100 + dayOfYear - 719468
 end
-
-type Civil = { year: number, month: number, day: number }
 
 local function civilFromDays(days: number): Civil
   local z = days + 719468
@@ -74,7 +76,7 @@ local function parseClock(text: string): number?
 end
 
 -- Without a zone the time is UTC: that is how Grafana writes it in links.
-function M.parseIso(text: string): number?
+local function parseIso(text: string): number?
   local year, month, day, clock = string.match(text, "^(%d%d%d%d)%-(%d%d)%-(%d%d)(.*)$")
 
   if year == nil then
@@ -90,22 +92,6 @@ function M.parseIso(text: string): number?
   local offset = parseClock(clock :: string)
 
   return if offset then midnight + offset else nil
-end
-
-function M.formatIso(ms: number): string
-  local date = civilFromDays(ms // DAY)
-  local rest = ms % DAY
-
-  return string.format(
-    "%04d-%02d-%02dT%02d:%02d:%02d.%03dZ",
-    date.year,
-    date.month,
-    date.day,
-    rest // HOUR,
-    rest // MINUTE % 60,
-    rest // SECOND % 60,
-    rest % SECOND
-  )
 end
 
 -- First day of the period that holds `day`, and of the next one.
@@ -214,18 +200,19 @@ function M.parse(expression: any, isEnd: boolean, nowMs: number, offsetMs: numbe
     return parseRelative(string.sub(text, 4), isEnd, nowMs, offsetMs or 0)
   end
 
-  return M.parseIso(expression)
+  return parseIso(expression)
 end
 
-function M.resolve(from: any, to: any, nowMs: number, offsetMs: number?): (number?, number?)
+-- Both ends of a range, or nil when one is unreadable or they are not in order.
+function M.resolve(from: any, to: any, nowMs: number, offsetMs: number?): Span?
   local fromMs = M.parse(from or "now-6h", false, nowMs, offsetMs)
   local toMs = M.parse(to or "now", true, nowMs, offsetMs)
 
   if fromMs == nil or toMs == nil or fromMs >= toMs then
-    return nil, nil
+    return nil
   end
 
-  return fromMs, toMs
+  return { fromMs = fromMs, toMs = toMs }
 end
 
 -- Fixed ranges never need a refresh.

@@ -6,7 +6,7 @@ local PREFIX = "[grafana] "
 local M = {}
 
 function M.info(message: string)
-  noctalia.log(PREFIX .. message)
+  noctalia.log(`{PREFIX}{message}`)
 end
 
 function M.warn(message: string)

@@ -42,6 +42,8 @@ export type Actions = {
   zoom: (card: Card, from: number, to: number) -> (), -- a range in ms
 }
 
+type Memo = { signature: { any }, node: UiNode }
+
 local HEADER, NOTICE = style.CONTROL.lg, style.CONTROL.lg
 local ICON = style.CONTROL.sm
 local ACTIONS_WIDTH = 4 * ICON
@@ -62,7 +64,6 @@ local PUSHED_OPACITY = 0.35 -- a card that will go to the next row
 
 local M = { DRAG_TYPE = "grafana-card" }
 
-type Memo = { signature: { any }, node: UiNode }
 local memos: { [Panel]: { [string]: Memo } } = setmetatable({}, { __mode = "k" }) :: any
 
 -- What a card needs besides its body.
@@ -139,9 +140,9 @@ end
 local function statusParts(self: Panel, state: CardState): { UiNode }
   local parts: { UiNode } = {}
   local hasFailed = state.status == "error" and state.model ~= nil
-  local isOld = state.stale or hasFailed
+  local isOld = state.isStale or hasFailed
 
-  if state.loading then
+  if state.isLoading then
     local turn = noctalia.nowMs() % SPIN_MS / SPIN_MS * 360
     table.insert(
       parts,
@@ -210,7 +211,7 @@ local function noticeText(notice: types.Notice): string
   local names: { string } = {}
 
   for _, field in notice.changes or {} do
-    table.insert(names, text.optional("field." .. field) or field)
+    table.insert(names, text.optional(`field.{field}`) or field)
   end
 
   return noctalia.tr(`sync.{notice.kind}`, {
@@ -305,7 +306,7 @@ local function share(self: Panel, card: Card)
   local model = if state then state.model else nil
   local column = context.cardUi(self, card.id).chart.column
 
-  if model == nil or model.kind ~= "timeseries" or not self.look.sharedCrosshair then
+  if model == nil or model.kind ~= "timeseries" or not self.look.isCrosshairShared then
     return
   end
 
@@ -409,7 +410,7 @@ end
 -- Does the card draw something that moves by the clock (a skeleton or a spinner)?
 function M.isLive(self: Panel, card: Card): boolean
   local state = self.states[card.id]
-  return body.isWaiting(state) or (state ~= nil and state.loading)
+  return body.isWaiting(state) or (state ~= nil and state.isLoading)
 end
 
 local function isSame(old: { any }, new: { any }): boolean

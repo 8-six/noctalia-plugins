@@ -172,14 +172,14 @@ end
 function M.test(app: App, args: any, reply: ReplyFn)
   local saved = apps.findConnection(app, args.id)
   local savedId = if saved then saved.id else "new"
-  local connection = merge(saved, args, TEST_PREFIX .. savedId)
+  local connection = merge(saved, args, `{TEST_PREFIX}{savedId}`)
 
   if connection == nil then
     reply({ ok = false, step = "health", error = "bad_url" })
     return
   end
 
-  local options: client.Options = { path = "/api/health", anonymous = true, timeoutMs = TEST_TIMEOUT_MS }
+  local options: client.Options = { path = "/api/health", isAnonymous = true, timeoutMs = TEST_TIMEOUT_MS }
 
   client.request(app.client, connection, nil, options, function(health)
     if not health.ok then

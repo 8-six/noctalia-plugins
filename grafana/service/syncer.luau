@@ -12,7 +12,7 @@ local util = require("../lib/util.luau")
 
 type App = apps.App
 type Card = types.Card
-export type OnSynced = (changed: number, err: string?) -> ()
+type OnSynced = (changed: number, err: string?) -> ()
 
 local DEFAULT_CHECK_HOURS = 6
 local HOUR_SECONDS = 3600
@@ -57,7 +57,7 @@ local function readAgain(app: App, card: Card, new: types.Upstream?, version: nu
 end
 
 -- Compares one card with its panel as it is now. Returns true when the card changed.
-local function compare(app: App, card: Card, new: types.Upstream?, version: number?, force: boolean): boolean
+local function compare(app: App, card: Card, new: types.Upstream?, version: number?, isForced: boolean): boolean
   local source = card.source
 
   if new and util.deepEqual(new, source.upstream) then
@@ -78,7 +78,7 @@ local function compare(app: App, card: Card, new: types.Upstream?, version: numb
     return true
   end
 
-  if mode ~= "off" or force then
+  if mode ~= "off" or isForced then
     propose(source, new, version, reason)
   end
 
@@ -114,7 +114,7 @@ local function syncCard(
   connection: types.Connection,
   card: Card,
   loaded: grafana.Dashboard,
-  force: boolean,
+  isForced: boolean,
   onDone: (changed: boolean) -> ()
 )
   local source = card.source
@@ -123,7 +123,7 @@ local function syncCard(
   local isCurrent = source.version == loaded.version and source.upstream.shape == sync.SHAPE
   local isSkipped = card.sync == "off" or isCurrent
 
-  if isSkipped and not force then
+  if isSkipped and not isForced then
     onDone(false)
     return
   end
@@ -131,17 +131,17 @@ local function syncCard(
   local panel = dashboard.findPanel(loaded.json, source.panelId or -1)
 
   if panel == nil then
-    onDone(compare(app, card, nil, loaded.version, force))
+    onDone(compare(app, card, nil, loaded.version, isForced))
     return
   end
 
   grafana.panel(app, connection, panel, function(merged)
     local new = if merged then sync.upstream(loaded.json, merged, source.urlVars) else nil
-    onDone(readAgain(app, card, new, loaded.version) or compare(app, card, new, loaded.version, force))
+    onDone(readAgain(app, card, new, loaded.version) or compare(app, card, new, loaded.version, isForced))
   end)
 end
 
-function M.dashboard(app: App, connectionId: string, uid: string, force: boolean, onSynced: OnSynced?)
+function M.dashboard(app: App, connectionId: string, uid: string, isForced: boolean, onSynced: OnSynced?)
   local report: OnSynced = onSynced or function() end
   local connection = apps.findConnection(app, connectionId)
   local key = `{connectionId}/{uid}`
@@ -168,7 +168,7 @@ function M.dashboard(app: App, connectionId: string, uid: string, force: boolean
     local remaining, changed = #targets, 0
 
     for _, card in targets do
-      syncCard(app, connection, card, loaded, force, function(didChange)
+      syncCard(app, connection, card, loaded, isForced, function(didChange)
         remaining -= 1
         changed += if didChange then 1 else 0
 
@@ -181,22 +181,22 @@ function M.dashboard(app: App, connectionId: string, uid: string, force: boolean
   end)
 end
 
--- Every dashboard once. Without `force`, only the ones whose last check is old enough.
-function M.all(app: App, force: boolean)
+-- Every dashboard once. Without `isForced`, only the ones whose last check is old enough.
+function M.all(app: App, isForced: boolean)
   local maxAge = apps.setting("sync_check_hours", DEFAULT_CHECK_HOURS) * HOUR_SECONDS
   local seen: { [string]: boolean } = {}
 
   for _, card in app.config.cards do
     local uid = card.source.uid
-    local isWatched = cards.isImport(card) and (force or card.sync ~= "off")
+    local isWatched = cards.isImport(card) and (isForced or card.sync ~= "off")
     local isOld = card.source.upstream.shape ~= sync.SHAPE
     local wait = if isOld then math.min(maxAge, REREAD_SECONDS) else maxAge
-    local isDue = force or os.time() - (card.source.checkedAt or 0) >= wait
+    local isDue = isForced or os.time() - (card.source.checkedAt or 0) >= wait
     local key = `{card.connection}/{uid}`
 
     if uid and isWatched and isDue and not seen[key] and not app.authStopped[card.connection] then
       seen[key] = true
-      M.dashboard(app, card.connection, uid, force)
+      M.dashboard(app, card.connection, uid, isForced)
     end
   end
 end

@@ -18,6 +18,8 @@ type SeriesModel = types.SeriesModel
 
 export type Options = { buckets: number, separator: string }
 
+type Sources = { series: { SeriesModel }, parsed: frames.Parsed, table: frames.LazyTable? }
+
 local VERSION = 5 -- bump when the shape changes: an older cached model is discarded
 local MAX_SERIES = 24
 local ITEM_KINDS: { [string]: boolean } = { stat = true, gauge = true, bargauge = true, piechart = true }
@@ -94,8 +96,6 @@ function M.text(effective: card.Effective, nowMs: number): Model
 
   return model
 end
-
-type Sources = { series: { SeriesModel }, parsed: frames.Parsed, table: frames.LazyTable? }
 
 local function fillTimeseries(model: Model, spec: Spec, series: { SeriesModel })
   local low, high = valueBounds(series)

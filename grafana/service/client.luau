@@ -12,13 +12,21 @@ export type Options = {
   method: string?,
   body: any?, -- a table is sent as JSON
   timeoutMs: number?,
-  anonymous: boolean?,
+  isAnonymous: boolean?,
 }
 
 -- kind: transport, timeout, offline, cancelled, auth, forbidden, notfound, server, client, too_big,
 -- bad_json or secret_missing.
 export type Response = { ok: boolean, status: number, data: any?, error: string?, message: string? }
+
 export type OnResponse = (Response) -> ()
+
+export type Client = {
+  queues: { [string]: { Job }? },
+  running: { [string]: number? },
+  active: { [number]: Job? },
+  nextId: number,
+}
 
 type Job = {
   id: number,
@@ -30,13 +38,6 @@ type Job = {
   onResponse: OnResponse,
 }
 
-export type Client = {
-  queues: { [string]: { Job } },
-  running: { [string]: number },
-  active: { [number]: Job },
-  nextId: number,
-}
-
 local MAX_PARALLEL = 4
 local MAX_BYTES = 8 * 1024 * 1024
 local DEFAULT_TIMEOUT_MS = 15000
@@ -44,6 +45,8 @@ local MESSAGE_BYTES = 160
 local STATUS_ERRORS: { [number]: string } = { [401] = "auth", [403] = "forbidden", [404] = "notfound" }
 
 local M = {}
+
+local pump: (client: Client, key: string) -> ()
 
 function M.new(): Client
   return { queues = {}, running = {}, active = {}, nextId = 0 }
@@ -104,7 +107,7 @@ local function buildRequest(job: Job): HttpRequest
   end
 
   local request: HttpRequest = {
-    url = connection.url .. options.path,
+    url = `{connection.url}{options.path}`,
     method = options.method or (if job.body then "POST" else "GET"),
     headers = headers,
     body = job.body,
@@ -112,7 +115,7 @@ local function buildRequest(job: Job): HttpRequest
     allow_insecure_tls = connection.insecureTls == true,
   }
 
-  if options.anonymous or connection.auth == "none" then
+  if options.isAnonymous or connection.auth == "none" then
     return request
   end
 
@@ -135,7 +138,7 @@ local function finish(client: Client, job: Job, response: Response)
   client.active[job.id] = nil
   client.running[key] = math.max(0, (client.running[key] or 1) - 1)
   job.onResponse(response)
-  M.pump(client, key)
+  pump(client, key)
 end
 
 local function start(client: Client, job: Job)
@@ -144,17 +147,17 @@ local function start(client: Client, job: Job)
   client.active[job.id] = job
   job.deadline = noctalia.nowMs() + (job.options.timeoutMs or DEFAULT_TIMEOUT_MS)
 
-  local started = noctalia.http(buildRequest(job), function(raw)
+  local isStarted = noctalia.http(buildRequest(job), function(raw)
     finish(client, job, readResponse(raw))
   end)
 
-  if not started then
+  if not isStarted then
     finish(client, job, failure("transport"))
   end
 end
 
 -- Starts queued requests while the connection has room.
-function M.pump(client: Client, key: string)
+function pump(client: Client, key: string)
   local queue = client.queues[key]
 
   while queue and #queue > 0 and (client.running[key] or 0) < MAX_PARALLEL do
@@ -190,7 +193,7 @@ function M.request(client: Client, connection: Connection, secret: string?, opti
     deadline = math.huge,
     onResponse = onResponse,
   })
-  M.pump(client, connection.id)
+  pump(client, connection.id)
 end
 
 -- Ends the requests that passed their deadline.

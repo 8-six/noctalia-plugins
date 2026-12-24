@@ -11,8 +11,8 @@ export type Viewer = {
   references: { string }, -- card ids or titles, as in the settings
   cards: { types.Card }, -- cards[i] is references[i]; a missing card leaves false
   config: types.PublishedConfig?,
-  states: { [string]: types.CardState },
-  watched: { [string]: boolean },
+  states: { [string]: types.CardState? },
+  watched: { [string]: boolean? },
   lastBeat: number,
   onChange: () -> (),
 }
@@ -22,7 +22,7 @@ local RETRY_MS, RETRY_JITTER_MS = 2000, 1500
 
 local M = {}
 
-function M.beat(self: Viewer, refresh: boolean?)
+function M.beat(self: Viewer, isRefresh: boolean?)
   local ids: { string } = {}
 
   for _, card in self.cards do
@@ -32,7 +32,7 @@ function M.beat(self: Viewer, refresh: boolean?)
   end
 
   self.lastBeat = noctalia.nowMs()
-  noctalia.state.set(keys.HEARTBEAT, { id = self.id, cards = ids, refresh = refresh, t = self.lastBeat })
+  noctalia.state.set(keys.HEARTBEAT, { id = self.id, cards = ids, refresh = isRefresh, t = self.lastBeat })
 end
 
 local function watch(self: Viewer, id: string)
@@ -41,9 +41,9 @@ local function watch(self: Viewer, id: string)
   end
 
   self.watched[id] = true
-  self.states[id] = noctalia.state.get(keys.CARD_PREFIX .. id)
+  self.states[id] = noctalia.state.get(`{keys.CARD_PREFIX}{id}`)
 
-  noctalia.state.watch(keys.CARD_PREFIX .. id, function(state)
+  noctalia.state.watch(`{keys.CARD_PREFIX}{id}`, function(state)
     self.states[id] = state
     self.onChange()
   end)
@@ -56,11 +56,11 @@ local function resolve(self: Viewer)
     before[i] = if card then card.id else ""
   end
 
-  local changed = false
+  local hasChanged = false
 
   for i, reference in self.references do
     local card = cardlib.resolve(self.config, reference)
-    changed = changed or before[i] ~= (if card then card.id else "")
+    hasChanged = hasChanged or before[i] ~= (if card then card.id else "")
     self.cards[i] = card or (false :: any)
 
     if card then
@@ -68,7 +68,7 @@ local function resolve(self: Viewer)
     end
   end
 
-  if changed then
+  if hasChanged then
     M.beat(self)
   end
 end
@@ -105,7 +105,7 @@ local function isMissing(self: Viewer): boolean
   for _, card in self.cards do
     local state = if card then self.states[card.id] else nil
 
-    if card and (state == nil or (state.model == nil and not state.loading and state.status ~= "error")) then
+    if card and (state == nil or (state.model == nil and not state.isLoading and state.status ~= "error")) then
       return true
     end
   end
@@ -115,13 +115,13 @@ end
 
 -- Call on every update(). Returns how long to wait for the next one.
 function M.tick(self: Viewer): number
-  local missing = isMissing(self)
+  local isIncomplete = isMissing(self)
 
-  if missing or noctalia.nowMs() - self.lastBeat >= BEAT_MS - BEAT_SLACK_MS then
+  if isIncomplete or noctalia.nowMs() - self.lastBeat >= BEAT_MS - BEAT_SLACK_MS then
     M.beat(self)
   end
 
-  return if missing then RETRY_MS + math.random(0, RETRY_JITTER_MS) else BEAT_MS
+  return if isIncomplete then RETRY_MS + math.random(0, RETRY_JITTER_MS) else BEAT_MS
 end
 
 -- Opens the panel at the widget's first card.

@@ -3,17 +3,19 @@
 
 local context = require("./context.luau")
 local kit = require("../ui/kit.luau")
+local query = require("../lib/query.luau")
 local text = require("../ui/text.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
 type Panel = context.Panel
-export type Source = { uid: string, type: string?, name: string? }
-type Known = { list: { Source }?, problem: string?, errorKind: string? }
+
+export type Source = query.Datasource
+export type Known = { list: { Source }?, problem: string? }
 
 local M = {}
 
-local caches: { [Panel]: { [string]: Known } } = setmetatable({}, { __mode = "k" }) :: any
+local caches: { [Panel]: { [string]: Known? } } = setmetatable({}, { __mode = "k" }) :: any
 
 -- `list` is nil while it loads.
 function M.of(self: Panel, connection: string): Known
@@ -32,7 +34,7 @@ function M.of(self: Panel, connection: string): Known
     fresh.list = if reply.ok then util.asTable((reply :: any).datasources) else {}
 
     if not reply.ok then
-      fresh.problem, fresh.errorKind = text.replyError(reply), reply.error
+      fresh.problem = text.replyError(reply)
     end
 
     context.invalidate(self)

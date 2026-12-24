@@ -8,6 +8,8 @@ local util = require("../lib/util.luau")
 
 type App = apps.App
 
+type File = { path: string, size: number, mtime: number }
+
 local BYTES_PER_MB = 1024 * 1024
 local DEFAULT_LIMIT_MB = 32
 local EXTENSION = ".json"
@@ -16,7 +18,7 @@ local M = {}
 
 local function directory(): string?
   local dir = noctalia.pluginDataDir()
-  return if dir then dir .. "/cache" else nil
+  return if dir then `{dir}/cache` else nil
 end
 
 local function remove(path: string)
@@ -79,19 +81,17 @@ function M.load(app: App)
 
     if models.isCurrent(cached.model) then
       runtime.model, runtime.fetchedAt = cached.model, tonumber(cached.fetchedAt)
-      runtime.stale, runtime.status = true, "ok"
+      runtime.isStale, runtime.status = true, "ok"
       apps.publishCard(app, card.id)
     end
   end
 end
 
-type File = { path: string, size: number, mtime: number }
-
 local function listKnown(app: App, dir: string): { File }
   local known: { [string]: boolean } = {}
 
   for _, card in app.config.cards do
-    known[card.id .. EXTENSION] = true
+    known[`{card.id}{EXTENSION}`] = true
   end
 
   local files: { File } = {}

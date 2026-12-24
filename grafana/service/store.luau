@@ -7,10 +7,10 @@ local util = require("../lib/util.luau")
 
 type Config = types.Config
 
-export type Loaded = {
+type Loaded = {
   config: Config,
   warning: string?,
-  readOnly: boolean, -- writing would lose something we could not read
+  isReadOnly: boolean, -- writing would lose something we could not read
 }
 
 local VERSION = 1
@@ -94,7 +94,7 @@ local function columnCount(value: any, fallback: number): number
   return math.clamp(math.floor(tonumber(value) or fallback), 1, MAX_COLUMNS)
 end
 
-function M.normalize(raw: any): Config
+local function normalize(raw: any): Config
   local cards: { types.Card } = {}
 
   for i, card in withIds(raw.cards) do
@@ -133,8 +133,8 @@ function M.save(config: Config): (boolean, string?)
     return false, encodeErr
   end
 
-  local temporary = target .. ".tmp"
-  local written, writeErr = noctalia.writeFile(temporary, text .. "\n")
+  local temporary = `{target}.tmp`
+  local written, writeErr = noctalia.writeFile(temporary, `{text}\n`)
 
   if not written then
     return false, writeErr
@@ -149,8 +149,8 @@ function M.save(config: Config): (boolean, string?)
   return renamed, renameErr
 end
 
-local function blank(warning: string?, readOnly: boolean): Loaded
-  return { config = M.defaults(), warning = warning, readOnly = readOnly }
+local function blank(warning: string?, isReadOnly: boolean): Loaded
+  return { config = M.defaults(), warning = warning, isReadOnly = isReadOnly }
 end
 
 function M.load(): Loaded
@@ -187,10 +187,10 @@ function M.load(): Loaded
 
   if version > VERSION then
     local warning = `config.json is from a newer plugin (version {version}); it will not be changed`
-    return { config = M.normalize(raw), warning = warning, readOnly = true }
+    return { config = normalize(raw), warning = warning, isReadOnly = true }
   end
 
-  return { config = M.normalize(raw), readOnly = false }
+  return { config = normalize(raw), isReadOnly = false }
 end
 
 return table.freeze(M)

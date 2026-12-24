@@ -8,7 +8,7 @@ local interaction = require("../lib/interaction.luau")
 local kit = require("./kit.luau")
 local legend = require("./legend.luau")
 local looks = require("../lib/look.luau")
-local modelLib = require("../lib/model.luau")
+local models = require("../lib/model.luau")
 local motion = require("./motion.luau")
 local readouts = require("./readouts.luau")
 local stack = require("./stack.luau")
@@ -22,7 +22,7 @@ type CardState = types.CardState
 
 export type Action = { label: string, glyph: string?, run: () -> () }
 
-export type Props = {
+type Props = {
   state: CardState?,
   width: number,
   height: number,
@@ -291,7 +291,7 @@ function M.draw(props: Props): UiNode
     return message(props, glyph, "error", text.errorTitle(state.errorKind), text.errorDetail(state))
   end
 
-  if not modelLib.hasData(model) then
+  if not models.hasData(model) then
     local plain = table.clone(props)
     plain.actions = {}
 

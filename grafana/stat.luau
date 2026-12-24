@@ -13,6 +13,8 @@ local thresholds = require("./lib/thresholds.luau")
 local types = require("./lib/types.luau")
 local viewer = require("./lib/viewer.luau")
 
+type Part = { value: headline.Headline?, state: types.CardState? }
+
 local GAUGE_WIDTH, GAUGE_HEIGHT = style.SPACE.xs, style.GLYPH.sm
 local SPARK_WIDTH, SPARK_HEIGHT = 40, 16
 local VERTICAL_FONT = style.TYPE.mini
@@ -34,8 +36,6 @@ end
 local display: string = setting("display", "gauge")
 local isHovered = false
 local view: viewer.Viewer
-
-type Part = { value: headline.Headline?, state: types.CardState? }
 
 local function gauge(progress: number, color: string): UiNode
   return ui.column({

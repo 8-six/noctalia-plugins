@@ -1,4 +1,5 @@
 --!strict
+-- What a card resolves to: its title, its kind and the card a widget asked for.
 
 local testing = require("../../.tools/testing.luau")
 

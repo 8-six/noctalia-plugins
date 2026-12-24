@@ -1,4 +1,5 @@
 --!strict
+-- Dashboard JSON to panels and variables.
 
 local testing = require("../../.tools/testing.luau")
 
@@ -51,7 +52,7 @@ local d: any = {
     },
   },
 }
-check("flatten", #dashboard.flatten(d), 3)
+check("lists the panels inside collapsed rows", #dashboard.panelList(d), 3)
 local spec = dashboard.normalize(dashboard.findPanel(d, 1))
 check("spec type", spec.type, "timeseries")
 check("spec unit", spec.unit, "percent")

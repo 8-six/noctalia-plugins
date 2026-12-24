@@ -19,10 +19,6 @@ local DETAILED_ERRORS: { [string]: boolean } = {
 
 local M = {}
 
-function M.separator(): string
-  return if noctalia.tr("fmt.decimal_sep") == "," then "," else "."
-end
-
 -- The translation of `prefix.key`, or nil: `tr` answers an unknown key with the key itself.
 function M.optional(key: string): string?
   local text = noctalia.tr(key)
@@ -30,14 +26,14 @@ function M.optional(key: string): string?
 end
 
 function M.options(unit: string?, decimals: number?): units.Options
-  return { unit = unit, decimals = decimals, separator = M.separator() }
+  return { unit = unit, decimals = decimals, separator = units.separator() }
 end
 
 function M.value(value: number?, unit: string?, decimals: number?): string
   return units.format(value, M.options(unit, decimals))
 end
 
-function M.duration(seconds: number): string
+local function duration(seconds: number): string
   if seconds < MINUTE then
     return noctalia.tr("dur.s", { n = seconds })
   end
@@ -64,7 +60,7 @@ function M.age(fetchedAt: number?): string
     return noctalia.tr("age.now")
   end
 
-  return noctalia.tr("age.ago", { time = M.duration(seconds) })
+  return noctalia.tr("age.ago", { time = duration(seconds) })
 end
 
 -- As much of the date as the span needs.
@@ -95,7 +91,7 @@ function M.errorDetail(state: types.CardState): string?
   local message = util.asText(state.error)
 
   if state.errorKind == "var_unresolved" then
-    local reason = if message then M.optional("var." .. message) or message else nil
+    local reason = if message then M.optional(`var.{message}`) or message else nil
     return util.shorten(
       noctalia.tr("err.var_detail", { name = state.errorVar or "?", reason = reason or "" }),
       DETAIL_BYTES

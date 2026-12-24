@@ -5,7 +5,6 @@ local types = require("./types.luau")
 
 type Card = types.Card
 
-export type Placed = { card: Card, units: number }
 export type Row = { cards: { Placed }, used: number, body: number }
 
 -- What an edge being dragged changes before it is saved.
@@ -22,7 +21,9 @@ export type Options = {
   draft: Draft?,
 }
 
-export type Resized = {
+type Placed = { card: Card, units: number }
+
+type Resized = {
   shown: { [string]: number }, -- while the edge is held
   final: { [string]: number }, -- once it is released
   isPushing: boolean, -- the next card goes to another row

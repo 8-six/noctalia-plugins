@@ -25,7 +25,6 @@ type Form = {
 
 local BADGE = style.CONTROL.md
 local ROW_HEIGHT = BADGE + 2 * style.SPACE.lg
-local HALF_GAP = style.SPACE.md
 
 local M = {}
 
@@ -280,7 +279,7 @@ end
 
 local function serverSection(self: Panel, form: Form, width: number): UiNode
   local fields, problems, revision = form.fields, form.problems, self.revision
-  local half = (width - 2 * style.SPACE.lg - HALF_GAP) / 2
+  local half = kit.part(width - 2 * style.SPACE.lg, 1, 2)
   local url = kit.input(
     `url{revision}`,
     fields.url,
@@ -339,7 +338,7 @@ end
 
 local function loginSection(self: Panel, form: Form, width: number): UiNode
   local fields = form.fields
-  local half = (width - 2 * style.SPACE.lg - HALF_GAP) / 2
+  local half = kit.part(width - 2 * style.SPACE.lg, 1, 2)
   local children = { chooser(self, form, "auth", "auth", { "basic", "token", "none" }) }
 
   if fields.auth ~= "none" then

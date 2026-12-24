@@ -8,7 +8,7 @@ local function encode(v: any): string
 
   local parts = {}
   if #v > 0 or next(v) == nil then
-    for i, item in ipairs(v) do
+    for i, item in v do
       parts[i] = encode(item)
     end
 

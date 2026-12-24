@@ -118,13 +118,13 @@ function M.relativize(from: string?, to: string?, nowMs: number): (types.Range, 
     return range, false
   end
 
-  local fromMs, toMs = timerange.resolve(from, to, nowMs)
+  local span = timerange.resolve(from, to, nowMs)
 
-  if fromMs == nil or toMs == nil or math.abs(nowMs - toMs) > HOUR_MS then
+  if span == nil or math.abs(nowMs - span.toMs) > HOUR_MS then
     return range, false
   end
 
-  return { from = `now-{spanText(toMs - fromMs)}`, to = "now" }, true
+  return { from = `now-{spanText(span.toMs - span.fromMs)}`, to = "now" }, true
 end
 
 return table.freeze(M)

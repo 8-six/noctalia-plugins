@@ -15,11 +15,11 @@ type Connection = types.Connection
 
 -- What the service knows about a card while it runs.
 export type Runtime = {
-  status: string,
+  status: types.CardStatus,
   failures: number,
   nextAt: number, -- when to fetch again; math.huge waits for a request
-  inflight: boolean,
-  stale: boolean, -- the model came from the disk cache
+  isFetching: boolean,
+  isStale: boolean, -- the model came from the disk cache
   errorKind: string?,
   error: string?,
   errorVar: string?,
@@ -28,27 +28,27 @@ export type Runtime = {
   model: types.Model?,
 }
 
-type Timed<T> = { at: number, data: T }
-
 export type App = {
   version: string,
   config: types.Config,
   warning: string?,
-  readOnly: boolean,
-  runtime: { [string]: Runtime },
-  subscribers: { [string]: number }, -- card id to the time its last viewer expires
-  openUntil: { [string]: number }, -- panel to the time its heartbeat expires
-  authStopped: { [string]: string }, -- connection id to the error that paused it
-  sharedQueries: { [string]: { client.OnResponse } },
-  responses: { [string]: Timed<any> }, -- recent answers, for previews
-  datasources: { [string]: Timed<query.Datasources> },
-  templating: { [string]: Timed<any> }, -- "<connection>/<dashboard>" to its variables
-  variableOptions: { [string]: Timed<{ string }> },
-  syncing: { [string]: boolean },
+  isReadOnly: boolean,
+  runtime: { [string]: Runtime? },
+  subscribers: { [string]: number? }, -- card id to the time its last viewer expires
+  openUntil: { [string]: number? }, -- panel to the time its heartbeat expires
+  authStopped: { [string]: string? }, -- connection id to the error that paused it
+  sharedQueries: { [string]: { client.OnResponse }? },
+  responses: { [string]: Timed<any>? }, -- recent answers, for previews
+  datasources: { [string]: Timed<query.Datasources>? },
+  templating: { [string]: Timed<any>? }, -- "<connection>/<dashboard>" to its variables
+  variableOptions: { [string]: Timed<{ string }>? },
+  syncing: { [string]: boolean? },
   trash: { card: Card, index: number?, at: number }?,
   secrets: secrets.Vault,
   client: client.Client,
 }
+
+type Timed<T> = { at: number, data: T }
 
 local M = {}
 
@@ -56,7 +56,7 @@ function M.new(version: string): App
   return {
     version = version,
     config = store.defaults(),
-    readOnly = false,
+    isReadOnly = false,
     runtime = {},
     subscribers = {},
     openUntil = {},
@@ -105,7 +105,7 @@ function M.runtimeOf(app: App, id: string): Runtime
     return known
   end
 
-  local runtime: Runtime = { status = "idle", failures = 0, nextAt = 0, inflight = false, stale = false }
+  local runtime: Runtime = { status = "idle", failures = 0, nextAt = 0, isFetching = false, isStale = false }
   app.runtime[id] = runtime
 
   return runtime
@@ -161,7 +161,7 @@ function M.publishStatus(app: App)
     errors = errors,
     busy = client.busy(app.client),
     warning = app.warning,
-    offline = noctalia.getSetting("shell.offline_mode") == true,
+    isOffline = noctalia.getSetting("shell.offline_mode") == true,
   }
   noctalia.state.set(keys.STATUS, status)
 end
@@ -181,7 +181,7 @@ function M.publishConfig(app: App)
     connections = connections,
     cards = app.config.cards,
     layout = app.config.layout,
-    readOnly = app.readOnly,
+    isReadOnly = app.isReadOnly,
     warning = app.warning,
     defaultBackend = secrets.defaultBackend(),
     rev = noctalia.nowMs(),
@@ -197,24 +197,24 @@ function M.publishCard(app: App, id: string)
   if runtime then
     state = {
       status = runtime.status,
-      loading = runtime.inflight,
+      isLoading = runtime.isFetching,
       errorKind = runtime.errorKind,
       error = runtime.error,
       errorVar = runtime.errorVar,
       varOptions = runtime.varOptions,
       fetchedAt = runtime.fetchedAt,
       nextAt = if runtime.nextAt < math.huge then runtime.nextAt else nil,
-      stale = runtime.stale,
+      isStale = runtime.isStale,
       model = runtime.model,
     }
   end
 
-  noctalia.state.set(keys.CARD_PREFIX .. id, state)
+  noctalia.state.set(`{keys.CARD_PREFIX}{id}`, state)
 end
 
 -- Writes config.json and tells everyone. A failure stays visible as the panel's warning.
 function M.save(app: App): boolean
-  if app.readOnly then
+  if app.isReadOnly then
     log.warn("configuration is read-only; nothing was saved")
     return false
   end

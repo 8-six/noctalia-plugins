@@ -1,4 +1,5 @@
 --!strict
+-- Data frames to series and tables, and the math on them.
 
 local testing = require("../../.tools/testing.luau")
 

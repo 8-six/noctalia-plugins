@@ -4,13 +4,14 @@
 
 local thresholds = require("../lib/thresholds.luau")
 
+type Pair = { dark: { string }, light: { string } }
+
 local HEX = "^#%x%x%x%x%x%x"
 
 -- The theme has no warning role, and its tertiary can be any hue (green in the default theme).
 local WARNING_ON_DARK, WARNING_ON_LIGHT = "#F2B457", "#9A6200"
 
 -- "primary" comes from the theme. Red is left out: in a series it would read as an alarm.
-type Pair = { dark: { string }, light: { string } }
 local PALETTES: { [string]: Pair } = {
   theme = {
     dark = { "primary", "#4FC3C7", "#F0A35E", "#B79CF2", "#8CC265", "#EF8FB5", "#6FA8F5", "#D8C45A" },

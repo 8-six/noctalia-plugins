@@ -10,6 +10,8 @@ local units = require("./units.luau")
 
 type Spec = types.Spec
 
+type Column = { index: number, override: types.FieldOverride, options: units.Options }
+
 local MAX_COLUMNS, MAX_ROWS = 8, 50
 
 local M = {}
@@ -30,8 +32,6 @@ function M.fromSeries(series: { types.SeriesModel }): frames.Table?
 
   return result
 end
-
-type Column = { index: number, override: types.FieldOverride, options: units.Options }
 
 local function visibleColumns(spec: Spec, source: frames.Table, separator: string): { Column }
   local columns: { Column } = {}

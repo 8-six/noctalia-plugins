@@ -35,7 +35,7 @@ export type Look = {
   legendRows: number,
   legendValue: string, -- last, min, max or none
   tooltip: string, -- all, single or none
-  sharedCrosshair: boolean,
+  isCrosshairShared: boolean,
   chartClick: string, -- inspect or open
   columnRadius: number,
   hasColumnValues: boolean,
@@ -89,7 +89,7 @@ local RULES: { [string]: Rule } = {
   legendRows = { key = "legend_rows", default = 2, low = 1, high = 6 },
   legendValue = { key = "legend_value", default = "last", options = { "last", "min", "max", "none" } },
   tooltip = { key = "tooltip", default = "all", options = { "all", "single", "none" } },
-  sharedCrosshair = { key = "shared_crosshair", default = true },
+  isCrosshairShared = { key = "shared_crosshair", default = true },
   chartClick = { key = "chart_click", default = "inspect", options = { "inspect", "open" } },
   columnRadius = { key = "column_radius", default = FOLLOW, token = tokens.RADIUS.sm, low = 0, high = 12 },
   hasColumnValues = { key = "show_column_values", default = true },

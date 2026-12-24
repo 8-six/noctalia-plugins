@@ -1,4 +1,5 @@
 --!strict
+-- Variables in a query, in each format Grafana has.
 
 local testing = require("../../.tools/testing.luau")
 

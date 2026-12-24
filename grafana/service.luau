@@ -1,9 +1,6 @@
 --!strict
 -- [[service]] The only entry that talks to Grafana and writes to disk. It keeps config.json, fetches
 -- cards while something shows them, and answers the other entries through noctalia.state.
---
--- noctalia msg plugin 8-six/grafana:service all ping | reload | refresh [id] | sync | status
--- noctalia msg plugin 8-six/grafana:service all import <link>
 
 local apps = require("./service/app.luau")
 local cache = require("./service/cache.luau")
@@ -17,7 +14,7 @@ local store = require("./service/store.luau")
 local syncer = require("./service/syncer.luau")
 local types = require("./lib/types.luau")
 
-local VERSION = "2.3.0"
+local VERSION = "2.3.1"
 local TICK_MS = 1000
 local SYNC_SCAN_MS = 60000
 
@@ -30,7 +27,7 @@ local lastSettings = ""
 
 local function load(reason: string)
   local loaded = store.load()
-  app.config, app.warning, app.readOnly = loaded.config, loaded.warning, loaded.readOnly
+  app.config, app.warning, app.isReadOnly = loaded.config, loaded.warning, loaded.isReadOnly
 
   if loaded.warning then
     log.warn(loaded.warning)
@@ -79,12 +76,14 @@ local function logStatus()
 
   for _, id in app.config.layout.order do
     local runtime = apps.runtimeOf(app, id)
-    table.insert(lines, `{id}={runtime.status}{if runtime.errorKind then "/" .. runtime.errorKind else ""}`)
+    table.insert(lines, `{id}={runtime.status}{if runtime.errorKind then `/{runtime.errorKind}` else ""}`)
   end
 
   log.info(`status: {table.concat(lines, " ")}`)
 end
 
+-- noctalia msg plugin 8-six/grafana:service all ping | reload | refresh [id] | sync | status
+-- noctalia msg plugin 8-six/grafana:service all import <link>
 local IPC: { [string]: (payload: string) -> () } = {
   ping = function()
     local counts = { version = VERSION, connections = #app.config.connections, cards = #app.config.cards }

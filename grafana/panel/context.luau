@@ -12,13 +12,7 @@ local text = require("../ui/text.luau")
 local tokens = require("../lib/tokens.luau")
 local types = require("../lib/types.luau")
 
-export type CardUi = {
-  chart: interaction.State,
-  hovered: { [string]: boolean }, -- parts of the card under the pointer
-  leftAt: number, -- when the pointer left the card
-  hasEntered: boolean,
-  hasRevealed: boolean, -- its chart was already seen being drawn
-}
+export type Source = "panel" | "expanded"
 
 -- An edge being dragged, until the service saved the result.
 export type Sizing = {
@@ -31,29 +25,10 @@ export type Sizing = {
   isPushing: boolean,
 }
 
-export type Outline = { color: string, width: number }
-
-export type Snack = {
-  message: string,
-  isError: boolean,
-  untilMs: number,
-  isLeaving: boolean,
-  actionLabel: string?,
-  action: (() -> ())?,
-}
-
-export type Preview = {
-  token: number,
-  dueAt: number?, -- when to ask, so typing does not send a query per key
-  args: any,
-  state: types.CardState?,
-  isLoading: boolean,
-}
-
 export type Panel = {
   menuFor: string?, -- the card whose menu is open
   hoveredCard: string?,
-  source: string, -- "panel" or "expanded"
+  source: Source,
   isExpanded: boolean,
   fullWidth: number, -- as in plugin.toml, without the padding
   width: number, -- what the screen has room for
@@ -63,11 +38,11 @@ export type Panel = {
   shownView: string?,
   config: types.PublishedConfig?,
   status: types.Status?,
-  states: { [string]: types.CardState },
-  watched: { [string]: boolean },
+  states: { [string]: types.CardState? },
+  watched: { [string]: boolean? },
   queue: cmd.Queue,
   animator: motion.Animator,
-  cards: { [string]: CardUi },
+  cards: { [string]: CardUi? },
   look: looks.Look,
   outline: Outline,
   maxHeight: number, -- of the content, before it scrolls
@@ -80,7 +55,34 @@ export type Panel = {
   snack: Snack?,
   preview: Preview?,
   revision: number, -- part of the inputs' keys: a new number fills them again
-  isConfirming: string?, -- the button that was clicked once and asks again
+  confirming: string?, -- the button that was clicked once and asks again
+}
+
+type CardUi = {
+  chart: interaction.State,
+  hovered: { [string]: boolean? }, -- parts of the card under the pointer
+  leftAt: number, -- when the pointer left the card
+  hasEntered: boolean,
+  hasRevealed: boolean, -- its chart was already seen being drawn
+}
+
+type Outline = { color: string, width: number }
+
+type Snack = {
+  message: string,
+  isError: boolean,
+  untilMs: number,
+  isLeaving: boolean,
+  actionLabel: string?,
+  action: (() -> ())?,
+}
+
+type Preview = {
+  token: number,
+  dueAt: number?, -- when to ask, so typing does not send a query per key
+  args: any,
+  state: types.CardState?,
+  isLoading: boolean,
 }
 
 local SNACK_MS, ACTION_SNACK_MS = 5000, 10000
@@ -96,7 +98,7 @@ local REVEAL, CHART = "reveal", "chart"
 
 local M = { CHART = CHART }
 
-function M.new(source: string, isExpanded: boolean, width: number): Panel
+function M.new(source: Source, isExpanded: boolean, width: number): Panel
   return {
     source = source,
     isExpanded = isExpanded,
@@ -185,7 +187,7 @@ end
 
 function M.go(self: Panel, view: string)
   self.view = view
-  self.isConfirming = nil
+  self.confirming = nil
   self.preview = nil
   self.revision += 1
   M.invalidate(self)
@@ -340,11 +342,11 @@ end
 
 -- Click once to arm, again to run.
 function M.confirm(self: Panel, key: string, run: () -> ())
-  if self.isConfirming == key then
-    self.isConfirming = nil
+  if self.confirming == key then
+    self.confirming = nil
     run()
   else
-    self.isConfirming = key
+    self.confirming = key
   end
 
   M.invalidate(self)
@@ -384,7 +386,7 @@ function M.tickPreview(self: Panel): boolean
   self.queue.send("card.preview", args, function(reply)
     if not reply.ok and self.preview == preview then
       local state: types.CardState =
-        { status = "error", loading = false, stale = false, errorKind = reply.error, error = reply.message }
+        { status = "error", isLoading = false, isStale = false, errorKind = reply.error, error = reply.message }
       preview.state, preview.isLoading = state, false
       M.invalidate(self)
     end

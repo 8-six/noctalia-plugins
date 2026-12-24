@@ -14,7 +14,7 @@ local types = require("../lib/types.luau")
 
 type App = apps.App
 type Handler = (app: App, args: any, reply: types.ReplyFn) -> ()
-type Entry = { run: Handler, writes: boolean }
+type Entry = { run: Handler, isWrite: boolean }
 type Outbox = { seq: number, results: { [string]: any }, order: { string } }
 
 local KEPT_RESULTS = 20
@@ -23,11 +23,11 @@ local MAX_COLUMNS = 4
 local M = {}
 
 local function reads(run: Handler): Entry
-  return { run = run, writes = false }
+  return { run = run, isWrite = false }
 end
 
 local function writes(run: Handler): Entry
-  return { run = run, writes = true }
+  return { run = run, isWrite = true }
 end
 
 local HANDLERS: { [string]: Entry } = {
@@ -94,7 +94,7 @@ local function run(app: App, command: any, reply: types.ReplyFn)
     return
   end
 
-  if entry.writes and app.readOnly then
+  if entry.isWrite and app.isReadOnly then
     reply({ ok = false, error = "read_only" })
     return
   end
@@ -112,7 +112,7 @@ function M.listen(app: App, source: string)
   local outbox: Outbox = { seq = 0, results = {}, order = {} }
 
   local function publish()
-    noctalia.state.set(keys.ACK_PREFIX .. source, { seq = outbox.seq, results = outbox.results })
+    noctalia.state.set(`{keys.ACK_PREFIX}{source}`, { seq = outbox.seq, results = outbox.results })
   end
 
   local function replyTo(seq: number): types.ReplyFn
@@ -129,7 +129,7 @@ function M.listen(app: App, source: string)
     end
   end
 
-  noctalia.state.watch(keys.CMD_PREFIX .. source, function(value)
+  noctalia.state.watch(`{keys.CMD_PREFIX}{source}`, function(value)
     if type(value) ~= "table" or type(value.cmds) ~= "table" then
       return
     end

@@ -18,8 +18,6 @@ export type Headline = {
   buckets: number,
 }
 
-local M = {}
-
 type Source = {
   name: string,
   value: number?,
@@ -28,6 +26,8 @@ type Source = {
   high: number?,
   segments: { types.Segment }?,
 }
+
+local M = {}
 
 local function sourceOf(model: types.Model, index: number): Source?
   local items, series, columns = model.items, model.series, model.columns

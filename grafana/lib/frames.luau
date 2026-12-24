@@ -11,6 +11,7 @@ export type Series = {
   times: { number },
   values: { number? },
 }
+
 export type Table = {
   columns: { string },
   numeric: { boolean },
@@ -18,9 +19,24 @@ export type Table = {
   rows: { { string } },
   raw: { { any } }, -- raw[row][column] may be nil
 }
+
 -- Text for every cell is slow to make, and charts rarely need it: a table is built when asked for.
 export type LazyTable = () -> Table
+
 export type Parsed = { series: { Series }, tables: { LazyTable }, errors: { string }, notices: { string } }
+
+type Summary = {
+  count: number,
+  sum: number,
+  min: number,
+  max: number,
+  first: number,
+  last: number,
+  increase: number,
+}
+
+type Frame = { name: string?, refId: string, fields: { any }, columns: { any } }
+type Point = { bucket: number, value: number, time: number }
 
 local MAX_ROWS = 200
 local DAY_MS = 86400000
@@ -110,8 +126,6 @@ local function cellText(value: any, isTime: boolean): string
 
   return string.format(if util.isWhole(value) then "%d" else "%.4g", value)
 end
-
-type Frame = { name: string?, refId: string, fields: { any }, columns: { any } }
 
 local function addSeries(out: Parsed, frame: Frame, timeColumn: number, numberColumns: { number })
   local times = util.asTable(frame.columns[timeColumn])
@@ -279,16 +293,6 @@ end
 
 -- ── Reductions ──────────────────────────────────────────────────────────────
 
-export type Summary = {
-  count: number,
-  sum: number,
-  min: number,
-  max: number,
-  first: number,
-  last: number,
-  increase: number,
-}
-
 -- One pass over the samples that exist; nil when there are none.
 function M.summarize(values: { number? }): Summary?
   local summary: Summary? = nil
@@ -407,8 +411,6 @@ local function typicalStep(times: { number }): number
 
   return steps[(#steps + 1) // 2]
 end
-
-type Point = { bucket: number, value: number, time: number }
 
 -- Average per bucket, only for buckets that have samples.
 local function average(series: Series, fromMs: number, toMs: number, buckets: number): { Point }

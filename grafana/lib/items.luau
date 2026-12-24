@@ -14,7 +14,7 @@ local PERCENT_TOP: { [string]: number } = { percent = 100, percentunit = 1 }
 local M = {}
 
 -- The panel's limits; else 0-100 for percentages; else room above the value and the last threshold.
-function M.gaugeRange(spec: Spec, value: number?): (number, number)
+local function gaugeRange(spec: Spec, value: number?): (number, number)
   local low = spec.min or 0
   local fixed: number? = spec.max or PERCENT_TOP[spec.unit or ""]
 
@@ -102,7 +102,7 @@ function M.build(spec: Spec, series: { types.SeriesModel }, source: frames.Table
   end
 
   for _, item in items do
-    item.lo, item.hi = M.gaugeRange(spec, item.value)
+    item.lo, item.hi = gaugeRange(spec, item.value)
   end
 
   return items

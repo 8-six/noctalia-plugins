@@ -1,4 +1,5 @@
 --!strict
+-- The small pure helpers.
 
 local testing = require("../../.tools/testing.luau")
 

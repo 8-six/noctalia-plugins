@@ -1,10 +1,5 @@
 --!strict
 -- The edges of a card: the right one changes its width and the bottom one the height of its row.
---
--- Only ui.slider reports a drag while it happens. An invisible slider as long as the edge can travel
--- lies over the card, seen through a narrow window at the edge, so its value is where the pointer is.
---
--- The slider never gets a `value`: the host reports one set by the script as if the user had moved it.
 
 local context = require("./context.luau")
 local layout = require("../lib/layout.luau")
@@ -15,7 +10,7 @@ local style = require("../ui/style.luau")
 type Panel = context.Panel
 
 -- Where the card stands and how far its edges can go.
-export type Edge = {
+type Edge = {
   id: string,
   row: layout.Row,
   index: number, -- in the row
@@ -176,7 +171,11 @@ local function grip(x: number, y: number, width: number, height: number, opacity
   return stack.at(x, y, box)
 end
 
--- The host sizes a slider by the room it is given, and ignores its `width`.
+-- Only ui.slider reports a drag while it happens. An invisible slider as long as the edge can travel
+-- lies over the card, seen through a narrow window at the edge, so its value is where the pointer is.
+--
+-- The host sizes a slider by the room it is given, and ignores its `width`. It never gets a `value`: the
+-- host reports one set by the script as if the user had moved it.
 local function slider(length: number, onChange: (number) -> (), onRelease: () -> ()): UiNode
   return ui.slider({
     key = "slider",

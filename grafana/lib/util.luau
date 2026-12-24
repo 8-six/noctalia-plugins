@@ -90,7 +90,7 @@ function M.newId(prefix: string, taken: { [string]: boolean }): string
       letters[i] = string.sub(ID_ALPHABET, n, n)
     end
 
-    local id = prefix .. table.concat(letters)
+    local id = `{prefix}{table.concat(letters)}`
 
     if not taken[id] then
       return id
@@ -180,7 +180,7 @@ function M.shorten(text: string, limit: number): string
     cut -= 1
   end
 
-  return string.sub(line, 1, cut) .. "…"
+  return `{string.sub(line, 1, cut)}…`
 end
 
 return table.freeze(M)

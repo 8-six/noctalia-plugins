@@ -2,7 +2,6 @@
 -- Shared record types. No code: requiring this module only brings the types in.
 
 export type Step = { value: number?, color: string }
-export type Json = any
 
 export type Var = {
   name: string,
@@ -62,6 +61,7 @@ export type Spec = {
 }
 
 export type Range = { from: string?, to: string? }
+
 export type Upstream = {
   shape: number?, -- how the panel was read; an older card is read again
   spec: Spec,
@@ -69,6 +69,7 @@ export type Upstream = {
   refresh: string?,
   time: Range?,
 }
+
 export type Snapshot = { upstream: Upstream?, version: number?, reason: string? }
 
 export type Notice = {
@@ -147,13 +148,13 @@ export type PublishedConfig = {
   connections: { Connection },
   cards: { Card },
   layout: Layout,
-  readOnly: boolean,
+  isReadOnly: boolean,
   warning: string?,
   defaultBackend: string,
   rev: number,
 }
 
-export type Status = { cards: number, errors: number, busy: number, offline: boolean, warning: string? }
+export type Status = { cards: number, errors: number, busy: number, isOffline: boolean, warning: string? }
 
 -- A gap-free run of samples. `at` is the zero-based column of its first value.
 export type Segment = { at: number, values: { number } }
@@ -216,16 +217,18 @@ export type Model = {
   notices: { string },
 }
 
+export type CardStatus = "idle" | "ok" | "error"
+
 export type CardState = {
-  status: string, -- idle, ok or error
-  loading: boolean,
+  status: CardStatus,
+  isLoading: boolean,
   errorKind: string?,
   error: string?,
   errorVar: string?,
   varOptions: { [string]: { string } }?,
   fetchedAt: number?,
   nextAt: number?,
-  stale: boolean,
+  isStale: boolean,
   model: Model?,
 }
 
@@ -238,5 +241,7 @@ export type Reply = {
 }
 
 export type ReplyFn = (Reply) -> ()
+
+type Json = any
 
 return table.freeze({})

@@ -8,6 +8,14 @@ local style = require("../ui/style.luau")
 
 type Panel = context.Panel
 
+export type Home = {
+  columns: number,
+  hasConnections: boolean,
+  hasCards: boolean,
+  cycleColumns: () -> (),
+  toggleSize: () -> (),
+}
+
 local HEADER, BADGE = style.CONTROL.lg, style.CONTROL.md
 
 local M = {}
@@ -23,14 +31,14 @@ local function brand(self: Panel): UiNode
   if status then
     detail = noctalia.trp("panel.cards", status.cards)
 
-    if status.offline then
-      detail ..= " · " .. noctalia.tr("panel.offline")
+    if status.isOffline then
+      detail ..= ` · {noctalia.tr("panel.offline")}`
     elseif status.errors > 0 then
-      detail ..= " · " .. noctalia.trp("panel.errors", status.errors)
+      detail ..= ` · {noctalia.trp("panel.errors", status.errors)}`
     end
   end
 
-  local hasTrouble = status ~= nil and (status.offline or status.errors > 0)
+  local hasTrouble = status ~= nil and (status.isOffline or status.errors > 0)
 
   return ui.row({ key = "brand", gap = style.SPACE.md, align = "center" }, {
     ui.row({
@@ -64,14 +72,6 @@ local function heading(title: string, onBack: () -> ()): UiNode
     ui.label({ text = title, fontSize = style.TYPE.title, fontWeight = "bold", maxLines = 1 }),
   })
 end
-
-export type Home = {
-  columns: number,
-  hasConnections: boolean,
-  hasCards: boolean,
-  cycleColumns: () -> (),
-  toggleSize: () -> (),
-}
 
 -- Only what can be used now: with nothing connected, the screen has its own button for that.
 local function homeButtons(self: Panel, home: Home): { UiNode }
@@ -142,11 +142,11 @@ end
 function M.warning(self: Panel): UiNode?
   local config = self.config
 
-  if config == nil or not (config.readOnly or config.warning) then
+  if config == nil or not (config.isReadOnly or config.warning) then
     return nil
   end
 
-  local message = if config.readOnly then noctalia.tr("panel.read_only") else config.warning or ""
+  local message = if config.isReadOnly then noctalia.tr("panel.read_only") else config.warning or ""
 
   return kit.banner("warning", message, "alert-triangle", "error", self.width)
 end

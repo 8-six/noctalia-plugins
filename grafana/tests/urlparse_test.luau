@@ -1,4 +1,5 @@
 --!strict
+-- Grafana links, read and built.
 
 local testing = require("../../.tools/testing.luau")
 
@@ -25,7 +26,7 @@ check("old viewPanel", u2.panelId, 7)
 check("orgId", u2.orgId, 2)
 check("multi var", u2.vars.a, { "1", "2" })
 local u3: any = urlparse.parse("http://h/d-solo/xyz/s?panelId=3&var-q=a%20b%2Cc")
-check("solo", u3.solo, true)
+check("solo", u3.isSolo, true)
 check("solo panel", u3.panelId, 3)
 check("decode", u3.vars.q, { "a b,c" })
 local u4: any = urlparse.parse("http://h/d/uidonly")

@@ -1,4 +1,5 @@
 --!strict
+-- Springs: where they land, how long they take and what a delay does.
 
 local testing = require("../../.tools/testing.luau")
 

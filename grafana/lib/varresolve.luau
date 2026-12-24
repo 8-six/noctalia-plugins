@@ -17,7 +17,7 @@ export type Definition = {
   index: number, -- position in the dashboard; a variable depends only on earlier ones
 }
 export type Request = { path: string, body: any? }
-export type DatasourceRef = { uid: string?, type: string? }
+type DatasourceRef = { uid: string?, type: string? }
 
 local MAX_DEPTH = 20
 local QUERY_FIELDS = table.freeze({ "rawSql", "query", "expr", "rawQuery" })
@@ -110,7 +110,7 @@ function M.queryText(definition: Definition): string?
 end
 
 -- Variable names mentioned in a text, without the $__builtins.
-function M.references(text: string?): { string }
+local function references(text: string?): { string }
   local names: { string } = {}
 
   for _, pattern in REFERENCE_PATTERNS do
@@ -140,7 +140,7 @@ function M.plan(wanted: { string }, definitions: { [string]: Definition }): { st
     local sourceText = util.asText(if type(source) == "table" then source.uid else source)
 
     for _, text in { M.queryText(definition) or "", sourceText or "" } do
-      for _, reference in M.references(text) do
+      for _, reference in references(text) do
         visit(reference, depth + 1)
       end
     end
