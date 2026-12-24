@@ -27,6 +27,8 @@ large answer once, in the service, and split long work over several ticks.
   ticks on the second.
 - `onFrameTick` comes only after `setNeedsFrameTick(true)`, in panels, desktop widgets and layers. The bar has none.
   Frames are merged, so a slow one skips and `deltaMs` grows: move by time, not by frame.
+- Give a panel that calls `noctalia.getSetting` an `onConfigChanged()`. Without it the host loads the script again when
+  the shell's setting changes, with no `onOpen`, and the open panel stays still. A setting of the plugin itself closes it.
 - **A panel's VM outlives the panel.** Its state is still there at the next `onOpen`. Release in `onClose` what only
   an open panel needs. A layer is the opposite: hiding it destroys the VM.
 - `onOpen(context)` gets the optional text of `panel-open <id> <context>`. Render there: until the first
