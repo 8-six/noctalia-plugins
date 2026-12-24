@@ -99,6 +99,8 @@ export type Source = {
   importedAt: number?,
 }
 
+export type CardSize = { compact: number?, wide: number? }
+
 export type Card = {
   id: string,
   connection: string,
@@ -110,7 +112,7 @@ export type Card = {
   refresh: string?,
   span: number?,
   height: string?, -- sm, md or lg
-  size: { compact: number?, wide: number? }?, -- widths set by dragging, in twelfths of a row
+  size: CardSize?, -- widths set by dragging, in twelfths of a row
   bodyHeight: number?, -- set by dragging, in pixels; wins over `height`
   look: { [string]: any }?, -- how its chart looks, where it differs from the settings
   colors: string?, -- theme or grafana

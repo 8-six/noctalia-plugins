@@ -114,7 +114,8 @@ function M.plan(self: Panel, room: number): Plan
     draft = if self.sizing then self.sizing.draft else nil,
   })
   local troubles = troublesOf(self, config)
-  local bodies, chromes = {}, {}
+  local bodies = table.create(#rows) :: { number }
+  local chromes = table.create(#rows) :: { number }
   local taken = math.max(0, #rows - 1) * look.gap
 
   for _ in troubles do

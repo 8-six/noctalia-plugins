@@ -167,7 +167,8 @@ end
 local function header(self: Panel, card: Card, slot: Slot, state: CardState?, actions: Actions, hover: number): UiNode
   local padding = self.look.padding
   local titleWidth = slot.width - padding * 2 - ACTIONS_WIDTH + 8
-  local shown = if self.look.cardActions == "always" then 1 else hover
+  -- The button that closes an open menu is one of the actions.
+  local shown = if self.look.cardActions == "always" or self.menuFor == card.id then 1 else hover
   local corner = { status(self, state, 1 - shown), actionRow(self, card, actions, shown) }
 
   return ui.row(
@@ -404,21 +405,14 @@ local function isSame(old: { any }, new: { any }): boolean
   return true
 end
 
--- A card whose inputs did not change and that nothing animates keeps its last node.
-local function memoized(self: Panel, card: Card, slot: Slot, actions: Actions, hover: number, glow: number): UiNode
-  local known = memos[self]
-
-  if known == nil then
-    known = {}
-    memos[self] = known
-  end
-
+-- Everything the drawing of a card depends on.
+local function signatureOf(self: Panel, card: Card, slot: Slot, hover: number, glow: number): { any }
   local state = self.states[card.id]
   local chart = context.cardUi(self, card.id).chart
-  local age = if state then text.age(state.fetchedAt) else ""
   local model, moment = if state then state.model else nil, momentFor(self, card.id)
   local ghost = if model and moment and model.kind == "timeseries" then interaction.columnAt(model, moment) else nil
-  local signature: { any } = {
+
+  return {
     card,
     state or false,
     slot.width,
@@ -426,7 +420,7 @@ local function memoized(self: Panel, card: Card, slot: Slot, actions: Actions, h
     slot.index,
     hover,
     glow,
-    age,
+    if state then text.age(state.fetchedAt) else "",
     chart.column or -1,
     chart.y or -1,
     chart.pin or -1,
@@ -444,6 +438,18 @@ local function memoized(self: Panel, card: Card, slot: Slot, actions: Actions, h
     self.corner,
     self.menuFor == card.id,
   }
+end
+
+-- A card whose inputs did not change and that nothing animates keeps its last node.
+local function memoized(self: Panel, card: Card, slot: Slot, actions: Actions, hover: number, glow: number): UiNode
+  local known = memos[self]
+
+  if known == nil then
+    known = {}
+    memos[self] = known
+  end
+
+  local signature = signatureOf(self, card, slot, hover, glow)
   local isLive = M.isLive(self, card)
   local memo = known[card.id]
   local isStill = not isLive and not motion.isActiveFor(self.animator, `card:{card.id}:`)

@@ -112,6 +112,7 @@ local function release(self: Panel)
   if next(units) == nil and next(bodies) == nil then
     self.sizing = nil
     context.invalidate(self)
+
     return
   end
 
@@ -177,8 +178,10 @@ local function rightEdge(self: Panel, edge: Edge): UiNode
     end),
   })
 
-  local window =
-    ui.row({ key = "right", width = HANDLE, height = edge.height, clip = true, align = "start" }, { track })
+  local window = ui.row(
+    { key = "right", width = HANDLE, height = edge.height, clip = true, align = "start" },
+    { track }
+  )
 
   return stack.at(edge.width - HANDLE, 0, window)
 end

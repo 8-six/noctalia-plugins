@@ -51,6 +51,7 @@ local SLICE_ROW, SLICE_VALUE_WIDTH = 26, 224 -- a narrower list shows only the p
 local DONUT_SHARE, DONUT_THICKNESS_RATIO = 0.42, 0.15
 local MAX_DONUT, MAX_DONUT_THICKNESS = 280, 30
 local MIN_ARC = 0.004
+local UNDERLAP = 3 -- round ends that a slice hides under the one before it
 local FADED = 0.72 -- how far the other slices move to the color of the card
 local SHARE_BAR_HEIGHT, SHARE_BAR_GAP = 20, 2
 local MAX_SLICE_ROW, MAX_RING = 420, 260
@@ -306,8 +307,10 @@ function M.stat(model: Model, box: Box): UiNode
 
   return grid(#items, box, TILE_WIDTH, TILE_HEIGHT, function(index, width, height)
     -- Without a history to draw, a tall tile would be mostly empty.
-    local hasHistory = box.look.hasSpark and #(items[index].segments or {}) > 0
+    local segments: { types.Segment } = items[index].segments or {}
+    local hasHistory = box.look.hasSpark and #segments > 0
     local shown = if hasHistory then height else math.min(height, MAX_TILE_HEIGHT)
+
     return tile(model, items[index], index, width, shown, box)
   end)
 end
@@ -334,7 +337,8 @@ local function bands(layers: { UiNode }, model: Model, item: ItemModel, size: nu
   for i, step in steps do
     local following = steps[i + 1]
     local from = math.clamp(((step.value or low) - low) / (high - low), 0, 1)
-    local to = if following and following.value then math.clamp((following.value - low) / (high - low), 0, 1) else 1
+    local limit: number? = if following then following.value else nil
+    local to = if limit then math.clamp((limit - low) / (high - low), 0, 1) else 1
     local length = (to - from) * sweep - BAND_GAP
 
     if length <= 0 then
@@ -649,9 +653,9 @@ local function sliceEnds(items: { ItemModel }, total: number): { { index: number
   return ends
 end
 
--- The host rounds both ends of an arc, so slices drawn side by side turn into loose pills. Drawn one
--- over the other, from the longest reach to the shortest, only one end of each shows, and every
--- joint has the same shape. Each arc stops half a thickness early, which is where its round end adds.
+-- The host rounds both ends of an arc, so slices drawn side by side turn into loose pills. Each one
+-- starts under the slice before it, which is drawn over it: only one end of each shows, and every
+-- joint has the same shape. Arcs stop half a thickness early, which is where a round end adds.
 local function slices(layers: { UiNode }, model: Model, items: { ItemModel }, total: number, size: number, box: Box)
   local thickness = math.clamp(math.floor(size * DONUT_THICKNESS_RATIO), 8, MAX_DONUT_THICKNESS)
   local cap = thickness / 2 / (math.pi * (size - thickness))
@@ -659,21 +663,26 @@ local function slices(layers: { UiNode }, model: Model, items: { ItemModel }, to
 
   for i = #ends, 1, -1 do
     local slice = ends[i]
-    local isWhole = i == #ends
+    -- The first slice shows both ends, the second lying on the last slice.
+    local from = if i == 1 then cap else math.max(cap, ends[i - 1].to - UNDERLAP * cap)
+    local to = if i == #ends then 1 + UNDERLAP * cap else math.max(from + MIN_ARC, slice.to - cap)
+    local progress = math.clamp(to * box.reveal - from, 0, 1)
 
-    table.insert(
-      layers,
-      ui.ring({
-        key = `slice{slice.index}`,
-        width = size,
-        height = size,
-        thickness = thickness,
-        progress = if isWhole then box.reveal else math.max(0.0005, slice.to - 2 * cap) * box.reveal,
-        rotation = cap * 360,
-        fill = sliceColor(model, items, slice.index, box),
-        track = "on_surface/0",
-      })
-    )
+    if progress > 0 then
+      table.insert(
+        layers,
+        ui.ring({
+          key = `slice{slice.index}`,
+          width = size,
+          height = size,
+          thickness = thickness,
+          progress = if #ends == 1 then box.reveal else progress,
+          rotation = from * 360,
+          fill = sliceColor(model, items, slice.index, box),
+          track = "on_surface/0",
+        })
+      )
+    end
   end
 end
 

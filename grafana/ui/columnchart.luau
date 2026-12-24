@@ -476,6 +476,7 @@ function M.draw(props: Props): UiNode
         return column
       end,
     })
+
     table.insert(layers, pointer)
   end
 

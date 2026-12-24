@@ -204,7 +204,7 @@ function M.resize(app: App, args: any, reply: ReplyFn)
     local card, width = apps.findCard(app, id), tonumber(units)
 
     if card and width then
-      local size = card.size or {}
+      local size: types.CardSize = card.size or ({} :: types.CardSize)
 
       if args.isWide then
         size.wide = layout.clampUnits(width)

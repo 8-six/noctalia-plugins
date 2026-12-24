@@ -98,13 +98,7 @@ local function caption(key: string, label: string, width: number, align: "start"
   return cell.new(key, width, align, props, CAPTION_HEIGHT)
 end
 
-function M.grid(
-  look: looks.Look,
-  ticks: { Tick },
-  marks: { Mark },
-  plotWidth: number,
-  plotHeight: number
-): { UiNode }
+function M.grid(look: looks.Look, ticks: { Tick }, marks: { Mark }, plotWidth: number, plotHeight: number): { UiNode }
   local layers: { UiNode } = {}
   local room = longestLabel(ticks)
 
@@ -219,9 +213,7 @@ function M.tooltip(props: TooltipProps): UiNode
     table.insert(rows, caption("hint", props.hint, TOOLTIP_WIDTH - 20, "start"))
   end
 
-  local left = if props.x > props.plotWidth / 2
-    then props.x - TOOLTIP_WIDTH - CURSOR_GAP
-    else props.x + CURSOR_GAP
+  local left = if props.x > props.plotWidth / 2 then props.x - TOOLTIP_WIDTH - CURSOR_GAP else props.x + CURSOR_GAP
   local box = ui.column({
     key = "tooltip",
     width = TOOLTIP_WIDTH,

@@ -57,8 +57,12 @@ local HANDLERS: { [string]: Entry } = {
     local count = math.clamp(tonumber(args.columns) or 2, 1, MAX_COLUMNS)
 
     for _, card in app.config.cards do
-      if card.size then
-        card.size[if args.isWide then "wide" else "compact"] = nil
+      local size = card.size
+
+      if size and args.isWide then
+        size.wide = nil
+      elseif size then
+        size.compact = nil
       end
     end
 

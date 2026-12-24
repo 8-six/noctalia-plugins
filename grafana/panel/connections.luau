@@ -198,7 +198,7 @@ local function test(self: Panel, form: Form)
 end
 
 -- Enter in any field tests what was typed.
-local function submit(self: Panel, form: Form): () -> ()
+local function submit(self: Panel, form: Form): (string) -> ()
   return function()
     test(self, form)
   end

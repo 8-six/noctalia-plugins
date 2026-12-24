@@ -108,7 +108,9 @@ function M.editor(
     multiline = true,
     height = height - 2 * EDITOR_PADDING,
     frameVisible = false,
-    onSubmit = onSubmit,
+    onSubmit = function(_: string)
+      onSubmit()
+    end,
   })
 
   return ui.column({

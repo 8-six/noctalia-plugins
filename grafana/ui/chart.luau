@@ -252,8 +252,7 @@ local function points(layers: { UiNode }, props: Props, plot: Plot, line: Line, 
 
   for i, value in line.values do
     local y = drawnY(value, plot.height, props.look.lineWidth)
-    local mark =
-      plotlib.dot(line.x + (i - 1) * step, y, props.look.lineWidth + POINT_EXTRA, stroke.color, `{key}.{i}`)
+    local mark = plotlib.dot(line.x + (i - 1) * step, y, props.look.lineWidth + POINT_EXTRA, stroke.color, `{key}.{i}`)
     mark.props.opacity = stroke.opacity
     table.insert(layers, mark)
   end

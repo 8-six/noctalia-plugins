@@ -31,7 +31,9 @@ local function chartEvents(self: Panel, props: Props): interaction.Events
       context.invalidate(self)
     end,
     canPick = true,
-    onZoom = if onZoom and model and model.kind == "timeseries"
+    onZoom = if onZoom
+        and model
+        and model.kind == "timeseries"
       then function(from, to)
         onZoom(interaction.momentAt(model, from), interaction.momentAt(model, to))
       end

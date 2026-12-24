@@ -40,6 +40,7 @@ type Grid = { columns: number, rows: number, width: number, hasValues: boolean }
 local ENTRY_WIDTH, NARROW_ENTRY_WIDTH, ENTRY_HEIGHT = 148, 84, 24
 local HEADLINE_HEIGHT = 44
 local GAP = style.SPACE.xs
+local MAX_ENTRY_WIDTH = 220
 local MAX_NAMES = 12 -- in the tooltip of "+N"
 
 local M = {}
@@ -97,11 +98,13 @@ end
 
 local function gridOf(props: Props, count: number, entryWidth: number, hasValues: boolean): Grid
   local columns = math.max(1, (props.width + GAP) // (entryWidth + GAP))
+  -- A few entries share the whole width, but a name stays close to its value.
+  local shared = (props.width - (math.min(columns, count) - 1) * GAP) / math.min(columns, count)
 
   return {
     columns = columns,
     rows = math.min(math.max(1, props.maxRows), math.ceil(count / columns)),
-    width = (props.width - (columns - 1) * GAP) / columns,
+    width = math.max((props.width - (columns - 1) * GAP) / columns, math.min(shared, MAX_ENTRY_WIDTH)),
     hasValues = hasValues,
   }
 end

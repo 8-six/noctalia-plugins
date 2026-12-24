@@ -68,6 +68,7 @@ local function unitsOf(card: Card, options: Options): number
   end
 
   local columns = if options.columns > 0 then options.columns else DEFAULT_COLUMNS
+
   return math.max(MIN_UNITS, math.min(card.span or 1, columns) * UNITS // columns)
 end
 
