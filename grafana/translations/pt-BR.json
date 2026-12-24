@@ -10,7 +10,22 @@
     "no_cards": "Nenhum cartão ainda: abra o painel para adicionar",
     "not_found": "Cartão “{card}” não encontrado (use o id ou o título)",
     "error": "Erro",
-    "hint": "Clique: abrir · Meio: atualizar · Direito: editar"
+    "failed": {
+      "login": "login recusado",
+      "server": "sem resposta",
+      "other": "erro"
+    },
+    "updated": "Atualizado",
+    "button": {
+      "click": "Clique",
+      "middle": "Botão do meio",
+      "right": "Botão direito"
+    },
+    "action": {
+      "click": "abrir",
+      "middle": "atualizar",
+      "right": "editar"
+    }
   },
   "launcher": {
     "import": "Importar este link do Grafana",
@@ -33,7 +48,7 @@
   "panel": {
     "starting": "O serviço está iniciando…",
     "first_title": "Conecte um Grafana",
-    "first_body": "Um login por Grafana, usado por todos os cartões dele.",
+    "first_body": "Tenha em mãos o endereço e o seu usuário ou token.",
     "empty_title": "Nenhum cartão ainda",
     "empty_body": "Cole um link, navegue pelos dashboards ou escreva uma consulta.",
     "offline": "sem rede",
@@ -117,11 +132,11 @@
     "store": "Senha guardada em",
     "secret_file": "Arquivo com a senha",
     "insecure": "Aceitar certificado TLS inválido",
-    "org": "Org",
+    "org": "Número da organização",
     "test": "Testar",
     "testing": "Testando…",
     "test_ok": "Conectado como {login} · Grafana {version}",
-    "saved": "Conexão salva (senha: {store})",
+    "saved": "Conexão salva",
     "deleted": "Conexão excluída",
     "used_by": {
       "one": "{count} cartão",
@@ -135,7 +150,7 @@
     "sec_server": "Servidor",
     "url_hint": "O endereço que você abre no navegador, com o caminho se houver.",
     "name_hint": "Opcional: sem nome, aparece o endereço.",
-    "org_hint": "Só para Grafanas com várias.",
+    "org_hint": "Só se o seu Grafana tiver mais de uma.",
     "need_url": "Comece com http:// ou https://",
     "need_username": "Digite o usuário",
     "need_password": "Digite a senha ou o token",
@@ -212,10 +227,10 @@
     "pick_ds": "Escolha a fonte de dados",
     "title": "Título",
     "title_ph": "CPU dos servidores",
-    "type": "Tipo",
+    "type": "Tipo de gráfico",
     "query": "Consulta",
     "query_ph": "rate(http_requests_total[5m])",
-    "query_hint": "Vai no campo principal da fonte. Um objeto JSON envia o alvo inteiro. Ctrl+Enter executa.",
+    "query_hint": "Um objeto JSON envia a consulta completa. Ctrl+Enter executa.",
     "create": "Criar cartão",
     "need_query": "Escreva a consulta primeiro",
     "preview": "Prévia",
@@ -244,7 +259,7 @@
     "origin_import": "De “{dash}”, painel {panel} · campos vazios seguem o Grafana",
     "title": "Título",
     "connection": "Conexão",
-    "type": "Visualização",
+    "type": "Tipo de gráfico",
     "unit": "Unidade",
     "decimals": "Decimais",
     "min": "Mín.",
@@ -295,7 +310,7 @@
     "mode_warn": "Perguntar",
     "mode_off": "Manter",
     "hint": {
-      "auto": "Entram sozinhas, com desfazer. Suas edições sempre valem.",
+      "auto": "As mudanças entram sozinhas e dá para desfazer. Suas edições continuam valendo.",
       "warn": "Um aviso aparece no cartão; nada muda até você aplicar.",
       "off": "O cartão vira uma cópia e não confere mais o Grafana."
     },

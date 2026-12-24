@@ -106,6 +106,8 @@ function M.delta(first: number?, last: number?): UiNode?
   })
 end
 
+local UNIT_LIFT = 0.26 -- of the size of the number, so that both stand on one line
+
 -- A number with a smaller unit beside it, counting towards new values.
 function M.number(
   value: number?,
@@ -127,7 +129,7 @@ function M.number(
   if suffix ~= "" then
     table.insert(
       children,
-      ui.column({ key = "unit", paddingV = math.floor(size * 0.14) }, {
+      ui.column({ key = "unit", paddingV = math.floor(size * UNIT_LIFT) }, {
         ui.label({
           text = suffix,
           fontSize = math.max(style.TYPE.mini, size * 0.45),

@@ -479,6 +479,11 @@ local function drawSource(self: Panel, form: Form): UiNode
     table.insert(children, kit.banner("missing", message, "plug-connected", "primary", width, { create }))
   end
 
+  -- Without its connection the link cannot be imported, and the banner has the button for that.
+  if base then
+    return ui.column({ key = "source", flexGrow = 1, gap = style.SPACE.md }, children)
+  end
+
   if isLink(form.typed) then
     table.insert(children, drawLink(self, form))
   elseif not form.isRejected then

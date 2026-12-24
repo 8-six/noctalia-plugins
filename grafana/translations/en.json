@@ -10,7 +10,22 @@
     "no_cards": "No cards yet: open the panel to add one",
     "not_found": "Card “{card}” not found (use its id or title)",
     "error": "Error",
-    "hint": "Click: open · Middle: refresh · Right: edit"
+    "failed": {
+      "login": "sign-in failed",
+      "server": "no response",
+      "other": "error"
+    },
+    "updated": "Updated",
+    "button": {
+      "click": "Click",
+      "middle": "Middle click",
+      "right": "Right click"
+    },
+    "action": {
+      "click": "open",
+      "middle": "refresh",
+      "right": "edit"
+    }
   },
   "launcher": {
     "import": "Import this Grafana link",
@@ -33,7 +48,7 @@
   "panel": {
     "starting": "Service is starting…",
     "first_title": "Connect a Grafana",
-    "first_body": "One login per Grafana, shared by all its cards.",
+    "first_body": "Have the address and your user or token at hand.",
     "empty_title": "No cards yet",
     "empty_body": "Paste a link, browse dashboards or write a query.",
     "offline": "offline",
@@ -117,11 +132,11 @@
     "store": "Password kept in",
     "secret_file": "Password file",
     "insecure": "Accept invalid TLS certificate",
-    "org": "Org",
+    "org": "Organization number",
     "test": "Test",
     "testing": "Testing…",
     "test_ok": "Connected as {login} · Grafana {version}",
-    "saved": "Connection saved (password: {store})",
+    "saved": "Connection saved",
     "deleted": "Connection deleted",
     "used_by": {
       "one": "{count} card",
@@ -135,7 +150,7 @@
     "sec_server": "Server",
     "url_hint": "The address you open in the browser, subpath included.",
     "name_hint": "Optional: the address is used when empty.",
-    "org_hint": "Only for Grafanas with several.",
+    "org_hint": "Only if your Grafana has more than one.",
     "need_url": "Start with http:// or https://",
     "need_username": "Type the user",
     "need_password": "Type the password or token",
@@ -212,10 +227,10 @@
     "pick_ds": "Pick a data source",
     "title": "Title",
     "title_ph": "CPU of the servers",
-    "type": "Type",
+    "type": "Chart type",
     "query": "Query",
     "query_ph": "rate(http_requests_total[5m])",
-    "query_hint": "Goes in the data source's main field. A JSON object sends the whole target. Ctrl+Enter runs it.",
+    "query_hint": "A JSON object sends the full query. Ctrl+Enter runs it.",
     "create": "Create card",
     "need_query": "Write the query first",
     "preview": "Preview",
@@ -244,7 +259,7 @@
     "origin_import": "From “{dash}”, panel {panel} · empty fields follow Grafana",
     "title": "Title",
     "connection": "Connection",
-    "type": "Visualization",
+    "type": "Chart type",
     "unit": "Unit",
     "decimals": "Decimals",
     "min": "Min",
@@ -295,7 +310,7 @@
     "mode_warn": "Ask me",
     "mode_off": "Keep",
     "hint": {
-      "auto": "Applied automatically, with undo. Your edits always win.",
+      "auto": "Changes apply on their own and can be undone. Your edits stay.",
       "warn": "A notice shows on the card; nothing changes until you apply.",
       "off": "The card is a copy and stops checking Grafana."
     },

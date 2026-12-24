@@ -1,6 +1,7 @@
 --!strict
 -- One card over the whole panel, with a time range that is not saved.
 
+local cardView = require("./card.luau")
 local cardlib = require("../lib/card.luau")
 local context = require("./context.luau")
 local interaction = require("../lib/interaction.luau")
@@ -148,7 +149,7 @@ local function rangeBar(self: Panel, view: View): { UiNode }
   return bar
 end
 
-function M.draw(self: Panel, onEdit: (types.Card) -> (), openLink: (types.Card) -> ()): UiNode
+function M.draw(self: Panel, actions: cardView.Actions, openLink: (types.Card) -> ()): UiNode
   local view, card = views[self], M.card(self)
 
   if view == nil or card == nil then
@@ -177,7 +178,7 @@ function M.draw(self: Panel, onEdit: (types.Card) -> (), openLink: (types.Card) 
   table.insert(
     bar,
     kit.button("edit", noctalia.tr("menu.edit"), "pencil", "outline", function()
-      onEdit(card)
+      actions.edit(card)
     end)
   )
 
@@ -188,6 +189,9 @@ function M.draw(self: Panel, onEdit: (types.Card) -> (), openLink: (types.Card) 
       width = self.width,
       height = heightFor(self, card),
       look = looks.detailed(looks.forCard(self.look, card.look)),
+      actions = cardView.errorActions(card, if self.preview then self.preview.state else nil, actions, function()
+        load(self, view)
+      end),
       onZoom = function(from, to)
         table.insert(view.zooms, rangeOf(from, to))
         load(self, view)

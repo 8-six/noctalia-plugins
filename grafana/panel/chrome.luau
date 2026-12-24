@@ -103,7 +103,9 @@ local function homeButtons(self: Panel, home: Home): { UiNode }
         context.go(self, "connections")
       end)
     )
+  end
 
+  if home.hasCards then
     table.insert(
       buttons,
       kit.button("add", noctalia.tr("add.short"), "plus", "primary", function()

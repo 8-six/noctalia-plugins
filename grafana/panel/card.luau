@@ -150,10 +150,20 @@ local function statusParts(self: Panel, state: CardState): { UiNode }
     local turn = noctalia.nowMs() % SPIN_MS / SPIN_MS * 360
     table.insert(
       parts,
-      ui.glyph({ name = "loader-2", size = style.GLYPH.sm, color = "on_surface_variant", rotation = turn })
+      ui.glyph({
+        key = "busy",
+        name = "loader-2",
+        size = style.GLYPH.sm,
+        color = "on_surface_variant",
+        rotation = turn,
+      })
     )
   elseif hasFailed then
-    table.insert(parts, ui.glyph({ name = "alert-triangle", size = style.GLYPH.sm, color = palette.warning() }))
+    -- With a key of its own, or it keeps the turn of the spinner.
+    table.insert(
+      parts,
+      ui.glyph({ key = "warning", name = "alert-triangle", size = style.GLYPH.sm, color = palette.warning() })
+    )
   end
 
   if state.fetchedAt and state.model and (self.look.hasAge or isOld) then
@@ -172,6 +182,7 @@ end
 
 local function status(self: Panel, state: CardState?, opacity: number): UiNode
   local parts: { UiNode } = if state then statusParts(self, state) else {}
+  local hasFailed = state ~= nil and state.status == "error" and not state.isLoading
 
   return ui.row({
     key = "status",
@@ -181,6 +192,7 @@ local function status(self: Panel, state: CardState?, opacity: number): UiNode
     align = "center",
     justify = "end",
     opacity = opacity,
+    tooltip = if state and hasFailed then text.errorTitle(state.errorKind) else nil,
   }, parts)
 end
 
@@ -272,32 +284,24 @@ local function noticeBar(self: Panel, card: Card, notice: types.Notice, width: n
   )
 end
 
-local function errorActions(self: Panel, card: Card, state: CardState?, actions: Actions): { body.Action }
-  local list: { body.Action } = {
+-- The ways out of an error, here and in the detail of the card.
+function M.errorActions(card: Card, state: CardState?, actions: Actions, retry: () -> ()): { body.Action }
+  local isConnection = CONNECTION_ERRORS[(if state then state.errorKind else nil) or ""] == true
+
+  return {
+    { label = noctalia.tr("card.retry"), glyph = "refresh", run = retry },
     {
-      label = noctalia.tr("card.retry"),
-      glyph = "refresh",
+      label = noctalia.tr(if isConnection then "card.fix_connection" else "menu.edit"),
+      glyph = if isConnection then "plug-connected" else "pencil",
       run = function()
-        context.send(self, "card.refresh", { id = card.id })
+        if isConnection then
+          actions.fixConnection(card)
+        else
+          actions.edit(card)
+        end
       end,
     },
   }
-
-  local isConnection = CONNECTION_ERRORS[(if state then state.errorKind else nil) or ""] == true
-
-  table.insert(list, {
-    label = noctalia.tr(if isConnection then "card.fix_connection" else "menu.edit"),
-    glyph = if isConnection then "plug-connected" else "pencil",
-    run = function()
-      if isConnection then
-        actions.fixConnection(card)
-      else
-        actions.edit(card)
-      end
-    end,
-  })
-
-  return list
 end
 
 -- Tells the other time charts where the pointer is.
@@ -352,7 +356,9 @@ local function bodyOf(self: Panel, card: Card, slot: Slot, state: CardState?, ac
     events = chartEvents(self, card, if state then state.model else nil, actions),
     moment = momentFor(self, id),
     tween = context.tween(self, id, math.min(slot.index, MAX_STAGGER) * STAGGER_MS),
-    actions = errorActions(self, card, state, actions),
+    actions = M.errorActions(card, state, actions, function()
+      context.send(self, "card.refresh", { id = card.id })
+    end),
     isQuiet = slot.isQuiet,
   })
 end

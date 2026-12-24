@@ -15,6 +15,7 @@ export type Props = {
   width: number,
   height: number, -- of the body
   look: looks.Look,
+  actions: { body.Action }?, -- after an error
   onZoom: ((from: number, to: number) -> ())?, -- a range in ms
 }
 
@@ -89,7 +90,7 @@ function M.draw(self: Panel, props: Props): UiNode
       chart = cardUi.chart,
       events = chartEvents(self, props),
       tween = context.tween(self, "preview", 0),
-      actions = {},
+      actions = props.actions or {},
     }),
   })
 end
