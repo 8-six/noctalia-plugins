@@ -397,6 +397,13 @@ function M.scroll(key: string, width: number, gap: number, children: { UiNode },
   })
 end
 
+-- A drawing and its form: side by side where the panel is wide, or one above the other.
+function M.panes(isWide: boolean, children: { UiNode }): UiNode
+  return if isWide
+    then ui.row({ key = "wide", flexGrow = 1, gap = SPACE.md, align = "stretch" }, children)
+    else ui.column({ key = "narrow", flexGrow = 1, gap = SPACE.md, align = "stretch" }, children)
+end
+
 -- A card that scrolls inside. The bar shows in its padding, so the content lines up on both sides.
 function M.pane(key: string, width: number, gap: number, children: { UiNode }): UiNode
   return ui.column({

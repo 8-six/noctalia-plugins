@@ -4,6 +4,7 @@
 
 local apps = require("./app.luau")
 local cache = require("./cache.luau")
+local cardlib = require("../lib/card.luau")
 local client = require("./client.luau")
 local pipeline = require("./pipeline.luau")
 local timerange = require("../lib/timerange.luau")
@@ -117,7 +118,11 @@ function M.tick(app: App)
 
     local runtime = apps.runtimeOf(app, id)
     local isShown = isAnyOpen or (app.subscribers[id] or 0) > now
-    local card = if isShown and not runtime.isFetching and now >= runtime.nextAt then apps.findCard(app, id) else nil
+    local card = if isShown
+        and not runtime.isFetching
+        and now >= runtime.nextAt
+      then cardlib.find(app.config.cards, id)
+      else nil
 
     if card then
       started += 1

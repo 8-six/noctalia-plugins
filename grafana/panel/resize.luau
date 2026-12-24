@@ -30,7 +30,30 @@ local WHEEL_REST_MS = 600
 
 local M = {}
 
-local function isSame(a: { [string]: number }, b: { [string]: number }): boolean
+-- Puts the edges back after the wheel took them away. Returns true while they are gone.
+function M.isResting(self: Panel): boolean
+  if self.edgesRestUntil > 0 and noctalia.nowMs() >= self.edgesRestUntil then
+    self.edgesRestUntil = 0
+    context.invalidate(self)
+  end
+
+  return self.edgesRestUntil > 0
+end
+
+local function grip(x: number, y: number, width: number, height: number, opacity: number, isHeld: boolean): UiNode
+  local box = ui.box({
+    key = "grip",
+    width = width,
+    height = height,
+    radius = style.round(GRIP_THICKNESS),
+    fill = if isHeld then "primary" else palette.alpha("on_surface", GRIP_OPACITY),
+    opacity = if isHeld then 1 else opacity,
+  })
+
+  return stack.at(x, y, box)
+end
+
+local function isSame(a: { [string]: number? }, b: { [string]: number? }): boolean
   for id, value in a do
     if b[id] ~= value then
       return false
@@ -38,16 +61,6 @@ local function isSame(a: { [string]: number }, b: { [string]: number }): boolean
   end
 
   return true
-end
-
-local function unitsOf(row: layout.Row): { [string]: number }
-  local units: { [string]: number } = {}
-
-  for _, placed in row.cards do
-    units[placed.card.id] = placed.units
-  end
-
-  return units
 end
 
 local function grab(self: Panel, edge: Edge, isWidth: boolean, offset: number): context.Sizing
@@ -105,26 +118,14 @@ local function dragWidth(self: Panel, edge: Edge, position: number)
   context.invalidate(self)
 end
 
-local function dragHeight(self: Panel, edge: Edge, position: number)
-  local sizing = holdOf(self, edge, false, position)
+local function unitsOf(row: layout.Row): { [string]: number? }
+  local units: { [string]: number? } = {}
 
-  if sizing == nil then
-    return
+  for _, placed in row.cards do
+    units[placed.card.id] = placed.units
   end
 
-  local body = layout.clampBody(position - sizing.offset - edge.chrome)
-  local bodies: { [string]: number } = {}
-
-  for _, placed in sizing.row.cards do
-    bodies[placed.card.id] = body
-  end
-
-  if isSame(bodies, sizing.draft.bodies) then
-    return
-  end
-
-  sizing.draft.bodies, sizing.final.bodies = bodies, bodies
-  context.invalidate(self)
+  return units
 end
 
 -- The new sizes stay on screen until the saved ones arrive.
@@ -156,19 +157,6 @@ local function release(self: Panel)
   end)
 
   context.invalidate(self)
-end
-
-local function grip(x: number, y: number, width: number, height: number, opacity: number, isHeld: boolean): UiNode
-  local box = ui.box({
-    key = "grip",
-    width = width,
-    height = height,
-    radius = style.round(GRIP_THICKNESS),
-    fill = if isHeld then "primary" else palette.alpha("on_surface", GRIP_OPACITY),
-    opacity = if isHeld then 1 else opacity,
-  })
-
-  return stack.at(x, y, box)
 end
 
 -- Only ui.slider reports a drag while it happens. An invisible slider as long as the edge can travel
@@ -223,6 +211,28 @@ local function rightEdge(self: Panel, edge: Edge): UiNode
   return stack.at(edge.width - HANDLE, 0, window)
 end
 
+local function dragHeight(self: Panel, edge: Edge, position: number)
+  local sizing = holdOf(self, edge, false, position)
+
+  if sizing == nil then
+    return
+  end
+
+  local body = layout.clampBody(position - sizing.offset - edge.chrome)
+  local bodies: { [string]: number? } = {}
+
+  for _, placed in sizing.row.cards do
+    bodies[placed.card.id] = body
+  end
+
+  if isSame(bodies, sizing.draft.bodies) then
+    return
+  end
+
+  sizing.draft.bodies, sizing.final.bodies = bodies, bodies
+  context.invalidate(self)
+end
+
 -- The same slider standing up: turned a quarter around its middle.
 local function bottomEdge(self: Panel, edge: Edge): UiNode
   local length = MAX_HEIGHT + 2 * SLIDER_PADDING
@@ -249,16 +259,6 @@ local function bottomEdge(self: Panel, edge: Edge): UiNode
   local window = ui.row({ key = "bottom", width = width, height = HANDLE, clip = true, align = "start" }, { track })
 
   return stack.at(0, edge.height - HANDLE, window)
-end
-
--- Puts the edges back after the wheel took them away. Returns true while they are gone.
-function M.isResting(self: Panel): boolean
-  if self.edgesRestUntil > 0 and noctalia.nowMs() >= self.edgesRestUntil then
-    self.edgesRestUntil = 0
-    context.invalidate(self)
-  end
-
-  return self.edgesRestUntil > 0
 end
 
 -- What lies over a card to change its size. `hover` shows the grips.

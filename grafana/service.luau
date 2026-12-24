@@ -4,6 +4,7 @@
 
 local apps = require("./service/app.luau")
 local cache = require("./service/cache.luau")
+local cardlib = require("./lib/card.luau")
 local commands = require("./service/commands.luau")
 local fetcher = require("./service/fetcher.luau")
 local importer = require("./service/importer.luau")
@@ -12,9 +13,9 @@ local log = require("./lib/log.luau")
 local migrate = require("./service/migrate.luau")
 local store = require("./service/store.luau")
 local syncer = require("./service/syncer.luau")
-local types = require("./lib/types.luau")
+local text = require("./ui/text.luau")
 
-local VERSION = "2.3.2"
+local VERSION = "2.3.3"
 local TICK_MS = 1000
 local SYNC_SCAN_MS = 60000
 
@@ -34,7 +35,7 @@ local function load(reason: string)
   end
 
   for id in app.runtime do
-    if apps.findCard(app, id) == nil then
+    if cardlib.find(app.config.cards, id) == nil then
       app.runtime[id] = nil
       apps.publishCard(app, id)
     end
@@ -59,18 +60,6 @@ local function ownSettings(): string
   return table.concat(values, ":")
 end
 
-local function announceImport(result: types.Reply)
-  local title = noctalia.tr("title")
-
-  if result.choose then
-    noctalia.notify(title, noctalia.tr("ipc.import_choose", { title = tostring(result.dashboardTitle) }))
-  elseif result.ok then
-    noctalia.notify(title, noctalia.trp("ipc.imported", #result.cards))
-  else
-    noctalia.notifyError(title, noctalia.tr("ipc.import_failed", { error = tostring(result.error) }))
-  end
-end
-
 local function logStatus()
   local lines = {}
 
@@ -84,7 +73,7 @@ end
 
 -- noctalia msg plugin 8-six/grafana:service all ping | reload | refresh [id] | sync | status
 -- noctalia msg plugin 8-six/grafana:service all import <link>
-local IPC: { [string]: (payload: string) -> () } = {
+local IPC: { [string]: ((payload: string) -> ())? } = {
   ping = function()
     local counts = { version = VERSION, connections = #app.config.connections, cards = #app.config.cards }
     noctalia.notify(noctalia.tr("title"), noctalia.tr("ipc.pong", counts))
@@ -100,7 +89,7 @@ local IPC: { [string]: (payload: string) -> () } = {
     syncer.all(app, true)
   end,
   import = function(payload)
-    importer.fromLink(app, { url = payload }, announceImport)
+    importer.fromLink(app, { url = payload }, text.notifyImport)
   end,
   status = logStatus,
 }

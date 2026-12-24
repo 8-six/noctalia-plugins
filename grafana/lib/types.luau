@@ -15,7 +15,7 @@ export type Var = {
   hide: number?,
 }
 
-export type VarMap = { [string]: Var }
+export type VarMap = { [string]: Var? }
 
 export type FieldOverride = {
   displayName: string?,
@@ -29,10 +29,12 @@ export type FieldOverride = {
 
 export type Transform = { id: string, options: Json }
 
+export type ChartKind = "timeseries" | "barchart" | "stat" | "gauge" | "bargauge" | "piechart" | "table" | "text"
+
 -- A Grafana panel reduced to what a card uses.
 export type Spec = {
   panelId: number,
-  type: string, -- timeseries, barchart, stat, gauge, bargauge, piechart, table, text
+  type: ChartKind,
   rawType: string,
   supported: boolean,
   title: string,
@@ -57,7 +59,7 @@ export type Spec = {
   isColored: boolean?,
   libraryPanelUid: string?,
   content: string?,
-  overrides: { [string]: FieldOverride },
+  overrides: { [string]: FieldOverride? },
 }
 
 export type Range = { from: string?, to: string? }
@@ -73,7 +75,7 @@ export type Upstream = {
 export type Snapshot = { upstream: Upstream?, version: number?, reason: string? }
 
 export type Notice = {
-  kind: string, -- updated, pending, not_reproducible, dashboard_gone, undone
+  kind: "updated" | "pending" | "not_reproducible" | "dashboard_gone" | "undone",
   at: number,
   reason: string?,
   version: number?,
@@ -81,7 +83,7 @@ export type Notice = {
 }
 
 export type Source = {
-  kind: string, -- import or query
+  kind: "import" | "query",
   upstream: Upstream,
   url: string?,
   base: string?,
@@ -92,7 +94,7 @@ export type Source = {
   folder: string?,
   version: number?,
   ignoredVersion: number?,
-  urlVars: { [string]: { string } }?,
+  urlVars: { [string]: { string }? }?,
   previous: Snapshot?,
   pending: Snapshot?,
   notice: Notice?,
@@ -106,27 +108,29 @@ export type Card = {
   id: string,
   connection: string,
   source: Source,
-  sync: string?, -- auto, warn or off
+  sync: ("auto" | "warn" | "off")?,
   overrides: { [string]: any }?,
-  vars: { [string]: { string } }?,
+  vars: { [string]: { string }? }?,
   range: Range?,
   refresh: string?,
   span: number?,
-  height: string?, -- sm, md or lg
+  height: ("sm" | "md" | "lg")?,
   size: CardSize?, -- widths set by dragging, in twelfths of a row
   bodyHeight: number?, -- set by dragging, in pixels; wins over `height`
   look: { [string]: any }?, -- how its chart looks, where it differs from the settings
-  colors: string?, -- theme or grafana
+  colors: ("theme" | "grafana")?,
   aliases: { string }?,
 }
+
+export type SecretStore = "keyring" | "file" | "external"
 
 export type Connection = {
   id: string,
   name: string,
   url: string,
-  auth: string, -- basic, token or none
+  auth: "basic" | "token" | "none",
   username: string?,
-  secretStore: string?, -- keyring, file or external
+  secretStore: SecretStore?,
   secretFile: string?,
   insecureTls: boolean?,
   orgId: number?,
@@ -150,7 +154,7 @@ export type PublishedConfig = {
   layout: Layout,
   isReadOnly: boolean,
   warning: string?,
-  defaultBackend: string,
+  defaultBackend: SecretStore,
   rev: number,
 }
 
@@ -195,7 +199,7 @@ export type ColumnsModel = { names: { string }, groups: { ColumnGroup }, isStack
 
 export type Model = {
   version: number,
-  kind: string,
+  kind: ChartKind,
   unit: string?,
   decimals: number?,
   thresholds: { Step }?,
@@ -225,7 +229,7 @@ export type CardState = {
   errorKind: string?,
   error: string?,
   errorVar: string?,
-  varOptions: { [string]: { string } }?,
+  varOptions: { [string]: { string }? }?,
   fetchedAt: number?,
   nextAt: number?,
   isStale: boolean,

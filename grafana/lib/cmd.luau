@@ -19,7 +19,7 @@ local MAX_PENDING = 30
 local M = {}
 
 -- Runs the callbacks whose results arrived.
-local function deliver(callbacks: { [string]: ReplyFn }, results: { [string]: any })
+local function deliver(callbacks: { [string]: ReplyFn? }, results: { [string]: any })
   for id, result in results do
     local callback = callbacks[id]
 
@@ -50,7 +50,7 @@ end
 
 function M.new(source: string): Queue
   local pending: { Command } = {}
-  local callbacks: { [string]: ReplyFn } = {}
+  local callbacks: { [string]: ReplyFn? } = {}
   local lastSeq = 0
 
   local function publish()

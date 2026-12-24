@@ -10,7 +10,7 @@ local SECOND, MINUTE, HOUR, DAY = 1000, 60000, 3600000, 86400000
 local EPOCH_SECONDS_DIGITS = 10
 local LAST_COMMON_DAY = 28 -- every month has it
 
-local UNIT_MS: { [string]: number } = {
+local UNIT_MS: { [string]: number? } = {
   ms = 1,
   s = SECOND,
   m = MINUTE,
@@ -29,22 +29,6 @@ local function daysFromCivil(year: number, month: number, day: number): number
   local dayOfYear = (153 * ((month + 9) % 12) + 2) // 5 + day - 1
 
   return era * 146097 + yearOfEra * 365 + yearOfEra // 4 - yearOfEra // 100 + dayOfYear - 719468
-end
-
-local function civilFromDays(days: number): Civil
-  local z = days + 719468
-  local era = z // 146097
-  local dayOfEra = z - era * 146097
-  local yearOfEra = (dayOfEra - dayOfEra // 1460 + dayOfEra // 36524 - dayOfEra // 146096) // 365
-  local dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra // 4 - yearOfEra // 100)
-  local shifted = (5 * dayOfYear + 2) // 153
-  local month = if shifted < 10 then shifted + 3 else shifted - 9
-
-  return {
-    year = yearOfEra + era * 400 + (if month <= 2 then 1 else 0),
-    month = month,
-    day = dayOfYear - (153 * shifted + 2) // 5 + 1,
-  }
 end
 
 -- "T17:14[:31[.313]][Z|-03:00]" in milliseconds after midnight UTC.
@@ -92,6 +76,22 @@ local function parseIso(text: string): number?
   local offset = parseClock(clock :: string)
 
   return if offset then midnight + offset else nil
+end
+
+local function civilFromDays(days: number): Civil
+  local z = days + 719468
+  local era = z // 146097
+  local dayOfEra = z - era * 146097
+  local yearOfEra = (dayOfEra - dayOfEra // 1460 + dayOfEra // 36524 - dayOfEra // 146096) // 365
+  local dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra // 4 - yearOfEra // 100)
+  local shifted = (5 * dayOfYear + 2) // 153
+  local month = if shifted < 10 then shifted + 3 else shifted - 9
+
+  return {
+    year = yearOfEra + era * 400 + (if month <= 2 then 1 else 0),
+    month = month,
+    day = dayOfYear - (153 * shifted + 2) // 5 + 1,
+  }
 end
 
 -- First day of the period that holds `day`, and of the next one.

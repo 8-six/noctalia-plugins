@@ -8,7 +8,6 @@ local dashboard = require("../lib/dashboard.luau")
 local interpolate = require("../lib/interpolate.luau")
 local query = require("../lib/query.luau")
 local sync = require("../lib/sync.luau")
-local types = require("../lib/types.luau")
 local varresolve = require("../lib/varresolve.luau")
 
 local check = testing.check
@@ -77,7 +76,7 @@ local pgDs: any =
 local pgUp = sync.upstream(pgDash, pgDash.panels[1], { region = { "$__all" }, site = { "$__all" } })
 check("pg used vars", #pgUp.vars, 2) -- site and limit
 local pgCard: any = { id = "c-pg", source = { kind = "import", uid = "MHu5KQ6Gk", upstream = pgUp } }
-local pgEff = card.effective(pgCard)
+local pgEff: any = card.effective(pgCard)
 check("pg needs options", varresolve.needsOptions(pgEff.vars.site), true)
 check("custom has options", varresolve.needsOptions(pgEff.vars.limit), false)
 -- Without options, All becomes '' and Postgres says: invalid input syntax for type integer.
@@ -88,7 +87,7 @@ local body0, failure = query.build(pgEff, pgDs, 0, 3600000, 330)
 check("pg blocked", body0, nil)
 check("pg blocked failure", failure, { kind = "var_unresolved", var = "site" })
 -- `site` depends on `region`.
-local defs = varresolve.definitions(pgDash)
+local defs: any = varresolve.definitions(pgDash)
 check("plan deps", varresolve.plan({ "site" }, defs), { "region", "site" })
 check("query text table", varresolve.queryText(defs.site), "SELECT id FROM site WHERE region_id IN ($region)")
 check("kind pg", varresolve.kind("grafana-postgresql-datasource"), "sql")
@@ -103,7 +102,7 @@ local regionResponse = {
     },
   },
 }
-local all: types.VarMap = {}
+local all: any = {}
 
 for _, v in dashboard.variables(pgDash, nil) do
   all[v.name] = v
@@ -148,7 +147,7 @@ check(
 check("pg datasource", body1.queries[1].datasource.uid, "pg1")
 -- A single value chosen on the card goes raw, as in Grafana.
 pgCard.vars = { site = { "7" } }
-local pgEff2 = card.effective(pgCard)
+local pgEff2: any = card.effective(pgCard)
 check("chosen skips fetch", varresolve.needsOptions(pgEff2.vars.site), false)
 local single: any = {
   vars = { id = { name = "id", type = "query", values = { "5" }, options = {} } },

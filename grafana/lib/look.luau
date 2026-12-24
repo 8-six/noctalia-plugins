@@ -8,39 +8,39 @@ export type Look = {
   hasOutline: boolean,
   outlineWidth: number, -- 0 follows the panel's own outline
   outlineColor: string, -- PANEL_OUTLINE follows the panel's own outline
-  background: string, -- filled, soft or clear
+  background: "filled" | "soft" | "clear",
   corner: number,
   gap: number,
   padding: number,
   hasAge: boolean,
-  cardActions: string, -- hover or always
+  cardActions: "hover" | "always",
   textScale: number,
   isAnimated: boolean,
 
-  panelHeight: string, -- fit, content or fixed
+  panelHeight: "fit" | "content" | "fixed",
   maxHeight: number,
   rowHeight: number,
   fillsRows: boolean,
 
-  palette: string,
+  palette: "theme" | "cool" | "warm" | "mono",
   lineWidth: number,
-  lineStyle: string, -- smooth, linear or step
-  fill: string, -- none, single or all
+  lineStyle: "smooth" | "linear" | "step",
+  fill: "none" | "single" | "all",
   fillOpacity: number,
   hasGrid: boolean,
   hasAxis: boolean,
   hasThresholds: boolean,
   hasPoints: boolean,
-  legend: string, -- top, bottom or hidden
+  legend: "top" | "bottom" | "hidden",
   legendRows: number,
-  legendValue: string, -- last, min, max or none
-  tooltip: string, -- all, single or none
+  legendValue: "last" | "min" | "max" | "none",
+  tooltip: "all" | "single" | "none",
   isCrosshairShared: boolean,
-  chartClick: string, -- inspect or open
+  chartClick: "inspect" | "open",
   columnRadius: number,
   hasColumnValues: boolean,
-  pie: string, -- donut or bar
-  gauge: string, -- arc or ring
+  pie: "donut" | "bar",
+  gauge: "arc" | "ring",
   hasSpark: boolean,
   hasDelta: boolean,
 }
@@ -58,7 +58,7 @@ type Rule = {
 local PANEL_OUTLINE = "outline_variant"
 local FOLLOW = -1 -- the shell's own size
 
-local RULES: { [string]: Rule } = {
+local RULES: { [string]: Rule? } = {
   hasOutline = { key = "card_outline", default = true },
   outlineWidth = { key = "card_outline_width", default = 0, low = 0, high = 6 },
   outlineColor = { key = "card_outline_color", default = PANEL_OUTLINE },
@@ -105,6 +105,9 @@ local M = {
   CARD_FIELDS = table.freeze({ "lineStyle", "fill", "legend", "legendValue", "pie", "gauge" }),
 }
 
+local merged: { [Look]: { [any]: Look } } = setmetatable({}, { __mode = "k" }) :: any
+local large: { [Look]: Look } = setmetatable({}, { __mode = "k" }) :: any
+
 local function check(rule: Rule, value: any): any
   if type(value) ~= type(rule.default) then
     value = rule.default
@@ -136,16 +139,18 @@ function M.read(): Look
   return M.from(noctalia.getConfig)
 end
 
+local function ruleOf(field: string): Rule
+  return assert(RULES[field], "a field of Look")
+end
+
 -- The key of a field in plugin.toml, which its translations use too.
 function M.key(field: string): string
-  return RULES[field].key
+  return ruleOf(field).key
 end
 
 function M.options(field: string): { string }
-  return RULES[field].options or {}
+  return ruleOf(field).options or {}
 end
-
-local merged: { [Look]: { [any]: Look } } = setmetatable({}, { __mode = "k" }) :: any
 
 -- The look of one card. The same inputs give the same table, so drawings can be cached by it.
 function M.forCard(look: Look, own: { [string]: any }?): Look
@@ -165,9 +170,8 @@ function M.forCard(look: Look, own: { [string]: any }?): Look
 
     for _, field in M.CARD_FIELDS do
       local value = own[field]
-      local options = RULES[field].options or {}
 
-      if table.find(options, value) then
+      if table.find(M.options(field), value) then
         result[field] = value
       end
     end
@@ -178,13 +182,11 @@ function M.forCard(look: Look, own: { [string]: any }?): Look
   return known[own]
 end
 
-local large: { [Look]: Look } = setmetatable({}, { __mode = "k" }) :: any
-
 -- The same look with the room of a whole panel.
 function M.detailed(look: Look): Look
   if large[look] == nil then
     local copy = table.clone(look)
-    copy.legendRows = RULES.legendRows.high or look.legendRows
+    copy.legendRows = ruleOf("legendRows").high or look.legendRows
     large[look] = copy
   end
 

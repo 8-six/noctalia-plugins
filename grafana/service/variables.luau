@@ -169,10 +169,10 @@ local function resolveInOrder(app: App, job: Job, order: { string }, templating:
     end
 
     local var: Var?, definition = vars[name], definitions[name]
-    local isKnown = var == nil or #(var.options or {}) > 0 or definition.type ~= "query"
+    local isKnown = var ~= nil and #(var.options or {}) > 0
     local isUnused = var ~= nil and job.effective.vars[name] == nil and not varresolve.needsOptions(var)
 
-    if var == nil or isKnown or isUnused then
+    if var == nil or definition == nil or definition.type ~= "query" or isKnown or isUnused then
       step(index + 1)
       return
     end
@@ -214,8 +214,8 @@ function M.resolve(app: App, job: Job, onResolved: OnResolved)
 end
 
 -- What the editor offers for each query variable.
-function M.foundOptions(vars: types.VarMap): { [string]: { string } }?
-  local found: { [string]: { string } } = {}
+function M.foundOptions(vars: types.VarMap): { [string]: { string }? }?
+  local found: { [string]: { string }? } = {}
 
   for name, var in vars do
     if var.type == "query" and var.options and #var.options > 0 then

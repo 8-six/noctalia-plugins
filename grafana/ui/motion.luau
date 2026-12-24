@@ -3,7 +3,7 @@
 -- "Effect" springs (opacity, color, numbers) stop at the target and never pass it.
 
 export type Spec = { damping: number, stiffness: number, isEffect: boolean }
-export type Animator = { isEnabled: boolean, speed: number, springs: { [string]: Spring } }
+export type Animator = { isEnabled: boolean, speed: number, springs: { [string]: Spring? } }
 
 type Spring = {
   value: number,
@@ -47,10 +47,6 @@ function M.readShell(animator: Animator)
   animator.isEnabled = noctalia.getSetting("shell.animation.enabled") ~= false
   local speed = tonumber(noctalia.getSetting("shell.animation.speed")) or 1
   animator.speed = if speed > 0 then math.clamp(speed, MIN_SPEED, MAX_SPEED) else 1
-end
-
-local function isMoving(spring: Spring): boolean
-  return spring.value ~= spring.target or spring.velocity ~= 0
 end
 
 local function aim(animator: Animator, spring: Spring, target: number, spec: Spec, delayMs: number)
@@ -98,6 +94,10 @@ end
 
 function M.has(animator: Animator, key: string): boolean
   return animator.springs[key] ~= nil
+end
+
+local function isMoving(spring: Spring): boolean
+  return spring.value ~= spring.target or spring.velocity ~= 0
 end
 
 local function step(spring: Spring, seconds: number)

@@ -18,7 +18,7 @@ local HERO_RATIO = 1.7 -- the number a card is about, beside a header
 
 local SPACE, TYPE = tokens.SPACE, tokens.TYPE
 
-local SIZES: { [string]: number } = {
+local SIZES: { [string]: number? } = {
   hero = TYPE.header * HERO_RATIO,
   header = TYPE.header,
   title = TYPE.title,
@@ -57,7 +57,7 @@ function M.follow(ownTextScale: number)
   hasCardBorders = noctalia.getSetting("shell.card_borders") ~= false
   hasInputBorders = noctalia.getSetting("shell.input_borders") ~= false
   local mode = tostring(noctalia.getSetting("shell.panel.transparency_mode"))
-  local opacities: { [string]: number } = tokens.CARD_OPACITY :: any
+  local opacities: { [string]: number? } = tokens.CARD_OPACITY :: any
   cardFill = `surface_container/{opacities[mode] or 1}`
   local sizes: { [string]: number? } = M.TYPE :: any
 

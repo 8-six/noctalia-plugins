@@ -31,6 +31,13 @@ local MAX_TITLE = 48 -- of a card named after its query
 
 local M = {}
 
+-- Puts the card at the end of the grid. The caller saves.
+function M.add(app: App, card: Card)
+  table.insert(app.config.cards, card)
+  table.insert(app.config.layout.order, card.id)
+  apps.schedule(app, card.id)
+end
+
 local function connectionFor(app: App, base: string): types.Connection?
   local wanted = urlparse.normalizeBase(base)
 
@@ -45,13 +52,6 @@ end
 
 local function defaultSpan(kind: string): number
   return if WIDE_TYPES[kind] then 2 else 1
-end
-
--- Puts the card at the end of the grid. The caller saves.
-function M.add(app: App, card: Card)
-  table.insert(app.config.cards, card)
-  table.insert(app.config.layout.order, card.id)
-  apps.schedule(app, card.id)
 end
 
 local function buildCard(import: Import, panelId: number, panelJson: any): Card
@@ -198,7 +198,7 @@ function M.fromQuery(app: App, args: any): (Card?, string?)
     return nil, "no_connection"
   end
 
-  local kind = util.asText(args.type) or "timeseries"
+  local kind = dashboard.chartKind(tostring(args.type))
   local target = query.targetFromText(args.query, kind)
 
   if target == nil then

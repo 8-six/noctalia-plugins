@@ -9,8 +9,8 @@ local varresolve = require("./varresolve.luau")
 
 export type Datasource = { uid: string, type: string?, name: string? }
 export type Datasources = {
-  byName: { [string]: Datasource },
-  byUid: { [string]: Datasource },
+  byName: { [string]: Datasource? },
+  byUid: { [string]: Datasource? },
   default: Datasource?,
   list: { Datasource },
 }
@@ -55,20 +55,6 @@ local NICE_INTERVALS = table.freeze({
 })
 
 local M = {}
-
-local function niceInterval(rawMs: number): number
-  for _, interval in NICE_INTERVALS do
-    if interval >= rawMs then
-      return interval
-    end
-  end
-
-  return NICE_INTERVALS[#NICE_INTERVALS]
-end
-
-local function intervalText(ms: number): string
-  return if ms < 1000 then `{ms}ms` else util.formatDuration(ms // 1000)
-end
 
 local function fromVariable(reference: string, vars: types.VarMap, known: Datasources): Datasource?
   local name = string.match(reference, "^%${?([%w_]+)}?$")
@@ -122,6 +108,20 @@ function M.resolveDatasource(reference: any, vars: types.VarMap, known: Datasour
   end
 
   return known.default
+end
+
+local function niceInterval(rawMs: number): number
+  for _, interval in NICE_INTERVALS do
+    if interval >= rawMs then
+      return interval
+    end
+  end
+
+  return NICE_INTERVALS[#NICE_INTERVALS]
+end
+
+local function intervalText(ms: number): string
+  return if ms < 1000 then `{ms}ms` else util.formatDuration(ms // 1000)
 end
 
 local function targetReference(target: any, spec: types.Spec): any

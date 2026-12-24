@@ -38,7 +38,7 @@ type Plot = {
   lines: { { Line } },
   ticks: { plotlib.Tick },
   moments: { plotlib.Mark },
-  drawn: { [number]: UiNode }, -- the lines, by the series pointed at (0 for none)
+  drawn: { [number]: UiNode? }, -- the lines, by the series pointed at (0 for none)
 }
 
 type Stroke = { index: number, color: string, opacity: number, fill: number }
@@ -50,16 +50,20 @@ local MIN_PAD, MAX_PAD, PAD_EXTRA = 0.06, 0.18, 0.04 -- the host's own margin in
 local TIME_LABEL_WIDTH, TIME_LABEL_ROOM = 72, 96
 local DOT, HALO = 7, 15
 local DIMMED = 0.18
-local MAX_KEPT = 6 -- sizes kept for one model
 -- ui.graph only draws curves: more samples in between make them look straight or stepped.
-local EXTRA: { [string]: number } = { smooth = 1, linear = 4, step = 8 }
+local EXTRA: { [string]: number? } = { smooth = 1, linear = 4, step = 8 }
 local MAX_SAMPLES = 1024
 local MIN_POINT_STEP, POINT_EXTRA, MAX_POINTS = 7, 3, 160
 local MIN_TOOLTIP_HEIGHT = 60
 
 local M = {}
 
-local plots: { [Model]: { [string]: Plot } } = setmetatable({}, { __mode = "k" }) :: any
+local plots: { [Model]: { [string]: Plot? }? } = setmetatable({}, { __mode = "k" }) :: any
+
+function M.color(model: Model, index: number, look: looks.Look): string
+  local series = model.series and model.series[index]
+  return palette.series(index, if series then series.color else nil, model.colors, look.palette)
+end
 
 -- ui.graph keeps a margin above and below its values; this is where it draws `fraction`.
 local function drawnY(fraction: number, height: number, lineWidth: number): number
@@ -67,29 +71,6 @@ local function drawnY(fraction: number, height: number, lineWidth: number): numb
   pad = math.min(MAX_PAD, math.max(pad, MIN_PAD))
 
   return height * (1 - (pad + fraction * (1 - 2 * pad)))
-end
-
--- The samples as ui.graph needs them to draw the style.
-local function styled(values: { number }, lineStyle: string): { number }
-  local extra = math.max(1, math.min(EXTRA[lineStyle] or 1, MAX_SAMPLES // #values))
-
-  if extra == 1 then
-    return values
-  end
-
-  local result = table.create((#values - 1) * extra + 1) :: { number }
-
-  for i = 1, #values - 1 do
-    local rise = if lineStyle == "step" then 0 else (values[i + 1] - values[i]) / extra
-
-    for j = 0, extra - 1 do
-      table.insert(result, values[i] + rise * j)
-    end
-  end
-
-  table.insert(result, values[#values])
-
-  return result
 end
 
 local function linesOf(series: SeriesModel, scale: axis.Scale, buckets: number, width: number): { Line }
@@ -177,13 +158,6 @@ local function buildPlot(props: Props): Plot
 end
 
 local function plotOf(props: Props): Plot
-  local known = plots[props.model]
-
-  if known == nil then
-    known = {}
-    plots[props.model] = known
-  end
-
   local look = props.look
   local key = table.concat({
     props.width,
@@ -199,32 +173,11 @@ local function plotOf(props: Props): Plot
     palette.stamp(),
     style.stamp(),
   }, ":")
-  local plot = known[key]
-
-  if plot then
-    return plot
-  end
-
-  local count = 0
-
-  for _ in known do
-    count += 1
-  end
-
-  -- Dragging an edge goes through many sizes; they are not worth keeping.
-  if count >= MAX_KEPT then
-    table.clear(known)
-  end
-
-  plot = buildPlot(props)
+  local known = plotlib.kept(plots, props.model, key)
+  local plot = known[key] or buildPlot(props)
   known[key] = plot
 
   return plot
-end
-
-function M.color(model: Model, index: number, look: looks.Look): string
-  local series = model.series and model.series[index]
-  return palette.series(index, if series then series.color else nil, model.colors, look.palette)
 end
 
 local function strokeOf(props: Props, index: number, isAlone: boolean): Stroke
@@ -238,6 +191,29 @@ local function strokeOf(props: Props, index: number, isAlone: boolean): Stroke
     opacity = if isLit then 1 else DIMMED,
     fill = if isFilled then look.fillOpacity else 0,
   }
+end
+
+-- The samples as ui.graph needs them to draw the style.
+local function styled(values: { number }, lineStyle: string): { number }
+  local extra = math.max(1, math.min(EXTRA[lineStyle] or 1, MAX_SAMPLES // #values))
+
+  if extra == 1 then
+    return values
+  end
+
+  local result = table.create((#values - 1) * extra + 1) :: { number }
+
+  for i = 1, #values - 1 do
+    local rise = if lineStyle == "step" then 0 else (values[i + 1] - values[i]) / extra
+
+    for j = 0, extra - 1 do
+      table.insert(result, values[i] + rise * j)
+    end
+  end
+
+  table.insert(result, values[#values])
+
+  return result
 end
 
 -- Marks on the samples, when they are far enough apart to be told from the line.
@@ -559,8 +535,6 @@ end
 -- A line with no axis, scaled to its own values, for stats and rows.
 function M.spark(
   segments: { types.Segment },
-  low: number,
-  high: number,
   props: {
     width: number,
     height: number,
@@ -570,6 +544,14 @@ function M.spark(
     fill: number,
   }
 ): UiNode
+  local low, high = math.huge, -math.huge
+
+  for _, segment in segments do
+    for _, value in segment.values do
+      low, high = math.min(low, value), math.max(high, value)
+    end
+  end
+
   local range = if high > low then high - low else 1
   local step = props.width / math.max(1, props.buckets - 1)
   local layers: { UiNode } = {}

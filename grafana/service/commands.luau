@@ -30,7 +30,7 @@ local function writes(run: Handler): Entry
   return { run = run, isWrite = true }
 end
 
-local HANDLERS: { [string]: Entry } = {
+local HANDLERS: { [string]: Entry? } = {
   ["conn.save"] = writes(connections.save),
   ["conn.delete"] = writes(connections.delete),
   ["conn.test"] = reads(connections.test),

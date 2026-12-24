@@ -3,12 +3,7 @@
   "ipc": {
     "pong": "pong · v{version} · {connections} connections · {cards} cards",
     "reloaded": "Configuration reloaded",
-    "import_choose": "“{title}” has several panels: open the Grafana panel to pick which ones to import",
-    "import_failed": "Import failed: {error}",
-    "imported": {
-      "one": "{count} card imported",
-      "other": "{count} cards imported"
-    }
+    "import_choose": "“{title}” has several panels: open the Grafana panel to pick which ones to import"
   },
   "widget": {
     "starting": "Grafana service is starting",

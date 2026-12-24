@@ -29,6 +29,24 @@ type Source = {
 
 local M = {}
 
+function M.count(state: types.CardState?): number
+  local model = if state then state.model else nil
+
+  if model == nil then
+    return 0
+  end
+
+  if model.items and #model.items > 0 then
+    return #model.items
+  end
+
+  if model.series and #model.series > 0 then
+    return #model.series + (model.hiddenSeries or 0)
+  end
+
+  return if model.columns then #model.columns.groups else 0
+end
+
 local function sourceOf(model: types.Model, index: number): Source?
   local items, series, columns = model.items, model.series, model.columns
 
@@ -68,24 +86,6 @@ local function sourceOf(model: types.Model, index: number): Source?
   end
 
   return nil
-end
-
-function M.count(state: types.CardState?): number
-  local model = if state then state.model else nil
-
-  if model == nil then
-    return 0
-  end
-
-  if model.items and #model.items > 0 then
-    return #model.items
-  end
-
-  if model.series and #model.series > 0 then
-    return #model.series + (model.hiddenSeries or 0)
-  end
-
-  return if model.columns then #model.columns.groups else 0
 end
 
 function M.of(state: types.CardState?, index: number): Headline?

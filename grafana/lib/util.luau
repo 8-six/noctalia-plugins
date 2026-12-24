@@ -7,7 +7,7 @@ local FNV_OFFSET = 2166136261
 local UINT32 = 4294967296
 local MAX_EXACT_INTEGER = 1e15
 
-local UNIT_SECONDS: { [string]: number } = {
+local UNIT_SECONDS: { [string]: number? } = {
   [""] = 1,
   ms = 0.001,
   s = 1,

@@ -64,11 +64,17 @@ local PUSHED_OPACITY = 0.35 -- a card that will go to the next row
 
 local M = { DRAG_TYPE = "grafana-card" }
 
-local memos: { [Panel]: { [string]: Memo } } = setmetatable({}, { __mode = "k" }) :: any
+local memos: { [Panel]: { [string]: Memo? } } = setmetatable({}, { __mode = "k" }) :: any
 
 -- What a card needs besides its body.
 function M.chrome(card: Card, look: looks.Look): number
   return HEADER + (if card.source.notice then NOTICE else 0) + look.padding
+end
+
+-- Does the card draw something that moves by the clock (a skeleton or a spinner)?
+function M.isLive(self: Panel, card: Card): boolean
+  local state = self.states[card.id]
+  return body.isWaiting(state) or (state ~= nil and state.isLoading)
 end
 
 local function hoverHandler(self: Panel, id: string, part: string): (string, string) -> ()
@@ -399,12 +405,6 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
       actions.open(card)
     end,
   }, children)
-end
-
--- Does the card draw something that moves by the clock (a skeleton or a spinner)?
-function M.isLive(self: Panel, card: Card): boolean
-  local state = self.states[card.id]
-  return body.isWaiting(state) or (state ~= nil and state.isLoading)
 end
 
 local function isSame(old: { any }, new: { any }): boolean

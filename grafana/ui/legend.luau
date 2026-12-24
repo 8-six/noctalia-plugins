@@ -48,55 +48,6 @@ local M = {}
 
 local cache: { [Model]: { Entry } } = setmetatable({}, { __mode = "k" }) :: any
 
--- A sum of percentages means nothing: those show the last column.
-local function columnValue(model: Model, group: types.ColumnGroup): number?
-  local unit = group.unit or model.unit or ""
-  return if string.find(unit, "^percent") then group.values[#group.values] else group.total
-end
-
--- The colors come later, because the theme can change while the data stays.
-local function buildEntries(model: Model): { Entry }
-  local entries: { Entry } = {}
-
-  for i, series in model.series or {} do
-    table.insert(entries, {
-      name = text.seriesName(series.name, i),
-      color = "",
-      value = series.last,
-      min = series.min,
-      max = series.max,
-      unit = series.unit or model.unit,
-      first = series.first,
-    })
-  end
-
-  for i, group in if model.columns then model.columns.groups else {} do
-    table.insert(entries, {
-      name = text.seriesName(group.name, i),
-      color = "",
-      value = columnValue(model, group),
-      min = math.min(math.huge, table.unpack(group.values)),
-      max = math.max(-math.huge, table.unpack(group.values)),
-      unit = group.unit or model.unit,
-    })
-  end
-
-  return entries
-end
-
-local function entriesOf(props: Props): { Entry }
-  local model = props.model
-  local entries = cache[model] or buildEntries(model)
-  local colorOf = if model.columns then columnchart.color else chart.color
-  cache[model] = entries
-
-  for i, entry in entries do
-    entry.color = colorOf(model, i, props.look)
-  end
-
-  return entries
-end
-
 local function gridOf(props: Props, count: number, entryWidth: number, hasValues: boolean): Grid
   local columns = math.max(1, (props.width + GAP) // (entryWidth + GAP))
   local lines = math.ceil(count / columns)
@@ -155,6 +106,55 @@ end
 
 function M.isHeadline(model: Model): boolean
   return countOf(model) <= 1
+end
+
+-- A sum of percentages means nothing: those show the last column.
+local function columnValue(model: Model, group: types.ColumnGroup): number?
+  local unit = group.unit or model.unit or ""
+  return if string.find(unit, "^percent") then group.values[#group.values] else group.total
+end
+
+-- The colors come later, because the theme can change while the data stays.
+local function buildEntries(model: Model): { Entry }
+  local entries: { Entry } = {}
+
+  for i, series in model.series or {} do
+    table.insert(entries, {
+      name = text.seriesName(series.name, i),
+      color = "",
+      value = series.last,
+      min = series.min,
+      max = series.max,
+      unit = series.unit or model.unit,
+      first = series.first,
+    })
+  end
+
+  for i, group in if model.columns then model.columns.groups else {} do
+    table.insert(entries, {
+      name = text.seriesName(group.name, i),
+      color = "",
+      value = columnValue(model, group),
+      min = math.min(math.huge, table.unpack(group.values)),
+      max = math.max(-math.huge, table.unpack(group.values)),
+      unit = group.unit or model.unit,
+    })
+  end
+
+  return entries
+end
+
+local function entriesOf(props: Props): { Entry }
+  local model = props.model
+  local entries = cache[model] or buildEntries(model)
+  local colorOf = if model.columns then columnchart.color else chart.color
+  cache[model] = entries
+
+  for i, entry in entries do
+    entry.color = colorOf(model, i, props.look)
+  end
+
+  return entries
 end
 
 local function headline(props: Props, source: Entry, tween: readouts.Tween): UiNode

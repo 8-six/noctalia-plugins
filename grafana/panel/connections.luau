@@ -16,7 +16,7 @@ type Connection = types.Connection
 type Form = {
   fields: any, -- the connection being edited, plus `password`
   saved: any, -- what it was when the form opened
-  problems: { [string]: string },
+  problems: { [string]: string? },
   test: types.Reply?,
   isTesting: boolean,
   isSaving: boolean,
@@ -125,6 +125,11 @@ function M.edit(self: Panel, connection: Connection?, returnTo: string, url: str
   context.go(self, "connection")
 end
 
+function M.isDirty(self: Panel): boolean
+  local form = forms[self]
+  return form ~= nil and not util.deepEqual(form.fields, form.saved)
+end
+
 local function formOf(self: Panel): Form
   local form = forms[self]
 
@@ -137,11 +142,6 @@ local function formOf(self: Panel): Form
   return forms[self]
 end
 
-function M.isDirty(self: Panel): boolean
-  local form = forms[self]
-  return form ~= nil and not util.deepEqual(form.fields, form.saved)
-end
-
 function M.returnTo(self: Panel): string
   return formOf(self).returnTo
 end
@@ -152,7 +152,7 @@ function M.title(self: Panel): string
 end
 
 local function validate(form: Form): boolean
-  local fields, problems = form.fields, {} :: { [string]: string }
+  local fields, problems = form.fields, {} :: { [string]: string? }
 
   if not string.match(util.trim(fields.url or ""), "^https?://[^/%s]+") then
     problems.url = noctalia.tr("conn.need_url")
@@ -173,19 +173,6 @@ local function validate(form: Form): boolean
   return next(problems) == nil
 end
 
-local function setter(self: Panel, form: Form, name: string): (string) -> ()
-  return function(value)
-    form.fields[name] = if value ~= "" then value else nil
-    form.test = nil
-
-    -- Typing answers the complaint; saving checks again.
-    if form.problems[name] then
-      form.problems[name] = nil
-      context.invalidate(self)
-    end
-  end
-end
-
 local function test(self: Panel, form: Form)
   if not validate(form) then
     context.invalidate(self)
@@ -199,13 +186,6 @@ local function test(self: Panel, form: Form)
   end)
 
   context.invalidate(self)
-end
-
--- Enter in any field tests what was typed.
-local function submit(self: Panel, form: Form): (string) -> ()
-  return function()
-    test(self, form)
-  end
 end
 
 local function save(self: Panel, form: Form)
@@ -255,22 +235,24 @@ local function testResult(form: Form, width: number): UiNode?
   return kit.banner("test", `{where} {reason}`, "alert-triangle", "error", width)
 end
 
-local function options(prefix: string, values: { string }): { kit.Option }
-  local list: { kit.Option } = {}
+local function setter(self: Panel, form: Form, name: string): (string) -> ()
+  return function(value)
+    form.fields[name] = if value ~= "" then value else nil
+    form.test = nil
 
-  for i, value in values do
-    list[i] = { value = value, label = noctalia.tr(`{prefix}.{value}`) }
+    -- Typing answers the complaint; saving checks again.
+    if form.problems[name] then
+      form.problems[name] = nil
+      context.invalidate(self)
+    end
   end
-
-  return list
 end
 
-local function chooser(self: Panel, form: Form, name: string, prefix: string, values: { string }): UiNode
-  return kit.choice(name, options(prefix, values), form.fields[name], function(value)
-    form.fields[name] = value
-    form.problems, form.test = {}, nil
-    context.invalidate(self)
-  end, kit.scrollRoom(self.width) - 2 * style.SPACE.lg)
+-- Enter in any field tests what was typed.
+local function submit(self: Panel, form: Form): (string) -> ()
+  return function()
+    test(self, form)
+  end
 end
 
 local function serverSection(self: Panel, form: Form, width: number): UiNode
@@ -297,6 +279,24 @@ local function serverSection(self: Panel, form: Form, width: number): UiNode
       kit.field(noctalia.tr("conn.name"), name, noctalia.tr("conn.name_hint"), nil, half),
     }),
   }, width)
+end
+
+local function options(prefix: string, values: { string }): { kit.Option }
+  local list: { kit.Option } = {}
+
+  for i, value in values do
+    list[i] = { value = value, label = noctalia.tr(`{prefix}.{value}`) }
+  end
+
+  return list
+end
+
+local function chooser(self: Panel, form: Form, name: string, prefix: string, values: { string }): UiNode
+  return kit.choice(name, options(prefix, values), form.fields[name], function(value)
+    form.fields[name] = value
+    form.problems, form.test = {}, nil
+    context.invalidate(self)
+  end, kit.scrollRoom(self.width) - 2 * style.SPACE.lg)
 end
 
 local function loginFields(self: Panel, form: Form, half: number): { UiNode }

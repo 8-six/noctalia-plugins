@@ -107,26 +107,6 @@ local function toNumber(value: any): number?
   return if type(value) == "string" then tonumber(value) else nil
 end
 
-local function cellText(value: any, isTime: boolean): string
-  if value == nil then
-    return ""
-  end
-
-  if type(value) == "table" then
-    return "{…}"
-  end
-
-  if type(value) ~= "number" then
-    return tostring(value)
-  end
-
-  if isTime then
-    return noctalia.formatTime(if value % DAY_MS == 0 then "%d/%m/%Y" else "%d/%m/%Y %H:%M", value // 1000)
-  end
-
-  return string.format(if util.isWhole(value) then "%d" else "%.4g", value)
-end
-
 local function addSeries(out: Parsed, frame: Frame, timeColumn: number, numberColumns: { number })
   local times = util.asTable(frame.columns[timeColumn])
 
@@ -147,6 +127,26 @@ local function addSeries(out: Parsed, frame: Frame, timeColumn: number, numberCo
       values = values,
     })
   end
+end
+
+local function cellText(value: any, isTime: boolean): string
+  if value == nil then
+    return ""
+  end
+
+  if type(value) == "table" then
+    return "{…}"
+  end
+
+  if type(value) ~= "number" then
+    return tostring(value)
+  end
+
+  if isTime then
+    return noctalia.formatTime(if value % DAY_MS == 0 then "%d/%m/%Y" else "%d/%m/%Y %H:%M", value // 1000)
+  end
+
+  return string.format(if util.isWhole(value) then "%d" else "%.4g", value)
 end
 
 local function buildTable(frame: Frame): Table
@@ -335,10 +335,7 @@ local function median(values: { number? }): number
   return (sorted[math.floor(middle)] + sorted[math.ceil(middle)]) / 2
 end
 
-local REDUCERS: { [string]: (Summary) -> number } = {
-  lastNotNull = function(s)
-    return s.last
-  end,
+local REDUCERS: { [string]: ((Summary) -> number)? } = {
   firstNotNull = function(s)
     return s.first
   end,
@@ -388,7 +385,9 @@ function M.reduce(values: { number? }, calculation: string?): number?
     return median(values)
   end
 
-  return (REDUCERS[calculation or ""] or REDUCERS.lastNotNull)(summary)
+  local reducer = REDUCERS[calculation or ""]
+
+  return if reducer then reducer(summary) else summary.last
 end
 
 -- The usual distance between samples; a median resists holes.

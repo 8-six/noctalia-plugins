@@ -34,7 +34,7 @@ type Plot = {
   scale: axis.Scale,
   ticks: { plotlib.Tick },
   marks: { plotlib.Mark },
-  bars: { [string]: UiNode }, -- the drawn columns by the series picked and pointed at
+  bars: { [string]: UiNode? }, -- the drawn columns by the series picked and pointed at
 }
 
 type Bar = {
@@ -54,12 +54,11 @@ local VALUE_MIN_STEP, VALUE_HEIGHT, VALUED_MIN_HEIGHT = 40, 16, 80
 local TICK_HEIGHT = style.SPACE.xs
 local DIMMED = 0.2
 local INSET = style.SPACE.xs
-local MAX_KEPT = 6
 local MIN_TOOLTIP_HEIGHT = 60
 
 local M = {}
 
-local plots: { [Model]: { [string]: Plot } } = setmetatable({}, { __mode = "k" }) :: any
+local plots: { [Model]: { [string]: Plot? }? } = setmetatable({}, { __mode = "k" }) :: any
 
 function M.color(model: Model, index: number, look: looks.Look): string
   local columns = model.columns
@@ -172,13 +171,6 @@ local function buildPlot(props: Props, columns: ColumnsModel): Plot
 end
 
 local function plotOf(props: Props, columns: ColumnsModel): Plot
-  local known = plots[props.model]
-
-  if known == nil then
-    known = {}
-    plots[props.model] = known
-  end
-
   local look = props.look
   local key = table.concat({
     props.width,
@@ -191,23 +183,8 @@ local function plotOf(props: Props, columns: ColumnsModel): Plot
     palette.stamp(),
     style.stamp(),
   }, ":")
-  local plot = known[key]
-
-  if plot then
-    return plot
-  end
-
-  local count = 0
-
-  for _ in known do
-    count += 1
-  end
-
-  if count >= MAX_KEPT then
-    table.clear(known)
-  end
-
-  plot = buildPlot(props, columns)
+  local known = plotlib.kept(plots, props.model, key)
+  local plot = known[key] or buildPlot(props, columns)
   known[key] = plot
 
   return plot
@@ -358,6 +335,18 @@ local function ticksOf(plot: Plot): { UiNode }
   return layers
 end
 
+local function band(plot: Plot, category: number, isPinned: boolean): UiNode
+  local box = ui.box({
+    key = if isPinned then "pinned" else "band",
+    width = plot.step,
+    height = plot.height,
+    radius = style.radius(style.RADIUS.sm),
+    fill = if isPinned then "primary/0.12" else "on_surface/0.08",
+  })
+
+  return stack.at(INSET + (category - 1) * plot.step, 0, box)
+end
+
 local function readingsAt(props: Props, columns: ColumnsModel, category: number, pinned: number?): { plotlib.Reading }
   local readings: { plotlib.Reading } = {}
   local model, focus = props.model, props.state.focus
@@ -404,18 +393,6 @@ local function segmentAt(props: Props, plot: Plot, columns: ColumnsModel, catego
   end
 
   return nil
-end
-
-local function band(plot: Plot, category: number, isPinned: boolean): UiNode
-  local box = ui.box({
-    key = if isPinned then "pinned" else "band",
-    width = plot.step,
-    height = plot.height,
-    radius = style.radius(style.RADIUS.sm),
-    fill = if isPinned then "primary/0.12" else "on_surface/0.08",
-  })
-
-  return stack.at(INSET + (category - 1) * plot.step, 0, box)
 end
 
 local function tooltip(props: Props, plot: Plot, columns: ColumnsModel, category: number, pinned: number?): UiNode?

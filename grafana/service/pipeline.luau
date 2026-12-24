@@ -22,7 +22,7 @@ export type Result = {
   error: string?,
   message: string?,
   var: string?, -- the variable that has no value
-  varOptions: { [string]: { string } }?,
+  varOptions: { [string]: { string }? }?,
   effective: card.Effective,
 }
 

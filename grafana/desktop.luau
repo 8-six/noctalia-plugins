@@ -16,13 +16,8 @@ local MIN_HEIGHT, MAX_HEIGHT = 40, 1000
 local PADDING = style.SPACE.xs -- the shell draws the background and its padding
 local HEADER = style.CONTROL.md
 
-local function setting(key: string, fallback: any): any
-  local value = noctalia.getConfig(key)
-  return if value == nil or value == "" then fallback else value
-end
-
-local width = math.clamp(setting("width", 360) // 1, MIN_WIDTH, MAX_WIDTH)
-local height = math.clamp(setting("height", 140) // 1, MIN_HEIGHT, MAX_HEIGHT)
+local width = math.clamp(viewer.setting("width", 360) // 1, MIN_WIDTH, MAX_WIDTH)
+local height = math.clamp(viewer.setting("height", 140) // 1, MIN_HEIGHT, MAX_HEIGHT)
 
 local animator = motion.new()
 local chart = interaction.new()
@@ -115,7 +110,7 @@ local function draw()
   local card = view.cards[1]
   local children: { UiNode } = {}
 
-  if card and setting("show_title", true) then
+  if card and viewer.setting("show_title", true) then
     table.insert(children, header(cardlib.title(card)))
   end
 
@@ -148,17 +143,19 @@ function onFrameTick(deltaMs: any)
   end
 end
 
-function update()
+local function followShell()
   style.follow(look.textScale)
   motion.readShell(animator)
   animator.isEnabled = animator.isEnabled and look.isAnimated
+end
+
+function update()
+  followShell()
   noctalia.setUpdateInterval(viewer.tick(view))
   queueDraw()
 end
 
-motion.readShell(animator)
-animator.isEnabled = animator.isEnabled and look.isAnimated
-style.follow(look.textScale)
-view = viewer.new("desktop", { setting("card", "") }, queueDraw)
+followShell()
+view = viewer.new("desktop", { viewer.setting("card", "") }, queueDraw)
 draw()
 queueDraw()

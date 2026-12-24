@@ -26,6 +26,30 @@ local ITEM_KINDS: { [string]: boolean } = { stat = true, gauge = true, bargauge 
 
 local M = { VERSION = VERSION }
 
+local function empty(effective: card.Effective, fromMs: number, toMs: number, buckets: number): Model
+  local spec = effective.spec
+  return {
+    version = VERSION,
+    kind = spec.type,
+    unit = spec.unit,
+    decimals = spec.decimals,
+    thresholds = spec.thresholds,
+    colors = effective.colors,
+    fromMs = fromMs,
+    toMs = toMs,
+    buckets = buckets,
+    errors = {},
+    notices = {},
+  }
+end
+
+function M.text(effective: card.Effective, nowMs: number): Model
+  local model = empty(effective, nowMs, nowMs, 1)
+  model.content = effective.spec.content or ""
+
+  return model
+end
+
 local function buildSeries(
   spec: Spec,
   parsed: frames.Parsed,
@@ -71,30 +95,6 @@ local function valueBounds(series: { SeriesModel }): (number, number)
   end
 
   return low, high
-end
-
-local function empty(effective: card.Effective, fromMs: number, toMs: number, buckets: number): Model
-  local spec = effective.spec
-  return {
-    version = VERSION,
-    kind = spec.type,
-    unit = spec.unit,
-    decimals = spec.decimals,
-    thresholds = spec.thresholds,
-    colors = effective.colors,
-    fromMs = fromMs,
-    toMs = toMs,
-    buckets = buckets,
-    errors = {},
-    notices = {},
-  }
-end
-
-function M.text(effective: card.Effective, nowMs: number): Model
-  local model = empty(effective, nowMs, nowMs, 1)
-  model.content = effective.spec.content or ""
-
-  return model
 end
 
 local function fillTimeseries(model: Model, spec: Spec, series: { SeriesModel })

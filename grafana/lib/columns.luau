@@ -15,6 +15,22 @@ local DAY_MS = 86400000
 
 local M = {}
 
+local function group(spec: Spec, name: string, unit: string?): ColumnGroup
+  local override: types.FieldOverride = spec.overrides[name] or {}
+  return {
+    name = override.displayName or name,
+    color = override.color,
+    unit = override.unit or spec.unit or unit,
+    values = {},
+    total = 0,
+  }
+end
+
+local function categoryColumn(spec: Spec, source: frames.Table): number
+  local named = if spec.xField then table.find(source.columns, spec.xField) else nil
+  return named or table.find(source.isTime, true) or table.find(source.numeric, false) or 1
+end
+
 -- Days computed in UTC would show as the evening before in a local time zone west of it.
 local function timeNames(times: { number }): { string }
   local names = table.create(#times) :: { string }
@@ -34,22 +50,6 @@ local function timeNames(times: { number }): { string }
   end
 
   return names
-end
-
-local function group(spec: Spec, name: string, unit: string?): ColumnGroup
-  local override: types.FieldOverride = spec.overrides[name] or {}
-  return {
-    name = override.displayName or name,
-    color = override.color,
-    unit = override.unit or spec.unit or unit,
-    values = {},
-    total = 0,
-  }
-end
-
-local function categoryColumn(spec: Spec, source: frames.Table): number
-  local named = if spec.xField then table.find(source.columns, spec.xField) else nil
-  return named or table.find(source.isTime, true) or table.find(source.numeric, false) or 1
 end
 
 local function categoryNames(source: frames.Table, category: number, first: number): { string }

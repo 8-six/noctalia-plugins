@@ -42,7 +42,7 @@ local MAX_PARALLEL = 4
 local MAX_BYTES = 8 * 1024 * 1024
 local DEFAULT_TIMEOUT_MS = 15000
 local MESSAGE_BYTES = 160
-local STATUS_ERRORS: { [number]: string } = { [401] = "auth", [403] = "forbidden", [404] = "notfound" }
+local STATUS_ERRORS: { [number]: string? } = { [401] = "auth", [403] = "forbidden", [404] = "notfound" }
 
 local M = {}
 

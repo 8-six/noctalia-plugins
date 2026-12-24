@@ -10,6 +10,28 @@ type Transform = types.Transform
 
 local M = {}
 
+function M.pick(source: Table, kept: { number }, names: { [string]: string? }): Table
+  local result: Table = { columns = {}, numeric = {}, isTime = {}, rows = {}, raw = {} }
+
+  for i, c in kept do
+    local name = source.columns[c]
+    result.columns[i] = names[name] or name
+    result.numeric[i], result.isTime[i] = source.numeric[c], source.isTime[c]
+  end
+
+  for r, cells in source.rows do
+    local row: { string }, raw: { any } = {}, {}
+
+    for i, c in kept do
+      row[i], raw[i] = cells[c], source.raw[r][c]
+    end
+
+    result.rows[r], result.raw[r] = row, raw
+  end
+
+  return result
+end
+
 local function columnIndex(source: Table, name: any): number?
   return table.find(source.columns, name)
 end
@@ -32,22 +54,19 @@ local function toMatrix(source: Table, options: any): Table
     rows = {},
     raw = {},
   }
-  local rowNumbers: { [string]: number }, columnNumbers: { [string]: number } = {}, {}
+  local rowNumbers: { [string]: number? }, columnNumbers: { [string]: number? } = {}, {}
 
   for r, cells in source.rows do
     local rowName, columnName = cells[rowAt], cells[columnAt]
-    local row = rowNumbers[rowName]
+    local row = rowNumbers[rowName] or #result.rows + 1
+    local column = columnNumbers[columnName] or #result.columns + 1
 
-    if row == nil then
-      row = #result.rows + 1
+    if rowNumbers[rowName] == nil then
       rowNumbers[rowName] = row
       result.rows[row], result.raw[row] = { rowName }, { source.raw[r][rowAt] }
     end
 
-    local column = columnNumbers[columnName]
-
-    if column == nil then
-      column = #result.columns + 1
+    if columnNumbers[columnName] == nil then
       columnNumbers[columnName] = column
       result.columns[column], result.numeric[column] = columnName, source.numeric[valueAt]
       result.isTime[column] = false
@@ -86,33 +105,11 @@ local function keptColumns(source: Table, options: any): { number }
   return kept
 end
 
-function M.pick(source: Table, kept: { number }, names: { [string]: string }): Table
-  local result: Table = { columns = {}, numeric = {}, isTime = {}, rows = {}, raw = {} }
-
-  for i, c in kept do
-    local name = source.columns[c]
-    result.columns[i] = names[name] or name
-    result.numeric[i], result.isTime[i] = source.numeric[c], source.isTime[c]
-  end
-
-  for r, cells in source.rows do
-    local row: { string }, raw: { any } = {}, {}
-
-    for i, c in kept do
-      row[i], raw[i] = cells[c], source.raw[r][c]
-    end
-
-    result.rows[r], result.raw[r] = row, raw
-  end
-
-  return result
-end
-
 local function organize(source: Table, options: any): Table
   return M.pick(source, keptColumns(source, options), util.asTable(options.renameByName))
 end
 
-local TRANSFORMS: { [string]: (Table, any) -> Table } = {
+local TRANSFORMS: { [string]: ((Table, any) -> Table)? } = {
   groupingToMatrix = toMatrix,
   organize = organize,
 }

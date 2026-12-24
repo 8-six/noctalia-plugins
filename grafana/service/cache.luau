@@ -21,14 +21,6 @@ local function directory(): string?
   return if dir then `{dir}/cache` else nil
 end
 
-local function remove(path: string)
-  local ok, err = noctalia.removeFile(path)
-
-  if not ok then
-    log.warn(`could not remove a cache file: {err}`)
-  end
-end
-
 function M.write(app: App, id: string)
   local runtime = app.runtime[id]
   local dir = directory()
@@ -48,6 +40,14 @@ function M.write(app: App, id: string)
 
   if not ok then
     log.warn(`could not write the cache: {err}`)
+  end
+end
+
+local function remove(path: string)
+  local ok, err = noctalia.removeFile(path)
+
+  if not ok then
+    log.warn(`could not remove a cache file: {err}`)
   end
 end
 

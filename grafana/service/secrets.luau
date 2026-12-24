@@ -9,7 +9,7 @@ type Connection = types.Connection
 
 export type Vault = { cache: { [string]: string? } }
 type OnSecret = (secret: string?, err: string?) -> ()
-type OnStored = (ok: boolean, err: string?, backend: string) -> ()
+type OnStored = (ok: boolean, err: string?, backend: types.SecretStore) -> ()
 
 -- The attribute the old plugin id used: changing it would orphan saved passwords.
 local KEYRING_APP = "noctalia-grafana"
@@ -24,7 +24,7 @@ function M.new(): Vault
   return { cache = {} }
 end
 
-function M.defaultBackend(): string
+function M.defaultBackend(): types.SecretStore
   return if noctalia.commandExists("secret-tool") then "keyring" else "file"
 end
 
@@ -39,18 +39,6 @@ local function readSecret(path: string?): string?
   local secret = string.gsub(text or "", "[\r\n]+$", "")
 
   return if secret ~= "" then secret else nil
-end
-
-local function removeFile(path: string?)
-  if path == nil or not noctalia.fileExists(path) then
-    return
-  end
-
-  local ok, err = noctalia.removeFile(path)
-
-  if not ok then
-    log.warn(`could not remove a secret file: {err}`)
-  end
 end
 
 local function lookUpKeyring(id: string, onSecret: OnSecret)
@@ -121,6 +109,18 @@ local function storeInFile(vault: Vault, connection: Connection, secret: string,
   end
 
   onStored(ok, err, "file")
+end
+
+local function removeFile(path: string?)
+  if path == nil or not noctalia.fileExists(path) then
+    return
+  end
+
+  local ok, err = noctalia.removeFile(path)
+
+  if not ok then
+    log.warn(`could not remove a secret file: {err}`)
+  end
 end
 
 -- secret-tool reads the value from a 0600 temporary file that the script removes.

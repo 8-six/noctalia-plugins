@@ -110,4 +110,17 @@ function M.replyError(reply: types.Reply): string
   return if detail then `{title}: {util.shorten(detail, DETAIL_BYTES)}` else title
 end
 
+-- Tells how an import from outside the panel ended.
+function M.notifyImport(reply: types.Reply)
+  local title = noctalia.tr("title")
+
+  if reply.choose then
+    noctalia.notify(title, noctalia.tr("ipc.import_choose", { title = tostring(reply.dashboardTitle) }))
+  elseif reply.ok then
+    noctalia.notify(title, noctalia.trp("add.done", #reply.cards))
+  else
+    noctalia.notifyError(title, M.replyError(reply))
+  end
+end
+
 return table.freeze(M)

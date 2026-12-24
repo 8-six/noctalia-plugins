@@ -18,7 +18,7 @@ type Form = {
   fields: any, -- the arguments of card.create
   isSaving: boolean,
   hasRun: boolean,
-  problems: { [string]: string },
+  problems: { [string]: string? },
 }
 
 local FORM_WIDTH = 640 -- beside the preview, in the large panel
@@ -30,6 +30,16 @@ local SQL_TYPES = table.freeze({ "postgres", "mysql", "mssql", "sqlite", "clickh
 local M = {}
 
 local forms: { [Panel]: Form } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Coming back to the form finds the chart it had.
+function M.resume(self: Panel)
+  sources.forget(self)
+  local form = forms[self]
+
+  if form and form.hasRun then
+    context.requestPreview(self, { create = util.deepCopy(form.fields) }, true)
+  end
+end
 
 local function formOf(self: Panel): Form
   local known = forms[self]
@@ -60,6 +70,42 @@ local function pickFirst(self: Panel, form: Form)
   end
 end
 
+local function drawResult(self: Panel, form: Form, width: number, isWide: boolean): UiNode
+  local height = if isWide then WIDE_PREVIEW_HEIGHT else PREVIEW_HEIGHT
+
+  if not form.hasRun then
+    local title, hint = noctalia.tr("query.preview"), noctalia.tr("query.preview_hint")
+    return kit.empty("chart-line", title, hint, nil, width, if isWide then nil else preview.heightOf(self.look, height))
+  end
+
+  return preview.stage(self, {
+    title = util.asText(form.fields.title) or noctalia.tr("query.preview"),
+    width = width,
+    height = height,
+    look = self.look,
+  }, width, isWide)
+end
+
+local function sourceFields(self: Panel, form: Form, half: number): UiNode
+  local fields = form.fields
+  local known = sources.of(self, fields.connection)
+
+  local datasource = sources.select(self, known, util.asText(util.asTable(fields.datasource).uid), function(source)
+    fields.datasource = source
+    form.problems.datasource = nil
+  end)
+
+  local connection = picker.connections(self, fields.connection, function(id)
+    fields.connection, fields.datasource = id, nil
+    context.invalidate(self)
+  end)
+
+  return kit.columns({
+    kit.field(noctalia.tr("add.connection"), connection, nil, nil, half),
+    kit.field(noctalia.tr("query.datasource"), datasource, nil, form.problems.datasource or known.problem, half),
+  })
+end
+
 local function isSql(form: Form): boolean
   local kind = string.lower(tostring(util.asTable(form.fields.datasource).type))
 
@@ -73,7 +119,7 @@ local function isSql(form: Form): boolean
 end
 
 local function validate(form: Form): boolean
-  local problems: { [string]: string } = {}
+  local problems: { [string]: string? } = {}
 
   if form.fields.datasource == nil then
     problems.datasource = noctalia.tr("query.need_ds")
@@ -95,69 +141,6 @@ local function run(self: Panel, form: Form)
   end
 
   context.invalidate(self)
-end
-
--- After the first run, look and range changes show at once.
-local function set(self: Panel, form: Form, name: string, value: any)
-  form.fields[name] = value
-
-  if form.hasRun then
-    context.requestPreview(self, { create = util.deepCopy(form.fields) })
-  end
-
-  context.invalidate(self)
-end
-
--- Coming back to the form finds the chart it had.
-function M.resume(self: Panel)
-  sources.forget(self)
-  local form = forms[self]
-
-  if form and form.hasRun then
-    context.requestPreview(self, { create = util.deepCopy(form.fields) }, true)
-  end
-end
-
-local function create(self: Panel, form: Form, onCreated: types.ReplyFn)
-  if not validate(form) then
-    context.invalidate(self)
-    return
-  end
-
-  form.isSaving = true
-
-  context.send(self, "card.create", form.fields, function(reply)
-    form.isSaving = false
-
-    if reply.ok then
-      forms[self] = nil
-      onCreated(reply)
-    else
-      context.sayFailure(self, reply)
-    end
-  end)
-
-  context.invalidate(self)
-end
-
-local function sourceFields(self: Panel, form: Form, half: number): UiNode
-  local fields = form.fields
-  local known = sources.of(self, fields.connection)
-
-  local datasource = sources.select(self, known, util.asText(util.asTable(fields.datasource).uid), function(source)
-    fields.datasource = source
-    form.problems.datasource = nil
-  end)
-
-  local connection = picker.connections(self, fields.connection, function(id)
-    fields.connection, fields.datasource = id, nil
-    context.invalidate(self)
-  end)
-
-  return kit.columns({
-    kit.field(noctalia.tr("add.connection"), connection, nil, nil, half),
-    kit.field(noctalia.tr("query.datasource"), datasource, nil, form.problems.datasource or known.problem, half),
-  })
 end
 
 local function editor(self: Panel, form: Form, width: number, height: number): UiNode
@@ -198,6 +181,17 @@ local function editor(self: Panel, form: Form, width: number, height: number): U
     form.problems.query,
     width
   )
+end
+
+-- After the first run, look and range changes show at once.
+local function set(self: Panel, form: Form, name: string, value: any)
+  form.fields[name] = value
+
+  if form.hasRun then
+    context.requestPreview(self, { create = util.deepCopy(form.fields) })
+  end
+
+  context.invalidate(self)
 end
 
 local function lookFields(self: Panel, form: Form, inner: number): { UiNode }
@@ -243,22 +237,6 @@ local function lookFields(self: Panel, form: Form, inner: number): { UiNode }
   return children
 end
 
-local function drawResult(self: Panel, form: Form, width: number, isWide: boolean): UiNode
-  local height = if isWide then WIDE_PREVIEW_HEIGHT else PREVIEW_HEIGHT
-
-  if not form.hasRun then
-    local title, hint = noctalia.tr("query.preview"), noctalia.tr("query.preview_hint")
-    return kit.empty("chart-line", title, hint, nil, width, if isWide then nil else preview.heightOf(self.look, height))
-  end
-
-  return preview.stage(self, {
-    title = util.asText(form.fields.title) or noctalia.tr("query.preview"),
-    width = width,
-    height = height,
-    look = self.look,
-  }, width, isWide)
-end
-
 local function drawForm(self: Panel, form: Form, width: number, isWide: boolean): UiNode
   local inner = kit.paneRoom(width)
 
@@ -272,6 +250,28 @@ local function drawForm(self: Panel, form: Form, width: number, isWide: boolean)
   end
 
   return kit.pane("query-form", width, style.SPACE.lg, children)
+end
+
+local function create(self: Panel, form: Form, onCreated: types.ReplyFn)
+  if not validate(form) then
+    context.invalidate(self)
+    return
+  end
+
+  form.isSaving = true
+
+  context.send(self, "card.create", form.fields, function(reply)
+    form.isSaving = false
+
+    if reply.ok then
+      forms[self] = nil
+      onCreated(reply)
+    else
+      context.sayFailure(self, reply)
+    end
+  end)
+
+  context.invalidate(self)
 end
 
 local function actionBar(self: Panel, form: Form, onCreated: types.ReplyFn): UiNode
@@ -309,9 +309,7 @@ function M.draw(self: Panel, onCreated: types.ReplyFn): UiNode
   }
 
   return ui.column({ key = "query", flexGrow = 1, gap = gap }, {
-    if isWide
-      then ui.row({ key = "wide", flexGrow = 1, gap = gap, align = "stretch" }, parts)
-      else ui.column({ key = "narrow", flexGrow = 1, gap = gap, align = "stretch" }, parts),
+    kit.panes(isWide, parts),
     actionBar(self, form, onCreated),
   })
 end

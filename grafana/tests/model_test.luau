@@ -42,7 +42,7 @@ local function column(name: string, kind: string, values: { any }): Column
   return { name = name, type = kind, values = values }
 end
 
-local LONG = {
+local long = {
   column("day", "string", { "01/12", "01/12", "02/12" }),
   column("status", "string", { "ok", "failed", "ok" }),
   column("amount", "number", { 5, 1, 7 }),
@@ -65,7 +65,7 @@ local matrix = build({
       options = { rowField = "day", columnField = "status", valueField = "amount" },
     },
   },
-}, LONG)
+}, long)
 local grouped = matrix.columns :: types.ColumnsModel
 check("matrix: kind", matrix.kind, "barchart")
 check("matrix: one category per day", grouped.names, { "01/12", "02/12" })
@@ -82,7 +82,7 @@ local timeless = build({ type = "timeseries" }, {
 })
 check("a time chart without times becomes columns", timeless.kind, "barchart")
 
-local unknown = build({ type = "table", transformations = { { id = "joinByField" } } }, LONG)
+local unknown = build({ type = "table", transformations = { { id = "joinByField" } } }, long)
 check("an unknown transformation is reported", unknown.notices, { "transformations" })
 
 local pie = build({ type = "piechart" }, {

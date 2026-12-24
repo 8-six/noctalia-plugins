@@ -20,20 +20,15 @@ local SPARK_WIDTH, SPARK_HEIGHT = 40, 16
 local VERTICAL_FONT = style.TYPE.mini
 local HOVER_INTERVAL_MS = 5000
 
-local function setting(key: string, fallback: any): any
-  local value = noctalia.getConfig(key)
-  return if value == nil or value == "" then fallback else value
+local references: { string } = { viewer.setting("card", "") }
+local seriesIndexes: { number } = { math.max(1, viewer.setting("series", 1) // 1) }
+
+if viewer.setting("card2", "") ~= "" then
+  table.insert(references, viewer.setting("card2", ""))
+  table.insert(seriesIndexes, math.max(1, viewer.setting("series2", 1) // 1))
 end
 
-local references: { string } = { setting("card", "") }
-local seriesIndexes: { number } = { math.max(1, setting("series", 1) // 1) }
-
-if setting("card2", "") ~= "" then
-  table.insert(references, setting("card2", ""))
-  table.insert(seriesIndexes, math.max(1, setting("series2", 1) // 1))
-end
-
-local display: string = setting("display", "gauge")
+local display: string = viewer.setting("display", "gauge")
 local isHovered = false
 local view: viewer.Viewer
 
@@ -55,19 +50,11 @@ local function gauge(progress: number, color: string): UiNode
 end
 
 local function spark(value: headline.Headline, color: string): UiNode?
-  local low, high = math.huge, -math.huge
-
-  for _, segment in value.segments or {} do
-    for _, sample in segment.values do
-      low, high = math.min(low, sample), math.max(high, sample)
-    end
-  end
-
-  if low > high then
+  if value.segments == nil or #value.segments == 0 then
     return nil
   end
 
-  return chart.spark(value.segments or {}, low, high, {
+  return chart.spark(value.segments, {
     width = SPARK_WIDTH,
     height = SPARK_HEIGHT,
     buckets = value.buckets,
@@ -95,9 +82,9 @@ local function cell(part: Part, isVertical: boolean): UiNode
   local color, content = "on_surface", "—"
 
   if value then
-    content = if setting("show_unit", true) then value.full else value.number
+    content = if viewer.setting("show_unit", true) then value.full else value.number
 
-    if setting("threshold_colors", true) then
+    if viewer.setting("threshold_colors", true) then
       color = value.color
     end
   elseif state and state.status == "error" then
@@ -105,7 +92,7 @@ local function cell(part: Part, isVertical: boolean): UiNode
   end
 
   local children = if value and not isVertical then readout(value, color) else {}
-  local width = if isVertical then 0 else math.max(0, setting("min_width", 0))
+  local width = if isVertical then 0 else math.max(0, viewer.setting("min_width", 0))
   local label: UiLabelProps = {
     text = content,
     fontSize = if isVertical then VERTICAL_FONT else nil,
@@ -186,12 +173,15 @@ local function paint()
   local list = parts()
   local children: { UiNode } = {}
 
-  if setting("show_glyph", true) then
+  if viewer.setting("show_glyph", true) then
     local color = palette.severity(worstSeverity(list), "on_surface")
-    table.insert(children, ui.glyph({ name = setting("glyph", "chart-line"), size = style.GLYPH.sm, color = color }))
+    table.insert(
+      children,
+      ui.glyph({ name = viewer.setting("glyph", "chart-line"), size = style.GLYPH.sm, color = color })
+    )
   end
 
-  local label = setting("label", "")
+  local label = viewer.setting("label", "")
 
   if label ~= "" and not isVertical then
     table.insert(children, ui.label({ text = label, color = "on_surface_variant" }))

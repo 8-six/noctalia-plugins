@@ -23,10 +23,10 @@ local REAIS = table.freeze({ "", "mil", "mi", "bi" })
 
 -- A suffix and nothing else to do.
 local GROUPED_DIGITS = 4
-local FIXED: { [string]: string } = { percent = "%", none = "", [""] = "", celsius = "°C", fahrenheit = "°F" }
+local FIXED: { [string]: string? } = { percent = "%", none = "", [""] = "", celsius = "°C", fahrenheit = "°F" }
 
 -- Multiplier to seconds.
-local DURATIONS: { [string]: number } = {
+local DURATIONS: { [string]: number? } = {
   s = 1,
   dtdurations = 1,
   ms = 1e-3,
@@ -39,10 +39,11 @@ local DURATIONS: { [string]: number } = {
   d = DAY,
 }
 
-local SCALED: { [string]: Scale } = {
-  short = { factor = 1000, suffixes = SI },
-  locale = { factor = 1000, suffixes = SI },
-  decimal = { factor = 1000, suffixes = SI },
+local SHORT: Scale = { factor = 1000, suffixes = SI }
+local SCALED: { [string]: Scale? } = {
+  short = SHORT,
+  locale = SHORT,
+  decimal = SHORT,
   bytes = { factor = 1024, suffixes = IEC_BYTES },
   decbytes = { factor = 1000, suffixes = SI_BYTES },
   kbytes = { factor = 1024, suffixes = IEC_BYTES, start = 2 },
@@ -172,7 +173,7 @@ local function customUnit(value: number, unit: string, options: Options): (strin
     return scaled(value, { factor = 1000, suffixes = SI, prefix = custom }, options)
   end
 
-  local text, suffix = scaled(value, SCALED.short, options)
+  local text, suffix = scaled(value, SHORT, options)
 
   return text, if suffix == "" then unit else `{suffix} {unit}`
 end
@@ -195,16 +196,18 @@ function M.split(value: number?, options: Options?): (string, string)
     return if value ~= 0 then "true" else "false", ""
   end
 
-  if FIXED[unit] then
-    return M.number(value, opts.decimals, opts.separator), FIXED[unit]
+  local fixed, scale, seconds = FIXED[unit], SCALED[unit], DURATIONS[unit]
+
+  if fixed then
+    return M.number(value, opts.decimals, opts.separator), fixed
   end
 
-  if SCALED[unit] then
-    return scaled(value, SCALED[unit], opts)
+  if scale then
+    return scaled(value, scale, opts)
   end
 
-  if DURATIONS[unit] then
-    return duration(value * DURATIONS[unit], opts)
+  if seconds then
+    return duration(value * seconds, opts)
   end
 
   return customUnit(value, unit, opts)

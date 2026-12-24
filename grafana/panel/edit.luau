@@ -35,10 +35,10 @@ local FORM_WIDTH = 640 -- beside the preview, in the large panel
 local MAX_OPTIONS = 40
 local EDITOR_HEIGHT = 130
 local OVERRIDES = table.freeze({ "title", "type", "unit", "decimals", "min", "max", "isStacked" })
-local DRAGGED: { [string]: string } = { span = "size", height = "bodyHeight" }
+local DRAGGED: { [string]: string? } = { span = "size", height = "bodyHeight" }
 local FOLLOW = "" -- a choice left to the settings
 -- What each kind of chart can choose for itself.
-local LOOK_FIELDS: { [string]: { string } } = {
+local LOOK_FIELDS: { [string]: { string }? } = {
   timeseries = { "lineStyle", "fill", "legend", "legendValue" },
   barchart = { "legend", "legendValue" },
   piechart = { "pie" },
@@ -68,7 +68,7 @@ local function rangeOf(card: Card): types.Range
 end
 
 local function patchOf(card: Card): any
-  local vars: { [string]: { string } } = {}
+  local vars: { [string]: { string }? } = {}
 
   for name, var in cardlib.effective(card).vars do
     vars[name] = table.clone(var.values)
@@ -143,6 +143,23 @@ local function problemsOf(self: Panel, form: Form): cardform.Problems
   }, spec.min, spec.max, noctalia.nowMs())
 end
 
+local function save(self: Panel, form: Form)
+  form.isSaving = true
+
+  context.send(self, "card.update", { id = form.id, patch = form.patch }, function(reply)
+    form.isSaving = false
+
+    if reply.ok then
+      context.go(self, "grid")
+      context.reveal(self, form.id)
+    else
+      context.sayFailure(self, reply)
+    end
+  end)
+
+  context.invalidate(self)
+end
+
 local function changed(self: Panel, form: Form)
   -- The last good preview stays while a field is wrong.
   if next(problemsOf(self, form)) then
@@ -152,6 +169,68 @@ local function changed(self: Panel, form: Form)
 
   form.shownQuery = form.patch.query
   context.requestPreview(self, { id = form.id, patch = util.deepCopy(form.patch) })
+end
+
+local function undo(self: Panel, form: Form)
+  form.patch = util.deepCopy(form.saved)
+  form.isCustomRange = not picker.isPreset(form.patch.range.from, form.patch.range.to)
+  self.revision += 1
+
+  changed(self, form)
+end
+
+local function actionBar(self: Panel, form: Form, onDelete: (id: string) -> ()): UiNode
+  local isDirty = M.isDirty(self)
+
+  return footer.draw({
+    footer.deleteButton(self, function()
+      context.go(self, "grid")
+      onDelete(form.id)
+    end),
+  }, {
+    kit.button("undo", noctalia.tr("edit.undo"), "arrow-back-up", "ghost", function()
+      undo(self, form)
+    end, isDirty),
+    kit.button(
+      "save",
+      noctalia.tr(if form.isSaving then "common.saving" else "common.save"),
+      "check",
+      "primary",
+      function()
+        save(self, form)
+      end,
+      not form.isSaving and isDirty and next(problemsOf(self, form)) == nil
+    ),
+  })
+end
+
+-- A tab with something to correct says so, because Save waits for it.
+local function tabsOf(self: Panel, form: Form, card: Card): { kit.Option }
+  local wrong: { [string]: boolean } = {}
+
+  for name in problemsOf(self, form) do
+    wrong[if name == "from" or name == "to" then "data" else "chart"] = true
+  end
+
+  local tabs: { kit.Option } = {
+    {
+      value = "chart",
+      label = noctalia.tr("edit.sec_chart"),
+      glyph = if wrong.chart then "alert-circle" else "chart-line",
+    },
+    {
+      value = "data",
+      label = noctalia.tr("edit.sec_data"),
+      glyph = if wrong.data then "alert-circle" else "database",
+    },
+    { value = "look", label = noctalia.tr("edit.sec_look"), glyph = "palette" },
+  }
+
+  if cardlib.isImport(card) and not form.patch.isDetached then
+    table.insert(tabs, { value = "sync", label = noctalia.tr("edit.sec_sync"), glyph = "refresh" })
+  end
+
+  return tabs
 end
 
 local function override(self: Panel, form: Form, name: string, value: any)
@@ -171,23 +250,6 @@ local function numberSetter(self: Panel, form: Form, name: string): (string) -> 
   end
 end
 
-local function save(self: Panel, form: Form)
-  form.isSaving = true
-
-  context.send(self, "card.update", { id = form.id, patch = form.patch }, function(reply)
-    form.isSaving = false
-
-    if reply.ok then
-      context.go(self, "grid")
-      context.reveal(self, form.id)
-    else
-      context.sayFailure(self, reply)
-    end
-  end)
-
-  context.invalidate(self)
-end
-
 local function problemText(self: Panel, form: Form, name: string): string?
   local problem = problemsOf(self, form)[name]
   return if problem then noctalia.tr(`edit.problem.{problem}`) else nil
@@ -204,79 +266,9 @@ local function numberField(self: Panel, form: Form, name: string, fallback: numb
   return kit.field(noctalia.tr(`edit.{name}`), input, nil, problemText(self, form, name), width)
 end
 
-local function choice(
-  self: Panel,
-  form: Form,
-  name: string,
-  selected: string?,
-  labels: { kit.Option },
-  width: number,
-  hint: string?
-): UiNode
-  local control = kit.choice(name, labels, selected, function(value)
-    form.patch[name] = tonumber(value) or value
-
-    -- A size picked here replaces the one that was dragged.
-    if DRAGGED[name] then
-      form.patch[DRAGGED[name]] = ""
-    end
-
-    changed(self, form)
-  end, width)
-
-  return kit.field(noctalia.tr(`edit.{name}`), control, hint, nil, width)
-end
-
-local function labels(prefix: string, values: { string }): { kit.Option }
-  local options: { kit.Option } = {}
-
-  for i, value in values do
-    options[i] = { value = value, label = noctalia.tr(`{prefix}{value}`) }
-  end
-
-  return options
-end
-
 local function kindOf(form: Form, card: Card): string
   local own = form.patch.overrides.type
   return if own ~= "" then own else card.source.upstream.spec.type
-end
-
--- The size on the panel. One that was dragged is none of these.
-local function sizeFields(self: Panel, form: Form, width: number): { UiNode }
-  local patch = form.patch
-  local span = if patch.size ~= "" then nil elseif patch.span >= 2 then FULL else HALF
-  local height = if patch.bodyHeight ~= "" then nil else patch.height
-  local dragged = noctalia.tr("edit.dragged")
-
-  return {
-    choice(self, form, "span", span, labels("edit.span", { HALF, FULL }), width, if span then nil else dragged),
-    choice(self, form, "height", height, labels("edit.", { "sm", "md", "lg" }), width, if height then nil else dragged),
-  }
-end
-
-local function lookChoice(self: Panel, form: Form, field: string, width: number): UiNode
-  local key = looks.key(field)
-  local inherited = noctalia.tr(`settings.{key}.options.{(self.look :: any)[field]}`)
-  local options: { kit.Option } = {
-    { value = FOLLOW, label = noctalia.tr("edit.look_follow", { value = inherited }) },
-  }
-
-  for _, value in looks.options(field) do
-    table.insert(options, { value = value, label = noctalia.tr(`settings.{key}.options.{value}`) })
-  end
-
-  local current = form.patch.look[field] or FOLLOW
-
-  local control = kit.select(`look:{field}`, options, current, "", function(value)
-    -- A new table, because drawings are kept by the one they used.
-    local look = table.clone(form.patch.look)
-    look[field] = if value ~= FOLLOW then value else nil
-    form.patch.look = look
-    changed(self, form)
-  end)
-
-  return kit.field(noctalia.tr(`settings.{key}.label`), control, nil, nil, width)
 end
 
 -- What it shows: the kind of chart and how its numbers read.
@@ -314,6 +306,76 @@ local function chartTab(self: Panel, form: Form, card: Card, inner: number): { U
     }),
     kit.columns(last),
   }
+end
+
+local function labels(prefix: string, values: { string }): { kit.Option }
+  local options: { kit.Option } = {}
+
+  for i, value in values do
+    options[i] = { value = value, label = noctalia.tr(`{prefix}{value}`) }
+  end
+
+  return options
+end
+
+local function choice(
+  self: Panel,
+  form: Form,
+  name: string,
+  selected: string?,
+  options: { kit.Option },
+  width: number,
+  hint: string?
+): UiNode
+  local control = kit.choice(name, options, selected, function(value)
+    form.patch[name] = tonumber(value) or value
+
+    -- A size picked here replaces the one that was dragged.
+    if DRAGGED[name] then
+      form.patch[DRAGGED[name]] = ""
+    end
+
+    changed(self, form)
+  end, width)
+
+  return kit.field(noctalia.tr(`edit.{name}`), control, hint, nil, width)
+end
+
+-- The size on the panel. One that was dragged is none of these.
+local function sizeFields(self: Panel, form: Form, width: number): { UiNode }
+  local patch = form.patch
+  local span = if patch.size ~= "" then nil elseif patch.span >= 2 then FULL else HALF
+  local height = if patch.bodyHeight ~= "" then nil else patch.height
+  local dragged = noctalia.tr("edit.dragged")
+
+  return {
+    choice(self, form, "span", span, labels("edit.span", { HALF, FULL }), width, if span then nil else dragged),
+    choice(self, form, "height", height, labels("edit.", { "sm", "md", "lg" }), width, if height then nil else dragged),
+  }
+end
+
+local function lookChoice(self: Panel, form: Form, field: string, width: number): UiNode
+  local key = looks.key(field)
+  local inherited = noctalia.tr(`settings.{key}.options.{(self.look :: any)[field]}`)
+  local options: { kit.Option } = {
+    { value = FOLLOW, label = noctalia.tr("edit.look_follow", { value = inherited }) },
+  }
+
+  for _, value in looks.options(field) do
+    table.insert(options, { value = value, label = noctalia.tr(`settings.{key}.options.{value}`) })
+  end
+
+  local current = form.patch.look[field] or FOLLOW
+
+  local control = kit.select(`look:{field}`, options, current, "", function(value)
+    -- A new table, because drawings are kept by the one they used.
+    local look = table.clone(form.patch.look)
+    look[field] = if value ~= FOLLOW then value else nil
+    form.patch.look = look
+    changed(self, form)
+  end)
+
+  return kit.field(noctalia.tr(`settings.{key}.label`), control, nil, nil, width)
 end
 
 -- How it looks: its size, and where it differs from the settings of the plugin.
@@ -593,65 +655,7 @@ local function syncTab(self: Panel, form: Form, card: Card, inner: number): { Ui
   }
 end
 
-local function undo(self: Panel, form: Form)
-  form.patch = util.deepCopy(form.saved)
-  form.isCustomRange = not picker.isPreset(form.patch.range.from, form.patch.range.to)
-  self.revision += 1
-
-  changed(self, form)
-end
-
-local function actionBar(self: Panel, form: Form, onDelete: (id: string) -> ()): UiNode
-  local isDirty = M.isDirty(self)
-
-  return footer.draw({
-    footer.deleteButton(self, function()
-      context.go(self, "grid")
-      onDelete(form.id)
-    end),
-  }, {
-    kit.button("undo", noctalia.tr("edit.undo"), "arrow-back-up", "ghost", function()
-      undo(self, form)
-    end, isDirty),
-    kit.button(
-      "save",
-      noctalia.tr(if form.isSaving then "common.saving" else "common.save"),
-      "check",
-      "primary",
-      function()
-        save(self, form)
-      end,
-      not form.isSaving and isDirty and next(problemsOf(self, form)) == nil
-    ),
-  })
-end
-
--- A tab with something to correct says so, because Save waits for it.
-local function tabsOf(self: Panel, form: Form, card: Card): { kit.Option }
-  local wrong: { [string]: boolean } = {}
-
-  for name in problemsOf(self, form) do
-    wrong[if name == "from" or name == "to" then "data" else "chart"] = true
-  end
-
-  local tabs: { kit.Option } = {
-    {
-      value = "chart",
-      label = noctalia.tr("edit.sec_chart"),
-      glyph = if wrong.chart then "alert-circle" else "chart-line",
-    },
-    { value = "data", label = noctalia.tr("edit.sec_data"), glyph = if wrong.data then "alert-circle" else "database" },
-    { value = "look", label = noctalia.tr("edit.sec_look"), glyph = "palette" },
-  }
-
-  if cardlib.isImport(card) and not form.patch.isDetached then
-    table.insert(tabs, { value = "sync", label = noctalia.tr("edit.sec_sync"), glyph = "refresh" })
-  end
-
-  return tabs
-end
-
-local TABS: { [string]: (self: Panel, form: Form, card: Card, inner: number) -> { UiNode } } = {
+local TABS: { [string]: ((self: Panel, form: Form, card: Card, inner: number) -> { UiNode })? } = {
   chart = chartTab,
   data = dataTab,
   look = lookTab,
@@ -659,7 +663,7 @@ local TABS: { [string]: (self: Panel, form: Form, card: Card, inner: number) -> 
 }
 
 local function drawForm(self: Panel, form: Form, card: Card, width: number): UiNode
-  local content = TABS[form.tab](self, form, card, kit.paneRoom(width))
+  local content = (TABS[form.tab] or chartTab)(self, form, card, kit.paneRoom(width))
 
   return ui.column({ key = "form", width = width, flexGrow = 1, gap = style.SPACE.sm, align = "stretch" }, {
     kit.tabs("tab", tabsOf(self, form, card), form.tab, function(tab)
@@ -712,9 +716,7 @@ function M.draw(self: Panel, onDelete: (id: string) -> ()): UiNode
   }
 
   return ui.column({ flexGrow = 1, gap = gap }, {
-    if isWide
-      then ui.row({ key = "wide", flexGrow = 1, gap = gap, align = "stretch" }, parts)
-      else ui.column({ key = "narrow", flexGrow = 1, gap = gap, align = "stretch" }, parts),
+    kit.panes(isWide, parts),
     footer.question(self, "grid") or actionBar(self, form, onDelete),
   })
 end

@@ -9,8 +9,8 @@ export type Row = { cards: { Placed }, used: number, body: number }
 
 -- What an edge being dragged changes before it is saved.
 export type Draft = {
-  units: { [string]: number },
-  bodies: { [string]: number },
+  units: { [string]: number? },
+  bodies: { [string]: number? },
 }
 
 export type Options = {
@@ -24,15 +24,15 @@ export type Options = {
 type Placed = { card: Card, units: number }
 
 type Resized = {
-  shown: { [string]: number }, -- while the edge is held
-  final: { [string]: number }, -- once it is released
+  shown: { [string]: number? }, -- while the edge is held
+  final: { [string]: number? }, -- once it is released
   isPushing: boolean, -- the next card goes to another row
 }
 
 local UNITS, MIN_UNITS, DEFAULT_COLUMNS = 12, 3, 2
 local MIN_BODY, MAX_BODY, BODY_STEP = 72, 1200, 8
 local FIT_BODY = 112 -- the least a row shrinks to on its own
-local SHARES: { [string]: number } = { sm = 0.5, md = 1, lg = 1.63 }
+local SHARES: { [string]: number? } = { sm = 0.5, md = 1, lg = 1.63 }
 
 local M = { UNITS = UNITS, MIN_UNITS = MIN_UNITS, MIN_BODY = MIN_BODY, FIT_BODY = FIT_BODY }
 
@@ -61,7 +61,8 @@ local function ownUnits(card: Card, options: Options): number?
   return if options.isWide then size.wide else size.compact
 end
 
-local function unitsOf(card: Card, options: Options): number
+-- How many twelfths of a row a card asks for.
+function M.widthOf(card: Card, options: Options): number
   local own = ownUnits(card, options)
 
   if own then
@@ -71,11 +72,6 @@ local function unitsOf(card: Card, options: Options): number
   local columns = if options.columns > 0 then options.columns else DEFAULT_COLUMNS
 
   return math.max(MIN_UNITS, math.min(card.span or 1, columns) * UNITS // columns)
-end
-
--- How many twelfths of a row a card asks for.
-function M.widthOf(card: Card, options: Options): number
-  return unitsOf(card, options)
 end
 
 function M.body(card: Card, options: Options): number
@@ -111,7 +107,7 @@ function M.rows(cards: { Card }, options: Options): { Row }
   local row: Row = { cards = {}, used = 0, body = 0 }
 
   for _, card in cards do
-    local units = unitsOf(card, options)
+    local units = M.widthOf(card, options)
 
     if row.used + units > UNITS then
       table.insert(rows, row)
@@ -137,7 +133,7 @@ end
 -- The right edge of a card moves to `wanted` units. The next card gives up its room first; when it
 -- has none left, it goes to another row.
 function M.resizeWidth(row: Row, index: number, wanted: number): Resized
-  local units: { [string]: number } = {}
+  local units: { [string]: number? } = {}
   local before, after = 0, 0
 
   for i, placed in row.cards do

@@ -95,7 +95,7 @@ local function applyPatch(card: Card, patch: any)
 end
 
 function M.update(app: App, args: any, reply: ReplyFn)
-  local card = apps.findCard(app, args.id)
+  local card = cardlib.find(app.config.cards, args.id)
 
   if card == nil then
     reply(NOT_FOUND)
@@ -117,7 +117,7 @@ function M.preview(app: App, args: any, reply: ReplyFn)
   if args.create then
     card, problem = importer.fromQuery(app, args.create)
   else
-    card = util.deepCopy(apps.findCard(app, args.id))
+    card = util.deepCopy(cardlib.find(app.config.cards, args.id))
 
     if card then
       applyPatch(card, util.asTable(args.patch))
@@ -147,7 +147,7 @@ function M.preview(app: App, args: any, reply: ReplyFn)
 end
 
 function M.delete(app: App, args: any, reply: ReplyFn)
-  local card = apps.findCard(app, args.id)
+  local card = cardlib.find(app.config.cards, args.id)
 
   if card == nil then
     reply(NOT_FOUND)
@@ -189,7 +189,7 @@ function M.restore(app: App, args: any, reply: ReplyFn)
 end
 
 function M.duplicate(app: App, args: any, reply: ReplyFn)
-  local card = apps.findCard(app, args.id)
+  local card = cardlib.find(app.config.cards, args.id)
 
   if card == nil then
     reply(NOT_FOUND)
@@ -223,7 +223,7 @@ end
 -- Widths in twelfths and body heights in pixels, by card: { units, bodies, isWide }.
 function M.resize(app: App, args: any, reply: ReplyFn)
   for id, units in util.asTable(args.units) do
-    local card, width = apps.findCard(app, id), tonumber(units)
+    local card, width = cardlib.find(app.config.cards, id), tonumber(units)
 
     if card and width then
       local size: types.CardSize = card.size or ({} :: types.CardSize)
@@ -239,7 +239,7 @@ function M.resize(app: App, args: any, reply: ReplyFn)
   end
 
   for id, body in util.asTable(args.bodies) do
-    local card, height = apps.findCard(app, id), tonumber(body)
+    local card, height = cardlib.find(app.config.cards, id), tonumber(body)
 
     if card and height then
       card.bodyHeight = layout.clampBody(height)
@@ -252,7 +252,7 @@ end
 -- Runs `change` on an imported card, then fetches and saves it.
 local function changeSource(change: (app: App, card: Card) -> ()): (App, any, ReplyFn) -> ()
   return function(app, args, reply)
-    local card = apps.findCard(app, args.id)
+    local card = cardlib.find(app.config.cards, args.id)
 
     if card == nil or not cardlib.isImport(card) then
       reply(NOT_FOUND)
@@ -301,7 +301,7 @@ M.dismissSync = changeSource(function(_app, card)
 end)
 
 function M.syncNow(app: App, args: any, reply: ReplyFn)
-  local card = apps.findCard(app, args.id)
+  local card = cardlib.find(app.config.cards, args.id)
   local uid = if card then card.source.uid else nil
 
   if card == nil or uid == nil then

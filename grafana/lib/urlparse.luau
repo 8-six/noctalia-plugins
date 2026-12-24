@@ -15,7 +15,7 @@ export type Link = {
   timezone: string?,
   refresh: string?,
   orgId: number?,
-  vars: { [string]: { string } },
+  vars: { [string]: { string }? },
   varOrder: { string },
   isSolo: boolean,
 }
@@ -27,7 +27,7 @@ type Target = {
   panelId: number?,
   from: string?,
   to: string?,
-  vars: { [string]: { string } }?,
+  vars: { [string]: { string }? }?,
 }
 
 type Path = { prefix: string, isSolo: boolean, uid: string, slug: string? }
@@ -57,12 +57,13 @@ local function addVar(link: Link, name: string, value: string)
     return
   end
 
+  local values = link.vars[name] or {}
+  table.insert(values, value)
+
   if link.vars[name] == nil then
-    link.vars[name] = {}
+    link.vars[name] = values
     table.insert(link.varOrder, name)
   end
-
-  table.insert(link.vars[name], value)
 end
 
 local function readParam(link: Link, key: string, value: string)
@@ -90,7 +91,12 @@ local function splitPath(path: string): (Path?, string?)
 
     if prefix and uid and rest then
       local slug = string.match(rest, "^/([^/]+)")
-      return { prefix = prefix, isSolo = kind ~= "d", uid = decode(uid), slug = if slug then decode(slug) else nil },
+      return {
+        prefix = prefix,
+        isSolo = kind ~= "d",
+        uid = decode(uid),
+        slug = if slug then decode(slug) else nil,
+      },
         nil
     end
   end
@@ -138,7 +144,7 @@ function M.parse(raw: string): (Link?, string?)
   return link, nil
 end
 
-local function varParams(vars: { [string]: { string } }): { string }
+local function varParams(vars: { [string]: { string }? }): { string }
   local names, params = {}, {}
 
   for name in vars do
@@ -148,7 +154,7 @@ local function varParams(vars: { [string]: { string } }): { string }
   table.sort(names)
 
   for _, name in names do
-    for _, value in vars[name] do
+    for _, value in vars[name] or {} do
       table.insert(params, `var-{util.encodeUrl(name)}={util.encodeUrl(value)}`)
     end
   end

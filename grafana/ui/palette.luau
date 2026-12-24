@@ -12,7 +12,7 @@ local HEX = "^#%x%x%x%x%x%x"
 local WARNING_ON_DARK, WARNING_ON_LIGHT = "#F2B457", "#9A6200"
 
 -- "primary" comes from the theme. Red is left out: in a series it would read as an alarm.
-local PALETTES: { [string]: Pair } = {
+local PALETTES: { [string]: Pair? } = {
   theme = {
     dark = { "primary", "#4FC3C7", "#F0A35E", "#B79CF2", "#8CC265", "#EF8FB5", "#6FA8F5", "#D8C45A" },
     light = { "primary", "#00797E", "#A85B00", "#6A4BC4", "#3F7A1D", "#B0356E", "#1E63C4", "#7A6A00" },
@@ -39,7 +39,7 @@ local GRAFANA_SERIES = table.freeze({
   "#B877D9",
   "#705DA0",
 })
-local GRAFANA_NAMES: { [string]: string } = {
+local GRAFANA_NAMES: { [string]: string? } = {
   green = "#73BF69",
   ["semi-dark-green"] = "#56A64B",
   ["dark-green"] = "#37872D",
@@ -69,6 +69,8 @@ local GRAFANA_NAMES: { [string]: string } = {
 local LIGHT_LIMIT, LIGHT_FADE = 0.62, 0.32 -- on a light page, brighter colors than this get darker
 
 local M = {}
+
+local built: { [string]: { string }? } = {}
 
 function M.warning(): string
   return if noctalia.isDarkMode() then WARNING_ON_DARK else WARNING_ON_LIGHT
@@ -105,13 +107,6 @@ local function channels(hex: string): (number, number, number)
   return value // 65536, value // 256 % 256, value % 256
 end
 
-local function distance(a: string, b: string): number
-  local r1, g1, b1 = channels(a)
-  local r2, g2, b2 = channels(b)
-
-  return math.sqrt((r1 - r2) ^ 2 + (g1 - g2) ^ 2 + (b1 - b2) ^ 2)
-end
-
 -- `amount` of the way from one hex color to another.
 function M.mix(a: string, b: string, amount: number): string
   local r1, g1, b1 = channels(a)
@@ -129,6 +124,11 @@ function M.surface(): string
   return noctalia.getColor("surface_container") or (if noctalia.isDarkMode() then "#202020" else "#F0F0F0")
 end
 
+-- Changes with the theme: drawings kept from another one are out of date.
+function M.stamp(): string
+  return `{noctalia.isDarkMode()}{noctalia.getColor("primary") or ""}{noctalia.getColor("on_surface") or ""}`
+end
+
 -- One color fading into the card. Neighbors are far apart, because they are the ones read together.
 local function mono(primary: string): { string }
   local colors = table.create(#MONO_FADES) :: { string }
@@ -138,6 +138,13 @@ local function mono(primary: string): { string }
   end
 
   return colors
+end
+
+local function distance(a: string, b: string): number
+  local r1, g1, b1 = channels(a)
+  local r2, g2, b2 = channels(b)
+
+  return math.sqrt((r1 - r2) ^ 2 + (g1 - g2) ^ 2 + (b1 - b2) ^ 2)
 end
 
 -- The theme picks its primary, so a fixed color that looks like it gives way.
@@ -154,13 +161,6 @@ local function distinct(colors: { string }, primary: string): { string }
 
   return kept
 end
-
--- Changes with the theme: drawings kept from another one are out of date.
-function M.stamp(): string
-  return `{noctalia.isDarkMode()}{noctalia.getColor("primary") or ""}{noctalia.getColor("on_surface") or ""}`
-end
-
-local built: { [string]: { string } } = {}
 
 local function seriesColors(name: string): { string }
   local isDark = noctalia.isDarkMode()

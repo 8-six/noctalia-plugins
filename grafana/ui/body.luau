@@ -43,7 +43,7 @@ local BADGE = style.CONTROL.md
 local QUIET_OPACITY = 0.45
 local BADGE_MIN_HEIGHT, DETAIL_MIN_HEIGHT = 130, 104
 local SKELETON_BARS = table.freeze({ 0.35, 0.55, 0.45, 0.7, 0.6, 0.85, 0.65, 0.9, 0.75, 0.6, 0.8, 0.5 })
-local ERROR_GLYPHS: { [string]: string } = {
+local ERROR_GLYPHS: { [string]: string? } = {
   auth = "lock",
   forbidden = "lock",
   secret_missing = "key",
@@ -112,9 +112,18 @@ local function actionButtons(actions: { Action }): { UiNode }
   return buttons
 end
 
-local function sentence(content: string, size: number?, color: string, width: number, lines: number): UiNode
+local function content(props: Props, model: Model): UiNode
+  return ui.column(
+    { key = "text", width = props.width, height = props.height, paddingH = props.padding, clip = true },
+    {
+      ui.markdown({ text = model.content or "" }),
+    }
+  )
+end
+
+local function sentence(words: string, size: number?, color: string, width: number, lines: number): UiNode
   return ui.label({
-    text = content,
+    text = words,
     fontSize = size,
     fontWeight = if color == "on_surface" then "semibold" else "normal",
     color = color,
@@ -220,16 +229,7 @@ local function charted(props: Props, model: Model, reveal: number): UiNode
   return stack.new(props.width, props.height, layers, model.kind)
 end
 
-local function content(props: Props, model: Model): UiNode
-  return ui.column(
-    { key = "text", width = props.width, height = props.height, paddingH = props.padding, clip = true },
-    {
-      ui.markdown({ text = model.content or "" }),
-    }
-  )
-end
-
-local DRAW: { [string]: (Model, readouts.Box) -> UiNode } = {
+local DRAW: { [string]: ((Model, readouts.Box) -> UiNode)? } = {
   stat = readouts.stat,
   gauge = readouts.gauge,
   bargauge = readouts.bars,

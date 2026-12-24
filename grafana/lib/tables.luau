@@ -33,6 +33,24 @@ function M.fromSeries(series: { types.SeriesModel }): frames.Table?
   return result
 end
 
+-- The rows in the order to show them, as indexes into `rows`.
+function M.order(source: types.TableModel, sort: interaction.Sort?): { number }
+  local order = table.create(#source.rows) :: { number }
+  local ranks = if sort and source.ranks then source.ranks[sort.column] else nil
+
+  for r in source.rows do
+    order[r] = r
+  end
+
+  if sort and ranks then
+    table.sort(order, function(a: number, b: number)
+      return if sort.isDescending then ranks[a] > ranks[b] else ranks[a] < ranks[b]
+    end)
+  end
+
+  return order
+end
+
 local function visibleColumns(spec: Spec, source: frames.Table, separator: string): { Column }
   local columns: { Column } = {}
 
@@ -93,28 +111,10 @@ local function ranksOf(source: frames.Table, c: number): { number }
   return ranks
 end
 
--- The rows in the order to show them, as indexes into `rows`.
-function M.order(source: types.TableModel, sort: interaction.Sort?): { number }
-  local order = table.create(#source.rows) :: { number }
-  local ranks = if sort and source.ranks then source.ranks[sort.column] else nil
-
-  for r in source.rows do
-    order[r] = r
-  end
-
-  if sort and ranks then
-    table.sort(order, function(a: number, b: number)
-      return if sort.isDescending then ranks[a] > ranks[b] else ranks[a] < ranks[b]
-    end)
-  end
-
-  return order
-end
-
 function M.build(spec: Spec, source: frames.Table, separator: string): types.TableModel
   local columns = visibleColumns(spec, source, separator)
   local kept = table.create(#columns) :: { number }
-  local names: { [string]: string } = {}
+  local names: { [string]: string? } = {}
 
   for i, column in columns do
     kept[i] = column.index

@@ -40,7 +40,7 @@ type TableRow = {
   cells: { string },
   height: number,
   isHead: boolean,
-  colors: { [number]: string }?,
+  colors: { [number]: string? }?,
 }
 
 local GAP = style.SPACE.md
@@ -161,15 +161,7 @@ local function sparkOf(
     return nil
   end
 
-  local low, high = math.huge, -math.huge
-
-  for _, segment in segments do
-    for _, value in segment.values do
-      low, high = math.min(low, value), math.max(high, value)
-    end
-  end
-
-  return chart.spark(segments, low, high, {
+  return chart.spark(segments, {
     width = width,
     height = height,
     buckets = model.buckets,
@@ -177,10 +169,6 @@ local function sparkOf(
     reveal = reveal,
     fill = fill,
   })
-end
-
-local function itemName(item: ItemModel, index: number): string
-  return text.seriesName(item.name, index)
 end
 
 -- One value: the number on top and its history below, on a base line.
@@ -213,6 +201,10 @@ local function hero(model: Model, item: ItemModel, box: Box): UiNode
   table.insert(layers, stack.at(box.padding, top, row))
 
   return stack.new(box.width, box.height, layers, "stat")
+end
+
+local function itemName(item: ItemModel, index: number): string
+  return text.seriesName(item.name, index)
 end
 
 -- One of several values. Its history fills the bottom of the tile, behind the text.
@@ -496,58 +488,15 @@ function M.gauge(model: Model, box: Box): UiNode
   end)
 end
 
--- Where the first alarming threshold sits on the bar, and its color.
-local function markerOf(model: Model, item: ItemModel): Marker?
-  local low, high = item.lo or 0, item.hi or 100
-
-  for _, step in model.thresholds or {} do
-    local isAlarm = step.value ~= nil and thresholds.severityOf(step.color) >= thresholds.WARNING
-
-    if isAlarm and step.value and step.value > low and step.value < high then
-      return {
-        place = (step.value - low) / (high - low),
-        color = palette.threshold(step.color, model.colors, "on_surface"),
-      }
-    end
-  end
-
-  return nil
+local function percentOf(value: number?, total: number): string
+  return units.format((value or 0) / total * 100, { unit = "percent", decimals = 1, separator = units.separator() })
 end
 
-local function bar(model: Model, item: ItemModel, index: number, width: number, box: Box): UiNode
-  local accent = palette.accent(box.look.palette)
-  local color = itemColor(model, item, accent)
-  local marker = if box.look.hasThresholds then markerOf(model, item) else nil
-
-  return ui.column(
-    { key = `bar{index}`, width = width, height = style.text(ROW_HEIGHT), gap = style.SPACE.xs, justify = "center" },
-    {
-      ui.row({ gap = GAP, align = "center" }, {
-        ui.label({
-          text = itemName(item, index),
-          fontSize = style.TYPE.caption,
-          color = "on_surface_variant",
-          flexGrow = 1,
-          maxLines = 1,
-        }),
-        ui.label({
-          text = text.value(item.value, model.unit, model.decimals),
-          fontSize = style.TYPE.caption,
-          fontWeight = "semibold",
-          color = if color == accent then "on_surface" else color,
-        }),
-      }),
-      ui.progress({
-        width = width,
-        height = BAR_HEIGHT,
-        progress = box.tween(`bar{index}`, share(item), motion.SLOW_EFFECT),
-        fill = color,
-        track = "on_surface/0.1",
-        marker = if marker then marker.place else nil,
-        markerColor = if marker then marker.color else nil,
-      }),
-    }
-  )
+-- The host rounds both ends of an arc, so slices drawn side by side turn into loose pills. Each one
+-- starts under the slice before it, which is drawn over it: only one end of each shows, and every
+-- joint has the same shape. Arcs stop half a thickness early, which is where a round end adds.
+local function donutThickness(size: number): number
+  return math.clamp(math.floor(size * DONUT_THICKNESS_RATIO), 8, MAX_DONUT_THICKNESS)
 end
 
 local function sliceColor(model: Model, items: { ItemModel }, i: number, box: Box): string
@@ -556,92 +505,6 @@ local function sliceColor(model: Model, items: { ItemModel }, i: number, box: Bo
 
   -- The slices overlap, so a faded one must stay opaque.
   return if picked == nil or picked == i then color else palette.mix(color, palette.surface(), FADED)
-end
-
-local function percentOf(value: number?, total: number): string
-  return units.format((value or 0) / total * 100, { unit = "percent", decimals = 1, separator = units.separator() })
-end
-
-local function sliceParts(
-  model: Model,
-  item: ItemModel,
-  index: number,
-  total: number,
-  width: number,
-  box: Box
-): { UiNode }
-  local isPicked = (box.state.hint or box.state.focus) == index
-  local color = palette.series(index, item.color, model.colors, box.look.palette)
-
-  local children = {
-    ui.box({ width = style.SPACE.sm, height = style.SPACE.sm, radius = style.radius(style.RADIUS.sm), fill = color }),
-    ui.label({
-      text = itemName(item, index),
-      fontSize = style.TYPE.caption,
-      color = if isPicked then "on_surface" else "on_surface_variant",
-      flexGrow = 1,
-      maxLines = 1,
-    }),
-  }
-
-  if width >= style.text(SLICE_VALUE_WIDTH) then
-    table.insert(
-      children,
-      ui.label({
-        text = text.value(item.value, model.unit, model.decimals),
-        fontSize = style.TYPE.caption,
-        fontWeight = "semibold",
-      })
-    )
-  end
-
-  table.insert(
-    children,
-    cell.new("percent", style.text(PERCENT_WIDTH), "end", {
-      text = percentOf(item.value, total),
-      fontSize = style.TYPE.mini,
-      color = "on_surface_variant",
-    })
-  )
-
-  return children
-end
-
-local function sliceRow(
-  model: Model,
-  items: { ItemModel },
-  index: number,
-  total: number,
-  width: number,
-  box: Box
-): UiNode
-  local events = box.events
-  local isPicked = (box.state.hint or box.state.focus) == index
-
-  return ui.row({
-    key = `slice{index}`,
-    width = width,
-    height = style.text(SLICE_ROW),
-    gap = style.SPACE.sm,
-    align = "center",
-    paddingH = style.SPACE.sm,
-    radius = style.radius(style.RADIUS.md),
-    fill = if isPicked then "on_surface/0.06" else "on_surface/0",
-    onClick = if events
-      then function()
-        events.onFocus(index)
-      end
-      else nil,
-    onHover = if events
-      then function(isIn)
-        if isIn == "true" then
-          events.onHint(index)
-        elseif box.state.hint == index then
-          events.onHint(nil)
-        end
-      end
-      else nil,
-  }, sliceParts(model, items[index], index, total, width, box))
 end
 
 -- Where each slice ends, from 0 to 1, starting with the largest: its end is the one that shows
@@ -675,11 +538,8 @@ local function sliceEnds(items: { ItemModel }, total: number): { { index: number
   return ends
 end
 
--- The host rounds both ends of an arc, so slices drawn side by side turn into loose pills. Each one
--- starts under the slice before it, which is drawn over it: only one end of each shows, and every
--- joint has the same shape. Arcs stop half a thickness early, which is where a round end adds.
 local function slices(layers: { UiNode }, model: Model, items: { ItemModel }, total: number, size: number, box: Box)
-  local thickness = math.clamp(math.floor(size * DONUT_THICKNESS_RATIO), 8, MAX_DONUT_THICKNESS)
+  local thickness = donutThickness(size)
   local cap = thickness / 2 / (math.pi * (size - thickness))
   local ends = sliceEnds(items, total)
 
@@ -714,7 +574,7 @@ local function donut(model: Model, items: { ItemModel }, total: number, size: nu
   if total > 0 then
     slices(layers, model, items, total, size, box)
   else
-    local thickness = math.clamp(math.floor(size * DONUT_THICKNESS_RATIO), 8, MAX_DONUT_THICKNESS)
+    local thickness = donutThickness(size)
     table.insert(
       layers,
       ui.ring({
@@ -789,6 +649,98 @@ local function shareBar(model: Model, items: { ItemModel }, total: number, width
   return ui.row({ key = "shares", width = width, height = SHARE_BAR_HEIGHT, gap = SHARE_BAR_GAP }, parts)
 end
 
+-- Is the slice the one pointed at in the list, or kept by a click?
+local function isPickedSlice(box: Box, index: number): boolean
+  return (box.state.hint or box.state.focus) == index
+end
+
+local function sliceParts(
+  model: Model,
+  item: ItemModel,
+  index: number,
+  total: number,
+  width: number,
+  box: Box
+): { UiNode }
+  local isPicked = isPickedSlice(box, index)
+  local color = palette.series(index, item.color, model.colors, box.look.palette)
+
+  local children = {
+    ui.box({
+      width = style.SPACE.sm,
+      height = style.SPACE.sm,
+      radius = style.radius(style.RADIUS.sm),
+      fill = color,
+    }),
+    ui.label({
+      text = itemName(item, index),
+      fontSize = style.TYPE.caption,
+      color = if isPicked then "on_surface" else "on_surface_variant",
+      flexGrow = 1,
+      maxLines = 1,
+    }),
+  }
+
+  if width >= style.text(SLICE_VALUE_WIDTH) then
+    table.insert(
+      children,
+      ui.label({
+        text = text.value(item.value, model.unit, model.decimals),
+        fontSize = style.TYPE.caption,
+        fontWeight = "semibold",
+      })
+    )
+  end
+
+  table.insert(
+    children,
+    cell.new("percent", style.text(PERCENT_WIDTH), "end", {
+      text = percentOf(item.value, total),
+      fontSize = style.TYPE.mini,
+      color = "on_surface_variant",
+    })
+  )
+
+  return children
+end
+
+local function sliceRow(
+  model: Model,
+  items: { ItemModel },
+  index: number,
+  total: number,
+  width: number,
+  box: Box
+): UiNode
+  local events = box.events
+  local isPicked = isPickedSlice(box, index)
+
+  return ui.row({
+    key = `slice{index}`,
+    width = width,
+    height = style.text(SLICE_ROW),
+    gap = style.SPACE.sm,
+    align = "center",
+    paddingH = style.SPACE.sm,
+    radius = style.radius(style.RADIUS.md),
+    fill = if isPicked then "on_surface/0.06" else "on_surface/0",
+    onClick = if events
+      then function()
+        events.onFocus(index)
+      end
+      else nil,
+    onHover = if events
+      then function(isIn)
+        if isIn == "true" then
+          events.onHint(index)
+        elseif box.state.hint == index then
+          events.onHint(nil)
+        end
+      end
+      else nil,
+  }, sliceParts(model, items[index], index, total, width, box))
+end
+
 local function sliceRows(
   model: Model,
   items: { ItemModel },
@@ -846,6 +798,60 @@ function M.pie(model: Model, box: Box): UiNode
     donut(model, items, total, size, box),
     sliceRows(model, items, total, listWidth, box.height, box),
   })
+end
+
+-- Where the first alarming threshold sits on the bar, and its color.
+local function markerOf(model: Model, item: ItemModel): Marker?
+  local low, high = item.lo or 0, item.hi or 100
+
+  for _, step in model.thresholds or {} do
+    local isAlarm = step.value ~= nil and thresholds.severityOf(step.color) >= thresholds.WARNING
+
+    if isAlarm and step.value and step.value > low and step.value < high then
+      return {
+        place = (step.value - low) / (high - low),
+        color = palette.threshold(step.color, model.colors, "on_surface"),
+      }
+    end
+  end
+
+  return nil
+end
+
+local function bar(model: Model, item: ItemModel, index: number, width: number, box: Box): UiNode
+  local accent = palette.accent(box.look.palette)
+  local color = itemColor(model, item, accent)
+  local marker = if box.look.hasThresholds then markerOf(model, item) else nil
+
+  return ui.column(
+    { key = `bar{index}`, width = width, height = style.text(ROW_HEIGHT), gap = style.SPACE.xs, justify = "center" },
+    {
+      ui.row({ gap = GAP, align = "center" }, {
+        ui.label({
+          text = itemName(item, index),
+          fontSize = style.TYPE.caption,
+          color = "on_surface_variant",
+          flexGrow = 1,
+          maxLines = 1,
+        }),
+        ui.label({
+          text = text.value(item.value, model.unit, model.decimals),
+          fontSize = style.TYPE.caption,
+          fontWeight = "semibold",
+          color = if color == accent then "on_surface" else color,
+        }),
+      }),
+      ui.progress({
+        width = width,
+        height = BAR_HEIGHT,
+        progress = box.tween(`bar{index}`, share(item), motion.SLOW_EFFECT),
+        fill = color,
+        track = "on_surface/0.1",
+        marker = if marker then marker.place else nil,
+        markerColor = if marker then marker.color else nil,
+      }),
+    }
+  )
 end
 
 function M.bars(model: Model, box: Box): UiNode
@@ -948,9 +954,9 @@ local function tableRow(source: types.TableModel, row: TableRow, widths: { numbe
   return ui.row({ key = row.key, height = row.height, gap = GAP, align = "center" }, labels)
 end
 
-local function rowColors(model: Model, row: number): { [number]: string }
+local function rowColors(model: Model, row: number): { [number]: string? }
   local colors = if model.table and model.table.colors then model.table.colors[row] else nil
-  local result: { [number]: string } = {}
+  local result: { [number]: string? } = {}
 
   for c, name in colors or {} do
     result[c] = if name == "" then "on_surface" else palette.threshold(name, model.colors, "on_surface")

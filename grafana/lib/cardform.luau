@@ -5,7 +5,7 @@ local timerange = require("./timerange.luau")
 local util = require("./util.luau")
 
 -- Names of messages under `edit.problem`.
-export type Problems = { [string]: string }
+export type Problems = { [string]: string? }
 
 type Fields = {
   decimals: any, -- a number, "" when left out, or the text that is not a number

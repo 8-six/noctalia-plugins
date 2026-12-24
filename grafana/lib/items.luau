@@ -9,7 +9,7 @@ type ItemModel = types.ItemModel
 
 local MAX_ITEMS = 24
 local GAUGE_HEADROOM = 1.25
-local PERCENT_TOP: { [string]: number } = { percent = 100, percentunit = 1 }
+local PERCENT_TOP: { [string]: number? } = { percent = 100, percentunit = 1 }
 
 local M = {}
 

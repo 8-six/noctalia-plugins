@@ -22,6 +22,12 @@ local RETRY_MS, RETRY_JITTER_MS = 2000, 1500
 
 local M = {}
 
+-- A setting of the widget, or `fallback` when it is missing or empty.
+function M.setting(key: string, fallback: any): any
+  local value = noctalia.getConfig(key)
+  return if value == nil or value == "" then fallback else value
+end
+
 function M.beat(self: Viewer, isRefresh: boolean?)
   local ids: { string } = {}
 

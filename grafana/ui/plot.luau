@@ -36,6 +36,7 @@ type PointerProps = {
   placeOf: (column: number) -> number, -- what a click on a column pins
 }
 
+local MAX_KEPT = 6 -- sizes kept for one model
 -- Widths of characters by font size, on the wide side: the host does not measure text for a plugin.
 local WIDE, NORMAL, NARROW = 0.96, 0.66, 0.34
 local WIDE_CHARACTERS, NARROW_CHARACTERS = "[MWmw%%@]", "[ .,:;'|!ijlft%-]"
@@ -388,6 +389,29 @@ function M.cursor(x: number, height: number, isGhost: boolean): UiNode
   })
 
   return stack.at(x, 0, box)
+end
+
+-- The drawings kept for a model, with room for `key`. Dragging an edge goes through many sizes, which are
+-- not worth keeping.
+function M.kept<T>(drawings: { [types.Model]: { [string]: T? }? }, model: types.Model, key: string): { [string]: T? }
+  local known: { [string]: T? } = drawings[model] or {}
+  drawings[model] = known
+
+  if known[key] ~= nil then
+    return known
+  end
+
+  local count = 0
+
+  for _ in known do
+    count += 1
+  end
+
+  if count >= MAX_KEPT then
+    table.clear(known)
+  end
+
+  return known
 end
 
 return table.freeze(M)

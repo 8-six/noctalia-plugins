@@ -7,7 +7,7 @@ local util = require("./util.luau")
 
 type Var = types.Var
 
-export type Context = { vars: { [string]: Var }, dsType: string?, builtins: { [string]: string } }
+export type Context = { vars: { [string]: Var? }, dsType: string?, builtins: { [string]: string? } }
 type Formatter = (values: { string }, isList: boolean) -> string
 
 local ALL = "$__all"
@@ -32,9 +32,13 @@ local DEFAULT_FORMATS = table.freeze({
 })
 
 -- What each format sends when All has no known options.
-local EMPTY_VALUES: { [string]: string } = { regex = ".*", glob = "*", sqlstring = "''", singlequote = "''" }
+local EMPTY_VALUES: { [string]: string? } = { regex = ".*", glob = "*", sqlstring = "''", singlequote = "''" }
 
 local M = { ALL = ALL }
+
+function M.isAll(var: Var): boolean
+  return table.find(var.values, ALL) ~= nil or table.find(var.values, "__all") ~= nil
+end
 
 local function defaultFormat(dsType: string?): string
   for _, entry in DEFAULT_FORMATS do
@@ -44,10 +48,6 @@ local function defaultFormat(dsType: string?): string
   end
 
   return "glob"
-end
-
-function M.isAll(var: Var): boolean
-  return table.find(var.values, ALL) ~= nil or table.find(var.values, "__all") ~= nil
 end
 
 local function escapeWith(pattern: string, replacement: string): (string) -> string
@@ -81,14 +81,24 @@ local function joined(separator: string): Formatter
 end
 
 local escapeRegex = escapeWith("[%.%*%+%?%^%$%(%)%[%]%{%}%|\\/]", "\\%0")
+
 local escapeRegexQuotes = escapeWith("[\\']", "\\%0")
+
 local escapeSql = escapeWith("'", "''")
+
 local escapeLucene = escapeWith('[%+%-&|!%(%){}%[%]%^"~%*%?:\\/ ]', "\\%0")
+
 local escapeDoubleQuote = escapeWith('"', '\\"')
+
 local quoteSql = quoted("'", escapeSql)
+
 local quoteJson = quoted('"', escapeWith('[\\"]', "\\%0"))
 
-local FORMATTERS: { [string]: Formatter } = {
+local function globbed(values: { string }): string
+  return if #values == 1 then values[1] else `\{{table.concat(values, ",")}}`
+end
+
+local FORMATTERS: { [string]: Formatter? } = {
   csv = joined(","),
   raw = joined(","),
   text = joined(","),
@@ -124,9 +134,7 @@ local FORMATTERS: { [string]: Formatter } = {
 
     return `({terms})`
   end,
-  glob = function(values)
-    return if #values == 1 then values[1] else `\{{table.concat(values, ",")}}`
-  end,
+  glob = globbed,
 }
 
 local function knownOptions(var: Var): { string }
@@ -157,7 +165,7 @@ local function formatValue(var: Var, format: string?, dsType: string?): string
 
   local isList = #values > 1 or var.multi == true or var.includeAll == true
 
-  return (FORMATTERS[name] or FORMATTERS.glob)(values, isList)
+  return (FORMATTERS[name] or globbed)(values, isList)
 end
 
 local function lookup(context: Context, name: string, format: string?): string?
@@ -211,7 +219,7 @@ function M.deep(value: any, context: Context): any
 end
 
 -- The $__variables that depend on the time range and the step.
-function M.builtins(fromMs: number, toMs: number, intervalMs: number, intervalText: string): { [string]: string }
+function M.builtins(fromMs: number, toMs: number, intervalMs: number, intervalText: string): { [string]: string? }
   local rangeMs = toMs - fromMs
   local rangeSeconds = rangeMs // 1000
 

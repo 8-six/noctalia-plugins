@@ -27,8 +27,8 @@ local TEMP_REF = "tempvar"
 
 local M = {}
 
-function M.definitions(dashboard: any): { [string]: Definition }
-  local definitions: { [string]: Definition } = {}
+function M.definitions(dashboard: any): { [string]: Definition? }
+  local definitions: { [string]: Definition? } = {}
 
   for index, raw in util.asTable(util.asTable(util.asTable(dashboard).templating).list) do
     if type(raw) == "table" and type(raw.name) == "string" then
@@ -125,17 +125,17 @@ local function references(text: string?): { string }
 end
 
 -- The wanted variables plus the ones their queries mention, in dashboard order.
-function M.plan(wanted: { string }, definitions: { [string]: Definition }): { string }
-  local needed: { [string]: boolean } = {}
+function M.plan(wanted: { string }, definitions: { [string]: Definition? }): { string }
+  local places: { [string]: number? } = {}
 
   local function visit(name: string, depth: number)
     local definition = definitions[name]
 
-    if needed[name] or definition == nil or depth > MAX_DEPTH then
+    if places[name] or definition == nil or depth > MAX_DEPTH then
       return
     end
 
-    needed[name] = true
+    places[name] = definition.index
     local source = definition.datasource
     local sourceText = util.asText(if type(source) == "table" then source.uid else source)
 
@@ -152,12 +152,12 @@ function M.plan(wanted: { string }, definitions: { [string]: Definition }): { st
 
   local order = {}
 
-  for name in needed do
+  for name in places do
     table.insert(order, name)
   end
 
   table.sort(order, function(a, b)
-    return definitions[a].index < definitions[b].index
+    return (places[a] or 0) < (places[b] or 0)
   end)
 
   return order

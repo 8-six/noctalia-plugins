@@ -23,7 +23,7 @@ export type Runtime = {
   errorKind: string?,
   error: string?,
   errorVar: string?,
-  varOptions: { [string]: { string } }?,
+  varOptions: { [string]: { string }? }?,
   fetchedAt: number?,
   model: types.Model?,
 }
@@ -82,16 +82,6 @@ function M.findConnection(app: App, id: string?): Connection?
   for _, connection in app.config.connections do
     if connection.id == id then
       return connection
-    end
-  end
-
-  return nil
-end
-
-function M.findCard(app: App, id: string?): Card?
-  for _, card in app.config.cards do
-    if card.id == id then
-      return card
     end
   end
 

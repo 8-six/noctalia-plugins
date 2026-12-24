@@ -126,6 +126,20 @@ function M.importLink(self: Panel, url: string)
   import(self, form, { url = url })
 end
 
+function M.setTab(self: Panel, tab: string)
+  local form = formOf(self)
+  form.tab = if tab == "query" then "query" else "grafana"
+  form.listing, form.problem = nil, nil
+  self.preview = nil
+  self.revision += 1
+
+  if form.tab == "query" then
+    queryform.resume(self)
+  end
+
+  context.invalidate(self)
+end
+
 local function addedPanels(self: Panel, uid: string): { [number]: boolean }
   local added: { [number]: boolean } = {}
 
@@ -307,6 +321,35 @@ local function readTyped(self: Panel, form: Form, value: string)
   context.invalidate(self)
 end
 
+local function sourceRow(self: Panel, form: Form): UiNode
+  local width = self.width
+  local inputWidth = if form.connection then width - CONNECTION_WIDTH - style.SPACE.md else width
+
+  local input = kit.input(`source{self.revision}`, form.typed, noctalia.tr("add.source_ph"), function(value)
+    readTyped(self, form, value)
+  end, {
+    focus = true,
+    onSubmit = function()
+      if isLink(form.typed) then
+        import(self, form, { url = form.typed })
+      end
+    end,
+  })
+
+  local children = { kit.field(noctalia.tr("add.source"), input, noctalia.tr("add.source_hint"), nil, inputWidth) }
+
+  if form.connection then
+    local connection = picker.connections(self, form.connection, function(id)
+      form.connection, form.dashboards = id, nil
+      context.invalidate(self)
+    end)
+
+    table.insert(children, kit.field(noctalia.tr("add.connection"), connection, nil, nil, CONNECTION_WIDTH))
+  end
+
+  return kit.columns(children)
+end
+
 local function openDashboard(self: Panel, form: Form, uid: string)
   form.isBusy = true
 
@@ -359,35 +402,6 @@ local function dashboardRow(self: Panel, form: Form, entry: any, width: number):
   })
 end
 
-local function sourceRow(self: Panel, form: Form): UiNode
-  local width = self.width
-  local inputWidth = if form.connection then width - CONNECTION_WIDTH - style.SPACE.md else width
-
-  local input = kit.input(`source{self.revision}`, form.typed, noctalia.tr("add.source_ph"), function(value)
-    readTyped(self, form, value)
-  end, {
-    focus = true,
-    onSubmit = function()
-      if isLink(form.typed) then
-        import(self, form, { url = form.typed })
-      end
-    end,
-  })
-
-  local children = { kit.field(noctalia.tr("add.source"), input, noctalia.tr("add.source_hint"), nil, inputWidth) }
-
-  if form.connection then
-    local connection = picker.connections(self, form.connection, function(id)
-      form.connection, form.dashboards = id, nil
-      context.invalidate(self)
-    end)
-
-    table.insert(children, kit.field(noctalia.tr("add.connection"), connection, nil, nil, CONNECTION_WIDTH))
-  end
-
-  return kit.columns(children)
-end
-
 local function dashboardRows(self: Panel, form: Form, width: number): { UiNode }
   local rows: { UiNode } = {}
 
@@ -404,7 +418,12 @@ local function dashboardRows(self: Panel, form: Form, width: number): { UiNode }
       local fill = `on_surface/{0.08 - i * 0.012}`
       table.insert(
         rows,
-        ui.box({ key = `wait{i}`, height = style.text(ROW), radius = style.radius(style.RADIUS.md), fill = fill })
+        ui.box({
+          key = `wait{i}`,
+          height = style.text(ROW),
+          radius = style.radius(style.RADIUS.md),
+          fill = fill,
+        })
       )
     end
   elseif form.connection then
@@ -474,20 +493,6 @@ local function drawSource(self: Panel, form: Form): UiNode
   end
 
   return ui.column({ key = "source", flexGrow = 1, gap = style.SPACE.md }, children)
-end
-
-function M.setTab(self: Panel, tab: string)
-  local form = formOf(self)
-  form.tab = if tab == "query" then "query" else "grafana"
-  form.listing, form.problem = nil, nil
-  self.preview = nil
-  self.revision += 1
-
-  if form.tab == "query" then
-    queryform.resume(self)
-  end
-
-  context.invalidate(self)
 end
 
 function M.draw(self: Panel): UiNode

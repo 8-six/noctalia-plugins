@@ -12,7 +12,7 @@ local BASE_SCORE, PREFIX_BONUS, IMPORT_SCORE = 50, 10, 100
 local ORDER_WEIGHT = 0.01
 local MAX_VALUES = 3
 local DEFAULT_GLYPH = "chart-line"
-local GLYPHS: { [string]: string } = {
+local GLYPHS: { [string]: string? } = {
   barchart = "chart-bar",
   stat = "number-123",
   gauge = "gauge",
@@ -119,17 +119,7 @@ local function results(typed: string): { LauncherResult }
 end
 
 local function import(url: string)
-  queue.send("card.import", { url = url }, function(reply)
-    local title = noctalia.tr("title")
-
-    if reply.choose then
-      noctalia.notify(title, noctalia.tr("ipc.import_choose", { title = tostring(reply.dashboardTitle) }))
-    elseif reply.ok then
-      noctalia.notify(title, noctalia.trp("add.done", #reply.cards))
-    else
-      noctalia.notifyError(title, text.replyError(reply))
-    end
-  end)
+  queue.send("card.import", { url = url }, text.notifyImport)
 end
 
 function onQuery(typed: string)

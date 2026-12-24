@@ -45,9 +45,9 @@ local SLIDE = 2 * style.SPACE.lg
 local MAX_COLUMNS = 4
 -- Forms keep one height, so the panel does not jump from one tab to the next.
 local FORM_HEIGHT = 780
-local FORM_HEIGHTS: { [string]: number } = { add = 880 }
+local FORM_HEIGHTS: { [string]: number? } = { add = 880 }
 -- How deep each screen is: going deeper slides from the right, coming back from the left.
-local DEPTH: { [string]: number } = { grid = 0, detail = 1, connections = 1, add = 1, edit = 2, connection = 2 }
+local DEPTH: { [string]: number? } = { grid = 0, detail = 1, connections = 1, add = 1, edit = 2, connection = 2 }
 
 local M = {}
 
@@ -240,7 +240,7 @@ local function translated(key: string): () -> string
   end
 end
 
-local function formScreens(self: Panel): { [string]: Screen }
+local function formScreens(self: Panel): { [string]: Screen? }
   return {
     connections = {
       title = translated("conn.title"),
@@ -279,7 +279,7 @@ local function formScreens(self: Panel): { [string]: Screen }
   }
 end
 
-local function screens(self: Panel): { [string]: Screen }
+local function screens(self: Panel): { [string]: Screen? }
   local actions = cardActions(self)
   local known = formScreens(self)
 
@@ -302,6 +302,12 @@ local function screens(self: Panel): { [string]: Screen }
   }
 
   return known
+end
+
+local function readShell(self: Panel)
+  context.readLook(self)
+  motion.readShell(self.animator)
+  self.animator.isEnabled = self.animator.isEnabled and self.look.isAnimated
 end
 
 local function homeOf(self: Panel): chrome.Home
@@ -351,12 +357,15 @@ local function heightsOf(self: Panel): (number?, number?)
     nil
 end
 
-local function draw(self: Panel, known: { [string]: Screen })
+local function screenOf(self: Panel, known: { [string]: Screen? }): Screen
+  return assert(known[self.view] or known.grid, "the grid is always there")
+end
+
+local function draw(self: Panel, known: { [string]: Screen? })
   self.isDirty = false
-  local screen = known[self.view] or known.grid
-  local content = screen.draw()
+  local content = screenOf(self, known).draw()
   -- A screen whose card is gone sends the panel back to the grid.
-  screen = known[self.view] or known.grid
+  local screen = screenOf(self, known)
   enterScreen(self)
 
   local back = screen.back or function()
@@ -450,20 +459,7 @@ local function takeFocus(self: Panel, request: any)
   end
 end
 
-local function isMoving(self: Panel): boolean
-  local isLive = self.view == "grid" and grid.isLive(self)
-  local isSkeleton = self.preview ~= nil and self.preview.isLoading
-
-  return motion.isActive(self.animator) or isLive or isSkeleton or context.isLingering(self)
-end
-
-local function readShell(self: Panel)
-  context.readLook(self)
-  motion.readShell(self.animator)
-  self.animator.isEnabled = self.animator.isEnabled and self.look.isAnimated
-end
-
-local function openCallback(self: Panel, known: { [string]: Screen }): (any) -> ()
+local function openCallback(self: Panel, known: { [string]: Screen? }): (any) -> ()
   return function(argument)
     self.isOpen = true
     self.shownView, self.menuFor = nil, nil
@@ -487,7 +483,7 @@ local function openCallback(self: Panel, known: { [string]: Screen }): (any) -> 
 end
 
 local function ipcCallback(self: Panel): (string, string) -> ()
-  local handlers: { [string]: (string) -> () } = {
+  local handlers: { [string]: ((string) -> ())? } = {
     view = function(payload)
       local view: string = string.match(payload, "^%w+") or ""
       local tab: string = string.match(payload, ":(%w+)$") or ""
@@ -563,8 +559,15 @@ local function close(self: Panel)
   heartbeat(self)
 end
 
+local function isMoving(self: Panel): boolean
+  local isLive = self.view == "grid" and grid.isLive(self)
+  local isSkeleton = self.preview ~= nil and self.preview.isLoading
+
+  return motion.isActive(self.animator) or isLive or isSkeleton or context.isLingering(self)
+end
+
 -- One frame: move the springs, draw if something changed, and stop asking for frames once still.
-local function frame(self: Panel, known: { [string]: Screen }, deltaMs: number)
+local function frame(self: Panel, known: { [string]: Screen? }, deltaMs: number)
   if not self.isOpen then
     return
   end

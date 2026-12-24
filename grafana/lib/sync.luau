@@ -47,7 +47,7 @@ local function followDashboardSource(spec: Spec, dashboardJson: any): Spec
   return spec
 end
 
-function M.upstream(dashboardJson: any, panelJson: any, linkVars: { [string]: { string } }?): Upstream
+function M.upstream(dashboardJson: any, panelJson: any, linkVars: { [string]: { string }? }?): Upstream
   local spec = followDashboardSource(dashboard.normalize(panelJson), dashboardJson)
   local time = dashboardJson.time
 

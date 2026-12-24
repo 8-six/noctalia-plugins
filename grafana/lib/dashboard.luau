@@ -13,7 +13,7 @@ export type PanelEntry = { id: number, title: string, type: string, isSupported:
 
 local asTable, asText = util.asTable, util.asText
 
-local PANEL_TYPES: { [string]: string } = {
+local PANEL_TYPES: { [string]: types.ChartKind? } = {
   timeseries = "timeseries",
   graph = "timeseries",
   trend = "timeseries",
@@ -63,6 +63,11 @@ function M.findPanel(dashboard: any, id: number): any?
   end
 
   return nil
+end
+
+-- How a card draws a type of panel, or lines for one it does not know.
+function M.chartKind(rawType: string): types.ChartKind
+  return PANEL_TYPES[rawType] or "timeseries"
 end
 
 local function thresholdSteps(defaults: any): { types.Step }?
@@ -120,8 +125,8 @@ local function merge(old: types.FieldOverride?, new: types.FieldOverride): types
   return merged
 end
 
-local function fieldOverrides(fieldConfig: any): { [string]: types.FieldOverride }
-  local overrides: { [string]: types.FieldOverride } = {}
+local function fieldOverrides(fieldConfig: any): { [string]: types.FieldOverride? }
+  local overrides: { [string]: types.FieldOverride? } = {}
 
   for _, entry in asTable(fieldConfig.overrides) do
     local matcher = asTable(asTable(entry).matcher)
@@ -157,8 +162,8 @@ local function panelUnit(panel: any, defaults: any): string?
 end
 
 -- Bars in a time series panel are a column chart.
-local function panelKind(rawType: string, custom: any): string
-  local kind = PANEL_TYPES[rawType] or "timeseries"
+local function panelKind(rawType: string, custom: any): types.ChartKind
+  local kind = M.chartKind(rawType)
   return if kind == "timeseries" and custom.drawStyle == "bars" then "barchart" else kind
 end
 
@@ -231,22 +236,6 @@ function M.mergeLibrary(panel: any, model: any): any
   return merged
 end
 
--- "a,b,c" or "Text : value, ...".
-local function customOptions(query: any): { string }
-  local options = {}
-
-  for _, part in util.split(asText(query) or "", ",") do
-    local item = util.trim(part)
-    local value = string.gsub(string.match(item, "^.-%s+:%s+(.+)$") or item, "\\,", ",")
-
-    if value ~= "" then
-      table.insert(options, value)
-    end
-  end
-
-  return options
-end
-
 local function currentValues(raw: any): { string }
   local value = asTable(raw.current).value
   local values = {}
@@ -264,6 +253,22 @@ local function currentValues(raw: any): { string }
   return if #values == 0 and isFixed and type(raw.query) == "string" then { raw.query } else values
 end
 
+-- "a,b,c" or "Text : value, ...".
+local function customOptions(query: any): { string }
+  local options = {}
+
+  for _, part in util.split(asText(query) or "", ",") do
+    local item = util.trim(part)
+    local value = string.gsub(string.match(item, "^.-%s+:%s+(.+)$") or item, "\\,", ",")
+
+    if value ~= "" then
+      table.insert(options, value)
+    end
+  end
+
+  return options
+end
+
 local function savedOptions(raw: any): { string }
   local options = {}
 
@@ -279,7 +284,7 @@ local function savedOptions(raw: any): { string }
 end
 
 -- The dashboard's variables, with the values of the link on top.
-function M.variables(dashboard: any, linkVars: { [string]: { string } }?): { Var }
+function M.variables(dashboard: any, linkVars: { [string]: { string }? }?): { Var }
   local vars: { Var } = {}
 
   for _, raw in asTable(asTable(asTable(dashboard).templating).list) do

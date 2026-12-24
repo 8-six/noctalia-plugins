@@ -31,15 +31,28 @@ function M.apply(app: App, card: Card, new: types.Upstream, version: number?)
   apps.schedule(app, card.id)
 end
 
-local function propose(source: types.Source, new: types.Upstream?, version: number?, reason: string?)
-  source.pending = if new then { upstream = new, version = version, reason = reason } else nil
-  source.notice = {
-    kind = if reason then "not_reproducible" else "pending",
-    reason = reason,
-    at = os.time(),
-    version = version,
-    changes = if new then sync.changes(source.upstream, new) else {},
-  }
+local function cardsOf(app: App, connectionId: string, uid: string): { Card }
+  local found: { Card } = {}
+
+  for _, card in app.config.cards do
+    if card.connection == connectionId and cards.isImport(card) and card.source.uid == uid then
+      table.insert(found, card)
+    end
+  end
+
+  return found
+end
+
+local function markFailure(app: App, targets: { Card }, kind: string?)
+  for _, card in targets do
+    card.source.checkedAt = os.time()
+
+    if kind == "notfound" then
+      card.source.notice = { kind = "dashboard_gone", at = os.time() }
+    end
+  end
+
+  apps.save(app)
 end
 
 -- The panel is the same, but this version of the plugin reads more of it: replace it quietly.
@@ -54,6 +67,17 @@ local function readAgain(app: App, card: Card, new: types.Upstream?, version: nu
   apps.schedule(app, card.id)
 
   return true
+end
+
+local function propose(source: types.Source, new: types.Upstream?, version: number?, reason: string?)
+  source.pending = if new then { upstream = new, version = version, reason = reason } else nil
+  source.notice = {
+    kind = if reason then "not_reproducible" else "pending",
+    reason = reason,
+    at = os.time(),
+    version = version,
+    changes = if new then sync.changes(source.upstream, new) else {},
+  }
 end
 
 -- Compares one card with its panel as it is now. Returns true when the card changed.
@@ -83,30 +107,6 @@ local function compare(app: App, card: Card, new: types.Upstream?, version: numb
   end
 
   return false
-end
-
-local function cardsOf(app: App, connectionId: string, uid: string): { Card }
-  local found: { Card } = {}
-
-  for _, card in app.config.cards do
-    if card.connection == connectionId and cards.isImport(card) and card.source.uid == uid then
-      table.insert(found, card)
-    end
-  end
-
-  return found
-end
-
-local function markFailure(app: App, targets: { Card }, kind: string?)
-  for _, card in targets do
-    card.source.checkedAt = os.time()
-
-    if kind == "notfound" then
-      card.source.notice = { kind = "dashboard_gone", at = os.time() }
-    end
-  end
-
-  apps.save(app)
 end
 
 local function syncCard(

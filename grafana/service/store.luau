@@ -24,6 +24,40 @@ function M.defaults(): Config
   return { version = VERSION, connections = {}, cards = {}, layout = { columns = DEFAULT_COLUMNS, order = {} } }
 end
 
+local function path(): string?
+  local dir = noctalia.pluginDataDir()
+  return if dir then `{dir}/{FILE}` else nil
+end
+
+function M.save(config: Config): (boolean, string?)
+  local target = path()
+
+  if target == nil then
+    return false, NO_DATA_DIR
+  end
+
+  local text, encodeErr = noctalia.json.encode(config, true)
+
+  if text == nil then
+    return false, encodeErr
+  end
+
+  local temporary = `{target}.tmp`
+  local written, writeErr = noctalia.writeFile(temporary, `{text}\n`)
+
+  if not written then
+    return false, writeErr
+  end
+
+  local renamed, renameErr = noctalia.renameFile(temporary, target)
+
+  if not renamed then
+    noctalia.removeFile(temporary)
+  end
+
+  return renamed, renameErr
+end
+
 -- Items that are tables with a unique text id.
 local function withIds(list: any): { any }
   local items, seen = {}, {}
@@ -113,40 +147,6 @@ local function normalize(raw: any): Config
       order = normalizeOrder(cards, layout.order),
     },
   }
-end
-
-local function path(): string?
-  local dir = noctalia.pluginDataDir()
-  return if dir then `{dir}/{FILE}` else nil
-end
-
-function M.save(config: Config): (boolean, string?)
-  local target = path()
-
-  if target == nil then
-    return false, NO_DATA_DIR
-  end
-
-  local text, encodeErr = noctalia.json.encode(config, true)
-
-  if text == nil then
-    return false, encodeErr
-  end
-
-  local temporary = `{target}.tmp`
-  local written, writeErr = noctalia.writeFile(temporary, `{text}\n`)
-
-  if not written then
-    return false, writeErr
-  end
-
-  local renamed, renameErr = noctalia.renameFile(temporary, target)
-
-  if not renamed then
-    noctalia.removeFile(temporary)
-  end
-
-  return renamed, renameErr
 end
 
 local function blank(warning: string?, isReadOnly: boolean): Loaded

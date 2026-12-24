@@ -22,7 +22,7 @@ local M = {
     piechart = "chart-donut",
     table = "table",
     text = "file-text",
-  }) :: { [string]: string },
+  }) :: { [string]: string? },
 }
 
 function M.types(selected: string, onPick: (string) -> (), width: number): UiNode

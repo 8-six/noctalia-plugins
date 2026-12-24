@@ -15,7 +15,7 @@ type Card = types.Card
 type Plan = {
   rows: { layout.Row },
   heights: { number }, -- of each row, frame included
-  troubles: { [string]: Trouble },
+  troubles: { [string]: Trouble? },
   height: number,
 }
 
@@ -49,7 +49,7 @@ function M.width(self: Panel): number
 end
 
 local function inOrder(config: types.PublishedConfig): { Card }
-  local byId: { [string]: Card } = {}
+  local byId: { [string]: Card? } = {}
 
   for _, card in config.cards do
     byId[card.id] = card
@@ -58,17 +58,19 @@ local function inOrder(config: types.PublishedConfig): { Card }
   local ordered: { Card } = {}
 
   for _, id in config.layout.order do
-    if byId[id] then
-      table.insert(ordered, byId[id])
+    local card = byId[id]
+
+    if card then
+      table.insert(ordered, card)
     end
   end
 
   return ordered
 end
 
-local function troublesOf(self: Panel, config: types.PublishedConfig): { [string]: Trouble }
-  local counts: { [string]: number } = {}
-  local found: { [string]: Trouble } = {}
+local function troublesOf(self: Panel, config: types.PublishedConfig): { [string]: Trouble? }
+  local counts: { [string]: number? } = {}
+  local found: { [string]: Trouble? } = {}
 
   for _, card in config.cards do
     local state = self.states[card.id]
@@ -139,6 +141,11 @@ function M.plan(self: Panel, room: number): Plan
   end
 
   return { rows = rows, heights = heights, troubles = troubles, height = total }
+end
+
+function M.isEmpty(self: Panel): boolean
+  local config = self.config
+  return config == nil or #config.connections == 0 or #config.cards == 0
 end
 
 local function banner(self: Panel, trouble: Trouble, actions: cardView.Actions): UiNode
@@ -236,11 +243,6 @@ local function invitation(self: Panel, config: types.PublishedConfig?): UiNode
   end)
 
   return kit.empty("layout-grid-add", noctalia.tr("panel.empty_title"), noctalia.tr("panel.empty_body"), button, width)
-end
-
-function M.isEmpty(self: Panel): boolean
-  local config = self.config
-  return config == nil or #config.connections == 0 or #config.cards == 0
 end
 
 function M.draw(self: Panel, plan: Plan, actions: cardView.Actions): { UiNode }
