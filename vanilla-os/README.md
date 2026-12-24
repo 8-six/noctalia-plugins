@@ -26,7 +26,7 @@ installed or ready, it failed, you are in the previous version, or an app has an
 noctalia msg panel-toggle 8-six/vanilla-os:panel
 ```
 
-- **Update all** updates the system and the apps together. Each line has its own button too.
+- **Update system and apps** does both together. Each line has its own button too.
 - An update of the system downloads the new image and writes it to the partition that is not in use. You can cancel until the
   writing starts.
 - **Restart** appears when the update is installed, and asks first.

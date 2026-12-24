@@ -4,6 +4,7 @@
 
 local actions = require("../lib/actions.luau")
 local flatpak = require("../lib/flatpak.luau")
+local line = require("./line.luau")
 local motion = require("./motion.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
@@ -66,7 +67,7 @@ local function buttonRow(buttons: { Button }, state: motion.Motion): UiNode
   return ui.row({ key = "buttons", gap = SPACE.sm }, children)
 end
 
-local function runningBar(state: motion.Motion, width: number): UiNode
+local function runningBar(state: motion.Motion, color: string, width: number): UiNode
   local piece = width * SWEEP_PART
 
   return ui.row({
@@ -74,14 +75,14 @@ local function runningBar(state: motion.Motion, width: number): UiNode
     width = width,
     height = TRACK,
     radius = style.round(TRACK),
-    fill = "primary/0.2",
+    fill = `{color}/0.2`,
     clip = true,
   }, {
     ui.box({
       width = piece,
       height = TRACK,
       radius = style.round(TRACK),
-      fill = "primary",
+      fill = color,
       translateX = motion.sweep(state) * (width + piece) - piece,
     }),
   })
@@ -168,19 +169,22 @@ local function status(current: snapshot.Snapshot, apps: flatpak.Apps?, handlers:
   local look = text.look(phase)
   local isResting = phase == "current" or phase == "unknown"
 
-  if isResting and not (current.isBlocked and phase == "current") then
+  local isCancelled = text.isCancelled(current)
+
+  if isResting and not isCancelled then
     return ofApps(apps)
   end
 
   local count = if apps then #apps.list else 0
-  local hasBoth = phase == "available" and count > 0
+  local hasBoth = phase == "available" and count > 0 and not isCancelled
+  local title = if hasBoth then noctalia.trp("band.count", count + 1) else text.title(phase)
 
   return {
     key = phase,
     glyph = look.glyph,
     color = look.color,
-    title = if hasBoth then noctalia.trp("band.count", count + 1) else text.title(phase),
-    detail = if hasBoth and not current.isBlocked then noctalia.tr("band.both") else text.detail(current),
+    title = if isCancelled then noctalia.tr("band.cancelled") else title,
+    detail = if hasBoth then noctalia.tr("band.both") else text.detail(current),
     note = if phase == "failed" and current.failure ~= "" then current.failure else nil,
     buttons = buttons(phase, handlers),
     isRunning = snapshot.isBusy(phase),
@@ -254,14 +258,17 @@ function M.draw(
   local entrance = motion.entrance(state)
   local children = {
     ui.row({ key = "head", gap = SPACE.md, align = "center" }, {
-      ui.glyph({ key = "glyph", name = content.glyph, size = ICON, color = content.color }),
-      words(content, room - ICON - SPACE.md),
+      -- As wide as the badges below, so that all titles line up.
+      ui.row({ key = "icon", width = line.BADGE, justify = "center" }, {
+        ui.glyph({ key = "glyph", name = content.glyph, size = ICON, color = content.color }),
+      }),
+      words(content, room - line.BADGE - SPACE.md),
     }),
   }
 
   -- Without motion the bar would be an empty track, which reads as no progress at all.
   if content.isRunning and style.motionSpeed() > 0 then
-    table.insert(children, runningBar(state, room))
+    table.insert(children, runningBar(state, content.color, room))
   end
 
   if #content.buttons > 0 then

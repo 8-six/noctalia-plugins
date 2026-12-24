@@ -16,7 +16,7 @@ local OUTSIDE = 80 -- the bar, the margin at the other end and the panel's paddi
 local HEADER, BAND, UPDATES, VERSIONS = 40, 94, 166, 68 -- the card of updates with its line for the system
 local LINE_OF_CARD = 48
 local QUESTION, FAILURE = 58, 48 -- what they add to the band
-local PAGE, LINE, LETTERS = 410, 18, 40 -- the page with one line for each value, and a line of it
+local PAGE, LINE, LETTERS = 458, 18, 40 -- the page with one line for each value, and a line of it
 local GROWTH = 0.85 -- of the words' share, for each 1 of text scale over 1
 
 local M = {}
