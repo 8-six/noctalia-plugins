@@ -11,8 +11,8 @@
 [[plugin]]
 id = "8-six/grafana"
 name = "Grafana"
-version = "2.3.2"
-updated_at = 1798115689
+version = "2.3.3"
+updated_at = 1798116442
 added_at = 1798070909
 author = "8-six"
 license = "MIT"
