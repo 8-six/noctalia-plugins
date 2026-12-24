@@ -6,7 +6,6 @@ local line = require("./line.luau")
 local picker = require("./picker.luau")
 local report = require("../lib/report.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local views = require("./view.luau")
 
 local SPACE, TYPE = style.SPACE, style.TYPE
@@ -16,8 +15,11 @@ local MIDDLE = 50
 
 local M = {}
 
-local function minutes(count: number): string
-  return if count == 0 then noctalia.tr("minutes.never") else noctalia.tr("minutes.some", { count = count })
+-- `none` is the word for 0.
+local function minutes(none: string): (number) -> string
+  return function(count)
+    return if count == 0 then none else noctalia.tr("minutes.some", { count = count })
+  end
 end
 
 -- A list of numbers, with the one in use even when it is not among the usual ones.
@@ -62,6 +64,17 @@ local function numberPicker(
   )
 end
 
+-- "Right +50%" for 75: how much louder a side is, from the middle to the end.
+local function lean(value: number): string
+  if value == MIDDLE then
+    return noctalia.tr("balance.middle")
+  end
+
+  local side = if value > MIDDLE then "right" else "left"
+
+  return noctalia.tr(`balance.{side}`, { percent = math.round(math.abs(value - MIDDLE) / MIDDLE * 100) })
+end
+
 local function balance(view: views.View, width: number): UiNode?
   local value: number? = views.value(view, "balance")
 
@@ -79,10 +92,9 @@ local function balance(view: views.View, width: number): UiNode?
   end
 
   return ui.column({ key = "balance", gap = SPACE.xs, align = "stretch" }, {
-    ui.label({
-      key = "title",
-      text = if value == MIDDLE then noctalia.tr("setting.balance") else `{noctalia.tr("setting.balance")} · {value}`,
-      maxLines = 1,
+    ui.row({ key = "words", justify = "space_between", align = "center" }, {
+      ui.label({ key = "title", text = noctalia.tr("setting.balance"), maxLines = 1 }),
+      ui.label({ key = "value", text = lean(value), fontSize = TYPE.caption, color = "on_surface_variant" }),
     }),
     ui.row({ key = "row", width = width, gap = SPACE.sm, align = "center" }, {
       side("left"),
@@ -117,7 +129,7 @@ local function sound(view: views.View, width: number): { UiNode }
       children,
       line.toggle(
         "spatial",
-        "cube-3d-sphere",
+        nil,
         noctalia.tr("setting.spatial"),
         noctalia.tr("detail.spatial"),
         spatial,
@@ -174,10 +186,17 @@ end
 
 local function power(view: views.View, width: number): { UiNode }
   local children: { UiNode } = {}
-  local idle = numberPicker(view, "idle_power_off", view.current.features.idle_power_off or {}, minutes, nil, width)
+  local idle = numberPicker(
+    view,
+    "idle_power_off",
+    view.current.features.idle_power_off or {},
+    minutes(noctalia.tr("minutes.never")),
+    nil,
+    width
+  )
   local running = view.current.state.timer
   local left = if running and running.minutes > 0 then noctalia.tr("timer.left", { count = running.left }) else nil
-  local timer = numberPicker(view, "timer", TIMERS, minutes, left, width)
+  local timer = numberPicker(view, "timer", TIMERS, minutes(noctalia.tr("minutes.off")), left, width)
 
   if idle then
     table.insert(children, idle)
@@ -202,7 +221,7 @@ local function diagnostics(view: views.View, width: number): UiNode
       ui.label({ key = "title", text = noctalia.tr("diagnostics.firmware"), maxLines = 1 }),
       ui.label({
         key = "firmware",
-        text = `{current.state.firmware or noctalia.tr("unknown")} · {text.status(current)}`,
+        text = current.state.firmware or noctalia.tr("unknown"),
         fontSize = TYPE.mini,
         color = "on_surface_variant",
         maxWidth = width / 2,
@@ -211,13 +230,13 @@ local function diagnostics(view: views.View, width: number): UiNode
     }),
     ui.button({
       key = "copy",
-      text = noctalia.tr("diagnostics.copy"),
-      glyph = "copy",
+      text = noctalia.tr(if view.hasCopied then "diagnostics.copied" else "diagnostics.copy"),
+      glyph = if view.hasCopied then "check" else "copy",
       variant = "secondary",
       controlSize = "sm",
       tooltip = noctalia.tr("diagnostics.detail"),
       onClick = function()
-        noctalia.copyToClipboard(report.text(current, version()), "text/plain")
+        view.copy(report.text(current, version()))
       end,
     }),
   })

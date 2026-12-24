@@ -12,18 +12,19 @@ local REARM = 5 -- above the limit, so that a level that wavers does not notify 
 local M = { SIDES = SIDES }
 
 -- The emptiest side. The case does not play, so it does not count.
-function M.lowest(batteries: Batteries): headset.Battery?
+function M.lowest(batteries: Batteries): (headset.Battery?, string?)
   local lowest: headset.Battery? = nil
+  local where: string? = nil
 
   for _, side in SIDES do
     local battery = batteries[side]
 
     if side ~= CASE and battery and (lowest == nil or battery.level < lowest.level) then
-      lowest = battery
+      lowest, where = battery, side
     end
   end
 
-  return lowest
+  return lowest, where
 end
 
 function M.isLow(battery: headset.Battery, limit: number): boolean

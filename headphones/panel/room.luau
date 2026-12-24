@@ -4,9 +4,11 @@
 
 local headset = require("../lib/headset.luau")
 local style = require("../ui/style.luau")
+local tokens = require("../lib/tokens.luau")
 local views = require("./view.luau")
 
 local OUTSIDE = 80 -- the bar, the margin at the other end and the panel's padding
+local TALLEST = 1000 - 2 * tokens.PANEL_PADDING -- of the manifest
 local LINE = 48
 local HEIGHTS: { [views.Page]: number } = { main = 290, equalizer = 450, keys = 80, more = 470 }
 local SCENES = 130 -- what they add to the main page
@@ -32,7 +34,7 @@ function M.scrollHeight(page: views.Page, current: headset.Headset, hasNotice: b
     height += NOTICE
   end
 
-  local room = style.screenHeight() - OUTSIDE
+  local room = math.min(style.screenHeight() - OUTSIDE, TALLEST)
 
   return if height * style.textScale() > room then room else nil
 end

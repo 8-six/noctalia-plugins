@@ -5,17 +5,19 @@ local style = require("../ui/style.luau")
 
 export type Line = {
   key: string,
-  glyph: string,
+  glyph: string?,
   title: string,
   detail: string?,
   isOn: boolean?,
   trailing: UiNode,
   trailingWidth: number,
+  onClick: (() -> ())?,
 }
 
 local SPACE, TYPE = style.SPACE, style.TYPE
 local BADGE = 36
 local TOGGLE_WIDTH = 40
+local CHEVRON = TYPE.title
 
 local M = { BADGE = BADGE }
 
@@ -34,11 +36,11 @@ function M.badge(glyph: string, isOn: boolean): UiNode
 end
 
 function M.draw(line: Line, width: number): UiNode
-  local room = width - BADGE - line.trailingWidth - 2 * SPACE.md
+  local badge = if line.glyph then BADGE + SPACE.md else 0
+  local room = width - badge - line.trailingWidth - SPACE.md
   local lines = if style.isTextLarge() then 2 else 1
 
-  return ui.row({ key = line.key, minHeight = BADGE, gap = SPACE.md, align = "center" }, {
-    M.badge(line.glyph, line.isOn == true),
+  local children = {
     ui.column({ key = "words", flexGrow = 1, align = "start" }, {
       ui.label({ key = "title", text = line.title, fontWeight = "medium", maxWidth = room, maxLines = lines }),
       ui.label({
@@ -52,12 +54,24 @@ function M.draw(line: Line, width: number): UiNode
       }),
     }),
     line.trailing,
-  })
+  }
+
+  if line.glyph then
+    table.insert(children, 1, M.badge(line.glyph, line.isOn == true))
+  end
+
+  return ui.row({
+    key = line.key,
+    minHeight = BADGE,
+    gap = SPACE.md,
+    align = "center",
+    onClick = line.onClick,
+  }, children)
 end
 
 function M.toggle(
   key: string,
-  glyph: string,
+  glyph: string?,
   title: string,
   detail: string?,
   isOn: boolean,
@@ -81,21 +95,16 @@ function M.toggle(
   }, width)
 end
 
+-- The whole line opens the page.
 function M.link(key: string, glyph: string, title: string, detail: string?, width: number, onClick: () -> ()): UiNode
   return M.draw({
     key = key,
     glyph = glyph,
     title = title,
     detail = detail,
-    trailing = ui.button({
-      key = "open",
-      glyph = "chevron-right",
-      variant = "ghost",
-      controlSize = "sm",
-      tooltip = title,
-      onClick = onClick,
-    }),
-    trailingWidth = style.CONTROL.sm,
+    trailing = ui.glyph({ key = "chevron", name = "chevron-right", size = CHEVRON, color = "on_surface_variant" }),
+    trailingWidth = CHEVRON,
+    onClick = onClick,
   }, width)
 end
 

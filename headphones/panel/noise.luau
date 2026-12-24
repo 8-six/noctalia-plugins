@@ -1,7 +1,6 @@
 --!strict
 -- The three modes of noise control and, for the headphones that have them, the kinds of cancelling and their strength.
 
-local chips = require("../ui/chips.luau")
 local headset = require("../lib/headset.luau")
 local noise = require("../lib/noise.luau")
 local segments = require("../ui/segments.luau")
@@ -12,8 +11,9 @@ local views = require("./view.luau")
 local SPACE, TYPE = style.SPACE, style.TYPE
 local TILE, LARGE_TILE = 64, style.CONTROL.md
 
+local LARGE_COLUMNS = 3
 local SCENE_GLYPHS =
-  { adaptive = "sparkles", noise = "volume", travel = "train", indoor = "home", wind = "wind" } :: { [string]: string }
+  { adaptive = "wave-sine", noise = "volume", travel = "train", indoor = "home", wind = "wind" } :: { [string]: string }
 
 local M = {}
 
@@ -66,7 +66,7 @@ local function strength(current: headset.Noise, levels: number, width: number, o
       fontSize = TYPE.caption,
       color = "on_surface_variant",
     }),
-    segments.draw("levels", options, tostring(current.level or 0), width, function(level)
+    segments.draw("levels", options, tostring(current.level or 0), levels, width, function(level)
       onPick(tonumber(level) or 0)
     end),
   })
@@ -104,10 +104,10 @@ function M.draw(view: views.View): UiNode?
     end
 
     -- Five names only fit side by side at the normal text size.
-    local draw = if style.isTextLarge() then chips.draw else segments.draw
+    local columns = if style.isTextLarge() then LARGE_COLUMNS else #options
     table.insert(
       children,
-      draw("scenes", options, current.scene, room, function(scene)
+      segments.draw("scenes", options, current.scene, columns, room, function(scene)
         local highest = math.max(1, view.current.features.scenes[scene] or 0) - 1
         view.change("noise", { mode = "anc", scene = scene, level = math.min(current.level or 0, highest) })
       end)

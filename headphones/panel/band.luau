@@ -24,8 +24,13 @@ local function cell(side: string, current: headset.Battery, width: number, limit
     }),
     ui.box({ key = "room", flexGrow = 1 }),
   }
-  local level =
-    ui.label({ key = "level", text = text.percent(current.level), fontSize = TYPE.title, fontWeight = "semibold" })
+  local level = ui.label({
+    key = "level",
+    text = text.percent(current.level),
+    fontSize = TYPE.title,
+    fontWeight = "semibold",
+    color = if color == "error" then color else nil,
+  })
 
   if current.charging then
     table.insert(name, 2, ui.glyph({ key = "charging", name = "bolt", size = TYPE.caption, color = "primary" }))
