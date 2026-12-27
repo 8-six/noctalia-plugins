@@ -5,6 +5,8 @@ local cardView = require("./card.luau")
 local context = require("./context.luau")
 local kit = require("../ui/kit.luau")
 local layout = require("../lib/layout.luau")
+local style = require("../ui/style.luau")
+local summary = require("./summary.luau")
 local text = require("../ui/text.luau")
 local types = require("../lib/types.luau")
 
@@ -17,6 +19,8 @@ type Plan = {
   heights: { number }, -- of each row, frame included
   troubles: { [string]: Trouble? },
   height: number,
+  singles: { Card }, -- in the summary
+  before: number, -- how many rows stand above the summary
 }
 
 -- A connection whose cards all fail for the same reason.
@@ -30,6 +34,8 @@ local SHARED_ERRORS: { [string]: boolean } = {
   transport = true,
   no_connection = true,
 }
+
+local COMPACT_BODY = 116
 
 local M = { END_HEIGHT = DROP_HEIGHT }
 
@@ -102,25 +108,59 @@ local function chromeOf(self: Panel, row: layout.Row): number
   return most
 end
 
+-- The compact panel begins with a chart, as the Monitor plugin does.
+local function arrange(self: Panel, config: types.PublishedConfig): ({ Card }, { Card }, number)
+  local ordered = inOrder(config)
+  local isCompact = self.source == "compact"
+
+  if not isCompact and self.look.layout == "grid" then
+    return {}, ordered, 0
+  end
+
+  local split = summary.split(self, ordered)
+  local first = split.singles[1]
+  local hasLead = isCompact and first ~= nil and summary.isSeries(self, first)
+
+  if hasLead then
+    table.insert(split.others, 1, table.remove(split.singles, 1) :: Card)
+  end
+
+  return split.singles, split.others, if hasLead then 1 else 0
+end
+
+local function summaryHeight(self: Panel, singles: { Card }): number
+  return if self.source == "compact"
+    then summary.linesHeight(self, singles)
+    else summary.tilesHeight(self, M.width(self), #singles)
+end
+
 -- `room` is what the screen leaves for the grid.
 function M.plan(self: Panel, room: number): Plan
   local config, look = self.config, self.look
 
   if config == nil or #config.cards == 0 then
-    return { rows = {}, heights = {}, troubles = {}, height = 0 }
+    return { rows = {}, heights = {}, troubles = {}, height = 0, singles = {}, before = 0 }
   end
 
-  local rows = layout.rows(inOrder(config), {
+  local isCompact = self.source == "compact"
+  local singles, others, before = arrange(self, config)
+  local rows = layout.rows(others, {
     columns = M.columns(self),
     isWide = self.isExpanded,
-    rowHeight = look.rowHeight,
+    rowHeight = if isCompact then COMPACT_BODY else look.rowHeight,
+    isStacked = isCompact,
+    fillsAlone = #singles > 0, -- its neighbors may have gone to the summary
     fillsRows = look.fillsRows,
     draft = if self.sizing then self.sizing.draft else nil,
   })
   local troubles = troublesOf(self, config)
   local bodies = table.create(#rows) :: { number }
   local chromes = table.create(#rows) :: { number }
-  local taken = math.max(0, #rows - 1) * look.gap
+  local taken = math.max(0, #rows - 1) * look.gap + (if isCompact then style.CONTROL.sm + look.gap else 0)
+
+  if #singles > 0 then
+    taken += summaryHeight(self, singles) + look.gap
+  end
 
   for _ in troubles do
     taken += kit.BANNER_HEIGHT + look.gap
@@ -140,7 +180,7 @@ function M.plan(self: Panel, room: number): Plan
     total += height
   end
 
-  return { rows = rows, heights = heights, troubles = troubles, height = total }
+  return { rows = rows, heights = heights, troubles = troubles, height = total, singles = singles, before = before }
 end
 
 function M.isEmpty(self: Panel): boolean
@@ -185,17 +225,16 @@ local function drawRows(self: Panel, plan: Plan, actions: cardView.Actions): { U
   local unit = (width + gap) / layout.UNITS
   local count = if self.config then #self.config.cards else 0
   local nodes: { UiNode } = {}
-  local y, index = 0, 0
+  local y = 0
+  local order: { string } = if self.config then self.config.layout.order else {}
 
   for r, row in plan.rows do
     local x = 0
     local children: { UiNode } = {}
 
     for i, placed in row.cards do
-      index += 1
-
       local slot: cardView.Slot = {
-        index = index,
+        index = table.find(order, placed.card.id) or 1,
         x = x,
         y = y,
         width = placed.units * unit - gap,
@@ -261,7 +300,30 @@ function M.draw(self: Panel, plan: Plan, actions: cardView.Actions): { UiNode }
   end)
 
   local rows = drawRows(self, plan, actions)
+
+  if #plan.singles > 0 then
+    local draw = if self.source == "compact" then summary.lines else summary.tiles
+    table.insert(rows, plan.before + 1, draw(self, plan.singles, M.width(self), actions.open))
+  end
+
   table.move(rows, 1, #rows, #nodes + 1, nodes)
+
+  if self.source == "compact" then
+    table.insert(
+      nodes,
+      ui.button({
+        key = "all",
+        text = noctalia.tr("panel.open_dashboard"),
+        variant = "outline",
+        controlSize = "sm",
+        fontSize = style.TYPE.dense,
+        width = M.width(self),
+        onClick = function()
+          context.go(self, "dashboard")
+        end,
+      })
+    )
+  end
 
   return nodes
 end

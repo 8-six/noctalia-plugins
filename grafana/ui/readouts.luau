@@ -6,6 +6,7 @@ local cell = require("./cell.luau")
 local chart = require("./chart.luau")
 local interaction = require("../lib/interaction.luau")
 local looks = require("../lib/look.luau")
+local meter = require("./meter.luau")
 local motion = require("./motion.luau")
 local palette = require("./palette.luau")
 local stack = require("./stack.luau")
@@ -33,8 +34,6 @@ export type Box = {
   events: interaction.Events?,
 }
 
-type Marker = { place: number, color: string }
-
 type TableRow = {
   key: string,
   cells: { string },
@@ -45,16 +44,15 @@ type TableRow = {
 
 local GAP = style.SPACE.md
 local TILE_HEIGHT, TILE_WIDTH, MAX_TILE_HEIGHT = 58, 104, 120
-local DELTA_HEIGHT = 20 -- the pill of the change over the period
 local TILE_TEXT = 48 -- the name and the value of a tile
-local MIN_SPARK, SPARK_FILL, TILE_FILL = 22, 0.24, 0.12
-local HERO_LINE, VALUE_LINE = 42, 28
+local MIN_SPARK, SPARK_FILL = 22, 0.16
+local HERO_LINE, VALUE_LINE = 28, 28
 local RING_MIN, RING_THICKNESS_RATIO = 64, 0.1
 local RING_LABEL, LIMITS_MIN = 18, 100 -- in a smaller arc the limits would touch it
 -- An arc leaves the bottom quarter of the circle open.
 local ARC_SHARE, ARC_START = 0.75, 225
 local BAND_THICKNESS, BAND_SPACE, BAND_GAP = 3, 4, 0.012
-local ROW_HEIGHT, BAR_HEIGHT, MAX_BAR_GAP = 36, style.SPACE.md, 28
+local ROW_HEIGHT, BAR_HEIGHT, MAX_BAR_GAP = 34, 10, 28
 local TABLE_ROW, MAX_TABLE_ROW, TABLE_HEAD, REST_HEIGHT = 28, 36, 24, 16
 local PERCENT_WIDTH = 46
 local CHARACTER, MIN_COLUMN, MAX_COLUMN = 7, 6, 28
@@ -87,10 +85,6 @@ function M.delta(first: number?, last: number?): UiNode?
     key = "delta",
     gap = style.SPACE.xs,
     align = "center",
-    paddingH = style.SPACE.sm,
-    paddingV = style.SPACE.xs / 2,
-    radius = style.round(style.text(DELTA_HEIGHT)),
-    fill = "on_surface/0.08",
     tooltip = noctalia.tr("card.delta_tip"),
   }, {
     ui.glyph({ name = glyph, size = style.GLYPH.xs, color = "on_surface_variant" }),
@@ -99,16 +93,13 @@ function M.delta(first: number?, last: number?): UiNode?
         percent,
         { unit = "percent", decimals = if percent < 100 then 1 else 0, separator = units.separator() }
       ),
-      fontSize = style.TYPE.mini,
-      fontWeight = "medium",
+      fontSize = style.TYPE.dense,
       color = "on_surface_variant",
     }),
   })
 end
 
-local UNIT_LIFT = 0.26 -- of the size of the number, so that both stand on one line
-
--- A number with a smaller unit beside it, counting towards new values.
+-- A number with its unit, counting towards new values.
 function M.number(
   value: number?,
   unit: string?,
@@ -121,26 +112,15 @@ function M.number(
   local shown = if value then tween(key, value, motion.SLOW_EFFECT) else nil
   -- Digits follow the target, so the text does not change shape while it counts.
   local options = text.options(unit, decimals or (if value and value % 1 == 0 and shown ~= value then 0 else nil))
-  local number, suffix = units.split(shown, options)
-  local children = {
-    ui.label({ key = "number", text = number, fontSize = size, fontWeight = "bold", color = color, maxLines = 1 }),
-  }
 
-  if suffix ~= "" then
-    table.insert(
-      children,
-      ui.column({ key = "unit", paddingV = math.floor(size * UNIT_LIFT) }, {
-        ui.label({
-          text = suffix,
-          fontSize = math.max(style.TYPE.mini, size * 0.45),
-          fontWeight = "medium",
-          color = "on_surface_variant",
-        }),
-      })
-    )
-  end
-
-  return ui.row({ key = "value", gap = style.SPACE.xs, align = "end" }, children)
+  return ui.label({
+    key = "number",
+    text = units.format(shown, options),
+    fontSize = size,
+    fontWeight = "bold",
+    color = color,
+    maxLines = 1,
+  })
 end
 
 local function itemColor(model: Model, item: ItemModel, normal: string): string
@@ -155,7 +135,7 @@ local function sparkOf(
   height: number,
   reveal: number,
   color: string,
-  fill: number
+  look: looks.Look
 ): UiNode?
   local segments = item.segments
 
@@ -169,7 +149,8 @@ local function sparkOf(
     buckets = model.buckets,
     color = color,
     reveal = reveal,
-    fill = fill,
+    fill = SPARK_FILL,
+    kind = look.chart,
   })
 end
 
@@ -179,18 +160,18 @@ local function hero(model: Model, item: ItemModel, box: Box): UiNode
   local accent = if color == "on_surface" then palette.accent(box.look.palette) else color
   local inner = box.width - 2 * box.padding
   local headline = {
-    M.number(item.value, model.unit, model.decimals, color, style.TYPE.hero, box.tween, "stat1"),
+    M.number(item.value, model.unit, model.decimals, color, style.TYPE.header, box.tween, "stat1"),
   }
   local delta = if box.look.hasDelta then M.delta(item.first, item.value) else nil
 
   if delta then
-    table.insert(headline, ui.column({ paddingV = style.SPACE.sm }, { delta }))
+    table.insert(headline, delta)
   end
 
   local layers: { UiNode } = {}
   local sparkHeight = box.height - style.text(HERO_LINE) - style.SPACE.sm
   local hasRoom = box.look.hasSpark and sparkHeight >= MIN_SPARK
-  local spark = if hasRoom then sparkOf(model, item, inner, sparkHeight, box.reveal, accent, SPARK_FILL) else nil
+  local spark = if hasRoom then sparkOf(model, item, inner, sparkHeight, box.reveal, accent, box.look) else nil
 
   if spark then
     local base = ui.box({ key = "base", width = inner, height = style.LINE, fill = "outline_variant/0.6" })
@@ -199,7 +180,7 @@ local function hero(model: Model, item: ItemModel, box: Box): UiNode
   end
 
   local top = if spark then 0 else (box.height - style.text(HERO_LINE)) / 2 - 4
-  local row = ui.row({ key = "value", height = style.text(HERO_LINE), gap = GAP, align = "end" }, headline)
+  local row = ui.row({ key = "value", height = style.text(HERO_LINE), gap = GAP, align = "center" }, headline)
   table.insert(layers, stack.at(box.padding, top, row))
 
   return stack.new(box.width, box.height, layers, "stat")
@@ -209,26 +190,26 @@ local function itemName(item: ItemModel, index: number): string
   return text.seriesName(item.name, index)
 end
 
--- One of several values. Its history fills the bottom of the tile, behind the text.
+-- One of several values, with its history below.
 local function tile(model: Model, item: ItemModel, index: number, width: number, height: number, box: Box): UiNode
   local color = itemColor(model, item, "on_surface")
   local accent = if color == "on_surface" then palette.accent(box.look.palette) else color
   local sparkHeight = height - style.text(TILE_TEXT)
   local spark = if box.look.hasSpark and sparkHeight >= MIN_SPARK
-    then sparkOf(model, item, width - 2 * GAP, sparkHeight - GAP, box.reveal, accent, TILE_FILL)
+    then sparkOf(model, item, width, sparkHeight - GAP, box.reveal, accent, box.look)
     else nil
   local layers: { UiNode } = {}
 
   if spark then
-    table.insert(layers, stack.at(GAP, height - sparkHeight, spark))
+    table.insert(layers, stack.at(0, height - sparkHeight, spark))
   end
 
   local label = ui.label({
     text = itemName(item, index),
-    fontSize = style.TYPE.mini,
+    fontSize = style.TYPE.dense,
     color = "on_surface_variant",
     maxLines = 1,
-    maxWidth = width - 2 * GAP,
+    maxWidth = width,
   })
   local value = ui.row({ height = style.text(VALUE_LINE), align = "end" }, {
     M.number(item.value, model.unit, model.decimals, color, style.TYPE.header, box.tween, `stat{index}`),
@@ -241,7 +222,6 @@ local function tile(model: Model, item: ItemModel, index: number, width: number,
     gap = 0,
     justify = "center",
     align = "start",
-    paddingH = GAP,
   }, { label, value })
   table.insert(layers, words)
 
@@ -251,8 +231,6 @@ local function tile(model: Model, item: ItemModel, index: number, width: number,
     height = height,
     align = "start",
     clip = true,
-    radius = style.radius(style.RADIUS.md),
-    fill = "on_surface/0.04",
   }, { stack.new(width, height, layers) })
 end
 
@@ -285,7 +263,7 @@ local function grid(
   draw: (index: number, width: number, height: number) -> UiNode
 ): UiNode
   local inner = box.width - 2 * box.padding
-  local gap = style.SPACE.sm
+  local gap = GAP
   local maxRows = math.max(1, (box.height + gap) // (cellHeight + gap))
   local columns = evenColumns(count, math.max(1, (inner + gap) // (cellWidth + gap)), maxRows)
   local rows = math.clamp(math.ceil(count / columns), 1, maxRows)
@@ -344,6 +322,24 @@ local function share(item: ItemModel): number
   end
 
   return math.clamp((item.value - low) / (high - low), 0, 1)
+end
+
+-- Where the first alarming threshold sits on the scale, and its color.
+local function limitOf(model: Model, item: ItemModel): meter.Limit?
+  local low, high = item.lo or 0, item.hi or 100
+
+  for _, step in model.thresholds or {} do
+    local isAlarm = step.value ~= nil and thresholds.severityOf(step.color) >= thresholds.WARNING
+
+    if isAlarm and step.value and step.value > low and step.value < high then
+      return {
+        from = (step.value - low) / (high - low),
+        color = palette.threshold(step.color, model.colors, "on_surface"),
+      }
+    end
+  end
+
+  return nil
 end
 
 -- The threshold colors around the gauge, each over the part of the scale it holds.
@@ -431,7 +427,7 @@ local function dial(model: Model, item: ItemModel, index: number, size: number, 
 
   table.insert(layers, part("track", sweep, "on_surface/0.1"))
   table.insert(layers, part("value", progress * sweep, color))
-  local fontSize = math.clamp(math.floor(size * 0.2), style.TYPE.caption, style.TYPE.hero)
+  local fontSize = math.clamp(math.floor(size * 0.2), style.TYPE.caption, style.TYPE.header)
 
   table.insert(
     layers,
@@ -480,10 +476,74 @@ local function gaugeCell(
   )
 end
 
+-- A value over its history and a level, as the Monitor plugin draws a resource.
+local function levelCell(model: Model, item: ItemModel, index: number, width: number, height: number, box: Box): UiNode
+  local color = itemColor(model, item, palette.accent(box.look.palette))
+  local isNamed = #(model.items or {}) > 1
+  local nameHeight = if isNamed then style.text(RING_LABEL) else 0
+  local sparkHeight = height - nameHeight - style.text(HERO_LINE) - BAR_HEIGHT - 2 * style.SPACE.md
+  local spark = if box.look.hasSpark and sparkHeight >= MIN_SPARK
+    then sparkOf(model, item, width, sparkHeight, box.reveal, color, box.look)
+    else nil
+  local children: { UiNode } = {}
+
+  if isNamed then
+    local name = ui.label({
+      text = itemName(item, index),
+      fontSize = style.TYPE.dense,
+      color = "on_surface_variant",
+      maxLines = 1,
+      maxWidth = width,
+    })
+    table.insert(children, ui.row({ key = "name", height = nameHeight, align = "center" }, { name }))
+  end
+
+  local normal = itemColor(model, item, "on_surface")
+  table.insert(
+    children,
+    ui.row({ key = "value", height = style.text(HERO_LINE), align = "center" }, {
+      M.number(item.value, model.unit, model.decimals, normal, style.TYPE.header, box.tween, `gauge{index}`),
+    })
+  )
+
+  if spark then
+    table.insert(
+      children,
+      ui.row({ key = "history", height = sparkHeight + style.SPACE.md, align = "start" }, { spark })
+    )
+  end
+
+  table.insert(
+    children,
+    meter.level(box.look.meter, {
+      share = box.tween(`level{index}`, share(item), motion.SLOW_EFFECT),
+      color = color,
+      width = width,
+      height = BAR_HEIGHT,
+      limit = if box.look.hasThresholds then limitOf(model, item) else nil,
+    })
+  )
+
+  return ui.column({
+    key = `cell{index}`,
+    width = width,
+    height = height,
+    gap = if spark then 0 else style.SPACE.sm,
+    align = "start",
+    justify = if spark then "start" else "center",
+  }, children)
+end
+
 function M.gauge(model: Model, box: Box): UiNode
   local items = model.items or {}
   local isNamed = #items > 1
   local size = if #items > 3 then RING_MIN + style.text(RING_LABEL) else math.min(box.height, 110)
+
+  if box.look.gauge == "level" then
+    return grid(#items, box, style.text(TILE_WIDTH), style.text(TILE_HEIGHT), function(index, width, height)
+      return levelCell(model, items[index], index, width, height, box)
+    end)
+  end
 
   return grid(#items, box, size, size, function(index, width, height)
     return gaugeCell(model, items[index], index, width, height, box, isNamed)
@@ -802,28 +862,10 @@ function M.pie(model: Model, box: Box): UiNode
   })
 end
 
--- Where the first alarming threshold sits on the bar, and its color.
-local function markerOf(model: Model, item: ItemModel): Marker?
-  local low, high = item.lo or 0, item.hi or 100
-
-  for _, step in model.thresholds or {} do
-    local isAlarm = step.value ~= nil and thresholds.severityOf(step.color) >= thresholds.WARNING
-
-    if isAlarm and step.value and step.value > low and step.value < high then
-      return {
-        place = (step.value - low) / (high - low),
-        color = palette.threshold(step.color, model.colors, "on_surface"),
-      }
-    end
-  end
-
-  return nil
-end
-
 local function bar(model: Model, item: ItemModel, index: number, width: number, box: Box): UiNode
   local accent = palette.accent(box.look.palette)
   local color = itemColor(model, item, accent)
-  local marker = if box.look.hasThresholds then markerOf(model, item) else nil
+  local limit = if box.look.hasThresholds then limitOf(model, item) else nil
 
   return ui.column(
     { key = `bar{index}`, width = width, height = style.text(ROW_HEIGHT), gap = style.SPACE.xs, justify = "center" },
@@ -832,7 +874,7 @@ local function bar(model: Model, item: ItemModel, index: number, width: number, 
         ui.label({
           text = itemName(item, index),
           fontSize = style.TYPE.caption,
-          color = "on_surface_variant",
+          fontWeight = "medium",
           flexGrow = 1,
           maxLines = 1,
         }),
@@ -843,14 +885,12 @@ local function bar(model: Model, item: ItemModel, index: number, width: number, 
           color = if color == accent then "on_surface" else color,
         }),
       }),
-      ui.progress({
+      meter.level(box.look.meter, {
+        share = box.tween(`bar{index}`, share(item), motion.SLOW_EFFECT),
+        color = color,
         width = width,
         height = BAR_HEIGHT,
-        progress = box.tween(`bar{index}`, share(item), motion.SLOW_EFFECT),
-        fill = color,
-        track = "on_surface/0.1",
-        marker = if marker then marker.place else nil,
-        markerColor = if marker then marker.color else nil,
+        limit = limit,
       }),
     }
   )

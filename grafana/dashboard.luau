@@ -3,7 +3,7 @@
 
 local app = require("./panel/app.luau")
 
-local WIDTH = 820 -- as in plugin.toml
+local WIDTH = 960 -- as in plugin.toml
 
 local dashboard = app.new("panel", false, WIDTH)
 

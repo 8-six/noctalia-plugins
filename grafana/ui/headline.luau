@@ -8,6 +8,8 @@ local types = require("../lib/types.luau")
 local units = require("../lib/units.luau")
 
 export type Headline = {
+  value: number,
+  first: number?, -- at the start of the period
   number: string,
   full: string, -- with the unit
   name: string,
@@ -21,6 +23,7 @@ export type Headline = {
 type Source = {
   name: string,
   value: number?,
+  first: number?,
   unit: string?,
   low: number?,
   high: number?,
@@ -55,6 +58,7 @@ local function sourceOf(model: types.Model, index: number): Source?
     return {
       name = item.name,
       value = item.value,
+      first = item.first,
       unit = model.unit,
       low = item.lo,
       high = item.hi,
@@ -67,6 +71,7 @@ local function sourceOf(model: types.Model, index: number): Source?
     return {
       name = entry.name,
       value = entry.last,
+      first = entry.first,
       unit = entry.unit or model.unit,
       low = model.yMin,
       high = model.yMax,
@@ -102,6 +107,8 @@ function M.of(state: types.CardState?, index: number): Headline?
   local severity = thresholds.severity(model.thresholds, value)
 
   return {
+    value = value,
+    first = source.first,
     number = number,
     full = units.format(value, options),
     name = text.seriesName(source.name, index),

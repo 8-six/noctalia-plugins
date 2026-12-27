@@ -125,13 +125,8 @@ function M.grid(look: looks.Look, ticks: { Tick }, marks: { Mark }, plotWidth: n
 
   for i, tick in ticks do
     if look.hasGrid then
-      local line = ui.image({
-        key = `grid{i}`,
-        path = "assets/dash.png",
-        width = plotWidth,
-        height = style.LINE,
-        fit = "cover",
-      })
+      local fill = if i == 1 then "outline_variant/0.9" else "outline_variant/0.4"
+      local line = ui.box({ key = `grid{i}`, width = plotWidth, height = style.LINE, fill = fill })
       table.insert(layers, stack.at(0, tick.y, line))
     end
 

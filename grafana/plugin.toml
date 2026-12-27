@@ -3,7 +3,7 @@
 # folder, edited from the panel: a plugin cannot write its own settings.
 id = "8-six/grafana"
 name = "Grafana"
-version = "2.5.0"
+version = "2.6.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -11,6 +11,54 @@ icon = "chart-area-line"
 description = "Grafana dashboards in your shell: live cards, bar and desktop widgets, offline cache and sync."
 tags = ["bar", "desktop", "launcher", "panel", "service", "development", "network", "system"]
 dependencies = ["secret-tool", "sh", "xdg-open"]
+
+# The same four as the Monitor plugin.
+[[setting]]
+key = "layout"
+type = "select"
+label_key = "settings.layout.label"
+description_key = "settings.layout.description"
+default = "summary"
+options = [
+  { value = "summary", label_key = "settings.layout.options.summary" },
+  { value = "grid", label_key = "settings.layout.options.grid" },
+  { value = "compact", label_key = "settings.layout.options.compact" },
+]
+
+[[setting]]
+key = "meter"
+type = "select"
+label_key = "settings.meter.label"
+description_key = "settings.meter.description"
+default = "blocks"
+options = [
+  { value = "blocks", label_key = "settings.meter.options.blocks" },
+  { value = "bars", label_key = "settings.meter.options.bars" },
+  { value = "ticks", label_key = "settings.meter.options.ticks" },
+]
+
+[[setting]]
+key = "chart"
+type = "select"
+label_key = "settings.chart.label"
+description_key = "settings.chart.description"
+default = "line"
+options = [
+  { value = "line", label_key = "settings.chart.options.line" },
+  { value = "columns", label_key = "settings.chart.options.columns" },
+]
+
+[[setting]]
+key = "colors"
+type = "select"
+label_key = "settings.colors.label"
+description_key = "settings.colors.description"
+default = "resources"
+options = [
+  { value = "resources", label_key = "settings.colors.options.resources" },
+  { value = "single", label_key = "settings.colors.options.single" },
+  { value = "neutral", label_key = "settings.colors.options.neutral" },
+]
 
 [[setting]]
 key = "min_refresh_seconds"
@@ -196,6 +244,7 @@ options = [
   { value = "warm", label_key = "settings.palette.options.warm" },
   { value = "mono", label_key = "settings.palette.options.mono" },
 ]
+visible_when = { key = "colors", values = ["resources"] }
 
 [[setting]]
 key = "line_style"
@@ -235,7 +284,7 @@ key = "fill_opacity"
 type = "double"
 label_key = "settings.fill_opacity.label"
 description_key = "settings.fill_opacity.description"
-default = 0.24
+default = 0.16
 min = 0.0
 max = 0.8
 step = 0.02
@@ -367,8 +416,9 @@ key = "gauge_style"
 type = "select"
 label_key = "settings.gauge_style.label"
 description_key = "settings.gauge_style.description"
-default = "arc"
+default = "level"
 options = [
+  { value = "level", label_key = "settings.gauge_style.options.level" },
   { value = "arc", label_key = "settings.gauge_style.options.arc" },
   { value = "ring", label_key = "settings.gauge_style.options.ring" },
 ]
@@ -436,9 +486,11 @@ entry = "stat.luau"
   type = "select"
   label_key = "settings.display.label"
   description_key = "settings.display.description"
-  default = "gauge"
+  default = "blocks"
   options = [
+    { value = "blocks", label_key = "settings.display.options.blocks" },
     { value = "gauge", label_key = "settings.display.options.gauge" },
+    { value = "underline", label_key = "settings.display.options.underline" },
     { value = "graph", label_key = "settings.display.options.graph" },
     { value = "text", label_key = "settings.display.options.text" },
   ]
@@ -490,9 +542,20 @@ entry = "stat.luau"
 [[panel]]
 id = "dashboard"
 entry = "dashboard.luau"
-width = 820
+width = 960
 height = "content"
 # The screen is the real limit: the panel follows its cards, and lib/look.luau has the setting.
+max_height = 4000
+placement = "attached"
+position = "auto"
+open_near_click = true
+
+# Only the values. What needs more room opens the dashboard.
+[[panel]]
+id = "compact"
+entry = "compact.luau"
+width = 400
+height = "content"
 max_height = 4000
 placement = "attached"
 position = "auto"

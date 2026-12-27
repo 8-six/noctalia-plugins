@@ -164,6 +164,12 @@ local function moveTo(self: Panel, card: Card, position: number)
   end)
 end
 
+-- The compact panel leaves what needs room to the dashboard.
+local function handOver(card: Card, isEditing: boolean)
+  noctalia.state.set(keys.FOCUS, { id = card.id, edit = isEditing, detail = not isEditing, t = noctalia.nowMs() })
+  noctalia.togglePanel(keys.PANEL_ID)
+end
+
 local function menuItems(self: Panel, card: Card): { cardmenu.Item }
   local isImport = cardlib.isImport(card)
   local order: { string } = if self.config then self.config.layout.order else {}
@@ -180,7 +186,13 @@ local function menuItems(self: Panel, card: Card): { cardmenu.Item }
   end
 
   return {
-    item("edit", "pencil", true, edit.open),
+    item("edit", "pencil", true, function(_, target)
+      if self.source == "compact" then
+        handOver(target, true)
+      else
+        edit.open(self, target)
+      end
+    end),
     item("duplicate", "copy-plus", true, duplicate),
     item("copy", "copy", headlineOf(self.states[card.id]) ~= nil, copyValue),
     item("open", "external-link", isImport, openLink),
@@ -198,12 +210,22 @@ local function menuItems(self: Panel, card: Card): { cardmenu.Item }
 end
 
 local function cardActions(self: Panel): cardView.Actions
+  local isCompact = self.source == "compact"
+
   return {
     open = function(card)
-      detail.open(self, card)
+      if isCompact then
+        handOver(card, false)
+      else
+        detail.open(self, card)
+      end
     end,
     edit = function(card)
-      edit.open(self, card)
+      if isCompact then
+        handOver(card, true)
+      else
+        edit.open(self, card)
+      end
     end,
     fixConnection = function(card)
       connections.edit(self, context.findConnection(self, card.connection), "grid")
@@ -212,7 +234,11 @@ local function cardActions(self: Panel): cardView.Actions
       return menuItems(self, card)
     end,
     zoom = function(card, from, to)
-      detail.openRange(self, card, from, to)
+      if isCompact then
+        handOver(card, false)
+      else
+        detail.openRange(self, card, from, to)
+      end
     end,
   }
 end
@@ -224,7 +250,8 @@ end
 
 -- What the header, a warning and a message leave for the grid.
 local function gridRoom(self: Panel): number
-  local taken = chrome.height() + headerGap(self) + grid.END_HEIGHT + 2 * tokens.SCROLL_INSET.y
+  local header = if self.source == "compact" then 0 else chrome.height() + headerGap(self)
+  local taken = header + grid.END_HEIGHT + 2 * tokens.SCROLL_INSET.y
 
   if chrome.warning(self) then
     taken += kit.BANNER_HEIGHT + style.SPACE.md
@@ -244,7 +271,13 @@ local function drawGrid(self: Panel, actions: cardView.Actions): UiNode
   self.isScrolling = plan.height > room
 
   local revealKey = if isRevealing then self.revealKey else nil
-  local cards = kit.scroll("grid", grid.width(self), self.look.gap, grid.draw(self, plan, actions), revealKey)
+  local nodes = grid.draw(self, plan, actions)
+
+  if self.source == "compact" and not self.isScrolling then
+    return ui.column({ key = "whole", flexGrow = 1, gap = self.look.gap }, nodes)
+  end
+
+  local cards = kit.scroll("grid", grid.width(self), self.look.gap, nodes, revealKey)
 
   return ui.column({ key = "home", flexGrow = 1, gap = 0 }, { cards, grid.drawEnd(self) })
 end
@@ -407,6 +440,13 @@ local function draw(self: Panel, known: { [string]: Screen? })
   end
 
   local minHeight, height = heightsOf(self)
+  local body = ui.column({ key = "body", flexGrow = 1, gap = style.SPACE.md, align = "stretch" }, children)
+  local parts = { body }
+
+  if self.source ~= "compact" then
+    table.insert(parts, 1, chrome.header(self, title, back, not grid.isEmpty(self)))
+  end
+
   panel.render(ui.column({
     width = self.width,
     minHeight = minHeight,
@@ -414,10 +454,7 @@ local function draw(self: Panel, known: { [string]: Screen? })
     flexGrow = 1,
     gap = headerGap(self),
     align = "stretch",
-  }, {
-    chrome.header(self, title, back, not grid.isEmpty(self)),
-    ui.column({ key = "body", flexGrow = 1, gap = style.SPACE.md, align = "stretch" }, children),
-  }))
+  }, parts))
 end
 
 local function heartbeat(self: Panel)
@@ -451,7 +488,11 @@ end
 
 -- A widget or the launcher asks for a card, maybe a moment before the panel opens.
 local function takeFocus(self: Panel, request: any)
-  if type(request) ~= "table" or noctalia.nowMs() - (tonumber(request.t) or 0) > FOCUS_MAX_AGE_MS then
+  if
+    self.source == "compact"
+    or type(request) ~= "table"
+    or noctalia.nowMs() - (tonumber(request.t) or 0) > FOCUS_MAX_AGE_MS
+  then
     return
   end
 
@@ -465,6 +506,8 @@ local function takeFocus(self: Panel, request: any)
 
   if request.edit then
     edit.open(self, card)
+  elseif request.detail then
+    detail.open(self, card)
   else
     context.go(self, "grid")
     context.reveal(self, card.id)

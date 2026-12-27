@@ -53,9 +53,13 @@ check(
 )
 check("one column", shape(layout.rows({ card("a") }, options({ columns = 1 }))), { { 12 } })
 
+check("a card alone can fill its row", shape(layout.rows({ card("a") }, options({ fillsAlone = true }))), { { 12 } })
+
 local sized = { card("a", { size = { compact = 4 } }), card("b") }
 check("a dragged width wins and stops the filling", shape(layout.rows(sized, options())), { { 4, 6 } })
 check("each panel has its own widths", shape(layout.rows(sized, options({ isWide = true }))), { { 6, 6 } })
+
+check("stacked cards take the whole row", shape(layout.rows(sized, options({ isStacked = true }))), { { 12 }, { 12 } })
 
 local tall = layout.rows({ card("a", { height = "sm" }), card("b", { height = "lg" }) }, options())
 check("a row is as tall as its tallest card", tall[1].body, math.floor(184 * 1.63))

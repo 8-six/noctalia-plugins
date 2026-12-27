@@ -59,7 +59,6 @@ local CONNECTION_ERRORS: { [string]: boolean } = {
 }
 
 local FILLS: { [string]: string? } = { soft = "surface_container/0.5" }
-local OUTLINE_AT_REST = 0.8
 local PUSHED_OPACITY = 0.35 -- a card that will go to the next row
 
 local M = { DRAG_TYPE = "grafana-card" }
@@ -205,7 +204,7 @@ local function header(self: Panel, card: Card, slot: Slot, state: CardState?, ac
   local title = ui.label({
     text = cards.title(card),
     maxWidth = width - (if shown > 0 then ACTIONS_WIDTH else style.text(AGE_WIDTH)),
-    fontSize = style.TYPE.body,
+    fontSize = style.TYPE.caption,
     fontWeight = "semibold",
     maxLines = 1,
   })
@@ -370,8 +369,7 @@ local function outline(self: Panel, hover: number, glow: number): (string, numbe
   end
 
   if self.look.hasOutline and style.hasCardBorders() then
-    local rest = OUTLINE_AT_REST + (1 - OUTLINE_AT_REST) * hover
-    return palette.alpha(palette.base(self.outline.color), rest), self.outline.width
+    return self.outline.color, self.outline.width
   end
 
   return palette.alpha("outline_variant", 0.3 * hover), style.LINE

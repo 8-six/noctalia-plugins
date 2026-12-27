@@ -138,7 +138,8 @@ function M.openPanel(self: Viewer, isEditing: boolean)
     noctalia.state.set(keys.FOCUS, { id = card.id, edit = isEditing, t = noctalia.nowMs() })
   end
 
-  noctalia.togglePanel(keys.PANEL_ID)
+  local isCompact = M.setting("layout", "summary") == "compact" and not isEditing
+  noctalia.togglePanel(if isCompact then keys.COMPACT_ID else keys.PANEL_ID)
 end
 
 return table.freeze(M)

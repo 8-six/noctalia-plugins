@@ -4,6 +4,7 @@
 
 local axis = require("./axis.luau")
 local frames = require("../lib/frames.luau")
+local histogram = require("./histogram.luau")
 local interaction = require("../lib/interaction.luau")
 local looks = require("../lib/look.luau")
 local palette = require("./palette.luau")
@@ -48,7 +49,7 @@ local DAY_MS = 86400000
 local ANTIALIAS = 0.5
 local MIN_PAD, MAX_PAD, PAD_EXTRA = 0.06, 0.18, 0.04 -- the host's own margin inside ui.graph
 local TIME_LABEL_WIDTH, TIME_LABEL_ROOM = 72, 96
-local DOT, HALO = 7, 15
+local DOT = 7
 local DIMMED = 0.18
 -- ui.graph only draws curves: more samples in between make them look straight or stepped.
 local EXTRA: { [string]: number? } = { smooth = 1, linear = 4, step = 8 }
@@ -165,6 +166,7 @@ local function plotOf(props: Props): Plot
     tostring(props.hasAxis),
     props.state.focus or 0,
     look.lineStyle,
+    look.chart,
     look.lineWidth,
     look.fill,
     look.fillOpacity,
@@ -263,7 +265,7 @@ local function gap(layers: { UiNode }, props: Props, plot: Plot, lines: { Line }
   end
 end
 
-local function seriesLines(layers: { UiNode }, props: Props, plot: Plot, stroke: Stroke)
+local function seriesLines(layers: { UiNode }, props: Props, plot: Plot, stroke: Stroke, isAlone: boolean)
   local lines, look = plot.lines[stroke.index], props.look
 
   for j, line in lines do
@@ -275,6 +277,20 @@ local function seriesLines(layers: { UiNode }, props: Props, plot: Plot, stroke:
       local mark = plotlib.dot(line.x, y, look.lineWidth * 2, stroke.color, key)
       mark.props.opacity = stroke.opacity
       table.insert(layers, mark)
+      continue
+    end
+
+    -- Columns of several series would hide each other.
+    if look.chart == "columns" and isAlone then
+      local heights = table.create(#line.values) :: { number }
+
+      for i, value in line.values do
+        heights[i] = plot.height - drawnY(value, plot.height, look.lineWidth)
+      end
+
+      local columns = histogram.draw(heights, line.width, plot.height, stroke.color)
+      columns.props.key = key
+      table.insert(layers, stack.at(line.x, 0, columns))
       continue
     end
 
@@ -306,36 +322,19 @@ local function drawnLines(props: Props, plot: Plot): UiNode
 
   for i in plot.lines do
     if i ~= props.state.hint then
-      seriesLines(layers, props, plot, strokeOf(props, i, isAlone))
+      seriesLines(layers, props, plot, strokeOf(props, i, isAlone), isAlone)
     end
   end
 
   -- The one pointed at goes on top.
   if plot.lines[key] then
-    seriesLines(layers, props, plot, strokeOf(props, key, isAlone))
+    seriesLines(layers, props, plot, strokeOf(props, key, isAlone), isAlone)
   end
 
   local node = stack.new(plot.width, plot.height, layers)
   plot.drawn[key] = node
 
   return node
-end
-
--- The newest value of the series in evidence.
-local function endDot(props: Props, plot: Plot): { UiNode }
-  local index = props.state.focus or (if #plot.lines == 1 then 1 else nil)
-  local lines = if index then plot.lines[index] else nil
-  local last = if lines then lines[#lines] else nil
-
-  if index == nil or last == nil or props.state.column ~= nil or props.reveal < 0.98 then
-    return {}
-  end
-
-  local color = M.color(props.model, index, props.look)
-  local x = math.min(last.x + last.width, plot.width - DOT / 2)
-  local y = drawnY(last.values[#last.values], plot.height, props.look.lineWidth)
-
-  return { plotlib.dot(x, y, HALO, palette.alpha(color, 0.25), "halo"), plotlib.dot(x, y, DOT, color, "end") }
 end
 
 -- The values of a column. `pinned` is the column to compare them with.
@@ -522,7 +521,6 @@ function M.draw(props: Props): UiNode
       align = "start",
     }, { drawnLines(props, plot) })
   )
-  plotlib.append(layers, endDot(props, plot))
   plotlib.append(layers, pointerLayers(props, plot))
 
   if props.events then
@@ -542,6 +540,7 @@ function M.spark(
     color: string,
     reveal: number,
     fill: number,
+    kind: looks.Chart,
   }
 ): UiNode
   local low, high = math.huge, -math.huge
@@ -567,9 +566,22 @@ function M.spark(
       values[j] = if high > low then math.clamp((value - low) / range, 0, 1) else 0.5
     end
 
+    local width = (#values - 1) * step
+
+    if props.kind == "columns" then
+      for j, value in values do
+        values[j] = value * props.height
+      end
+
+      local columns = histogram.draw(values, width, props.height, props.color)
+      columns.props.key = `spark{i}`
+      table.insert(layers, stack.at(segment.at * step, 0, columns))
+      continue
+    end
+
     local graph = ui.graph({
       key = `spark{i}`,
-      width = (#values - 1) * step,
+      width = width,
       height = props.height,
       values = values,
       color = props.color,

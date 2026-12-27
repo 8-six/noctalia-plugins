@@ -8,7 +8,7 @@ local style = require("../ui/style.luau")
 
 type Panel = context.Panel
 
-local HEADER = style.CONTROL.lg
+local HEADER = style.CONTROL.sm
 
 local M = {}
 
@@ -32,19 +32,12 @@ local function brand(self: Panel): UiNode
 
   local hasTrouble = status ~= nil and (status.isOffline or status.errors > 0)
 
-  return ui.row({ key = "brand", gap = style.SPACE.md, align = "center" }, {
-    kit.badge("chart-area-line", "primary/0.18", "primary"),
-    ui.column({ gap = 0 }, {
-      ui.label({
-        text = noctalia.tr("title"),
-        fontSize = style.TYPE.title,
-        fontWeight = "bold",
-      }),
-      ui.label({
-        text = detail,
-        fontSize = style.TYPE.caption,
-        color = if hasTrouble then "error" else "on_surface_variant",
-      }),
+  return ui.row({ key = "brand", gap = style.SPACE.sm, align = "center", paddingH = style.SPACE.xs }, {
+    ui.label({ text = noctalia.tr("title"), fontSize = style.TYPE.caption, fontWeight = "semibold" }),
+    ui.label({
+      text = detail,
+      fontSize = style.TYPE.dense,
+      color = if hasTrouble then "error" else "on_surface_variant",
     }),
   })
 end

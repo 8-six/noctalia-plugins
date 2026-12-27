@@ -61,7 +61,8 @@
     "cards": {
       "one": "{count} cartão",
       "other": "{count} cartões"
-    }
+    },
+    "open_dashboard": "Abrir o painel completo"
   },
   "options": {
     "title": "Ajustes",
@@ -427,9 +428,11 @@
     },
     "display": {
       "label": "Exibição",
-      "description": "Barrinha, mini gráfico ou só o texto.",
+      "description": "Um medidor como no plugin Monitor, um mini gráfico ou só o texto.",
       "options": {
-        "gauge": "Barrinha",
+        "blocks": "Blocos",
+        "gauge": "Tubos",
+        "underline": "Barra sob o ícone",
         "graph": "Gráfico",
         "text": "Texto"
       }
@@ -659,6 +662,7 @@
       "label": "Medidores",
       "description": "O arco mostra as pontas da escala.",
       "options": {
+        "level": "Nível",
         "arc": "Arco",
         "ring": "Anel"
       }
@@ -670,6 +674,41 @@
     "show_change": {
       "label": "Variação no período",
       "description": "A porcentagem ao lado dos valores."
+    },
+    "layout": {
+      "label": "Painel",
+      "description": "O que um clique na barra abre.",
+      "options": {
+        "summary": "Valores primeiro",
+        "grid": "Grade",
+        "compact": "Compacto"
+      }
+    },
+    "meter": {
+      "label": "Medidores",
+      "description": "O quanto algo está cheio.",
+      "options": {
+        "blocks": "Blocos",
+        "bars": "Barras",
+        "ticks": "Traços"
+      }
+    },
+    "chart": {
+      "label": "Gráficos",
+      "description": "De uma série só. Várias usam sempre linhas.",
+      "options": {
+        "line": "Linha",
+        "columns": "Colunas"
+      }
+    },
+    "colors": {
+      "label": "Cores",
+      "description": "Um valor acima de um limite fica na cor do limite.",
+      "options": {
+        "resources": "Uma por valor",
+        "single": "Só a cor principal",
+        "neutral": "Neutras"
+      }
     }
   },
   "detail": {

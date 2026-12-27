@@ -18,6 +18,8 @@ export type Options = {
   isWide: boolean, -- the expanded panel keeps its own widths
   rowHeight: number, -- body of a card of medium height
   fillsRows: boolean,
+  fillsAlone: boolean?, -- also a card with a row for itself
+  isStacked: boolean?, -- one card in each row, whatever it asks for
   draft: Draft?,
 }
 
@@ -63,6 +65,10 @@ end
 
 -- How many twelfths of a row a card asks for.
 function M.widthOf(card: Card, options: Options): number
+  if options.isStacked then
+    return UNITS
+  end
+
   local own = ownUnits(card, options)
 
   if own then
@@ -84,10 +90,12 @@ function M.body(card: Card, options: Options): number
   return math.max(MIN_BODY, math.floor(options.rowHeight * (SHARES[card.height or "md"] or 1)))
 end
 
--- A row left with a hole gives it to its last card. A card alone keeps its width, and so does a row
--- whose widths the user chose.
+-- A row left with a hole gives it to its last card. A card alone keeps its width, unless the options say
+-- otherwise, and so does a row whose widths the user chose.
 local function fill(row: Row, options: Options)
-  if not options.fillsRows or #row.cards < 2 or row.used >= UNITS then
+  local least = if options.fillsAlone then 1 else 2
+
+  if not options.fillsRows or #row.cards < least or row.used >= UNITS then
     return
   end
 

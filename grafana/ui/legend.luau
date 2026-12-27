@@ -37,12 +37,14 @@ type Entry = {
 -- How the entries share the width.
 type Grid = { columns: number, rows: number, width: number, hasValues: boolean }
 
-local ENTRY_WIDTH, NARROW_ENTRY_WIDTH, ENTRY_HEIGHT = 148, 84, 24
-local HEADLINE_HEIGHT = style.CONTROL.lg
-local SWATCH, SWATCH_HEIGHT = style.SPACE.sm, style.SPACE.xs
+local ENTRY_WIDTH, NARROW_ENTRY_WIDTH, ENTRY_HEIGHT = 148, 84, 18
+local HEADLINE_HEIGHT = 28
+local SWATCH, SWATCH_RADIUS = 8, 2.5
+local NAME_GAP = 6
+local VALUE_ROOM = 64
 local GAP = style.SPACE.sm
 local MAX_ENTRY_WIDTH = 220
-local REST_WIDTH = 28 -- of "+N"
+local REST_WIDTH = 48 -- of "+N"
 local LEAST_NAMES = 3 -- with fewer than this, names matter more than values
 local MAX_NAMES = 12 -- in the tooltip of "+N"
 
@@ -172,20 +174,20 @@ local function headline(props: Props, source: Entry, tween: readouts.Tween): UiN
   local step = if isTotal then nil else thresholds.active(model.thresholds, source.value)
   local color = palette.threshold(if step then step.color else nil, model.colors, "on_surface")
   local children = {
-    readouts.number(source.value, source.unit, model.decimals, color, style.TYPE.hero, tween, "last"),
+    readouts.number(source.value, source.unit, model.decimals, color, style.TYPE.header, tween, "last"),
   }
   local delta = if props.look.hasDelta then readouts.delta(source.first, source.value) else nil
 
   if delta then
-    table.insert(children, ui.column({ paddingV = style.SPACE.sm }, { delta }))
+    table.insert(children, delta)
   elseif isTotal then
     local total =
-      ui.label({ text = noctalia.tr("card.total"), fontSize = style.TYPE.caption, color = "on_surface_variant" })
-    table.insert(children, ui.column({ paddingV = style.SPACE.sm }, { total }))
+      ui.label({ text = noctalia.tr("card.total"), fontSize = style.TYPE.dense, color = "on_surface_variant" })
+    table.insert(children, total)
   end
 
   return ui.row(
-    { key = "headline", height = style.text(HEADLINE_HEIGHT), gap = style.SPACE.md, align = "end" },
+    { key = "headline", height = style.text(HEADLINE_HEIGHT), gap = style.SPACE.md, align = "center" },
     children
   )
 end
@@ -202,12 +204,12 @@ local function chip(props: Props, source: Entry, index: number, grid: Grid): UiN
   local state, events = props.state, props.events
   local isFocused = state.focus == index
   local children = {
-    ui.box({ width = SWATCH, height = SWATCH_HEIGHT, radius = style.round(SWATCH_HEIGHT), fill = source.color }),
+    ui.box({ width = SWATCH, height = SWATCH, radius = style.softened(SWATCH_RADIUS), fill = source.color }),
     ui.label({
       text = source.name,
-      fontSize = style.TYPE.mini,
-      color = if isFocused then "on_surface" else "on_surface_variant",
-      flexGrow = 1,
+      fontSize = style.TYPE.dense,
+      color = if isFocused or state.hint == index then "on_surface" else "on_surface_variant",
+      maxWidth = grid.width - SWATCH - 2 * NAME_GAP - (if grid.hasValues then style.text(VALUE_ROOM) else 0),
       maxLines = 1,
     }),
   }
@@ -217,8 +219,8 @@ local function chip(props: Props, source: Entry, index: number, grid: Grid): UiN
       children,
       ui.label({
         text = text.value(shownValue(source, props.look.legendValue), source.unit, props.model.decimals),
-        fontSize = style.TYPE.mini,
-        fontWeight = "semibold",
+        fontSize = style.TYPE.dense,
+        fontWeight = "medium",
       })
     )
   end
@@ -227,11 +229,8 @@ local function chip(props: Props, source: Entry, index: number, grid: Grid): UiN
     key = `entry{index}`,
     width = grid.width,
     height = style.text(ENTRY_HEIGHT),
-    gap = style.SPACE.sm,
+    gap = NAME_GAP,
     align = "center",
-    paddingH = style.SPACE.sm,
-    radius = style.round(style.text(ENTRY_HEIGHT)),
-    fill = if isFocused then "primary/0.16" elseif state.hint == index then "on_surface/0.1" else "on_surface/0.05",
     opacity = if state.focus == nil or isFocused then 1 else 0.5,
     onClick = if events
       then function()

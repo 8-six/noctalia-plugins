@@ -11,11 +11,33 @@ local HEX = "^#%x%x%x%x%x%x"
 -- The theme has no warning role, and its tertiary can be any hue (green in the default theme).
 local WARNING_ON_DARK, WARNING_ON_LIGHT = "#F2B457", "#9A6200"
 
--- "primary" comes from the theme. Red is left out: in a series it would read as an alarm.
+-- The roles come from the theme, in the order the Monitor plugin uses them. Red is left out: in a series it would read as an alarm.
 local PALETTES: { [string]: Pair? } = {
   theme = {
-    dark = { "primary", "#4FC3C7", "#F0A35E", "#B79CF2", "#8CC265", "#EF8FB5", "#6FA8F5", "#D8C45A" },
-    light = { "primary", "#00797E", "#A85B00", "#6A4BC4", "#3F7A1D", "#B0356E", "#1E63C4", "#7A6A00" },
+    dark = {
+      "primary",
+      "tertiary",
+      "secondary",
+      "#4FC3C7",
+      "#F0A35E",
+      "#B79CF2",
+      "#8CC265",
+      "#EF8FB5",
+      "#6FA8F5",
+      "#D8C45A",
+    },
+    light = {
+      "primary",
+      "tertiary",
+      "secondary",
+      "#00797E",
+      "#A85B00",
+      "#6A4BC4",
+      "#3F7A1D",
+      "#B0356E",
+      "#1E63C4",
+      "#7A6A00",
+    },
   },
   cool = {
     dark = { "#6FA8F5", "#4FC3C7", "#B79CF2", "#7FD6A4", "#8FB8D8", "#9A8CF0", "#5FD0E6", "#A9C7A0" },
@@ -26,6 +48,7 @@ local PALETTES: { [string]: Pair? } = {
     light = { "#A85B00", "#B0356E", "#7A6A00", "#B0421F", "#8A3F96", "#75603A", "#9C4A2E", "#A02C55" },
   },
 }
+local ROLES = table.freeze({ "primary", "tertiary", "secondary" })
 local MONO_FADES = table.freeze({ 0, 0.5, 0.25, 0.65, 0.12, 0.38 })
 local TOO_CLOSE = 80 -- distance in RGB under which two series look the same
 local SECOND_ROUND = 0.45 -- how far the colors of the second round move to the text color
@@ -126,15 +149,22 @@ end
 
 -- Changes with the theme: drawings kept from another one are out of date.
 function M.stamp(): string
-  return `{noctalia.isDarkMode()}{noctalia.getColor("primary") or ""}{noctalia.getColor("on_surface") or ""}`
+  return `{noctalia.isDarkMode()}{noctalia.getColor("primary") or ""}{noctalia.getColor("tertiary") or ""}{noctalia.getColor(
+    "on_surface"
+  ) or ""}`
+end
+
+-- Does the user want fewer colors than the ones Grafana fixed?
+local function isPlain(paletteName: string): boolean
+  return paletteName == "single" or paletteName == "neutral"
 end
 
 -- One color fading into the card. Neighbors are far apart, because they are the ones read together.
-local function mono(primary: string): { string }
+local function mono(base: string): { string }
   local colors = table.create(#MONO_FADES) :: { string }
 
   for i, fade in MONO_FADES do
-    colors[i] = M.mix(primary, M.surface(), fade)
+    colors[i] = M.mix(base, M.surface(), fade)
   end
 
   return colors
@@ -147,15 +177,26 @@ local function distance(a: string, b: string): number
   return math.sqrt((r1 - r2) ^ 2 + (g1 - g2) ^ 2 + (b1 - b2) ^ 2)
 end
 
--- The theme picks its primary, so a fixed color that looks like it gives way.
-local function distinct(colors: { string }, primary: string): { string }
+-- The theme picks its own colors, so a color that looks like one of them gives way.
+local function distinct(colors: { string }): { string }
   local kept: { string } = {}
+  local roles: { string } = {}
 
   for _, color in colors do
-    if color == "primary" then
-      table.insert(kept, primary)
-    elseif colors[1] ~= "primary" or distance(color, primary) > TOO_CLOSE then
-      table.insert(kept, color)
+    local own = if string.sub(color, 1, 1) == "#" then nil else noctalia.getColor(color)
+    local shown = own or color
+    local isKnown = string.sub(shown, 1, 1) ~= "#"
+
+    for _, role in roles do
+      isKnown = isKnown or distance(shown, role) < TOO_CLOSE
+    end
+
+    if not isKnown then
+      table.insert(kept, shown)
+
+      if own then
+        table.insert(roles, shown)
+      end
     end
   end
 
@@ -174,7 +215,9 @@ local function seriesColors(name: string): { string }
   end
 
   local pair = PALETTES[name]
-  local colors = if pair then distinct(if isDark then pair.dark else pair.light, primary) else mono(primary)
+  local colors = if pair
+    then distinct(if isDark then pair.dark else pair.light)
+    else mono(if name == "neutral" then ink else primary)
 
   for i = 1, #colors do
     table.insert(colors, M.mix(colors[i], ink, SECOND_ROUND))
@@ -199,13 +242,13 @@ end
 
 -- The color of a series: the one Grafana fixed, or its place in the palette.
 function M.series(index: number, name: string?, mode: string, paletteName: string): string
-  local fixed = if name then grafanaColor(name) else nil
+  local fixed = if name and not isPlain(paletteName) then grafanaColor(name) else nil
 
   if fixed then
     return readable(fixed)
   end
 
-  if mode == "grafana" then
+  if mode == "grafana" and not isPlain(paletteName) then
     return readable(GRAFANA_SERIES[(index - 1) % #GRAFANA_SERIES + 1])
   end
 
@@ -216,7 +259,16 @@ end
 
 -- The color of a value that has none of its own.
 function M.accent(paletteName: string): string
-  return if paletteName == "theme" then "primary" else seriesColors(paletteName)[1]
+  if paletteName == "neutral" then
+    return "on_surface"
+  end
+
+  return if paletteName == "theme" or paletteName == "single" then "primary" else seriesColors(paletteName)[1]
+end
+
+-- The color of one of the values of a summary.
+function M.resource(index: number, paletteName: string): string
+  return if paletteName == "theme" then ROLES[(index - 1) % #ROLES + 1] else M.accent(paletteName)
 end
 
 -- A color without the alpha it came with ("outline/0.5", "#11223344").

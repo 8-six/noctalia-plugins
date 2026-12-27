@@ -61,7 +61,8 @@
     "cards": {
       "one": "{count} card",
       "other": "{count} cards"
-    }
+    },
+    "open_dashboard": "Open the dashboard"
   },
   "options": {
     "title": "Settings",
@@ -427,9 +428,11 @@
     },
     "display": {
       "label": "Display",
-      "description": "Small gauge, sparkline or text only.",
+      "description": "A meter as in the Monitor plugin, a small graph, or only the text.",
       "options": {
-        "gauge": "Gauge",
+        "blocks": "Blocks",
+        "gauge": "Tubes",
+        "underline": "Bar under the icon",
         "graph": "Graph",
         "text": "Text"
       }
@@ -659,6 +662,7 @@
       "label": "Gauges",
       "description": "An arc shows the ends of its scale.",
       "options": {
+        "level": "Level",
         "arc": "Arc",
         "ring": "Ring"
       }
@@ -670,6 +674,41 @@
     "show_change": {
       "label": "Change over the period",
       "description": "The percentage beside single values."
+    },
+    "layout": {
+      "label": "Panel",
+      "description": "What a click on the bar opens.",
+      "options": {
+        "summary": "Values first",
+        "grid": "Grid",
+        "compact": "Compact"
+      }
+    },
+    "meter": {
+      "label": "Meters",
+      "description": "How full something is.",
+      "options": {
+        "blocks": "Blocks",
+        "bars": "Bars",
+        "ticks": "Ticks"
+      }
+    },
+    "chart": {
+      "label": "Graphs",
+      "description": "Of a single series. Several always have lines.",
+      "options": {
+        "line": "Line",
+        "columns": "Columns"
+      }
+    },
+    "colors": {
+      "label": "Colors",
+      "description": "A value over a limit keeps the color of the limit.",
+      "options": {
+        "resources": "One per value",
+        "single": "Only the main color",
+        "neutral": "Neutral"
+      }
     }
   },
   "detail": {

@@ -6,6 +6,8 @@ local cardlib = require("./lib/card.luau")
 local chart = require("./ui/chart.luau")
 local fixedCell = require("./ui/cell.luau")
 local headline = require("./ui/headline.luau")
+local looks = require("./lib/look.luau")
+local meter = require("./ui/meter.luau")
 local palette = require("./ui/palette.luau")
 local style = require("./ui/style.luau")
 local text = require("./ui/text.luau")
@@ -15,7 +17,11 @@ local viewer = require("./lib/viewer.luau")
 
 type Part = { value: headline.Headline?, state: types.CardState? }
 
-local GAUGE_WIDTH, GAUGE_HEIGHT = style.SPACE.xs, style.GLYPH.sm
+-- As the designs of the Monitor widget.
+local ICON, ICON_GAP, GAP = 15, 6, 10
+local BLOCKS, BLOCKS_WIDTH, BLOCK_HEIGHT = 6, 40, 10
+local TUBE_WIDTH, TUBE_HEIGHT = 6, 24
+local UNDERLINE_WIDTH, UNDERLINE_HEIGHT, UNDERLINE_ICON = 26, 4, 16
 local SPARK_WIDTH, SPARK_HEIGHT = 40, 16
 local VERTICAL_FONT = style.TYPE.mini
 local HOVER_INTERVAL_MS = 5000
@@ -37,26 +43,10 @@ if viewer.setting("card2", "") ~= "" then
   table.insert(seriesIndexes, math.max(1, viewer.setting("series2", 1) // 1))
 end
 
-local display: string = viewer.setting("display", "gauge")
+local display: string = viewer.setting("display", "blocks")
+local look = looks.read()
 local isHovered = false
 local view: viewer.Viewer
-
-local function gauge(progress: number, color: string): UiNode
-  return ui.column({
-    width = GAUGE_WIDTH,
-    height = GAUGE_HEIGHT,
-    radius = style.round(GAUGE_WIDTH),
-    fill = "on_surface/0.16",
-    justify = "end",
-  }, {
-    ui.box({
-      width = GAUGE_WIDTH,
-      height = math.max(1, GAUGE_HEIGHT * progress),
-      radius = style.round(GAUGE_WIDTH),
-      fill = color,
-    }),
-  })
-end
 
 local function spark(value: headline.Headline, color: string): UiNode?
   if value.segments == nil or #value.segments == 0 then
@@ -70,23 +60,41 @@ local function spark(value: headline.Headline, color: string): UiNode?
     color = color,
     reveal = 1,
     fill = 0.2,
+    kind = look.chart,
   })
 end
 
--- The small drawing before the number, as the "display" setting asks.
-local function readout(value: headline.Headline, color: string): { UiNode }
-  local accent = if color == "on_surface" then "primary" else color
-
-  if display == "gauge" and value.progress then
-    return { gauge(value.progress, accent) }
-  end
-
-  local line = if display == "graph" then spark(value, accent) else nil
-
-  return if line then { line } else {}
+local function icon(size: number, color: string): UiNode
+  return ui.glyph({ name = viewer.setting("glyph", "chart-line"), size = size, color = color })
 end
 
-local function cell(part: Part, isVertical: boolean): UiNode
+-- The small drawing before the number, as the "display" setting asks.
+local function readout(value: headline.Headline, index: number): { UiNode }
+  local accent = palette.severity(value.severity, palette.resource(index, look.palette))
+  local share = value.progress
+
+  if display == "graph" then
+    local line = spark(value, accent)
+    return if line then { line } else {}
+  elseif share == nil or display == "text" then
+    return {}
+  elseif display == "gauge" then
+    return { meter.tube(share, accent, TUBE_WIDTH, TUBE_HEIGHT) }
+  elseif display == "underline" then
+    local bar = meter.bar(share, accent, UNDERLINE_WIDTH, UNDERLINE_HEIGHT)
+    return if viewer.setting("show_glyph", true)
+      then {
+        ui.column({ gap = style.SPACE.xs, align = "center" }, { icon(UNDERLINE_ICON, "on_surface_variant"), bar }),
+      }
+      else { bar }
+  end
+
+  local level: meter.Level = { share = share, color = accent, width = BLOCKS_WIDTH, height = BLOCK_HEIGHT }
+
+  return { meter.level(look.meter, level, BLOCKS) }
+end
+
+local function cell(part: Part, index: number, isVertical: boolean): UiNode
   local value, state = part.value, part.state
   local color, content = "on_surface", "—"
 
@@ -100,7 +108,7 @@ local function cell(part: Part, isVertical: boolean): UiNode
     content, color = "!", "error"
   end
 
-  local children = if value and not isVertical then readout(value, color) else {}
+  local children = if value and not isVertical then readout(value, index) else {}
   local width = if isVertical then 0 else math.max(0, viewer.setting("min_width", 0))
   local label: UiLabelProps = {
     text = content,
@@ -110,7 +118,7 @@ local function cell(part: Part, isVertical: boolean): UiNode
   }
   table.insert(children, if width > 0 then fixedCell.new("value", width, "end", label) else ui.label(label))
 
-  return ui.row({ gap = style.SPACE.xs, align = "center" }, children)
+  return ui.row({ gap = ICON_GAP, align = "center" }, children)
 end
 
 local function parts(): { Part }
@@ -217,12 +225,8 @@ local function paint()
   local list = parts()
   local children: { UiNode } = {}
 
-  if viewer.setting("show_glyph", true) then
-    local color = palette.severity(worstSeverity(list), "on_surface")
-    table.insert(
-      children,
-      ui.glyph({ name = viewer.setting("glyph", "chart-line"), size = style.GLYPH.sm, color = color })
-    )
+  if viewer.setting("show_glyph", true) and (isVertical or display ~= "underline") then
+    table.insert(children, icon(ICON, palette.severity(worstSeverity(list), "on_surface_variant")))
   end
 
   local label = viewer.setting("label", "")
@@ -232,23 +236,20 @@ local function paint()
   end
 
   for i, part in list do
-    if i > 1 and not isVertical then
-      table.insert(children, ui.box({ width = style.LINE, height = style.SPACE.md, fill = "outline_variant" }))
-    end
-
-    table.insert(children, cell(part, isVertical))
+    table.insert(children, cell(part, i, isVertical))
   end
 
   barWidget.render(
     if isVertical
       then ui.column({ gap = style.SPACE.xs / 2, align = "center" }, children)
-      else ui.row({ gap = style.SPACE.sm, align = "center" }, children)
+      else ui.row({ gap = if #list > 1 then GAP else ICON_GAP, align = "center" }, children)
   )
   barWidget.setTooltip(tooltip(list))
 end
 
 function update()
   style.follow(1)
+  look = looks.read()
   local wait = viewer.tick(view)
   noctalia.setUpdateInterval(if isHovered then math.min(wait, HOVER_INTERVAL_MS) else wait)
   paint()

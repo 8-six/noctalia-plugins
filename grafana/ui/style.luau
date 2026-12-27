@@ -5,25 +5,25 @@
 local tokens = require("../lib/tokens.luau")
 
 type Sizes = {
-  hero: number,
   header: number, -- one of several numbers
   title: number, -- of a screen
   body: number?, -- nil at the normal size, which leaves the prop out: the shell's own size applies
   caption: number,
+  dense: number, -- what stands beside a value
   mini: number, -- axes, legends and hints
 }
 
 local MAX_CORNER_SCALE = 2
-local HERO_RATIO = 1.7 -- the number a card is about, beside a header
+local LARGE_TEXT = 1.2
 
 local SPACE, TYPE = tokens.SPACE, tokens.TYPE
 
 local SIZES: { [string]: number? } = {
-  hero = TYPE.header * HERO_RATIO,
   header = TYPE.header,
   title = TYPE.title,
   body = TYPE.body,
   caption = TYPE.caption,
+  dense = TYPE.dense,
   mini = TYPE.mini,
 }
 
@@ -81,9 +81,19 @@ function M.radius(token: number): number
   return math.floor(token * cornerScale + 0.5)
 end
 
--- A circle or a pill of this height, which gets square together with everything else.
+-- The corner of a mark that is too small for a token. It gets square together with everything else.
+function M.softened(radius: number): number
+  return radius * math.min(1, cornerScale)
+end
+
+-- A circle or a pill of this height.
 function M.round(height: number): number
-  return height / 2 * math.min(1, cornerScale)
+  return M.softened(height / 2)
+end
+
+-- What stands beside a title has no room then.
+function M.isTextLarge(): boolean
+  return textScale > LARGE_TEXT
 end
 
 -- Room for text. The shell's font scale makes text larger without telling the plugin's layout.

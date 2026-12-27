@@ -12,7 +12,7 @@ local text = require("../ui/text.luau")
 local tokens = require("../lib/tokens.luau")
 local types = require("../lib/types.luau")
 
-export type Source = "panel" | "expanded"
+export type Source = "panel" | "expanded" | "compact"
 
 -- An edge being dragged, until the service saved the result.
 export type Sizing = {
@@ -185,7 +185,13 @@ function M.readLook(self: Panel)
   self.width = math.min(self.fullWidth, style.fromScreen(screen.width - 2 * SIDE_MARGIN) - PADDING)
 end
 
+-- The compact panel has no room for the other screens: the dashboard shows them.
 function M.go(self: Panel, view: string)
+  if self.source == "compact" and view ~= "grid" then
+    noctalia.togglePanel(keys.PANEL_ID)
+    return
+  end
+
   self.view = view
   self.confirming = nil
   self.preview = nil

@@ -10,7 +10,7 @@ launcher.
 | Field | Value |
 | --- | --- |
 | ID | `8-six/grafana` |
-| Entries | Bar widget: `stat`; desktop widget: `desktop`; launcher provider: `cards`; panels: `dashboard`, `expanded`; service: `service` |
+| Entries | Bar widget: `stat`; desktop widget: `desktop`; launcher provider: `cards`; panels: `dashboard`, `compact`, `expanded`; service: `service` |
 | Launcher Prefix | `/gf` |
 
 ## Requirements
@@ -27,10 +27,11 @@ middle click refreshes it. The panel also opens with:
 
 ```sh
 noctalia msg panel-toggle 8-six/grafana:dashboard
+noctalia msg panel-toggle 8-six/grafana:compact
 noctalia msg panel-toggle 8-six/grafana:expanded
 ```
 
-`expanded` is the same dashboard in a large window in the middle of the screen.
+`compact` shows the values in a narrow column, and what needs more room opens the dashboard. `expanded` is the same dashboard in a large window in the middle of the screen.
 
 1. **Connect.** The first time, the panel asks for the address of your Grafana and how to sign in, and tests it.
 2. **Add cards** with **+**:
@@ -78,6 +79,10 @@ In the launcher, `/gf latency` finds cards and shows their current values, and a
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
+| `layout` | `select` | `summary` | `summary` puts the cards of a single value in a row of tiles, `grid` keeps your order, `compact` opens the narrow panel. |
+| `meter` | `select` | `blocks` | `blocks`, `bars` or `ticks`, also in the `blocks` display of the widget. |
+| `chart` | `select` | `line` | `line` or `columns`, for a single series. |
+| `colors` | `select` | `resources` | `resources` for one per value, `single` or `neutral`, which also replace the colors fixed in Grafana. |
 | `min_refresh_seconds` | `int` | `10` | No card refreshes more often than this, in seconds. |
 | `cache_max_mb` | `int` | `32` | Limit for the responses kept in memory and on disk, in MB. |
 | `sync_check_hours` | `int` | `6` | How often imported cards check their panel in Grafana, in hours. |
@@ -87,11 +92,11 @@ speed of the shell, also while the panel is open. When you change a setting of t
 panel: open it again to see the change. A card can choose its own line style, fill, legend, shares and gauge under
 **Edit**.
 
-![The same cards in three looks](docs/looks.webp)
+![The same cards with other meters, graphs and colors, and in the compact panel](docs/looks.webp)
 
 Colors come from the Noctalia theme, light or dark, and the texts follow its language (English and Portuguese):
 
-![The compact and the large panel in a light theme, in Portuguese](docs/light.webp)
+![The dashboard and the compact panel in a light theme, in Portuguese](docs/light.webp)
 
 Cards:
 
@@ -102,7 +107,7 @@ Cards:
 | `card_outline_color` | `color` | `outline_variant` | The default follows the panel. |
 | `card_background` | `select` | `filled` | `filled`, `soft`, `clear`. How much the cards stand out from the panel. |
 | `card_radius` | `int` | `-1` | In pixels, under the corner scale of the shell. -1 follows the cards of the shell. Up to 40. |
-| `card_gap` | `int` | `-1` | In pixels. -1 follows the shell. Up to 40. |
+| `card_gap` | `int` | `-1` | In pixels. -1 is 10 at the scale of the shell. Up to 40. |
 | `card_padding` | `int` | `-1` | In pixels. -1 follows the cards of the shell. From 4 to 32. |
 | `show_card_age` | `bool` | `false` | Old data is always marked. |
 | `card_actions` | `select` | `hover` | `hover`, `always`. When the buttons of a card show. |
@@ -122,11 +127,11 @@ Charts:
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
-| `palette` | `select` | `theme` | `theme`, `cool`, `warm`, `mono`. For cards that use the colors of the theme. |
+| `palette` | `select` | `theme` | `theme`, `cool`, `warm`, `mono`. For cards that use the colors of the theme, with `colors` as `resources`. |
 | `line_style` | `select` | `smooth` | `smooth`, `linear`, `step`. How the samples are joined. |
 | `line_width` | `int` | `2` | In pixels. From 1 to 5. |
 | `line_fill` | `select` | `single` | `none`, `single`, `all`. Many filled series can hide each other. |
-| `fill_opacity` | `double` | `0.24` | From 0 to 0.8. |
+| `fill_opacity` | `double` | `0.16` | From 0 to 0.8. |
 | `show_grid` | `bool` | `true` | Lines at the values of the axis. |
 | `show_axis` | `bool` | `true` | Values and times around the chart. A range is dragged over the times. |
 | `show_thresholds` | `bool` | `true` | The limits set in Grafana, on charts, gauges and bars. |
@@ -140,7 +145,7 @@ Charts:
 | `column_radius` | `int` | `-1` | In pixels, under the corner scale of the shell. -1 follows the shell. Up to 12. |
 | `show_column_values` | `bool` | `true` | Written above columns wide enough for them. |
 | `pie_style` | `select` | `donut` | `donut`, `bar`. How a pie chart is drawn. |
-| `gauge_style` | `select` | `arc` | `arc`, `ring`. An arc shows the ends of its scale. |
+| `gauge_style` | `select` | `level` | `level`, `arc`, `ring`. A level uses `meter`. An arc shows the ends of its scale. |
 | `show_sparkline` | `bool` | `true` | A small line of the period under single values. |
 | `show_change` | `bool` | `true` | The percentage beside single values. |
 
@@ -150,7 +155,7 @@ Bar widget:
 | --- | --- | --- | --- |
 | `card`, `card2` | `string` | empty | Id (`c-…`) or title of the card. An empty `card` is the first one; `card2` adds a second value. |
 | `series`, `series2` | `int` | `1` | Which series of the card to show. |
-| `display` | `select` | `gauge` | `gauge`, `graph` (a sparkline) or `text`. |
+| `display` | `select` | `blocks` | `blocks`, `gauge` (tubes), `underline`, `graph` (a sparkline) or `text`. |
 | `show_glyph`, `glyph` | `bool`, `glyph` | `true`, `chart-line` | The icon before the values. |
 | `label` | `string` | empty | Short text before the value, on horizontal bars. |
 | `show_unit` | `bool` | `true` | The unit after the value. |

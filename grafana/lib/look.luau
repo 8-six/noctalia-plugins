@@ -4,7 +4,15 @@
 
 local tokens = require("./tokens.luau")
 
+export type Meter = "blocks" | "bars" | "ticks"
+export type Chart = "line" | "columns"
+
 export type Look = {
+  layout: "summary" | "grid" | "compact",
+  meter: Meter,
+  chart: Chart,
+  colors: "resources" | "single" | "neutral",
+
   hasOutline: boolean,
   outlineWidth: number, -- 0 follows the panel's own outline
   outlineColor: string, -- PANEL_OUTLINE follows the panel's own outline
@@ -22,7 +30,7 @@ export type Look = {
   rowHeight: number,
   fillsRows: boolean,
 
-  palette: "theme" | "cool" | "warm" | "mono",
+  palette: "theme" | "cool" | "warm" | "mono" | "single" | "neutral", -- the last two come from `colors`
   lineWidth: number,
   lineStyle: "smooth" | "linear" | "step",
   fill: "none" | "single" | "all",
@@ -40,7 +48,7 @@ export type Look = {
   columnRadius: number,
   hasColumnValues: boolean,
   pie: "donut" | "bar",
-  gauge: "arc" | "ring",
+  gauge: "level" | "arc" | "ring",
   hasSpark: boolean,
   hasDelta: boolean,
 }
@@ -59,12 +67,17 @@ local PANEL_OUTLINE = "outline_variant"
 local FOLLOW = -1 -- the shell's own size
 
 local RULES: { [string]: Rule? } = {
+  layout = { key = "layout", default = "summary", options = { "summary", "grid", "compact" } },
+  meter = { key = "meter", default = "blocks", options = { "blocks", "bars", "ticks" } },
+  chart = { key = "chart", default = "line", options = { "line", "columns" } },
+  colors = { key = "colors", default = "resources", options = { "resources", "single", "neutral" } },
+
   hasOutline = { key = "card_outline", default = true },
   outlineWidth = { key = "card_outline_width", default = 0, low = 0, high = 6 },
   outlineColor = { key = "card_outline_color", default = PANEL_OUTLINE },
   background = { key = "card_background", default = "filled", options = { "filled", "soft", "clear" } },
   corner = { key = "card_radius", default = FOLLOW, token = tokens.RADIUS.xl, low = 0, high = 40 },
-  gap = { key = "card_gap", default = FOLLOW, token = tokens.SPACE.md, low = 0, high = 40 },
+  gap = { key = "card_gap", default = FOLLOW, token = tokens.CARD_GAP, low = 0, high = 40 },
   padding = { key = "card_padding", default = FOLLOW, token = tokens.CARD_PADDING, low = 4, high = 32 },
   hasAge = { key = "show_card_age", default = false },
   cardActions = { key = "card_actions", default = "hover", options = { "hover", "always" } },
@@ -80,7 +93,7 @@ local RULES: { [string]: Rule? } = {
   lineWidth = { key = "line_width", default = 2, low = 1, high = 5 },
   lineStyle = { key = "line_style", default = "smooth", options = { "smooth", "linear", "step" } },
   fill = { key = "line_fill", default = "single", options = { "none", "single", "all" } },
-  fillOpacity = { key = "fill_opacity", default = 0.24, low = 0, high = 0.8 },
+  fillOpacity = { key = "fill_opacity", default = 0.16, low = 0, high = 0.8 },
   hasGrid = { key = "show_grid", default = true },
   hasAxis = { key = "show_axis", default = true },
   hasThresholds = { key = "show_thresholds", default = true },
@@ -94,7 +107,7 @@ local RULES: { [string]: Rule? } = {
   columnRadius = { key = "column_radius", default = FOLLOW, token = tokens.RADIUS.sm, low = 0, high = 12 },
   hasColumnValues = { key = "show_column_values", default = true },
   pie = { key = "pie_style", default = "donut", options = { "donut", "bar" } },
-  gauge = { key = "gauge_style", default = "arc", options = { "arc", "ring" } },
+  gauge = { key = "gauge_style", default = "level", options = { "level", "arc", "ring" } },
   hasSpark = { key = "show_sparkline", default = true },
   hasDelta = { key = "show_change", default = true },
 }
@@ -130,6 +143,10 @@ function M.from(get: (key: string) -> any): Look
 
   for field, rule in RULES do
     look[field] = check(rule, get(rule.key))
+  end
+
+  if look.colors ~= "resources" then
+    look.palette = look.colors
   end
 
   return look

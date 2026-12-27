@@ -37,4 +37,7 @@ check("the same inputs give the same table", looks.forCard(look, own) == mine, t
 check("no choices, no copy", looks.forCard(look, {}) == look, true)
 check("a large chart has a longer legend", looks.detailed(look).legendRows > look.legendRows, true)
 
+check("the palette stays for one color per value", from({ palette = "warm" }).palette, "warm")
+check("fewer colors win over the palette", from({ palette = "warm", colors = "neutral" }).palette, "neutral")
+
 testing.finish()

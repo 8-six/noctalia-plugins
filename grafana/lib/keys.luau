@@ -4,6 +4,7 @@
 
 return table.freeze({
   PANEL_ID = "8-six/grafana:dashboard",
+  COMPACT_ID = "8-six/grafana:compact",
   EXPANDED_ID = "8-six/grafana:expanded",
 
   STATUS = "service.status",
@@ -12,9 +13,9 @@ return table.freeze({
   ACK_PREFIX = "service.ack.",
 
   CMD_PREFIX = "cmd.",
-  CMD_SOURCES = table.freeze({ "panel", "expanded", "launcher" }),
+  CMD_SOURCES = table.freeze({ "panel", "expanded", "compact", "launcher" }),
   HEARTBEAT = "cmd.heartbeat", -- { id, cards, open?, refresh?, t }
 
   PREVIEW = "service.preview", -- { token, state }: unsaved changes, drawn
-  FOCUS = "panel.focus", -- { id, edit?, t }: which card the panel should show
+  FOCUS = "panel.focus", -- { id, edit?, detail?, t }: which card the panel should show
 })
