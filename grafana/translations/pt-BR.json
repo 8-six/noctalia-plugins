@@ -715,11 +715,13 @@
     "zoom_out": "Intervalo anterior"
   },
   "arrange": {
-    "title": "Organizar",
-    "hint": "Arraste um cartão para mover, ou o canto para mudar o tamanho.",
+    "add": "Adicionar cartão",
+    "hint": "Organizar os cartões: arraste para mover, ou o canto para mudar o tamanho",
     "full": "Não há mais espaço na tela.",
+    "grow": "Solte o cartão e o painel cresce.",
     "reset": "Voltar à disposição padrão",
     "done": "Concluir",
-    "grow": "Solte o cartão e o painel cresce."
+    "undo": "Desfazer",
+    "reset_done": "Disposição padrão de volta"
   }
 }

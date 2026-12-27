@@ -13,14 +13,17 @@ local text = require("../ui/text.luau")
 local views = require("./view.luau")
 
 local SPACE, GAP, CONTROL = style.SPACE, style.GAP, style.CONTROL
-local FILTER_WIDTH = 260
+local FILTER_WIDTH, FILTER_PART = 260, 0.45 -- the part is of a narrow card
+local LOAD_LEAST = 560 -- width of a card with room for it
 local ICON = 18
 
 local M = {}
 
-local function toolbar(self: selections.Selection, current: sample.Sample): UiNode
+local function toolbar(self: selections.Selection, current: sample.Sample, width: number): UiNode
+  local load = noctalia.tr("load", { value = format.number(current.processor.load, 2) })
+
   return ui.row({ key = "toolbar", gap = GAP.block, height = CONTROL.md, align = "center" }, {
-    ui.row({ key = "filter", width = FILTER_WIDTH }, {
+    ui.row({ key = "filter", width = math.min(FILTER_WIDTH, width * FILTER_PART) }, {
       ui.input({
         key = `opening{self.opening}`, -- an input owns its text, so a new one starts empty
         flexGrow = 1,
@@ -33,8 +36,7 @@ local function toolbar(self: selections.Selection, current: sample.Sample): UiNo
       }),
     }),
     ui.spacer({ flexGrow = 1 }),
-    text.quiet(noctalia.tr("uptime", { time = format.duration(current.uptimeSeconds) })),
-    text.quiet(noctalia.tr("load", { value = format.number(current.processor.load, 2) })),
+    if width >= LOAD_LEAST then text.quiet(load) else ui.spacer({}),
     ui.segmented({
       key = "kinds",
       options = {
@@ -105,10 +107,11 @@ local function actions(self: selections.Selection, icons: { [string]: string? },
 end
 
 function M.draw(self: selections.Selection, view: views.View, width: number, height: number): UiNode
+  selections.refresh(self)
   local listHeight = layout.inside(height) - CONTROL.md - CONTROL.sm - 2 * SPACE.sm
 
   return style.card({ key = "processes", width = width, height = height, gap = SPACE.sm }, {
-    toolbar(self, view.current),
+    toolbar(self, view.current, layout.inside(width)),
     list.draw(self, view.icons, layout.inside(width), listHeight),
     actions(self, view.icons, view.snapshot),
   })

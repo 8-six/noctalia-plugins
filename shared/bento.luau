@@ -6,6 +6,7 @@ export type Places = { [string]: Place }
 export type Least = { w: number, h: number }
 
 local COLUMNS, MAX_ROWS = 12, 60
+local MOST_IN_LINE = 6
 
 local M = { COLUMNS = COLUMNS, MAX_ROWS = MAX_ROWS }
 
@@ -157,6 +158,24 @@ function M.resize(places: Places, id: string, w: number, h: number, leastOf: (id
   squeeze(resized, id, leastOf)
 
   return settle(resized, id)
+end
+
+-- Cards side by side, as wide as each other as the columns allow.
+function M.line(ids: { string }, h: number): Places
+  local places: Places = {}
+
+  for first = 1, #ids, MOST_IN_LINE do
+    local count = math.min(#ids - first + 1, MOST_IN_LINE)
+    local x = 0
+
+    for i = 0, count - 1 do
+      local w = COLUMNS // count + (if i < COLUMNS % count then 1 else 0)
+      places[ids[first + i]] = { x = x, y = first // MOST_IN_LINE * h, w = w, h = h }
+      x += w
+    end
+  end
+
+  return places
 end
 
 -- Puts a card into the first gap that has room for it.

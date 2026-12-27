@@ -9,11 +9,14 @@ export type Card = { key: string, width: number?, height: number?, gap: number?,
 
 export type Meter = "blocks" | "bars" | "ticks"
 export type Chart = "line" | "columns"
+-- What one card has of its own instead of the settings.
+export type Look = { meter: string?, chart: string?, color: string? }
 export type Role = "processor" | "memory" | "graphics" | "disks" | "received" | "sent"
 type Palette = { [Role]: UiColor }
 
 local MAX_CORNER_SCALE = 2
 local LARGE_TEXT = 1.2
+local SECOND_PART = 0.5 -- of a color, for the second of two directions
 
 local M = {
   SPACE = tokens.SPACE,
@@ -56,7 +59,8 @@ local PALETTES: { [string]: Palette? } = {
 local palette: Palette = PALETTES.resources :: Palette
 local meter: Meter = "blocks"
 local chart: Chart = "line"
-local cornerScale, textScale = 1, 1
+local own: Look = {}
+local cornerScale, textScale, uiScale = 1, 1, 1
 local hasCardBorders = true
 local cardFill = "surface_container"
 
@@ -70,21 +74,37 @@ function M.follow()
   chart = noctalia.getConfig("chart") or "line"
   cornerScale = numberSetting("shell.corner_radius_scale", 0, MAX_CORNER_SCALE)
   textScale = numberSetting("accessibility.font_scale", 0.5, 2.5)
+  uiScale = numberSetting("accessibility.ui_scale", 0.25, 4)
   hasCardBorders = noctalia.getSetting("shell.card_borders") ~= false
   local opacities: { [string]: number? } = tokens.CARD_OPACITY :: any
   cardFill = `surface_container/{opacities[tostring(noctalia.getSetting("shell.panel.transparency_mode"))] or 1}`
 end
 
+-- Draws with the choices of one card.
+function M.using(look: Look, draw: () -> UiNode): UiNode
+  own = look
+  local node = draw()
+  own = {}
+
+  return node
+end
+
 function M.color(role: Role): UiColor
+  local color = own.color
+
+  if color then
+    return if role == "sent" then `{color}/{SECOND_PART}` else color
+  end
+
   return palette[role]
 end
 
 function M.meter(): Meter
-  return meter
+  return own.meter :: Meter? or meter
 end
 
 function M.chart(): Chart
-  return chart
+  return own.chart :: Chart? or chart
 end
 
 function M.radius(token: number): number
@@ -99,6 +119,10 @@ end
 -- A circle or a pill of this height.
 function M.round(height: number): number
   return M.softened(height / 2)
+end
+
+function M.uiScale(): number
+  return uiScale
 end
 
 -- Room for text of this size under the shell's font scale.

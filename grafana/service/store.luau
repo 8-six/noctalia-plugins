@@ -2,7 +2,7 @@
 -- config.json: connections, cards and layout, in noctalia.pluginDataDir(). Secrets never go here.
 -- Writes are atomic: config.json.tmp, then a rename.
 
-local bento = require("../lib/bento.luau")
+local bento = require("../shared/bento.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 

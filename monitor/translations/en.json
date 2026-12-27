@@ -99,5 +99,31 @@
     }
   },
   "cores": "Cores",
-  "all_processes": "All processes"
+  "all_processes": "All processes",
+  "arrange": {
+    "add": "Add a card",
+    "hint": "Arrange the cards: drag them, or resize them by the corner",
+    "full": "No more room on the screen.",
+    "grow": "Release the card and the panel grows.",
+    "reset": "Back to the usual layout",
+    "done": "Done",
+    "undo": "Undo",
+    "reset_done": "Back to the usual layout",
+    "remove": "Remove the card",
+    "removed": "Card removed",
+    "failed": "The layout could not be saved"
+  },
+  "setup": {
+    "title": "Set up the card",
+    "of": "Set up: {card}",
+    "back": "Back",
+    "default": "As in the settings",
+    "chart": "Graph",
+    "meter": "Meter",
+    "color": "Color",
+    "primary": "Primary",
+    "secondary": "Secondary",
+    "tertiary": "Tertiary",
+    "on_surface": "Neutral"
+  }
 }

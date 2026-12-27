@@ -12,7 +12,9 @@ local text = require("../ui/text.luau")
 local title = require("./title.luau")
 
 local GAP = style.GAP
-local BLOCKS, BLOCK_HEIGHT = 44, 14
+local BLOCK_PITCH, BLOCK_HEIGHT = 9, 14
+local LEGEND_HEIGHT = 16
+local GRAPH_LEAST, SWAP_LEAST = 36, 300 -- a height and a width
 local SWATCH, SWATCH_RADIUS = 8, 2.5
 local CACHE = 0.35 -- of the color of the memory in use
 
@@ -26,8 +28,14 @@ local function legend(name: string, color: UiColor, value: string): UiNode
   })
 end
 
--- With a `graphHeight` it also has the graph of the last minutes.
-function M.draw(current: memory.Memory, history: histories.History, graphHeight: number?): UiNode
+function M.height(): number
+  return 2 * GAP.card + title.height() + BLOCK_HEIGHT + style.text(LEGEND_HEIGHT) + 2 * GAP.block
+end
+
+-- What is left of the height is for the graph of the last minutes.
+function M.draw(current: memory.Memory, history: histories.History, width: number, height: number): UiNode
+  local inner = layout.inside(width)
+  local graphHeight = height - M.height() - GAP.block
   local color = style.color("memory")
   local faded = `{color}/{CACHE}`
   local total = current.totalBytes
@@ -35,32 +43,35 @@ function M.draw(current: memory.Memory, history: histories.History, graphHeight:
   local hasSwap = current.swapTotalBytes > 0
   local swap = memory.share(current.swapUsedBytes, current.swapTotalBytes)
 
+  local parts = {
+    legend(noctalia.tr("in_use"), color, format.percent(used)),
+    legend(noctalia.tr("cache"), faded, format.bytes(current.cacheBytes)),
+    ui.spacer({ flexGrow = 1 }),
+  }
+
+  if inner >= SWAP_LEAST then
+    local value = if hasSwap then format.percent(swap) else format.UNKNOWN
+    table.insert(parts, text.quiet(noctalia.tr("swap")))
+    table.insert(parts, text.value(value, { fontSize = style.DENSE, fontWeight = "medium" }))
+  end
+
   local children = {
     title.draw(noctalia.tr("memory"), {
       text.value(`{format.bytes(current.usedBytes)} / {format.bytes(total)}`, { fontWeight = "semibold" }),
-    }),
-    meter.level(BLOCKS, layout.inside(layout.SIDE), BLOCK_HEIGHT, {
+    }, inner),
+    meter.level(inner // BLOCK_PITCH, inner, BLOCK_HEIGHT, {
       { share = used, color = meter.color(used, color) },
       { share = cache, color = faded },
     }),
-    ui.row({ key = "legend", gap = GAP.card, align = "center" }, {
-      legend(noctalia.tr("in_use"), color, format.percent(used)),
-      legend(noctalia.tr("cache"), faded, format.bytes(current.cacheBytes)),
-      ui.spacer({ flexGrow = 1 }),
-      text.quiet(noctalia.tr("swap")),
-      text.value(if hasSwap then format.percent(swap) else format.UNKNOWN, {
-        fontSize = style.DENSE,
-        fontWeight = "medium",
-      }),
-    }),
+    ui.row({ key = "legend", height = style.text(LEGEND_HEIGHT), gap = GAP.card, align = "center" }, parts),
   }
 
-  if graphHeight then
+  if graphHeight >= GRAPH_LEAST then
     table.insert(
       children,
       2,
       chart.draw({
-        width = layout.inside(layout.SIDE),
+        width = inner,
         height = graphHeight,
         points = histories.points(history.memory, 1),
         color = color,
@@ -69,7 +80,7 @@ function M.draw(current: memory.Memory, history: histories.History, graphHeight:
     )
   end
 
-  return style.card({ key = "memory", width = layout.SIDE }, children)
+  return style.card({ key = "memory", width = width, height = height }, children)
 end
 
 return table.freeze(M)

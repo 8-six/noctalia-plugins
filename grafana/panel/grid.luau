@@ -2,6 +2,7 @@
 -- The home screen: cards in rows of equal height, on a grid of twelve.
 
 local arrange = require("./arrange.luau")
+local board = require("../shared/board.luau")
 local cardView = require("./card.luau")
 local context = require("./context.luau")
 local kit = require("../ui/kit.luau")
@@ -22,7 +23,7 @@ type Plan = {
   height: number,
   singles: { Card }, -- in the summary
   before: number, -- how many rows stand above the summary
-  free: arrange.Plan?, -- instead of the rows, once the user arranged the cards
+  free: board.Plan?, -- instead of the rows, once the user arranged the cards
 }
 
 -- A connection whose cards all fail for the same reason.
@@ -137,7 +138,13 @@ local function summaryHeight(self: Panel, singles: { Card }): number
 end
 
 -- The same cards on the free grid, which begins with the rows until the user moves something.
-local function freely(self: Panel, config: types.PublishedConfig, plan: Plan, room: number): Plan
+local function freely(
+  self: Panel,
+  config: types.PublishedConfig,
+  plan: Plan,
+  room: number,
+  actions: cardView.Actions
+): Plan
   local start = arrange.saved(self) or arrange.fromRows(self, plan.singles, plan.rows, plan.heights)
   local banners = 0
 
@@ -145,14 +152,15 @@ local function freely(self: Panel, config: types.PublishedConfig, plan: Plan, ro
     banners += kit.BANNER_HEIGHT + self.look.gap
   end
 
-  local free = arrange.plan(self, inOrder(config), start, M.width(self), room - banners)
+  local size = { width = M.width(self), room = room - banners }
+  local free = arrange.plan(self, inOrder(config), start, size, actions)
   plan.free, plan.height = free, free.height + banners
 
   return plan
 end
 
 -- `room` is what the screen leaves for the grid.
-function M.plan(self: Panel, room: number): Plan
+function M.plan(self: Panel, room: number, actions: cardView.Actions): Plan
   local config, look = self.config, self.look
 
   if config == nil or #config.cards == 0 then
@@ -206,7 +214,7 @@ function M.plan(self: Panel, room: number): Plan
     before = before,
   }
 
-  return if arrange.isActive(self) then freely(self, config, plan, room) else plan
+  return if arrange.isActive(self) then freely(self, config, plan, room, actions) else plan
 end
 
 function M.isEmpty(self: Panel): boolean
@@ -326,7 +334,7 @@ function M.draw(self: Panel, plan: Plan, actions: cardView.Actions): { UiNode }
   end)
 
   if plan.free then
-    table.insert(nodes, arrange.draw(self, plan.free, M.width(self), actions))
+    table.insert(nodes, board.draw(self.board, plan.free))
     return nodes
   end
 

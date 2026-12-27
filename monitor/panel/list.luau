@@ -23,6 +23,7 @@ local CPU_GAP = style.GAP.block
 local ICON, CHEVRON = 18, 12
 local NAME_RESERVE = 60 -- for the icon and the count beside a name
 local BUSY = 0.1
+local PID_LEAST, USER_LEAST = 460, 600 -- widths of a list with room for these columns
 local SMALLEST_SCALE = 0.1 -- the bars compare the rows, and an idle computer keeps them short
 
 local M = {}
@@ -33,9 +34,13 @@ end
 
 -- The name gets the room that the others leave.
 local function columnsFor(width: number): { Column }
-  local columns = { columnOf("pid", style.text(PID), "start") }
+  local columns: { Column } = {}
 
-  if not style.isTextLarge() then
+  if width >= PID_LEAST then
+    table.insert(columns, columnOf("pid", style.text(PID), "start"))
+  end
+
+  if width >= USER_LEAST and not style.isTextLarge() then
     table.insert(columns, columnOf("user", style.text(USER), "start"))
     table.insert(columns, columnOf("threads", style.text(THREADS), "end"))
   end

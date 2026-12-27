@@ -2,7 +2,7 @@
 -- What the panel can do to a card.
 
 local apps = require("./app.luau")
-local bento = require("../lib/bento.luau")
+local bento = require("../shared/bento.luau")
 local cache = require("./cache.luau")
 local cardlib = require("../lib/card.luau")
 local importer = require("./importer.luau")

@@ -36,7 +36,7 @@ under({ ["accessibility.ui_scale"] = 1.5, ["accessibility.font_scale"] = 1.5 })
 check("the UI scale is left to the host", { style.radius(style.RADIUS.md), style.SPACE.md }, { 6, 12 })
 check("the font scale of a text is left to the host", style.TYPE.title, 16)
 check("room for text follows the font scale", style.text(20), 30)
-check("the screen is measured in what a plugin draws in", style.fromScreen(1500), 1000)
+check("the scale of the interface comes from the shell", style.uiScale(), 1.5)
 
 under({}, 1.2)
 check("the plugin's own text scale names every size", { style.TYPE.body or 0, style.TYPE.caption }, { 17, 15.5 })

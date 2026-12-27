@@ -3,7 +3,7 @@
 
 local testing = require("../../.tools/testing.luau")
 
-local motion = require("../ui/motion.luau")
+local motion = require("../motion.luau")
 
 local check = testing.check
 

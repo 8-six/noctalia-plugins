@@ -16,7 +16,7 @@ there, or choose another of the four panels.
 
 - The shell's own monitor, `[system.monitor]`, which is on by default.
 - `cat`, `getconf`, `kill`, `ps` and `sh`, which every distribution has. `ps` is the one of procps.
-- Room for the panel, before the scale of the interface: 960 × 620, or 1268 × 750 for the console.
+- Room for the panel, before the scale of the interface: 960 × 650, or 1268 × 790 for the console.
 
 ## Usage
 
@@ -46,6 +46,20 @@ In a list of processes:
   its processes.
 - Delete does the same as **End** when you press it twice.
 
+### Arranging the cards
+
+The button at the right of the header, in every panel but the compact one, shows the cards on a grid of 12 columns:
+
+- Drag a card to move it, or its lower right corner to change its size. The others make room, and the panel grows with
+  them until it is as tall as the screen allows.
+- Point at a card for its two buttons. The gear gives it a graph, meter and color of its own, in place of those in the
+  settings. The trash removes it, and **+** brings it back.
+- The arrow puts back the usual layout. **Undo**, in the header, takes back that or a removal.
+
+Each panel has its own layout.
+
+![Arranging the cards, with the pointer over the one of the processor](docs/arrange.webp)
+
 ## Settings
 
 | Setting | Type | Default | Description |
@@ -67,4 +81,5 @@ In a list of processes:
 - A process of another user does not end, and a notification says so.
 - The list needs a fraction of the 25 ms the shell gives a script: 9 ms for 300 processes and 22 ms for 800, on a server at
   2.3 GHz. Past that, the list stops and the rest goes on.
-- The plugin reads `/proc` and `/sys/block`. It writes nothing and does not use the network.
+- The plugin reads `/proc` and `/sys/block`. It writes only the layout of each panel, in its data
+  folder, and does not use the network.

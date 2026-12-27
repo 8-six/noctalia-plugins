@@ -19,7 +19,7 @@ skill := justfile_directory() / '.agents/skills/noctalia-plugins'
 
 # Check everything but the Go code
 [parallel]
-check: fmt-check lint types translations test
+check: fmt-check lint types translations test shared-check
 
 # Check the Go code, as CI does
 [working-directory('headphones/headphonesd')]
@@ -40,6 +40,18 @@ fmt-check:
 # Lint the Luau code
 lint:
     {{ selene }} .
+
+# Copy `shared/` into the plugins that use it: Noctalia installs only the folder of a plugin
+shared:
+    for folder in */shared; do
+        cp shared/*.luau "$folder/"
+    done
+
+# Compare those copies with `shared/`
+shared-check:
+    for folder in */shared; do
+        diff --recursive --exclude=tests shared "$folder" || { echo 'run `just shared`' >&2; exit 1; }
+    done
 
 # Create a plugin from the template
 new name:

@@ -39,14 +39,15 @@ noctalia msg panel-toggle 8-six/grafana:expanded
      units, thresholds and transformations of the panel.
    - **Write a query**: choose a data source, write SQL, PromQL or another language, run it and choose how to draw it:
      lines, columns, stat, gauge, bars, donut or table.
-3. **Arrange.** Drag a card by its handle to move it, by its right edge to make it wider and by its bottom edge to make the
-   row taller. The compact and the large panel keep their own widths. The ⋮ menu has everything else, and a deleted card
-   can be undone.
+3. **Arrange** with the button in the header. On a grid of 12 columns, drag a card to move it, or its lower right corner to
+   change its size: the others make room, and the panel grows with them until it is as tall as the screen allows. Point at
+   a card for its gear and its trash, and **Undo** appears in the header. The arrow puts back the usual layout. The compact
+   panel has no grid. Until you arrange them, the right and the lower edge of a card change its size too.
 4. **Set up the panel** with the gear: the number of columns, the large panel, the connections and the settings below.
 
 The panel is as tall as its cards, and `panel_height` sets what happens at the edge of the screen.
 
-![Making a card wider, the menu of a card, and dragging over a chart to zoom](docs/arrange.webp)
+![Arranging the cards, the menu of a card, and dragging over a chart to zoom](docs/arrange.webp)
 
 ### Charts
 
@@ -136,7 +137,7 @@ Charts:
 | `show_axis` | `bool` | `true` | Values and times around the chart. A range is dragged over the times. |
 | `show_thresholds` | `bool` | `true` | The limits set in Grafana, on charts, gauges and bars. |
 | `show_points` | `bool` | `false` | Marks each sample when they are far enough apart. |
-| `legend` | `select` | `top` | `top`, `bottom`, `hidden`. A chart with one series shows its value instead. |
+| `legend` | `select` | `bottom` | `top`, `bottom`, `hidden`. On one line if it fits. A chart with one series shows its value instead. |
 | `legend_rows` | `int` | `2` | At most. The chart always keeps its share of the card. From 1 to 6. |
 | `legend_value` | `select` | `last` | `last`, `min`, `max`, `none`. Left out when that lets more series show. |
 | `tooltip` | `select` | `all` | `all`, `single`, `none`. What shows when you point at a chart. |

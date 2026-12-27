@@ -16,7 +16,7 @@ local interaction = require("../lib/interaction.luau")
 local keys = require("../lib/keys.luau")
 local kit = require("../ui/kit.luau")
 local looks = require("../lib/look.luau")
-local motion = require("../ui/motion.luau")
+local motion = require("../shared/motion.luau")
 local options = require("./options.luau")
 local resize = require("./resize.luau")
 local style = require("../ui/style.luau")
@@ -260,7 +260,7 @@ local function gridRoom(self: Panel): number
     taken += kit.BANNER_HEIGHT + style.SPACE.md
   end
 
-  if self.snack then
+  if self.source == "compact" and self.snack then
     taken += kit.BANNER_HEIGHT + style.SPACE.md
   end
 
@@ -270,7 +270,7 @@ end
 local function drawGrid(self: Panel, actions: cardView.Actions): UiNode
   local isRevealing = noctalia.nowMs() < self.revealUntil
   local room = gridRoom(self)
-  local plan = grid.plan(self, room)
+  local plan = grid.plan(self, room, actions)
   self.isScrolling = plan.height > room
 
   local revealKey = if isRevealing then self.revealKey else nil
@@ -436,7 +436,8 @@ local function draw(self: Panel, known: { [string]: Screen? })
       translateX = motion.value(self.animator, "view:x", 0, motion.SPATIAL),
     }, { content })
   )
-  local snack = chrome.snack(self)
+  -- The other panels say it in their header.
+  local snack = if self.source == "compact" then chrome.snack(self) else nil
 
   if snack then
     table.insert(children, snack)

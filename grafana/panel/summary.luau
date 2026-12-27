@@ -81,6 +81,7 @@ local function shareOf(value: headline.Headline?, isScaled: boolean): number?
   return if value and isScaled then value.progress else nil
 end
 
+export type Size = { width: number, height: number }
 type Foot = { width: number, height: number, color: string }
 
 local function tileFoot(self: Panel, value: headline.Headline?, isScaled: boolean, foot: Foot): UiNode
@@ -114,7 +115,8 @@ local function failure(state: types.CardState?): string?
   return if state and state.status == "error" then text.errorTitle(state.errorKind) else nil
 end
 
-function M.tile(self: Panel, card: Card, index: number, width: number, height: number, open: Open): UiNode
+function M.tile(self: Panel, card: Card, index: number, size: Size, open: Open): UiNode
+  local width, height = size.width, size.height
   local look, state = self.look, self.states[card.id]
   local values = headline.list(state, MOST_VALUES)
   local isScaled = SCALED[kindOf(self, card)] == true
@@ -123,18 +125,19 @@ function M.tile(self: Panel, card: Card, index: number, width: number, height: n
   local detail = if value and #values > 1
     then ui.label({ text = value.name, fontSize = TYPE.dense, color = "on_surface_variant", maxLines = 1 })
     else (if value and look.hasDelta then readouts.delta(value.first, value.value) else nil)
+  local hasDetail = detail ~= nil and inner >= DETAIL_LEAST and not style.isTextLarge()
   local words = {
     ui.label({
       text = cards.title(card),
       fontSize = TYPE.caption,
       fontWeight = "semibold",
       maxLines = 1,
-      maxWidth = if detail and inner >= DETAIL_LEAST then inner * 0.62 else inner,
+      maxWidth = if hasDetail then inner * 0.62 else inner,
     }),
     ui.spacer({ flexGrow = 1 }),
   }
 
-  if detail and inner >= DETAIL_LEAST and not style.isTextLarge() then
+  if detail and hasDetail then
     table.insert(words, detail)
   end
 
@@ -199,7 +202,10 @@ function M.tiles(self: Panel, list: { Card }, width: number, open: Open): UiNode
     local nodes: { UiNode } = {}
 
     for i = first, first + count - 1 do
-      table.insert(nodes, M.tile(self, list[i], i, (width - (count - 1) * gap) / count, M.tileHeight(self), open))
+      table.insert(
+        nodes,
+        M.tile(self, list[i], i, { width = (width - (count - 1) * gap) / count, height = M.tileHeight(self) }, open)
+      )
     end
 
     table.insert(rows, ui.row({ key = `tiles{first}`, gap = gap }, nodes))

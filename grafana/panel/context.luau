@@ -1,14 +1,15 @@
 --!strict
 -- What every screen of the panel shares. The compact and the expanded panel each run their own copy.
 
-local bento = require("../lib/bento.luau")
+local bento = require("../shared/bento.luau")
+local board = require("../shared/board.luau")
 local cmd = require("../lib/cmd.luau")
 local interaction = require("../lib/interaction.luau")
 local keys = require("../lib/keys.luau")
 local layout = require("../lib/layout.luau")
 local looks = require("../lib/look.luau")
-local motion = require("../ui/motion.luau")
-local planedrag = require("../ui/planedrag.luau")
+local motion = require("../shared/motion.luau")
+local screen = require("../shared/screen.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local tokens = require("../lib/tokens.luau")
@@ -27,24 +28,8 @@ export type Sizing = {
   isPushing: boolean,
 }
 
--- A card being dragged to another cell, or resized by its corner.
-export type Holding = {
-  id: string,
-  isResizing: boolean,
-  axis: planedrag.Axis, -- the one to hear next
-  from: { x: number?, y: number? }, -- where the pointer began
-  moved: { x: number, y: number },
-  base: bento.Places,
-  draft: bento.Places,
-  rows: number, -- on screen since it began, and the limit of the draft
-  isTallest: boolean, -- the panel cannot grow past those rows
-  isBlocked: boolean, -- where the pointer is, the cards would not fit
-  isSaving: boolean?,
-}
-
 export type Panel = {
-  isArranging: boolean,
-  holding: Holding?,
+  board: board.Board,
   menuFor: string?, -- the card whose menu is open
   hoveredCard: string?,
   source: Source,
@@ -87,7 +72,7 @@ type CardUi = {
 
 type Outline = { color: string, width: number }
 
-type Snack = {
+export type Snack = {
   message: string,
   isError: boolean,
   untilMs: number,
@@ -109,40 +94,11 @@ local PREVIEW_DELAY_MS = 450
 local PADDING = 2 * tokens.PANEL_PADDING -- the host's own, on both sides
 local REVEAL_MS = 2500
 local LINGER_MS = 700 -- the edges of a card hide its hover, so it stays lit for a moment
-local SCREEN_MARGIN = 96 -- the bar, its gap and the margin the host keeps
-local FALLBACK_SCREEN = { width = 1920, height = 1080 }
-local SIDE_MARGIN = 16 -- the least the host leaves beside a panel
+local FALLBACK_HEIGHT = 1080 -- until the settings are read
 
 local REVEAL, CHART = "reveal", "chart"
 
 local M = { CHART = CHART }
-
-function M.new(source: Source, isExpanded: boolean, width: number): Panel
-  return {
-    isArranging = false,
-    source = source,
-    isExpanded = isExpanded,
-    fullWidth = width - PADDING,
-    width = width - PADDING,
-    isOpen = false,
-    isDirty = false,
-    view = "grid",
-    config = noctalia.state.get(keys.CONFIG),
-    status = noctalia.state.get(keys.STATUS),
-    states = {},
-    watched = {},
-    queue = cmd.new(source),
-    animator = motion.new(),
-    cards = {},
-    look = looks.read(),
-    outline = { color = "outline_variant", width = style.LINE },
-    maxHeight = FALLBACK_SCREEN.height - SCREEN_MARGIN - PADDING,
-    isScrolling = false,
-    edgesRestUntil = 0,
-    revealUntil = 0,
-    revision = 0,
-  }
-end
 
 -- Asks for one draw on the next frame, however many things changed.
 function M.invalidate(self: Panel)
@@ -152,16 +108,6 @@ function M.invalidate(self: Panel)
 
   self.isDirty = true
   panel.setNeedsFrameTick(true)
-end
-
-local function screenSize(): { width: number, height: number }
-  for _, output in noctalia.outputs() do
-    if output.focused then
-      return { width = output.width, height = output.height }
-    end
-  end
-
-  return FALLBACK_SCREEN
 end
 
 local function isSameLook(a: any, b: any): boolean
@@ -197,12 +143,10 @@ function M.readLook(self: Panel)
     self.outline.color = "outline_variant"
   end
 
-  local screen = screenSize()
-  local limit = if self.look.panelHeight == "fixed"
-    then self.look.maxHeight
-    else style.fromScreen(screen.height - SCREEN_MARGIN)
+  local room = screen.room(style.uiScale())
+  local limit = if self.look.panelHeight == "fixed" then self.look.maxHeight else room.height
   self.maxHeight = limit - PADDING
-  self.width = math.min(self.fullWidth, style.fromScreen(screen.width - 2 * SIDE_MARGIN) - PADDING)
+  self.width = math.min(self.fullWidth, room.width - PADDING)
 end
 
 -- The compact panel has no room for the other screens: the dashboard shows them.
@@ -360,6 +304,54 @@ function M.send(self: Panel, op: string, args: any?, onReply: ((types.Reply) -> 
 
     M.invalidate(self)
   end)
+end
+
+local function savePlaces(self: Panel, places: bento.Places, onSaved: () -> ())
+  M.send(self, "layout.arrange", { places = places, isWide = self.isExpanded }, function(reply)
+    onSaved()
+
+    if not reply.ok then
+      M.sayFailure(self, reply)
+    end
+  end)
+end
+
+function M.new(source: Source, isExpanded: boolean, width: number): Panel
+  local animator = motion.new()
+  local self: Panel
+
+  local arranged = board.new(animator, function()
+    M.invalidate(self)
+  end, function(places, onSaved)
+    savePlaces(self, places, onSaved)
+  end)
+
+  self = {
+    board = arranged,
+    source = source,
+    isExpanded = isExpanded,
+    fullWidth = width - PADDING,
+    width = width - PADDING,
+    isOpen = false,
+    isDirty = false,
+    view = "grid",
+    config = noctalia.state.get(keys.CONFIG),
+    status = noctalia.state.get(keys.STATUS),
+    states = {},
+    watched = {},
+    queue = cmd.new(source),
+    animator = animator,
+    cards = {},
+    look = looks.read(),
+    outline = { color = "outline_variant", width = style.LINE },
+    maxHeight = FALLBACK_HEIGHT,
+    isScrolling = false,
+    edgesRestUntil = 0,
+    revealUntil = 0,
+    revision = 0,
+  }
+
+  return self
 end
 
 -- Click once to arm, again to run.

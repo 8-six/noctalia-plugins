@@ -19,6 +19,8 @@ which checks you could not run.
 
 - The folder has the name after the `/` of the id: `8-six/grafana` lives in `grafana/`. Everything in it ships to users.
   Mock servers and other test data go to `fixtures/` in the `noctalia-plugins` skill.
+- What two plugins share lives in `shared/`, with its tests. Noctalia installs only the folder of a plugin, so each one has
+  a copy: edit the original, then run `just shared`.
 - Write in English. Text that users read goes to `translations/`, with `en.json` as the source.
 - Bump `version` in `plugin.toml` with every change that users receive. `grafana/service.luau` repeats it in `VERSION`.
 - CI writes `catalog.toml`. Leave it out of your commits.

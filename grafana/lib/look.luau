@@ -98,7 +98,7 @@ local RULES: { [string]: Rule? } = {
   hasAxis = { key = "show_axis", default = true },
   hasThresholds = { key = "show_thresholds", default = true },
   hasPoints = { key = "show_points", default = false },
-  legend = { key = "legend", default = "top", options = { "top", "bottom", "hidden" } },
+  legend = { key = "legend", default = "bottom", options = { "top", "bottom", "hidden" } },
   legendRows = { key = "legend_rows", default = 2, low = 1, high = 6 },
   legendValue = { key = "legend_value", default = "last", options = { "last", "min", "max", "none" } },
   tooltip = { key = "tooltip", default = "all", options = { "all", "single", "none" } },

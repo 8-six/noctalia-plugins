@@ -7,6 +7,7 @@ local columnchart = require("./columnchart.luau")
 local interaction = require("../lib/interaction.luau")
 local looks = require("../lib/look.luau")
 local palette = require("./palette.luau")
+local plot = require("./plot.luau")
 local readouts = require("./readouts.luau")
 local style = require("./style.luau")
 local text = require("./text.luau")
@@ -34,15 +35,15 @@ type Entry = {
   first: number?,
 }
 
--- How the entries share the width.
-type Grid = { columns: number, rows: number, width: number, hasValues: boolean }
+-- How the entries share the width. On a single line each has a width of its own.
+type Grid = { columns: number, rows: number, width: number, hasValues: boolean, widths: { number }? }
 
 local ENTRY_WIDTH, NARROW_ENTRY_WIDTH, ENTRY_HEIGHT = 148, 84, 18
 local HEADLINE_HEIGHT = 28
 local SWATCH, SWATCH_RADIUS = 8, 2.5
 local NAME_GAP = 6
 local VALUE_ROOM = 64
-local GAP = style.SPACE.sm
+local GAP, LINE_GAP = style.SPACE.sm, style.SPACE.lg
 local MAX_ENTRY_WIDTH = 220
 local REST_WIDTH = 48 -- of "+N"
 local LEAST_NAMES = 3 -- with fewer than this, names matter more than values
@@ -79,40 +80,8 @@ local function gridOf(props: Props, count: number, entryWidth: number, hasValues
   }
 end
 
--- Values are dropped when that lets more series show.
-local function bestGrid(props: Props, count: number): Grid
-  local hasValues = props.look.legendValue ~= "none"
-  local wide =
-    gridOf(props, count, if hasValues then style.text(ENTRY_WIDTH) else style.text(NARROW_ENTRY_WIDTH), hasValues)
-
-  if not hasValues or wide.columns * wide.rows >= count then
-    return wide
-  end
-
-  local narrow = gridOf(props, count, style.text(NARROW_ENTRY_WIDTH), false)
-
-  return if narrow.columns * narrow.rows >= count or wide.columns * wide.rows < LEAST_NAMES then narrow else wide
-end
-
 local function countOf(model: Model): number
   return #(model.series or {}) + (if model.columns then #model.columns.groups else 0) + (model.hiddenSeries or 0)
-end
-
--- A chart of one series always keeps its number: it is what the card is about.
-function M.height(props: Props): number
-  local count = countOf(props.model)
-
-  if count <= 1 then
-    return style.text(HEADLINE_HEIGHT)
-  end
-
-  if props.look.legend == "hidden" then
-    return 0
-  end
-
-  local rows = bestGrid(props, count).rows
-
-  return rows * style.text(ENTRY_HEIGHT) + (rows - 1) * GAP
 end
 
 function M.isHeadline(model: Model): boolean
@@ -168,6 +137,80 @@ local function entriesOf(props: Props): { Entry }
   return entries
 end
 
+local function shownValue(entry: Entry, kind: string): number?
+  if kind == "min" then
+    return entry.min
+  end
+
+  return if kind == "max" then entry.max else entry.value
+end
+
+local function valueText(props: Props, entry: Entry): string
+  return text.value(shownValue(entry, props.look.legendValue), entry.unit, props.model.decimals)
+end
+
+-- All the entries side by side, or nil when they do not fit.
+local function lineOf(props: Props, entries: { Entry }, hasValues: boolean): Grid?
+  local widths: { number } = {}
+  local taken = (#entries - 1) * LINE_GAP
+
+  for i, entry in entries do
+    local width = SWATCH + NAME_GAP + plot.textWidth(entry.name, style.TYPE.dense)
+
+    if hasValues then
+      width += NAME_GAP + plot.textWidth(valueText(props, entry), style.TYPE.dense)
+    end
+
+    widths[i] = width
+    taken += width
+  end
+
+  return if taken <= props.width
+    then { columns = #entries, rows = 1, width = 0, hasValues = hasValues, widths = widths }
+    else nil
+end
+
+-- One line if the entries fit, then a few lines in columns. Values are dropped when that lets more series show.
+local function bestGrid(props: Props, count: number): Grid
+  local hasValues = props.look.legendValue ~= "none"
+  local entries = entriesOf(props)
+  local isWhole = #entries == count
+  local line = if isWhole then lineOf(props, entries, hasValues) else nil
+
+  if line then
+    return line
+  end
+
+  local wide =
+    gridOf(props, count, if hasValues then style.text(ENTRY_WIDTH) else style.text(NARROW_ENTRY_WIDTH), hasValues)
+
+  if not hasValues or wide.columns * wide.rows >= count then
+    return wide
+  end
+
+  local short = if isWhole then lineOf(props, entries, false) else nil
+  local narrow = short or gridOf(props, count, style.text(NARROW_ENTRY_WIDTH), false)
+
+  return if narrow.columns * narrow.rows >= count or wide.columns * wide.rows < LEAST_NAMES then narrow else wide
+end
+
+-- A chart of one series always keeps its number: it is what the card is about.
+function M.height(props: Props): number
+  local count = countOf(props.model)
+
+  if count <= 1 then
+    return style.text(HEADLINE_HEIGHT)
+  end
+
+  if props.look.legend == "hidden" then
+    return 0
+  end
+
+  local rows = bestGrid(props, count).rows
+
+  return rows * style.text(ENTRY_HEIGHT) + (rows - 1) * GAP
+end
+
 local function headline(props: Props, source: Entry, tween: readouts.Tween): UiNode
   local model = props.model
   local isTotal = model.columns ~= nil and not string.find(source.unit or "", "^percent")
@@ -192,15 +235,8 @@ local function headline(props: Props, source: Entry, tween: readouts.Tween): UiN
   )
 end
 
-local function shownValue(entry: Entry, kind: string): number?
-  if kind == "min" then
-    return entry.min
-  end
-
-  return if kind == "max" then entry.max else entry.value
-end
-
 local function chip(props: Props, source: Entry, index: number, grid: Grid): UiNode
+  local own = if grid.widths then grid.widths[index] else nil
   local state, events = props.state, props.events
   local isFocused = state.focus == index
   local children = {
@@ -209,7 +245,9 @@ local function chip(props: Props, source: Entry, index: number, grid: Grid): UiN
       text = source.name,
       fontSize = style.TYPE.dense,
       color = if isFocused or state.hint == index then "on_surface" else "on_surface_variant",
-      maxWidth = grid.width - SWATCH - 2 * NAME_GAP - (if grid.hasValues then style.text(VALUE_ROOM) else 0),
+      maxWidth = if own
+        then nil
+        else grid.width - SWATCH - 2 * NAME_GAP - (if grid.hasValues then style.text(VALUE_ROOM) else 0),
       maxLines = 1,
     }),
   }
@@ -218,7 +256,7 @@ local function chip(props: Props, source: Entry, index: number, grid: Grid): UiN
     table.insert(
       children,
       ui.label({
-        text = text.value(shownValue(source, props.look.legendValue), source.unit, props.model.decimals),
+        text = valueText(props, source),
         fontSize = style.TYPE.dense,
         fontWeight = "medium",
       })
@@ -227,7 +265,7 @@ local function chip(props: Props, source: Entry, index: number, grid: Grid): UiN
 
   return ui.row({
     key = `entry{index}`,
-    width = grid.width,
+    width = own or grid.width,
     height = style.text(ENTRY_HEIGHT),
     gap = NAME_GAP,
     align = "center",
@@ -301,7 +339,7 @@ function M.draw(props: Props, tween: readouts.Tween): UiNode
       table.insert(chips, rest(entries, shown, total))
     end
 
-    table.insert(rows, ui.row({ key = `entries{first}`, gap = GAP }, chips))
+    table.insert(rows, ui.row({ key = `entries{first}`, gap = if grid.widths then LINE_GAP else GAP }, chips))
   end
 
   return ui.column({ key = "legend", gap = GAP }, rows)

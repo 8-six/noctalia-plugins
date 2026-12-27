@@ -9,7 +9,7 @@ local GAP = style.GAP.block
 local SIDE = 430
 local BODY = 520
 
-local M = { WIDTH = WIDTH, GAP = GAP, SIDE = SIDE, MAIN = WIDTH - SIDE - GAP }
+local M = { HEADER = style.CONTROL.sm, WIDTH = WIDTH, GAP = GAP, SIDE = SIDE, MAIN = WIDTH - SIDE - GAP }
 
 -- Of what is under the processor.
 function M.bodyHeight(): number

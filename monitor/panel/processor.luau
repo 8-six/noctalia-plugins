@@ -16,8 +16,9 @@ local CORES_WIDTH = 420
 local CORE_HEIGHT = 23
 local CORE_NUMBER, CORE_PERCENT = 16, 32
 local BLOCK_PITCH, BLOCK_HEIGHT = 9, 10
-local CHART_MIN = 132
+local CHART_MIN, CHART_LEAST_WIDTH = 132, 180
 local GIGA = 1000
+local MODEL = 260 -- how wide its name can be
 
 local M = {}
 
@@ -62,16 +63,28 @@ local function coreColumns(cores: { number }, columns: number, rows: number): Ui
   return ui.row({ key = "cores", gap = SPACE.lg, align = "start" }, nodes)
 end
 
-function M.draw(processor: sample.Processor, history: histories.History): UiNode
+-- What the card needs besides its graph.
+local function chrome(): number
+  return 2 * GAP.card + title.height() + GAP.block
+end
+
+function M.height(cores: number): number
+  local rows = math.ceil(cores / columnCount(cores))
+  return chrome() + math.max(rows * style.text(CORE_HEIGHT), CHART_MIN)
+end
+
+-- The cores go when there is no room for all of them beside the graph.
+function M.draw(processor: sample.Processor, history: histories.History, width: number, height: number): UiNode
   local columns = columnCount(#processor.cores)
   local rows = math.ceil(#processor.cores / columns)
-  local width = layout.inside(layout.WIDTH) - CORES_WIDTH - GAP.group
-  local height = math.max(rows * style.text(CORE_HEIGHT), CHART_MIN)
+  local inner, room = layout.inside(width), height - chrome()
+  local beside = inner - CORES_WIDTH - GAP.group
+  local hasCores = beside >= CHART_LEAST_WIDTH and rows * style.text(CORE_HEIGHT) <= room
   local megahertz = processor.megahertz
 
-  return style.card({ key = "processor" }, {
+  return style.card({ key = "processor", width = width, height = height }, {
     title.draw(noctalia.tr("processor"), {
-      text.quiet(processor.model),
+      text.quiet(processor.model, { maxWidth = MODEL }),
       text.quiet(if megahertz then `{format.number(megahertz / GIGA, 1)} GHz` else ""),
       text.quiet(format.degrees(processor.celsius)),
       text.value(format.percent(processor.use), {
@@ -79,16 +92,16 @@ function M.draw(processor: sample.Processor, history: histories.History): UiNode
         fontWeight = "bold",
         color = meter.color(processor.use, style.color("processor")),
       }),
-    }),
+    }, inner),
     ui.row({ key = "body", gap = GAP.group, align = "start" }, {
       chart.draw({
-        width = width,
-        height = height,
+        width = if hasCores then beside else inner,
+        height = room,
         points = histories.points(history.processor, 1),
         color = style.color("processor"),
         hasGrid = true,
       }),
-      coreColumns(processor.cores, columns, rows),
+      if hasCores then coreColumns(processor.cores, columns, rows) else ui.spacer({}),
     }),
   })
 end

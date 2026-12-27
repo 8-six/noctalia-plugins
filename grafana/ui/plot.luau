@@ -6,7 +6,7 @@ local cell = require("./cell.luau")
 local interaction = require("../lib/interaction.luau")
 local looks = require("../lib/look.luau")
 local palette = require("./palette.luau")
-local stack = require("./stack.luau")
+local stack = require("../shared/stack.luau")
 local style = require("./style.luau")
 local text = require("./text.luau")
 local tokens = require("../lib/tokens.luau")
@@ -55,12 +55,13 @@ local FOOTER = CAPTION_HEIGHT + style.SPACE.xs
 
 local M = {}
 
-function M.textWidth(label: string): number
+-- `size` is of the smallest text unless it is given.
+function M.textWidth(label: string, size: number?): number
   local _, wide = string.gsub(label, WIDE_CHARACTERS, "")
   local _, narrow = string.gsub(label, NARROW_CHARACTERS, "")
   local rest = (utf8.len(label) or #label) - wide - narrow
 
-  return math.ceil((wide * WIDE + narrow * NARROW + rest * NORMAL) * style.text(tokens.TYPE.mini))
+  return math.ceil((wide * WIDE + narrow * NARROW + rest * NORMAL) * style.text(size or tokens.TYPE.mini))
 end
 
 -- Room for the times or the names under the plot.

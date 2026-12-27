@@ -3,7 +3,7 @@
 
 local testing = require("../../.tools/testing.luau")
 
-local bento = require("../lib/bento.luau")
+local bento = require("../bento.luau")
 
 local check = testing.check
 
@@ -50,5 +50,9 @@ check(
 
 local clashing = bento.normalize({ a = place(0, 0, 6, 4), b = place(3, 2, 6, 4) }) :: bento.Places
 check("and cards that overlap are separated", { clashing.a.y, clashing.b.y }, { 0, 4 })
+
+local line = bento.line({ "a", "b", "c", "d", "e" }, 2)
+check("a line uses all the columns", { line.a.w, line.b.x, line.c.w, line.e.x + line.e.w }, { 3, 3, 2, 12 })
+check("and a seventh card begins another", bento.line({ "a", "b", "c", "d", "e", "f", "g" }, 2).g, place(0, 2, 12, 2))
 
 testing.finish()

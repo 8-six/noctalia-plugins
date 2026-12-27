@@ -1,23 +1,27 @@
 --!strict
 -- [[panel]] A graph for each resource.
 
-local apps = require("./panel/app.luau")
+local dashboards = require("./panel/dashboard.luau")
 local graphs = require("./panel/graphs.luau")
 
-local app = apps.new("graphs", graphs.draw)
+local dashboard = dashboards.new("graphs", graphs.design)
 
 function onOpen()
-  apps.open(app)
+  dashboards.open(dashboard)
 end
 
 function onClose()
-  apps.close(app)
+  dashboards.close(dashboard)
 end
 
 function onExit()
-  apps.close(app)
+  dashboards.close(dashboard)
 end
 
 function onConfigChanged()
-  apps.follow(app)
+  dashboards.follow(dashboard)
+end
+
+function onFrameTick(deltaMs: any)
+  dashboards.frame(dashboard, tonumber(deltaMs) or 16)
 end

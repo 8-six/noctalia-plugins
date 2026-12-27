@@ -3,7 +3,7 @@
 # folder, edited from the panel: a plugin cannot write its own settings.
 id = "8-six/grafana"
 name = "Grafana"
-version = "2.6.0"
+version = "2.7.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -324,7 +324,7 @@ key = "legend"
 type = "select"
 label_key = "settings.legend.label"
 description_key = "settings.legend.description"
-default = "top"
+default = "bottom"
 options = [
   { value = "top", label_key = "settings.legend.options.top" },
   { value = "bottom", label_key = "settings.legend.options.bottom" },

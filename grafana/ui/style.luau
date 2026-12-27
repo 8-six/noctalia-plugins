@@ -101,9 +101,8 @@ function M.text(size: number): number
   return math.ceil(size * math.max(1, textScale))
 end
 
--- Pixels of the screen in the units a plugin draws in.
-function M.fromScreen(pixels: number): number
-  return pixels / uiScale
+function M.uiScale(): number
+  return uiScale
 end
 
 function M.hasCardBorders(): boolean

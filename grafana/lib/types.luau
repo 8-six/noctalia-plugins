@@ -1,7 +1,7 @@
 --!strict
 -- Shared record types. Requiring this module only brings the types in.
 
-local bento = require("./bento.luau")
+local bento = require("../shared/bento.luau")
 
 export type Step = { value: number?, color: string }
 

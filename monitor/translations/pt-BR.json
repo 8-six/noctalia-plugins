@@ -99,5 +99,31 @@
     }
   },
   "cores": "Núcleos",
-  "all_processes": "Todos os processos"
+  "all_processes": "Todos os processos",
+  "arrange": {
+    "add": "Adicionar cartão",
+    "hint": "Organizar os cartões: arraste para mover, ou o canto para mudar o tamanho",
+    "full": "Não há mais espaço na tela.",
+    "grow": "Solte o cartão e o painel cresce.",
+    "reset": "Voltar à disposição padrão",
+    "done": "Concluir",
+    "undo": "Desfazer",
+    "reset_done": "Disposição padrão de volta",
+    "remove": "Remover o cartão",
+    "removed": "Cartão removido",
+    "failed": "Não foi possível salvar a disposição"
+  },
+  "setup": {
+    "title": "Configurar o cartão",
+    "of": "Configurar: {card}",
+    "back": "Voltar",
+    "default": "Como nas configurações",
+    "chart": "Gráfico",
+    "meter": "Medidor",
+    "color": "Cor",
+    "primary": "Primária",
+    "secondary": "Secundária",
+    "tertiary": "Terciária",
+    "on_surface": "Neutra"
+  }
 }

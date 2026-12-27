@@ -1,11 +1,13 @@
 --!strict
--- What surrounds the screens: the header, warnings and the message at the bottom.
+-- What surrounds the screens: the header with its messages, and warnings.
+-- The compact panel has no header and shows its messages below.
 
 local arrange = require("./arrange.luau")
 local context = require("./context.luau")
 local kit = require("../ui/kit.luau")
-local motion = require("../ui/motion.luau")
+local motion = require("../shared/motion.luau")
 local style = require("../ui/style.luau")
+local toolbar = require("../shared/toolbar.luau")
 
 type Panel = context.Panel
 
@@ -68,15 +70,8 @@ local function homeButtons(self: Panel, hasCards: boolean): { UiNode }
         context.send(self, "card.refresh", { id = "all" })
       end)
     )
-  end
 
-  if hasCards then
-    table.insert(
-      buttons,
-      kit.iconButton("arrange", "layout-dashboard", noctalia.tr("arrange.title"), function()
-        arrange.toggle(self)
-      end)
-    )
+    table.insert(buttons, toolbar.arrangeButton(self.board))
   end
 
   table.insert(
@@ -89,51 +84,81 @@ local function homeButtons(self: Panel, hasCards: boolean): { UiNode }
   return buttons
 end
 
-local function arrangeHeader(self: Panel): { UiNode }
-  local holding = self.holding
-  local isBlocked = holding ~= nil and holding.isBlocked
-  local isFull = isBlocked and holding ~= nil and holding.isTallest
-  local hint = if isFull then "arrange.full" elseif isBlocked then "arrange.grow" else "arrange.hint"
+-- The message fades with its spring, and is gone at the end of it.
+local function fade(self: Panel): number?
+  local snack = self.snack
+
+  if snack == nil then
+    return nil
+  end
+
+  local shown = motion.value(self.animator, "snack", if snack.isLeaving then 0 else 1, motion.FAST_SPATIAL)
+
+  if snack.isLeaving and shown <= 0.02 then
+    self.snack = nil
+    return nil
+  end
+
+  return shown
+end
+
+local function run(snack: context.Snack)
+  local action = snack.action
+  snack.isLeaving = true
+
+  if action then
+    action()
+  end
+end
+
+local function noticeOf(self: Panel): toolbar.Notice?
+  local shown, snack = fade(self), self.snack
+
+  if shown == nil or snack == nil then
+    return nil
+  end
 
   return {
-    ui.row({ key = "brand", gap = style.SPACE.sm, align = "center", paddingH = style.SPACE.xs }, {
-      ui.label({ text = noctalia.tr("arrange.title"), fontSize = style.TYPE.caption, fontWeight = "semibold" }),
-      ui.label({
-        text = noctalia.tr(hint),
-        fontSize = style.TYPE.dense,
-        color = if isFull then "error" else "on_surface_variant",
-      }),
-    }),
-    ui.spacer({ key = "gap", flexGrow = 1 }),
-    ui.row({ key = "buttons", align = "center" }, {
-      kit.iconButton("add", "plus", noctalia.tr("add.title"), function()
-        context.go(self, "add")
-      end),
-      kit.iconButton("reset", "restore", noctalia.tr("arrange.reset"), function()
-        arrange.reset(self)
-      end),
-      kit.iconButton("done", "check", noctalia.tr("arrange.done"), function()
-        arrange.toggle(self)
-      end),
-    }),
+    message = snack.message,
+    isError = snack.isError,
+    opacity = math.clamp(shown, 0, 1),
+    action = if snack.action
+      then {
+        label = snack.actionLabel or "",
+        run = function()
+          run(snack)
+        end,
+      }
+      else nil,
   }
 end
 
 -- `title` is nil on the home screen.
 function M.header(self: Panel, title: string?, onBack: () -> (), hasCards: boolean): UiNode
-  if title == nil and self.isArranging then
-    return ui.row({ key = "header", height = M.height(), align = "center" }, arrangeHeader(self))
-  end
+  local isHome = title == nil
 
-  local children = if title
-    then { heading(title, onBack) }
-    else {
-      brand(self),
-      ui.spacer({ key = "gap", flexGrow = 1 }),
-      ui.row({ key = "buttons", align = "center" }, homeButtons(self, hasCards)),
-    }
-
-  return ui.row({ key = "header", height = M.height(), align = "center" }, children)
+  return ui.row({ key = "header", height = M.height(), align = "center" }, {
+    if title then heading(title, onBack) else brand(self),
+    ui.spacer({ key = "gap", flexGrow = 1 }),
+    toolbar.draw({
+      board = self.board,
+      notice = noticeOf(self),
+      width = self.width,
+      fontSize = style.TYPE.dense,
+      gap = style.SPACE.sm,
+      buttons = if isHome then homeButtons(self, hasCards) else {},
+      arrange = if isHome
+        then {
+          onAdd = function()
+            context.go(self, "add")
+          end,
+          onReset = function()
+            arrange.reset(self)
+          end,
+        }
+        else nil,
+    }),
+  })
 end
 
 function M.warning(self: Panel): UiNode?
@@ -149,16 +174,9 @@ function M.warning(self: Panel): UiNode?
 end
 
 function M.snack(self: Panel): UiNode?
-  local snack = self.snack
+  local shown, snack = fade(self), self.snack
 
-  if snack == nil then
-    return nil
-  end
-
-  local shown = motion.value(self.animator, "snack", if snack.isLeaving then 0 else 1, motion.FAST_SPATIAL)
-
-  if snack.isLeaving and shown <= 0.02 then
-    self.snack = nil
+  if shown == nil or snack == nil then
     return nil
   end
 
@@ -170,14 +188,12 @@ function M.snack(self: Panel): UiNode?
     }),
     ui.label({ text = snack.message, fontSize = style.TYPE.body, color = color, flexGrow = 1, maxLines = 3 }),
   }
-  local action = snack.action
 
-  if action then
+  if snack.action then
     table.insert(
       children,
       kit.button("undo", snack.actionLabel or "", "arrow-back-up", "ghost", function()
-        snack.isLeaving = true
-        action()
+        run(snack)
       end)
     )
   end

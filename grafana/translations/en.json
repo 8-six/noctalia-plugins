@@ -715,11 +715,13 @@
     "zoom_out": "Previous range"
   },
   "arrange": {
-    "title": "Arrange",
-    "hint": "Drag a card to move it, or its corner to resize it.",
+    "add": "Add a card",
+    "hint": "Arrange the cards: drag them, or resize them by the corner",
     "full": "No more room on the screen.",
+    "grow": "Release the card and the panel grows.",
     "reset": "Back to the usual layout",
     "done": "Done",
-    "grow": "Release the card and the panel grows."
+    "undo": "Undo",
+    "reset_done": "Back to the usual layout"
   }
 }

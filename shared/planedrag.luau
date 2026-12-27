@@ -3,8 +3,6 @@
 -- So an invisible one lies over the area and turns a quarter after each report. Each axis has its own half
 -- of the range, which tells the reports apart even when one arrives late.
 
-local style = require("./style.luau")
-
 export type Axis = "x" | "y"
 
 type Props = {
@@ -19,7 +17,7 @@ type Props = {
 }
 
 local REACH, BEFORE = 3000, 600 -- of each axis, and how much of it lies before 0
-local THICKNESS, PADDING = style.CONTROL.md, 2 -- the host's own
+local THICKNESS, PADDING = 38, 2 -- of the host's slider in the size `md`
 local LENGTH = 2 * (REACH + PADDING)
 
 local M = {}

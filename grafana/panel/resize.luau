@@ -4,7 +4,7 @@
 local context = require("./context.luau")
 local layout = require("../lib/layout.luau")
 local palette = require("../ui/palette.luau")
-local stack = require("../ui/stack.luau")
+local stack = require("../shared/stack.luau")
 local style = require("../ui/style.luau")
 
 type Panel = context.Panel

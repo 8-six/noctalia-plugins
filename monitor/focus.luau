@@ -1,38 +1,33 @@
 --!strict
 -- [[panel]] The processes under a tile for each resource. The arrows and Delete work as in the console.
 
-local apps = require("./panel/app.luau")
+local dashboards = require("./panel/dashboard.luau")
 local focus = require("./panel/focus.luau")
-local selections = require("./panel/selection.luau")
 
-local app: apps.App
-local selection = selections.new(function()
-  apps.draw(app)
-end)
-
-app = apps.new("focus", function(view)
-  return focus.draw(selection, view)
-end)
+local dashboard = dashboards.new("focus", focus.design)
 
 function onOpen()
-  selections.reset(selection)
-  apps.open(app)
+  dashboards.open(dashboard)
 end
 
 function onClose()
-  apps.close(app)
+  dashboards.close(dashboard)
 end
 
 function onExit()
-  apps.close(app)
+  dashboards.close(dashboard)
 end
 
 function onConfigChanged()
-  apps.follow(app)
+  dashboards.follow(dashboard)
+end
+
+function onFrameTick(deltaMs: any)
+  dashboards.frame(dashboard, tonumber(deltaMs) or 16)
 end
 
 function onKey(chord: string, isPressed: boolean)
   if isPressed then
-    selections.onKey(selection, chord)
+    dashboards.onKey(dashboard, chord)
   end
 end

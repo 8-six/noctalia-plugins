@@ -5,7 +5,7 @@ local body = require("../ui/body.luau")
 local context = require("./context.luau")
 local interaction = require("../lib/interaction.luau")
 local looks = require("../lib/look.luau")
-local motion = require("../ui/motion.luau")
+local motion = require("../shared/motion.luau")
 local style = require("../ui/style.luau")
 
 type Panel = context.Panel

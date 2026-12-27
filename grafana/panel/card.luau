@@ -8,10 +8,10 @@ local context = require("./context.luau")
 local interaction = require("../lib/interaction.luau")
 local layout = require("../lib/layout.luau")
 local looks = require("../lib/look.luau")
-local motion = require("../ui/motion.luau")
+local motion = require("../shared/motion.luau")
 local palette = require("../ui/palette.luau")
 local resize = require("./resize.luau")
-local stack = require("../ui/stack.luau")
+local stack = require("../shared/stack.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local tokens = require("../lib/tokens.luau")
@@ -200,12 +200,16 @@ end
 local function header(self: Panel, card: Card, slot: Slot, state: CardState?, actions: Actions, hover: number): UiNode
   local width = slot.width - self.look.padding * 2
   -- The button that closes an open menu is one of the actions.
-  local shown = if self.look.cardActions == "always" or self.menuFor == card.id then 1 else hover
+  local isShown = self.look.cardActions == "always" or self.menuFor == card.id
+  -- Arranging has its own buttons.
+  local shown = if self.board.isArranging then 0 elseif isShown then 1 else hover
   local corner = { status(self, state, 1 - shown), actionRow(self, card, slot, actions, shown) }
+
+  local taken = if shown > 0 then ACTIONS_WIDTH else style.text(AGE_WIDTH)
 
   local title = ui.label({
     text = cards.title(card),
-    maxWidth = width - (if shown > 0 then ACTIONS_WIDTH else style.text(AGE_WIDTH)),
+    maxWidth = width - taken,
     fontSize = style.TYPE.caption,
     fontWeight = "semibold",
     maxLines = 1,
@@ -435,6 +439,7 @@ local function signatureOf(self: Panel, card: Card, slot: Slot, hover: number, g
     state or false,
     slot.width,
     slot.height,
+    self.board.isArranging,
     slot.index,
     hover,
     glow,

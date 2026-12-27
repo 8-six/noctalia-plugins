@@ -1,38 +1,33 @@
 --!strict
 -- [[panel]] The whole computer on one screen. The arrows pick a process, and Delete, pressed twice, ends it.
 
-local apps = require("./panel/app.luau")
 local console = require("./panel/console.luau")
-local selections = require("./panel/selection.luau")
+local dashboards = require("./panel/dashboard.luau")
 
-local app: apps.App
-local selection = selections.new(function()
-  apps.draw(app)
-end)
-
-app = apps.new("panel", function(view)
-  return console.draw(selection, view)
-end)
+local dashboard = dashboards.new("panel", console.design)
 
 function onOpen()
-  selections.reset(selection)
-  apps.open(app)
+  dashboards.open(dashboard)
 end
 
 function onClose()
-  apps.close(app)
+  dashboards.close(dashboard)
 end
 
 function onExit()
-  apps.close(app)
+  dashboards.close(dashboard)
 end
 
 function onConfigChanged()
-  apps.follow(app)
+  dashboards.follow(dashboard)
+end
+
+function onFrameTick(deltaMs: any)
+  dashboards.frame(dashboard, tonumber(deltaMs) or 16)
 end
 
 function onKey(chord: string, isPressed: boolean)
   if isPressed then
-    selections.onKey(selection, chord)
+    dashboards.onKey(dashboard, chord)
   end
 end
