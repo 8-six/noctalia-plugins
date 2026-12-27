@@ -46,3 +46,16 @@ icon = "headphones"
 description = "Noise cancelling, equalizer, buttons and battery of the QCY H3 Pro and the SOUNDPEATS Capsule3 Pro+."
 plugin_api = 63
 tags = ["audio", "bar", "hardware", "panel", "service"]
+
+[[plugin]]
+id = "8-six/monitor"
+name = "Monitor"
+version = "0.1.0"
+updated_at = 1798400735
+added_at = 1798400735
+author = "8-six"
+license = "MIT"
+icon = "activity"
+description = "System monitor that opens from the bar: processor, memory, network, graphics, disks and processes."
+plugin_api = 63
+tags = ["bar", "panel", "service", "system"]
