@@ -50,8 +50,8 @@ tags = ["audio", "bar", "hardware", "panel", "service"]
 [[plugin]]
 id = "8-six/monitor"
 name = "Monitor"
-version = "0.1.0"
-updated_at = 1798400735
+version = "0.2.0"
+updated_at = 1798405306
 added_at = 1798400735
 author = "8-six"
 license = "MIT"
