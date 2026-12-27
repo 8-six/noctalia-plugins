@@ -1,0 +1,107 @@
+--!strict
+-- [[service]] Samples the computer, keeps the history and ends the processes the panel asks for.
+
+local client = require("./lib/client.luau")
+local computer = require("./service/computer.luau")
+local histories = require("./lib/history.luau")
+local icons = require("./service/icons.luau")
+local keys = require("./lib/keys.luau")
+local process = require("./lib/process.luau")
+local sample = require("./lib/sample.luau")
+
+local SECOND = 1000
+local DEFAULT_INTERVAL = 2
+-- Samples between two lists of processes with the panel closed. Its first list then has something to compare with.
+local IDLE_EVERY = 5
+-- With more processes than fit in one callback, the host ends the reading and `onDone` never comes. The numbers go on, and
+-- the list tries again: the host stops a service that fails five times in a minute.
+local LISTING_MS = 15000
+
+local machine = computer.new()
+local history = client.history() -- outlives a restart of the service
+local found = icons.new()
+local processes: { process.Process } = {}
+local threadCount = 0
+local sampleCount = 0
+local listingUntil = 0 -- while a list is being read
+local isPanelOpen = noctalia.state.get(keys.PANEL_OPEN) == true
+
+local function publish(current: sample.Sample?)
+  if current then
+    histories.add(history, current)
+    noctalia.state.set(keys.HISTORY, history)
+  end
+
+  local snapshot: sample.Snapshot = { sample = current, processCount = #processes, threadCount = threadCount }
+  noctalia.state.set(keys.SNAPSHOT, snapshot)
+end
+
+local function onProcesses(list: { process.Process }, threads: number)
+  processes, threadCount = list, threads
+
+  if isPanelOpen then
+    noctalia.state.set(keys.PROCESSES, list)
+  end
+end
+
+local function take()
+  local current = computer.sample(machine)
+  local isDue = isPanelOpen or sampleCount % IDLE_EVERY == 0
+  sampleCount += 1
+
+  if current and isDue and noctalia.nowMs() >= listingUntil then
+    -- The numbers wait for the list, so that both change together.
+    local isStarted = computer.listProcesses(machine, #current.processor.cores, function(list, threads)
+      listingUntil = 0
+      onProcesses(list, threads)
+      publish(current)
+    end)
+
+    if isStarted then
+      listingUntil = noctalia.nowMs() + LISTING_MS
+      return
+    end
+  end
+
+  publish(current)
+end
+
+local function follow()
+  local interval = tonumber(noctalia.getConfig("interval_seconds")) or DEFAULT_INTERVAL
+  noctalia.setUpdateInterval(interval * SECOND)
+  -- Asking a sleeping GPU for its use keeps it awake.
+  noctalia.setGpuMonitoring(isPanelOpen or noctalia.getConfig("gpu_history") ~= false)
+end
+
+local function onPanel(isOpen: any)
+  isPanelOpen = isOpen == true
+  follow()
+
+  if isPanelOpen then
+    take()
+  end
+end
+
+local function onCommand(command: client.Command)
+  computer.finish(command.targets, command.signal, function(isDone)
+    if not isDone then
+      noctalia.notifyError(noctalia.tr("title"), noctalia.tr("finish.failed", { name = command.name }))
+    end
+
+    take()
+  end)
+end
+
+function update()
+  icons.find(found, processes)
+  take()
+end
+
+function onConfigChanged()
+  follow()
+end
+
+noctalia.state.watch(keys.PANEL_OPEN, onPanel)
+noctalia.state.watch(keys.COMMAND, onCommand)
+follow()
+take()

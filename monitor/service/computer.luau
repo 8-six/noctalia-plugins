@@ -1,0 +1,176 @@
+--!strict
+-- This computer: what /proc, `ps` and the shell say about it, and the signals that end its processes.
+
+local client = require("../lib/client.luau")
+local diskstats = require("../lib/diskstats.luau")
+local memory = require("../lib/memory.luau")
+local process = require("../lib/process.luau")
+local sample = require("../lib/sample.luau")
+
+-- What two readings need to be compared.
+export type Computer = {
+  clock: process.Clock,
+  model: string,
+  disks: { string },
+  moved: diskstats.MovedByDisk,
+  movedAt: number,
+  ticks: process.TicksById,
+  ticksAt: number,
+}
+
+type OnProcesses = (processes: { process.Process }, threadCount: number) -> ()
+
+local SECOND = 1000
+local PERCENT = 100
+
+local M = {}
+
+local function read(path: string): string
+  return noctalia.readFile(path) or ""
+end
+
+function M.new(): Computer
+  local self: Computer = {
+    clock = process.DEFAULT_CLOCK,
+    model = string.match(read("/proc/cpuinfo"), "model name%s*:%s*([^\n]+)") or "CPU",
+    disks = noctalia.listDir("/sys/block") or {},
+    moved = {},
+    movedAt = 0,
+    ticks = {},
+    ticksAt = 0,
+  }
+
+  noctalia.runAsync({ "getconf", "-a" }, function(result)
+    if result.exitCode == 0 then
+      self.clock = process.clock(result.stdout)
+    end
+  end)
+
+  return self
+end
+
+local function mounts(): { sample.Mount }
+  local found: { sample.Mount } = {}
+
+  for _, mount in noctalia.diskMounts() do
+    local usage = noctalia.diskStats(mount.path)
+
+    if usage and usage.totalBytes > 0 and usage.freeBytes > 0 and diskstats.isWritable(mount.filesystem) then
+      table.insert(found, {
+        path = mount.path,
+        usedBytes = usage.totalBytes - usage.freeBytes,
+        totalBytes = usage.totalBytes,
+      })
+    end
+  end
+
+  return found
+end
+
+local function disks(self: Computer): sample.Disks
+  local now = noctalia.nowMs()
+  local moved = diskstats.parse(read("/proc/diskstats"), self.disks)
+  local rate = diskstats.rate(self.moved, moved, (now - self.movedAt) / SECOND)
+  self.moved, self.movedAt = moved, now
+
+  return { read = rate.read, written = rate.written, mounts = mounts() }
+end
+
+local function cores(): { number }
+  local uses: { number } = {}
+
+  for i, percent in noctalia.cpuCores() or {} do
+    uses[i] = percent / PERCENT
+  end
+
+  return uses
+end
+
+local function graphics(stats: SystemStats): sample.Graphics?
+  local gpu = stats.gpu
+
+  if gpu.usagePercent == nil and gpu.tempC == nil and gpu.vramTotalBytes == nil then
+    return nil
+  end
+
+  return {
+    use = if gpu.usagePercent then gpu.usagePercent / PERCENT else nil,
+    celsius = gpu.tempC,
+    usedBytes = gpu.vramUsedBytes,
+    totalBytes = gpu.vramTotalBytes,
+  }
+end
+
+-- nil while the shell's own monitor is off.
+function M.sample(self: Computer): sample.Sample?
+  local stats = noctalia.systemStats()
+
+  if stats == nil then
+    return nil
+  end
+
+  return {
+    uptimeSeconds = tonumber(string.match(read("/proc/uptime"), "^[%d%.]+")) or 0,
+    processor = {
+      model = self.model,
+      use = stats.cpu.usagePercent / PERCENT,
+      cores = cores(),
+      celsius = stats.cpu.tempC,
+      megahertz = stats.cpu.freqMhz,
+      load = stats.loadAvg[1] or 0,
+    },
+    memory = memory.parse(read("/proc/meminfo")),
+    graphics = graphics(stats),
+    network = { received = stats.net.rxBytesPerSec, sent = stats.net.txBytesPerSec },
+    disks = disks(self),
+  }
+end
+
+-- Returns whether the reading started. Without that, `onDone` does not run.
+function M.listProcesses(self: Computer, coreCount: number, onDone: OnProcesses): boolean
+  return noctalia.runAsync(process.COMMAND, function(result)
+    local now = noctalia.nowMs()
+    local reading = process.parse(result.stdout, self.clock, self.ticks, (now - self.ticksAt) / SECOND, coreCount)
+    self.ticks, self.ticksAt = reading.ticks, now
+    onDone(reading.processes, reading.threadCount)
+  end)
+end
+
+-- Whether the pid still belongs to the process that was picked.
+local function isAlive(target: client.Target): boolean
+  local stat = noctalia.readFile(`/proc/{target.pid}/stat`)
+
+  return stat ~= nil and process.startOf(stat) == target.start
+end
+
+-- One at a time, since the host runs 8 commands at once and an app can have more processes. `onDone` gets false when
+-- one of them refused the signal.
+function M.finish(targets: { client.Target }, signal: client.Signal, onDone: (isDone: boolean) -> ())
+  local hasFailed = false
+
+  local function continueFrom(index: number)
+    local target = targets[index]
+
+    if target == nil then
+      onDone(not hasFailed)
+      return
+    elseif not isAlive(target) then
+      continueFrom(index + 1)
+      return
+    end
+
+    local isAccepted = noctalia.runAsync({ "kill", `-{signal}`, tostring(target.pid) }, function(result)
+      -- It may have ended by itself in between, which is what was asked.
+      hasFailed = hasFailed or (result.exitCode ~= 0 and isAlive(target))
+      continueFrom(index + 1)
+    end)
+
+    if not isAccepted then
+      onDone(false)
+    end
+  end
+
+  continueFrom(1)
+end
+
+return table.freeze(M)

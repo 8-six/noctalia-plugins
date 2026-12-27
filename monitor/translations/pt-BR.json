@@ -1,0 +1,61 @@
+{
+  "title": "Monitor",
+  "decimal_separator": ",",
+  "off": "O monitor do sistema do Noctalia está desligado",
+  "waiting": "Lendo o sistema…",
+  "processor": "Processador",
+  "memory": "Memória",
+  "graphics": "Vídeo",
+  "disks": "Discos",
+  "network": "Rede",
+  "apps": "Apps",
+  "processes": "Processos",
+  "process_count": {
+    "one": "{count} processo",
+    "other": "{count} processos"
+  },
+  "in_use": "Em uso",
+  "cache": "Cache",
+  "swap": "Swap",
+  "used_of": "{used} de {total}",
+  "reading": "lê {rate}",
+  "writing": "grava {rate}",
+  "uptime": "ligado há {time}",
+  "load": "carga {value}",
+  "filter": "Filtrar",
+  "none": "Nada corresponde ao filtro",
+  "totals": "{processes} processos, {threads} threads",
+  "column": {
+    "name": "Nome",
+    "pid": "PID",
+    "user": "Usuário",
+    "threads": "Threads",
+    "memory": "Memória",
+    "cpu": "Processador"
+  },
+  "finish": {
+    "ask": "Encerrar",
+    "ask_hint": "Pede para fechar (SIGTERM)",
+    "again": "Aperte Delete de novo para encerrar",
+    "force": "Forçar",
+    "force_hint": "Para na hora e perde o que não foi salvo (SIGKILL)",
+    "failed": "Não foi possível encerrar {name}. Ele pode ser de outro usuário."
+  },
+  "settings": {
+    "interval_seconds": {
+      "label": "Intervalo (s)",
+      "description": "Segundos entre amostras."
+    },
+    "gpu_history": {
+      "label": "Histórico da GPU",
+      "description": "Amostra a GPU mesmo com o painel fechado. Desligue em um notebook com uma segunda GPU que deve dormir."
+    },
+    "design": {
+      "label": "Visual",
+      "description": "Como a barra mostra o processador, a memória e a GPU.",
+      "blocks": "Blocos",
+      "tubes": "Tubos",
+      "underline": "Ícone e barra"
+    }
+  }
+}

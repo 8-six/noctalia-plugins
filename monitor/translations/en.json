@@ -1,0 +1,61 @@
+{
+  "title": "Monitor",
+  "decimal_separator": ".",
+  "off": "The system monitor of the shell is off",
+  "waiting": "Reading the system…",
+  "processor": "Processor",
+  "memory": "Memory",
+  "graphics": "Graphics",
+  "disks": "Disks",
+  "network": "Network",
+  "apps": "Apps",
+  "processes": "Processes",
+  "process_count": {
+    "one": "{count} process",
+    "other": "{count} processes"
+  },
+  "in_use": "In use",
+  "cache": "Cache",
+  "swap": "Swap",
+  "used_of": "{used} of {total}",
+  "reading": "read {rate}",
+  "writing": "write {rate}",
+  "uptime": "up {time}",
+  "load": "load {value}",
+  "filter": "Filter",
+  "none": "Nothing matches the filter",
+  "totals": "{processes} processes, {threads} threads",
+  "column": {
+    "name": "Name",
+    "pid": "PID",
+    "user": "User",
+    "threads": "Threads",
+    "memory": "Memory",
+    "cpu": "Processor"
+  },
+  "finish": {
+    "ask": "End",
+    "ask_hint": "Asks it to close (SIGTERM)",
+    "again": "Press Delete again to end it",
+    "force": "Force",
+    "force_hint": "Stops it at once, losing what was not saved (SIGKILL)",
+    "failed": "Could not end {name}. It may belong to another user."
+  },
+  "settings": {
+    "interval_seconds": {
+      "label": "Interval (s)",
+      "description": "Seconds between samples."
+    },
+    "gpu_history": {
+      "label": "GPU history",
+      "description": "Samples the GPU with the panel closed too. Turn it off on a laptop with a second GPU that should sleep."
+    },
+    "design": {
+      "label": "Design",
+      "description": "How the bar shows the processor, the memory and the GPU.",
+      "blocks": "Blocks",
+      "tubes": "Tubes",
+      "underline": "Icon and bar"
+    }
+  }
+}

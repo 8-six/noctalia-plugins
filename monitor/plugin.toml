@@ -1,0 +1,62 @@
+# The service samples the system and keeps the history; the widget and the panel draw what it publishes, and the panel asks it to
+# end processes.
+id = "8-six/monitor"
+name = "Monitor"
+version = "0.1.0"
+plugin_api = 63
+author = "8-six"
+license = "MIT"
+icon = "activity"
+description = "System monitor that opens from the bar: processor, memory, network, graphics, disks and processes."
+tags = ["bar", "panel", "service", "system"]
+dependencies = ["cat", "getconf", "kill", "ps", "sh"]
+
+[[setting]]
+key = "interval_seconds"
+type = "int"
+label_key = "settings.interval_seconds.label"
+description_key = "settings.interval_seconds.description"
+default = 2
+min = 1
+max = 10
+
+[[setting]]
+key = "gpu_history"
+type = "bool"
+label_key = "settings.gpu_history.label"
+description_key = "settings.gpu_history.description"
+default = true
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "status"
+entry = "widget.luau"
+
+  [widget.actions]
+  left = "panel-toggle 8-six/monitor:panel"
+
+  [[widget.setting]]
+  key = "design"
+  type = "select"
+  label_key = "settings.design.label"
+  description_key = "settings.design.description"
+  default = "blocks"
+  options = [
+    { value = "blocks", label_key = "settings.design.blocks" },
+    { value = "tubes", label_key = "settings.design.tubes" },
+    { value = "underline", label_key = "settings.design.underline" },
+  ]
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 1268
+height = "content"
+max_height = 1200
+placement = "attached"
+position = "auto"
+open_near_click = true
+capture_keys = ["Up", "Down", "Delete"]

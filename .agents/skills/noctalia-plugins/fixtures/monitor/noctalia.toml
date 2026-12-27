@@ -1,0 +1,18 @@
+[plugins]
+enabled = ["8-six/monitor"]
+
+[bar.main]
+start = ["workspaces"]
+center = ["clock"]
+end = ["monitor", "monitor_tubes", "monitor_underline", "control-center"]
+
+[widget.monitor]
+type = "8-six/monitor:status"
+
+[widget.monitor_tubes]
+type = "8-six/monitor:status"
+design = "tubes"
+
+[widget.monitor_underline]
+type = "8-six/monitor:status"
+design = "underline"
