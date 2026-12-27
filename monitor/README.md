@@ -21,10 +21,13 @@ there, or choose another of the four panels.
 ## Usage
 
 Add `status` in **Settings → Bar**. What is at 90% or more turns red. In a vertical bar, every design shows numbers instead.
-Click it for the panel, or run:
+Click it for the panel, or open any of them with a command:
 
 ```sh
 noctalia msg panel-toggle 8-six/monitor:focus
+noctalia msg panel-toggle 8-six/monitor:panel
+noctalia msg panel-toggle 8-six/monitor:graphs
+noctalia msg panel-toggle 8-six/monitor:compact
 ```
 
 | Panel | `layout` | What it has |
