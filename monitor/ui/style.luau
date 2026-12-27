@@ -7,6 +7,11 @@ local tokens = require("../lib/tokens.luau")
 -- Without a size, it follows its content. `isFilling` takes the room that is left in a column.
 export type Card = { key: string, width: number?, height: number?, gap: number?, isFilling: boolean? }
 
+export type Meter = "blocks" | "bars" | "ticks"
+export type Chart = "line" | "columns"
+export type Role = "processor" | "memory" | "graphics" | "disks" | "received" | "sent"
+type Palette = { [Role]: UiColor }
+
 local MAX_CORNER_SCALE = 2
 local LARGE_TEXT = 1.2
 
@@ -21,6 +26,36 @@ local M = {
   TRACK = "outline_variant/0.55",
 }
 
+local PALETTES: { [string]: Palette? } = {
+  resources = {
+    processor = "primary",
+    memory = "tertiary",
+    graphics = "primary",
+    disks = "secondary",
+    received = "primary",
+    sent = "tertiary",
+  },
+  single = {
+    processor = "primary",
+    memory = "primary",
+    graphics = "primary",
+    disks = "primary",
+    received = "primary",
+    sent = "primary/0.5",
+  },
+  neutral = {
+    processor = "on_surface",
+    memory = "on_surface",
+    graphics = "on_surface",
+    disks = "on_surface",
+    received = "on_surface",
+    sent = "on_surface/0.5",
+  },
+}
+
+local palette: Palette = PALETTES.resources :: Palette
+local meter: Meter = "blocks"
+local chart: Chart = "line"
 local cornerScale, textScale = 1, 1
 local hasCardBorders = true
 local cardFill = "surface_container"
@@ -30,11 +65,26 @@ local function numberSetting(path: string, low: number, high: number): number
 end
 
 function M.follow()
+  palette = PALETTES[tostring(noctalia.getConfig("colors"))] or PALETTES.resources :: Palette
+  meter = noctalia.getConfig("meter") or "blocks"
+  chart = noctalia.getConfig("chart") or "line"
   cornerScale = numberSetting("shell.corner_radius_scale", 0, MAX_CORNER_SCALE)
   textScale = numberSetting("accessibility.font_scale", 0.5, 2.5)
   hasCardBorders = noctalia.getSetting("shell.card_borders") ~= false
   local opacities: { [string]: number? } = tokens.CARD_OPACITY :: any
   cardFill = `surface_container/{opacities[tostring(noctalia.getSetting("shell.panel.transparency_mode"))] or 1}`
+end
+
+function M.color(role: Role): UiColor
+  return palette[role]
+end
+
+function M.meter(): Meter
+  return meter
+end
+
+function M.chart(): Chart
+  return chart
 end
 
 function M.radius(token: number): number

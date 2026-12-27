@@ -2,7 +2,7 @@
 # end processes.
 id = "8-six/monitor"
 name = "Monitor"
-version = "0.1.0"
+version = "0.2.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -27,6 +27,75 @@ label_key = "settings.gpu_history.label"
 description_key = "settings.gpu_history.description"
 default = true
 
+[[setting]]
+key = "layout"
+type = "select"
+label_key = "settings.layout.label"
+description_key = "settings.layout.description"
+default = "focus"
+options = [
+  { value = "focus", label_key = "settings.layout.focus" },
+  { value = "panel", label_key = "settings.layout.panel" },
+  { value = "graphs", label_key = "settings.layout.graphs" },
+  { value = "compact", label_key = "settings.layout.compact" },
+]
+
+[[setting]]
+key = "meter"
+type = "select"
+label_key = "settings.meter.label"
+description_key = "settings.meter.description"
+default = "blocks"
+options = [
+  { value = "blocks", label_key = "settings.meter.blocks" },
+  { value = "bars", label_key = "settings.meter.bars" },
+  { value = "ticks", label_key = "settings.meter.ticks" },
+]
+
+[[setting]]
+key = "chart"
+type = "select"
+label_key = "settings.chart.label"
+description_key = "settings.chart.description"
+default = "line"
+options = [
+  { value = "line", label_key = "settings.chart.line" },
+  { value = "columns", label_key = "settings.chart.columns" },
+]
+
+[[setting]]
+key = "colors"
+type = "select"
+label_key = "settings.colors.label"
+description_key = "settings.colors.description"
+default = "resources"
+options = [
+  { value = "resources", label_key = "settings.colors.resources" },
+  { value = "single", label_key = "settings.colors.single" },
+  { value = "neutral", label_key = "settings.colors.neutral" },
+]
+
+[[setting]]
+key = "show_graphics"
+type = "bool"
+label_key = "settings.show_graphics.label"
+description_key = "settings.show_graphics.description"
+default = true
+
+[[setting]]
+key = "show_network"
+type = "bool"
+label_key = "settings.show_network.label"
+description_key = "settings.show_network.description"
+default = true
+
+[[setting]]
+key = "show_disks"
+type = "bool"
+label_key = "settings.show_disks.label"
+description_key = "settings.show_disks.description"
+default = true
+
 [[service]]
 id = "service"
 entry = "service.luau"
@@ -34,9 +103,6 @@ entry = "service.luau"
 [[widget]]
 id = "status"
 entry = "widget.luau"
-
-  [widget.actions]
-  left = "panel-toggle 8-six/monitor:panel"
 
   [[widget.setting]]
   key = "design"
@@ -60,3 +126,34 @@ placement = "attached"
 position = "auto"
 open_near_click = true
 capture_keys = ["Up", "Down", "Delete"]
+
+[[panel]]
+id = "focus"
+entry = "focus.luau"
+width = 960
+height = "content"
+max_height = 1200
+placement = "attached"
+position = "auto"
+open_near_click = true
+capture_keys = ["Up", "Down", "Delete"]
+
+[[panel]]
+id = "graphs"
+entry = "graphs.luau"
+width = 960
+height = "content"
+max_height = 1200
+placement = "attached"
+position = "auto"
+open_near_click = true
+
+[[panel]]
+id = "compact"
+entry = "compact.luau"
+width = 400
+height = "content"
+max_height = 1200
+placement = "attached"
+position = "auto"
+open_near_click = true

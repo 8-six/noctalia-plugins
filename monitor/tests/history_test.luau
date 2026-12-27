@@ -12,13 +12,9 @@ check("a short history starts at the right", { points[1], points[118], points[11
 check("nothing leaves the graph", points[120], 1)
 check("upside down", histories.reversed({ 1, 2, 3 }), { 3, 2, 1 })
 
-local function moving(received: number, sent: number): histories.History
-  return { processor = {}, received = { received }, sent = { sent } }
-end
-
-check("a quiet network has the smallest scale", histories.networkScale(moving(10, 0)), 65536)
-check("the busier direction decides", histories.networkScale(moving(10, 100000)), 131072)
-check("the highest point keeps clear of the top", histories.networkScale(moving(65536, 0)), 131072)
+check("a quiet network has the smallest scale", histories.scale({ 10 }, { 0 }), 65536)
+check("the busier direction decides", histories.scale({ 10 }, { 100000 }), 131072)
+check("the highest point keeps clear of the top", histories.scale({ 65536 }, { 0 }), 131072)
 
 local history = histories.new()
 

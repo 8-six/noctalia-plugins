@@ -117,21 +117,6 @@ local function sent(moment: number): number
   return (0.05 + 0.4 * wave(moment, 17) ^ 3 + 1.4 * burst(moment, 1570, 1600)) * MB
 end
 
--- With a past, so that the graphs are full from the start.
-function M.new(): Computer
-  local history = { processor = {}, received = {}, sent = {} }
-
-  for moment = START - POINTS, START - 1 do
-    table.insert(history.processor, processorUse(moment))
-    table.insert(history.received, received(moment))
-    table.insert(history.sent, sent(moment))
-  end
-
-  noctalia.state.set("service.history", history)
-
-  return { moment = START }
-end
-
 local function mounts()
   local list = {
     { path = "/", usedBytes = 412 * GB, totalBytes = 931 * GB },
@@ -185,6 +170,28 @@ function M.sample(self: Computer)
       mounts = mounts(),
     },
   }
+end
+
+-- With a past, so that the graphs are full from the start.
+function M.new(): Computer
+  local self: Computer = { moment = START - POINTS }
+  local history: { [string]: { number } } =
+    { processor = {}, memory = {}, graphics = {}, received = {}, sent = {}, read = {}, written = {} }
+
+  for _ = 1, POINTS do
+    local past = M.sample(self)
+    table.insert(history.processor, past.processor.use)
+    table.insert(history.memory, past.memory.usedBytes / past.memory.totalBytes)
+    table.insert(history.graphics, if past.graphics then past.graphics.use else 0)
+    table.insert(history.received, past.network.received)
+    table.insert(history.sent, past.network.sent)
+    table.insert(history.read, past.disks.read)
+    table.insert(history.written, past.disks.written)
+  end
+
+  noctalia.state.set("service.history", history)
+
+  return self
 end
 
 function M.listProcesses(self: Computer, _coreCount: number, onDone: (processes: { any }, threadCount: number) -> ())

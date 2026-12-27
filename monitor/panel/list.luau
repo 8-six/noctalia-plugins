@@ -100,7 +100,7 @@ local function processorCell(row: Row, width: number, busiest: number): UiNode
   })
 
   return ui.row({ key = "cpu", width = width, gap = CPU_GAP, align = "center", justify = "end" }, {
-    meter.bar(row.cpu / busiest, "primary", BAR, BAR_HEIGHT),
+    meter.bar(row.cpu / busiest, style.color("processor"), BAR, BAR_HEIGHT),
     text.cell(style.text(PERCENT), "end", percent),
   })
 end

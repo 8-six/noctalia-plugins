@@ -56,6 +56,48 @@
       "blocks": "Blocos",
       "tubes": "Tubos",
       "underline": "Ícone e barra"
+    },
+    "layout": {
+      "label": "Painel",
+      "description": "O que um clique na barra abre.",
+      "panel": "Console",
+      "focus": "Processos primeiro",
+      "graphs": "Gráficos",
+      "compact": "Compacto"
+    },
+    "meter": {
+      "label": "Medidores",
+      "description": "Como o painel mostra o quanto algo está cheio.",
+      "blocks": "Blocos",
+      "bars": "Barras",
+      "ticks": "Traços"
+    },
+    "chart": {
+      "label": "Gráficos",
+      "description": "Como o painel mostra os últimos minutos.",
+      "line": "Linha",
+      "columns": "Colunas"
+    },
+    "colors": {
+      "label": "Cores",
+      "description": "O que chega a 90% fica vermelho em todas.",
+      "resources": "Uma por recurso",
+      "single": "Só a cor principal",
+      "neutral": "Neutras"
+    },
+    "show_graphics": {
+      "label": "Mostrar o vídeo",
+      "description": "No painel."
+    },
+    "show_network": {
+      "label": "Mostrar a rede",
+      "description": "No painel."
+    },
+    "show_disks": {
+      "label": "Mostrar os discos",
+      "description": "No painel."
     }
-  }
+  },
+  "cores": "Núcleos",
+  "all_processes": "Todos os processos"
 }

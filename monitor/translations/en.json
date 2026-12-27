@@ -56,6 +56,48 @@
       "blocks": "Blocks",
       "tubes": "Tubes",
       "underline": "Icon and bar"
+    },
+    "layout": {
+      "label": "Panel",
+      "description": "What a click on the bar opens.",
+      "panel": "Console",
+      "focus": "Processes first",
+      "graphs": "Graphs",
+      "compact": "Compact"
+    },
+    "meter": {
+      "label": "Meters",
+      "description": "How the panel shows how full something is.",
+      "blocks": "Blocks",
+      "bars": "Bars",
+      "ticks": "Ticks"
+    },
+    "chart": {
+      "label": "Graphs",
+      "description": "How the panel shows the last minutes.",
+      "line": "Line",
+      "columns": "Columns"
+    },
+    "colors": {
+      "label": "Colors",
+      "description": "What is at 90% or more is red in all of them.",
+      "resources": "One per resource",
+      "single": "Only the main color",
+      "neutral": "Neutral"
+    },
+    "show_graphics": {
+      "label": "Show the GPU",
+      "description": "In the panel."
+    },
+    "show_network": {
+      "label": "Show the network",
+      "description": "In the panel."
+    },
+    "show_disks": {
+      "label": "Show the disks",
+      "description": "In the panel."
     }
-  }
+  },
+  "cores": "Cores",
+  "all_processes": "All processes"
 }

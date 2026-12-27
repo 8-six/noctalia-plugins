@@ -1,5 +1,5 @@
 --!strict
--- [[widget]] Processor, memory and GPU at a glance. A click opens the panel, from the manifest.
+-- [[widget]] Processor, memory and GPU at a glance. A click opens the panel of the settings.
 
 local client = require("./lib/client.luau")
 local designs = require("./widget/designs.luau")
@@ -34,6 +34,10 @@ local function draw()
   local design = noctalia.getConfig("design") :: designs.Design -- a select of the manifest
   barWidget.render(if barWidget.isVertical() then designs.drawVertical(current) else designs.draw(design, current))
   barWidget.setTooltip(tooltip(current))
+end
+
+function onClick()
+  noctalia.togglePanel(keys.PANEL_PREFIX .. tostring(noctalia.getConfig("layout") or "focus"))
 end
 
 style.follow()

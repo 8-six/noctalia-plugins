@@ -1,7 +1,7 @@
 # Monitor
 
-Shows the processor, memory and GPU in the bar, and opens the whole computer on one screen: each core, the network, the
-disks and the processes, which you can end from there.
+Shows the processor, memory and GPU in the bar, and opens the processes under a tile for each resource. You can end them from
+there, or choose another of the four panels.
 
 ![The panel, open from the bar, with the three designs of the widget](docs/panel.webp)
 
@@ -10,13 +10,13 @@ disks and the processes, which you can end from there.
 | Field | Value |
 | --- | --- |
 | ID | `8-six/monitor` |
-| Entries | Bar widget: `status`; panel: `panel`; service: `service` |
+| Entries | Bar widget: `status`; panels: `focus`, `panel`, `graphs`, `compact`; service: `service` |
 
 ## Requirements
 
 - The shell's own monitor, `[system.monitor]`, which is on by default.
 - `cat`, `getconf`, `kill`, `ps` and `sh`, which every distribution has. `ps` is the one of procps.
-- Room for a panel of 1268 × 750, before the scale of the interface.
+- Room for the panel, before the scale of the interface: 960 × 620, or 1268 × 750 for the console.
 
 ## Usage
 
@@ -24,8 +24,17 @@ Add `status` in **Settings → Bar**. What is at 90% or more turns red. In a ver
 Click it for the panel, or run:
 
 ```sh
-noctalia msg panel-toggle 8-six/monitor:panel
+noctalia msg panel-toggle 8-six/monitor:focus
 ```
+
+| Panel | `layout` | What it has |
+| --- | --- | --- |
+| Processes first | `focus` | A tile for each resource, and the list of processes. |
+| Console | `panel` | The processor and its cores, the other resources at the side, and the list of processes. |
+| Graphs | `graphs` | A graph for each resource and a meter for each core, without processes. |
+| Compact | `compact` | A narrow column with the resources and the five busiest apps. |
+
+In a list of processes:
 
 - A click on a heading orders the list, and a second one turns the order around.
 - **Filter** looks in the name, the PID, the user and the command line, which is also the tooltip of a process.
@@ -40,6 +49,11 @@ noctalia msg panel-toggle 8-six/monitor:panel
 | --- | --- | --- | --- |
 | `interval_seconds` | `int` | `2` | Seconds between samples, from 1 to 10. The graphs keep 120 samples. |
 | `gpu_history` | `bool` | `true` | Samples the GPU with the panel closed too, which the widget needs. Turn it off on a laptop with a second GPU that should sleep. |
+| `layout` | `select` | `focus` | The panel that a click on the bar opens. |
+| `meter` | `select` | `blocks` | `blocks`, `bars` or `ticks`, also in the `blocks` design of the widget. |
+| `chart` | `select` | `line` | `line` or `columns`. |
+| `colors` | `select` | `resources` | `resources` for one per resource, `single` or `neutral`, also in the widget. |
+| `show_graphics`, `show_network`, `show_disks` | `bool` | `true` | What the panels show. |
 | `design` | `select` | `blocks` | Of the bar widget: `blocks`, `tubes`, or `underline` for a bar under each icon. |
 
 ## Notes

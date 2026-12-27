@@ -24,7 +24,12 @@ local function line(mount: sample.Mount): UiNode
 
   return ui.row({ key = mount.path, height = style.text(LINE_HEIGHT), gap = style.GAP.block, align = "center" }, {
     text.cell(path, "start", text.value(mount.path, { fontSize = style.DENSE })),
-    meter.blocks(room // BLOCK_PITCH, room, BLOCK_HEIGHT, { { share = use, color = meter.color(use, "secondary") } }),
+    meter.level(
+      room // BLOCK_PITCH,
+      room,
+      BLOCK_HEIGHT,
+      { { share = use, color = meter.color(use, style.color("disks")) } }
+    ),
     text.cell(size, "end", text.quiet(`{format.bytes(mount.usedBytes)} / {format.bytes(mount.totalBytes)}`)),
   })
 end

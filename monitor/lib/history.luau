@@ -1,9 +1,18 @@
 --!strict
 -- The last samples of what has a graph, and how they become points between 0 and 1.
 
+local memory = require("./memory.luau")
 local sample = require("./sample.luau")
 
-export type History = { processor: { number }, received: { number }, sent: { number } }
+export type History = {
+  processor: { number },
+  memory: { number },
+  graphics: { number },
+  received: { number },
+  sent: { number },
+  read: { number },
+  written: { number },
+}
 
 local POINTS = 120
 local SMALLEST_SCALE = 64 * 1024 -- bytes per second: a quiet network stays a flat line
@@ -12,7 +21,7 @@ local HEADROOM = 1.05
 local M = {}
 
 function M.new(): History
-  return { processor = {}, received = {}, sent = {} }
+  return { processor = {}, memory = {}, graphics = {}, received = {}, sent = {}, read = {}, written = {} }
 end
 
 local function push(values: { number }, value: number)
@@ -25,8 +34,12 @@ end
 
 function M.add(history: History, current: sample.Sample)
   push(history.processor, current.processor.use)
+  push(history.memory, memory.share(current.memory.usedBytes, current.memory.totalBytes))
+  push(history.graphics, if current.graphics then current.graphics.use or 0 else 0)
   push(history.received, current.network.received)
   push(history.sent, current.network.sent)
+  push(history.read, current.disks.read)
+  push(history.written, current.disks.written)
 end
 
 -- The values as parts of `scale`. A short history starts at the right, after zeros.
@@ -53,10 +66,10 @@ function M.reversed(points: { number }): { number }
 end
 
 -- One scale for both directions: a power of two above the highest value, so that it seldom changes.
-function M.networkScale(history: History): number
+function M.scale(one: { number }, other: { number }): number
   local highest = 0
 
-  for _, values in { history.received, history.sent } do
+  for _, values in { one, other } do
     for _, value in values do
       highest = math.max(highest, value)
     end

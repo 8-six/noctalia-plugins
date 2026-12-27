@@ -24,8 +24,8 @@ function M.draw(graphics: sample.Graphics): UiNode
       text.quiet(used),
       text.value(format.percent(use), { fontWeight = "semibold" }),
     }),
-    meter.blocks(BLOCKS, layout.inside(layout.SIDE), BLOCK_HEIGHT, {
-      { share = use, color = meter.color(use, "primary") },
+    meter.level(BLOCKS, layout.inside(layout.SIDE), BLOCK_HEIGHT, {
+      { share = use, color = meter.color(use, style.color("graphics")) },
     }),
   })
 end

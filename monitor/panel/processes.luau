@@ -10,6 +10,7 @@ local sample = require("../lib/sample.luau")
 local selections = require("./selection.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
+local views = require("./view.luau")
 
 local SPACE, GAP, CONTROL = style.SPACE, style.GAP, style.CONTROL
 local FILTER_WIDTH = 260
@@ -103,19 +104,13 @@ local function actions(self: selections.Selection, icons: { [string]: string? },
   })
 end
 
-function M.draw(
-  self: selections.Selection,
-  icons: { [string]: string? },
-  snapshot: sample.Snapshot,
-  current: sample.Sample
-): UiNode
-  local width, height = layout.inside(layout.MAIN), layout.bodyHeight()
+function M.draw(self: selections.Selection, view: views.View, width: number, height: number): UiNode
   local listHeight = layout.inside(height) - CONTROL.md - CONTROL.sm - 2 * SPACE.sm
 
-  return style.card({ key = "processes", width = layout.MAIN, height = height, gap = SPACE.sm }, {
-    toolbar(self, current),
-    list.draw(self, icons, width, listHeight),
-    actions(self, icons, snapshot),
+  return style.card({ key = "processes", width = width, height = height, gap = SPACE.sm }, {
+    toolbar(self, view.current),
+    list.draw(self, view.icons, layout.inside(width), listHeight),
+    actions(self, view.icons, view.snapshot),
   })
 end
 

@@ -23,8 +23,8 @@ local M = {}
 local function resources(current: sample.Sample): { Resource }
   local used = memory.share(current.memory.usedBytes, current.memory.totalBytes)
   local list: { Resource } = {
-    { key = "processor", glyph = "cpu", share = current.processor.use, color = "primary" },
-    { key = "memory", glyph = "stack-2", share = used, color = "tertiary" },
+    { key = "processor", glyph = "cpu", share = current.processor.use, color = style.color("processor") },
+    { key = "memory", glyph = "stack-2", share = used, color = style.color("memory") },
   }
 
   if current.graphics then
@@ -32,7 +32,7 @@ local function resources(current: sample.Sample): { Resource }
       key = "graphics",
       glyph = "device-desktop",
       share = current.graphics.use or 0,
-      color = "secondary",
+      color = style.color("disks"),
     })
   end
 
@@ -48,7 +48,7 @@ local function blocks(resource: Resource): UiNode
 
   return ui.row({ key = resource.key, gap = GAP.icon, align = "center" }, {
     icon(resource, ICON),
-    meter.blocks(BLOCKS, BLOCKS_WIDTH, BLOCK_HEIGHT, { { share = resource.share, color = color } }),
+    meter.level(BLOCKS, BLOCKS_WIDTH, BLOCK_HEIGHT, { { share = resource.share, color = color } }),
   })
 end
 

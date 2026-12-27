@@ -24,7 +24,7 @@ local processes: { process.Process } = {}
 local threadCount = 0
 local sampleCount = 0
 local listingUntil = 0 -- while a list is being read
-local isPanelOpen = noctalia.state.get(keys.PANEL_OPEN) == true
+local isPanelOpen = client.isPanelOpen()
 
 local function publish(current: sample.Sample?)
   if current then
@@ -73,8 +73,8 @@ local function follow()
   noctalia.setGpuMonitoring(isPanelOpen or noctalia.getConfig("gpu_history") ~= false)
 end
 
-local function onPanel(isOpen: any)
-  isPanelOpen = isOpen == true
+local function onPanel()
+  isPanelOpen = client.isPanelOpen()
   follow()
 
   if isPanelOpen then

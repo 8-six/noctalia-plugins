@@ -124,4 +124,14 @@ function M.confirmOrFinish(self: Selection)
   end
 end
 
+function M.onKey(self: Selection, chord: string)
+  if chord == "Up" then
+    M.move(self, -1)
+  elseif chord == "Down" then
+    M.move(self, 1)
+  elseif chord == "Delete" then
+    M.confirmOrFinish(self)
+  end
+end
+
 return table.freeze(M)

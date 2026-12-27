@@ -8,6 +8,10 @@ local HEIGHT = 18
 
 local M = {}
 
+function M.height(): number
+  return style.text(HEIGHT)
+end
+
 function M.draw(title: string, numbers: { UiNode }): UiNode
   local children = {
     text.value(title, { fontWeight = "semibold" }),
@@ -15,7 +19,7 @@ function M.draw(title: string, numbers: { UiNode }): UiNode
   }
   table.move(numbers, 1, #numbers, #children + 1, children)
 
-  return ui.row({ key = "title", gap = style.SPACE.md, align = "center", height = style.text(HEIGHT) }, children)
+  return ui.row({ key = "title", gap = style.SPACE.md, align = "center", height = M.height() }, children)
 end
 
 return table.freeze(M)
