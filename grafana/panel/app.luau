@@ -227,6 +227,9 @@ local function cardActions(self: Panel): cardView.Actions
         edit.open(self, card)
       end
     end,
+    delete = function(card)
+      deleteCard(self, card.id)
+    end,
     fixConnection = function(card)
       connections.edit(self, context.findConnection(self, card.connection), "grid")
     end,

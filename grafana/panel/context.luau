@@ -1,12 +1,14 @@
 --!strict
 -- What every screen of the panel shares. The compact and the expanded panel each run their own copy.
 
+local bento = require("../lib/bento.luau")
 local cmd = require("../lib/cmd.luau")
 local interaction = require("../lib/interaction.luau")
 local keys = require("../lib/keys.luau")
 local layout = require("../lib/layout.luau")
 local looks = require("../lib/look.luau")
 local motion = require("../ui/motion.luau")
+local planedrag = require("../ui/planedrag.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local tokens = require("../lib/tokens.luau")
@@ -25,7 +27,24 @@ export type Sizing = {
   isPushing: boolean,
 }
 
+-- A card being dragged to another cell, or resized by its corner.
+export type Holding = {
+  id: string,
+  isResizing: boolean,
+  axis: planedrag.Axis, -- the one to hear next
+  from: { x: number?, y: number? }, -- where the pointer began
+  moved: { x: number, y: number },
+  base: bento.Places,
+  draft: bento.Places,
+  rows: number, -- on screen since it began, and the limit of the draft
+  isTallest: boolean, -- the panel cannot grow past those rows
+  isBlocked: boolean, -- where the pointer is, the cards would not fit
+  isSaving: boolean?,
+}
+
 export type Panel = {
+  isArranging: boolean,
+  holding: Holding?,
   menuFor: string?, -- the card whose menu is open
   hoveredCard: string?,
   source: Source,
@@ -100,6 +119,7 @@ local M = { CHART = CHART }
 
 function M.new(source: Source, isExpanded: boolean, width: number): Panel
   return {
+    isArranging = false,
     source = source,
     isExpanded = isExpanded,
     fullWidth = width - PADDING,

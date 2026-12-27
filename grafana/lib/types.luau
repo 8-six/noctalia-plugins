@@ -1,5 +1,7 @@
 --!strict
--- Shared record types. No code: requiring this module only brings the types in.
+-- Shared record types. Requiring this module only brings the types in.
+
+local bento = require("./bento.luau")
 
 export type Step = { value: number?, color: string }
 
@@ -138,7 +140,13 @@ export type Connection = {
   usedBy: number?, -- published only
 }
 
-export type Layout = { columns: number, wideColumns: number?, order: { string } }
+export type Layout = {
+  columns: number,
+  wideColumns: number?,
+  order: { string },
+  places: bento.Places?, -- once the user arranged the cards freely
+  widePlaces: bento.Places?,
+}
 
 export type Config = {
   version: number,

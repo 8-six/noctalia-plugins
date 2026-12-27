@@ -2,6 +2,7 @@
 -- What the panel can do to a card.
 
 local apps = require("./app.luau")
+local bento = require("../lib/bento.luau")
 local cache = require("./cache.luau")
 local cardlib = require("../lib/card.luau")
 local importer = require("./importer.luau")
@@ -244,6 +245,19 @@ function M.resize(app: App, args: any, reply: ReplyFn)
     if card and height then
       card.bodyHeight = layout.clampBody(height)
     end
+  end
+
+  reply({ ok = apps.save(app) })
+end
+
+-- The cells of all the cards, or none to go back to rows: { places, isWide }.
+function M.arrange(app: App, args: any, reply: ReplyFn)
+  local places = bento.normalize(args.places)
+
+  if args.isWide then
+    app.config.layout.widePlaces = places
+  else
+    app.config.layout.places = places
   end
 
   reply({ ok = apps.save(app) })

@@ -1,6 +1,7 @@
 --!strict
 -- What surrounds the screens: the header, warnings and the message at the bottom.
 
+local arrange = require("./arrange.luau")
 local context = require("./context.luau")
 local kit = require("../ui/kit.luau")
 local motion = require("../ui/motion.luau")
@@ -69,6 +70,15 @@ local function homeButtons(self: Panel, hasCards: boolean): { UiNode }
     )
   end
 
+  if hasCards then
+    table.insert(
+      buttons,
+      kit.iconButton("arrange", "layout-dashboard", noctalia.tr("arrange.title"), function()
+        arrange.toggle(self)
+      end)
+    )
+  end
+
   table.insert(
     buttons,
     kit.iconButton("options", "settings", noctalia.tr("options.title"), function()
@@ -79,8 +89,42 @@ local function homeButtons(self: Panel, hasCards: boolean): { UiNode }
   return buttons
 end
 
+local function arrangeHeader(self: Panel): { UiNode }
+  local holding = self.holding
+  local isBlocked = holding ~= nil and holding.isBlocked
+  local isFull = isBlocked and holding ~= nil and holding.isTallest
+  local hint = if isFull then "arrange.full" elseif isBlocked then "arrange.grow" else "arrange.hint"
+
+  return {
+    ui.row({ key = "brand", gap = style.SPACE.sm, align = "center", paddingH = style.SPACE.xs }, {
+      ui.label({ text = noctalia.tr("arrange.title"), fontSize = style.TYPE.caption, fontWeight = "semibold" }),
+      ui.label({
+        text = noctalia.tr(hint),
+        fontSize = style.TYPE.dense,
+        color = if isFull then "error" else "on_surface_variant",
+      }),
+    }),
+    ui.spacer({ key = "gap", flexGrow = 1 }),
+    ui.row({ key = "buttons", align = "center" }, {
+      kit.iconButton("add", "plus", noctalia.tr("add.title"), function()
+        context.go(self, "add")
+      end),
+      kit.iconButton("reset", "restore", noctalia.tr("arrange.reset"), function()
+        arrange.reset(self)
+      end),
+      kit.iconButton("done", "check", noctalia.tr("arrange.done"), function()
+        arrange.toggle(self)
+      end),
+    }),
+  }
+end
+
 -- `title` is nil on the home screen.
 function M.header(self: Panel, title: string?, onBack: () -> (), hasCards: boolean): UiNode
+  if title == nil and self.isArranging then
+    return ui.row({ key = "header", height = M.height(), align = "center" }, arrangeHeader(self))
+  end
+
   local children = if title
     then { heading(title, onBack) }
     else {

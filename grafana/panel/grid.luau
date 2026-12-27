@@ -1,6 +1,7 @@
 --!strict
 -- The home screen: cards in rows of equal height, on a grid of twelve.
 
+local arrange = require("./arrange.luau")
 local cardView = require("./card.luau")
 local context = require("./context.luau")
 local kit = require("../ui/kit.luau")
@@ -21,6 +22,7 @@ type Plan = {
   height: number,
   singles: { Card }, -- in the summary
   before: number, -- how many rows stand above the summary
+  free: arrange.Plan?, -- instead of the rows, once the user arranged the cards
 }
 
 -- A connection whose cards all fail for the same reason.
@@ -109,7 +111,7 @@ local function chromeOf(self: Panel, row: layout.Row): number
 end
 
 -- The compact panel begins with a chart, as the Monitor plugin does.
-local function arrange(self: Panel, config: types.PublishedConfig): ({ Card }, { Card }, number)
+local function divide(self: Panel, config: types.PublishedConfig): ({ Card }, { Card }, number)
   local ordered = inOrder(config)
   local isCompact = self.source == "compact"
 
@@ -134,6 +136,21 @@ local function summaryHeight(self: Panel, singles: { Card }): number
     else summary.tilesHeight(self, M.width(self), #singles)
 end
 
+-- The same cards on the free grid, which begins with the rows until the user moves something.
+local function freely(self: Panel, config: types.PublishedConfig, plan: Plan, room: number): Plan
+  local start = arrange.saved(self) or arrange.fromRows(self, plan.singles, plan.rows, plan.heights)
+  local banners = 0
+
+  for _ in plan.troubles do
+    banners += kit.BANNER_HEIGHT + self.look.gap
+  end
+
+  local free = arrange.plan(self, inOrder(config), start, M.width(self), room - banners)
+  plan.free, plan.height = free, free.height + banners
+
+  return plan
+end
+
 -- `room` is what the screen leaves for the grid.
 function M.plan(self: Panel, room: number): Plan
   local config, look = self.config, self.look
@@ -143,7 +160,7 @@ function M.plan(self: Panel, room: number): Plan
   end
 
   local isCompact = self.source == "compact"
-  local singles, others, before = arrange(self, config)
+  local singles, others, before = divide(self, config)
   local rows = layout.rows(others, {
     columns = M.columns(self),
     isWide = self.isExpanded,
@@ -180,7 +197,16 @@ function M.plan(self: Panel, room: number): Plan
     total += height
   end
 
-  return { rows = rows, heights = heights, troubles = troubles, height = total, singles = singles, before = before }
+  local plan: Plan = {
+    rows = rows,
+    heights = heights,
+    troubles = troubles,
+    height = total,
+    singles = singles,
+    before = before,
+  }
+
+  return if arrange.isActive(self) then freely(self, config, plan, room) else plan
 end
 
 function M.isEmpty(self: Panel): boolean
@@ -298,6 +324,11 @@ function M.draw(self: Panel, plan: Plan, actions: cardView.Actions): { UiNode }
   table.sort(nodes, function(a: UiNode, b: UiNode)
     return tostring(a.props.key) < tostring(b.props.key)
   end)
+
+  if plan.free then
+    table.insert(nodes, arrange.draw(self, plan.free, M.width(self), actions))
+    return nodes
+  end
 
   local rows = drawRows(self, plan, actions)
 

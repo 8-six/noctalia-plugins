@@ -2,6 +2,7 @@
 -- config.json: connections, cards and layout, in noctalia.pluginDataDir(). Secrets never go here.
 -- Writes are atomic: config.json.tmp, then a rename.
 
+local bento = require("../lib/bento.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
@@ -145,6 +146,8 @@ local function normalize(raw: any): Config
       columns = columnCount(layout.columns, DEFAULT_COLUMNS),
       wideColumns = columnCount(layout.wideColumns, DEFAULT_WIDE_COLUMNS),
       order = normalizeOrder(cards, layout.order),
+      places = bento.normalize(layout.places),
+      widePlaces = bento.normalize(layout.widePlaces),
     },
   }
 end

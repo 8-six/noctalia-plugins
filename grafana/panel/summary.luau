@@ -28,6 +28,7 @@ local VALUE_WIDTH = 88
 local MOST_VALUES = 12 -- of one card
 local SINGLE: { [string]: boolean? } = { stat = true, gauge = true, bargauge = true }
 local SCALED: { [string]: boolean? } = { gauge = true, bargauge = true }
+local DETAIL_LEAST = 130 -- width of a tile that has room for more than its title
 
 local M = {}
 
@@ -45,7 +46,7 @@ function M.isSeries(self: Panel, card: Card): boolean
   return kindOf(self, card) == "timeseries"
 end
 
-local function isSingle(self: Panel, card: Card): boolean
+function M.isSingle(self: Panel, card: Card): boolean
   local isAlone = M.isSeries(self, card) and headline.count(self.states[card.id]) == 1
   -- What a card has to say or to ask needs the room of a card.
   return card.source.notice == nil and (SINGLE[kindOf(self, card)] == true or isAlone)
@@ -55,7 +56,7 @@ function M.split(self: Panel, list: { Card }): Split
   local split: Split = { singles = {}, others = {} }
 
   for _, card in list do
-    table.insert(if isSingle(self, card) then split.singles else split.others, card)
+    table.insert(if M.isSingle(self, card) then split.singles else split.others, card)
   end
 
   return split
@@ -80,24 +81,27 @@ local function shareOf(value: headline.Headline?, isScaled: boolean): number?
   return if value and isScaled then value.progress else nil
 end
 
-local function tileFoot(self: Panel, value: headline.Headline?, isScaled: boolean, width: number, color: string): UiNode
+type Foot = { width: number, height: number, color: string }
+
+local function tileFoot(self: Panel, value: headline.Headline?, isScaled: boolean, foot: Foot): UiNode
+  local width, height, color = foot.width, foot.height, foot.color
   local share = shareOf(value, isScaled)
 
   if value and share then
     local level: meter.Level =
       { share = share, color = palette.severity(value.severity, color), width = width, height = METER }
-    return ui.row({ key = "foot", height = FOOT, align = "end" }, { meter.level(self.look.meter, level) })
+    return ui.row({ key = "foot", height = height, align = "end" }, { meter.level(self.look.meter, level) })
   end
 
   local segments = if value then value.segments else nil
 
   if value == nil or segments == nil or #segments == 0 then
-    return ui.spacer({ key = "foot", height = FOOT })
+    return ui.spacer({ key = "foot", height = height })
   end
 
   return chart.spark(segments, {
     width = width,
-    height = FOOT,
+    height = height,
     buckets = value.buckets,
     color = color,
     reveal = 1,
@@ -110,7 +114,7 @@ local function failure(state: types.CardState?): string?
   return if state and state.status == "error" then text.errorTitle(state.errorKind) else nil
 end
 
-local function tile(self: Panel, card: Card, index: number, width: number, open: Open): UiNode
+function M.tile(self: Panel, card: Card, index: number, width: number, height: number, open: Open): UiNode
   local look, state = self.look, self.states[card.id]
   local values = headline.list(state, MOST_VALUES)
   local isScaled = SCALED[kindOf(self, card)] == true
@@ -125,19 +129,19 @@ local function tile(self: Panel, card: Card, index: number, width: number, open:
       fontSize = TYPE.caption,
       fontWeight = "semibold",
       maxLines = 1,
-      maxWidth = if detail then inner * 0.62 else inner,
+      maxWidth = if detail and inner >= DETAIL_LEAST then inner * 0.62 else inner,
     }),
     ui.spacer({ flexGrow = 1 }),
   }
 
-  if detail and not style.isTextLarge() then
+  if detail and inner >= DETAIL_LEAST and not style.isTextLarge() then
     table.insert(words, detail)
   end
 
   return ui.column({
     key = `tile:{card.id}`,
     width = width,
-    height = M.tileHeight(self),
+    height = height,
     gap = SPACE.sm,
     padding = look.padding,
     radius = style.radius(look.corner),
@@ -160,7 +164,11 @@ local function tile(self: Panel, card: Card, index: number, width: number, open:
         maxLines = 1,
       }),
     }),
-    tileFoot(self, value, isScaled, inner, palette.resource(index, look.palette)),
+    tileFoot(self, value, isScaled, {
+      width = inner,
+      height = FOOT + height - M.tileHeight(self),
+      color = palette.resource(index, look.palette),
+    }),
   })
 end
 
@@ -191,7 +199,7 @@ function M.tiles(self: Panel, list: { Card }, width: number, open: Open): UiNode
     local nodes: { UiNode } = {}
 
     for i = first, first + count - 1 do
-      table.insert(nodes, tile(self, list[i], i, (width - (count - 1) * gap) / count, open))
+      table.insert(nodes, M.tile(self, list[i], i, (width - (count - 1) * gap) / count, M.tileHeight(self), open))
     end
 
     table.insert(rows, ui.row({ key = `tiles{first}`, gap = gap }, nodes))

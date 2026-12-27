@@ -51,6 +51,7 @@ local HANDLERS: { [string]: Entry? } = {
   end),
   ["layout.move"] = writes(cards.move),
   ["layout.resize"] = writes(cards.resize),
+  ["layout.arrange"] = writes(cards.arrange),
   -- A new number of columns starts over: the widths dragged for the old one would hide it.
   ["layout.columns"] = writes(function(app, args, reply)
     local count = math.clamp(tonumber(args.columns) or 2, 1, MAX_COLUMNS)

@@ -31,12 +31,14 @@ export type Slot = {
   row: layout.Row,
   place: number, -- in the row
   unit: number, -- pixels of one twelfth of the grid, with its gap
+  isFree: boolean?, -- its place is not in a row, so it has no edges to drag
   isQuiet: boolean, -- a banner already tells what is wrong with its connection
 }
 
 export type Actions = {
   open: (card: Card) -> (),
   edit: (card: Card) -> (),
+  delete: (card: Card) -> (),
   fixConnection: (card: Card) -> (),
   menu: (card: Card) -> { cardmenu.Item },
   zoom: (card: Card, from: number, to: number) -> (), -- a range in ms
@@ -115,7 +117,7 @@ local function grip(self: Panel, id: string): UiNode
   })
 end
 
-local function actionRow(self: Panel, card: Card, actions: Actions, opacity: number): UiNode
+local function actionRow(self: Panel, card: Card, slot: Slot, actions: Actions, opacity: number): UiNode
   local id = card.id
   local isOpen = self.menuFor == id
   -- Over an open menu the tip would cover its first entries.
@@ -124,7 +126,7 @@ local function actionRow(self: Panel, card: Card, actions: Actions, opacity: num
   return ui.row(
     { key = "actions", width = ACTIONS_WIDTH, height = ICON, gap = 0, justify = "end", opacity = opacity },
     {
-      grip(self, id),
+      if slot.isFree then ui.spacer({ key = "grip" }) else grip(self, id),
       iconButton(self, id, "refresh", noctalia.tr("card.refresh"), function()
         context.send(self, "card.refresh", { id = id })
       end),
@@ -199,7 +201,7 @@ local function header(self: Panel, card: Card, slot: Slot, state: CardState?, ac
   local width = slot.width - self.look.padding * 2
   -- The button that closes an open menu is one of the actions.
   local shown = if self.look.cardActions == "always" or self.menuFor == card.id then 1 else hover
-  local corner = { status(self, state, 1 - shown), actionRow(self, card, actions, shown) }
+  local corner = { status(self, state, 1 - shown), actionRow(self, card, slot, actions, shown) }
 
   local title = ui.label({
     text = cards.title(card),
@@ -511,16 +513,18 @@ function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
   local y = motion.value(animator, `at:{id}:y`, slot.y, motion.SPATIAL) - slot.y
   local layers = { memoized(self, card, slot, actions, hover, glow) }
 
-  local edges = resize.layers(self, {
-    id = id,
-    row = slot.row,
-    index = slot.place,
-    width = slot.width,
-    height = slot.height,
-    chrome = M.chrome(card, self.look),
-    unit = slot.unit,
-    gap = self.look.gap,
-  }, hover)
+  local edges = if slot.isFree
+    then {}
+    else resize.layers(self, {
+      id = id,
+      row = slot.row,
+      index = slot.place,
+      width = slot.width,
+      height = slot.height,
+      chrome = M.chrome(card, self.look),
+      unit = slot.unit,
+      gap = self.look.gap,
+    }, hover)
 
   table.move(edges, 1, #edges, #layers + 1, layers)
 
