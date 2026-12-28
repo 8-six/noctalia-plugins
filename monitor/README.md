@@ -79,7 +79,8 @@ The button at the right of the header, in every panel but the compact one, shows
   them until it is as tall as the screen allows.
 - Point at a card for the two buttons in the middle of it. The gear gives it a graph, meter and color of its own, in
   place of those in the settings. The trash removes it, and **+** brings it back.
-- The disks let you choose there which one is the main disk, for every panel. The processes have their columns there.
+- The disks have designs of their own there, and the choice of the main disk, which holds for every panel.
+  The processes have their columns there.
 - The arrow puts back the usual layout. **Undo**, in the header, takes back that or a removal.
 
 Each panel has its own layout, and its own columns.
@@ -115,6 +116,7 @@ Each panel has its own layout, and its own columns.
 | `chart` | `select` | `line` | `line` or `columns`. |
 | `colors` | `select` | `resources` | `resources` for one per resource, `single` or `neutral`, also in the widget. |
 | `disk` | `string` | `/` | Where the main disk is mounted, until you choose one on the grid. The card of the disks shows its model, speed, activity and temperature. |
+| `disk_card` | `select` | `graph` | The design of the card of the disks: `graph`, `summary`, `volumes`, `space` for what is free, or `speed`. |
 | `show_graphics`, `show_network`, `show_disks` | `bool` | `true` | What the panels show. |
 | `design` | `select` | `blocks` | Of the bar widget: `blocks`, `tubes`, or `underline` for a bar under each icon. |
 
@@ -129,7 +131,6 @@ Each panel has its own layout, and its own columns.
 - The list needs a fraction of the 25 ms the shell gives a script: 9 ms for 300 processes and 22 ms for 800, on a server at
   2.3 GHz. Past that, the list stops and the rest goes on.
 - The temperature of a disk is read only with the panel open, and never from one that turns, since that can keep it awake.
-- When another disk passes 90%, the small card of the disks shows it in place of the temperature.
-  A narrow card says R and W for read and write.
+- When a disk other than the main one passes 90%, the card of the disks says so beside its title.
 - The plugin reads `/proc`, `/sys/block` and `/sys/class/net`. It writes only the layout and the columns of each panel, and
   the main disk, in its data folder, and does not use the network.

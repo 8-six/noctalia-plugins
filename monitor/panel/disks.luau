@@ -1,18 +1,16 @@
 --!strict
--- The card of the disks: what the main one does, and how full all of them are.
+-- The parts that the cards of the disks share.
 
-local chart = require("../ui/chart.luau")
 local format = require("../lib/format.luau")
-local histories = require("../lib/history.luau")
 local layout = require("./layout.luau")
 local memory = require("../lib/memory.luau")
 local meter = require("../ui/meter.luau")
 local sample = require("../lib/sample.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
-local title = require("./title.luau")
 
-local MOUNTS = 4
+local MOUNTS, MOUNTS_LEAST = 4, 3 -- lines of the card at the side; with fewer disks, its graph has the rest
+local ARROW = 12
 local LINE_HEIGHT = 20
 local PATH, SIZE, SIZE_LEAST = 92, 130, 320 -- the last is of the line
 local NUMBER = 54 -- room for one beside the model, on average
@@ -20,7 +18,6 @@ local BLOCK_PITCH, BLOCK_HEIGHT = 8, 10
 
 local FILESYSTEM_LEAST = 340 -- width with room for it beside the model
 local WORDS_LEAST = 200
-local CHART_LEAST = 48
 
 local M = {}
 
@@ -81,9 +78,45 @@ function M.rates(disks: sample.Disks, width: number): { UiNode }
   }
 end
 
+local function arrow(glyph: string, bytes: number, role: style.Role): UiNode
+  return ui.row({ key = glyph, gap = style.GAP.mark, align = "center" }, {
+    ui.glyph({ name = glyph, size = ARROW, color = style.color(role) }),
+    text.value(format.rate(bytes), { fontSize = style.DENSE }),
+  })
+end
+
+-- What it reads and writes, in the colors and directions of the graph.
+function M.arrows(disks: sample.Disks, width: number): UiNode
+  return ui.row(
+    { key = "arrows", width = width, height = M.lineHeight(), align = "center", justify = "space_between" },
+    {
+      arrow("arrow-up", disks.read, "received"),
+      arrow("arrow-down", disks.written, "sent"),
+    }
+  )
+end
+
+function M.free(mount: sample.Mount): string
+  return noctalia.tr("free", { size = format.bytes(mount.totalBytes - mount.usedBytes) })
+end
+
+-- The first disk, besides the main one, that is almost full.
+function M.warning(disks: sample.Disks, width: number): UiNode?
+  for index = 2, #disks.mounts do
+    local mount = disks.mounts[index]
+    local use = memory.share(mount.usedBytes, mount.totalBytes)
+
+    if meter.color(use, "") == "error" then
+      return text.quiet(`{format.percent(use)} {mount.path}`, { color = "error", maxWidth = width })
+    end
+  end
+
+  return nil
+end
+
 -- The height of the lines that `mounts` leave empty.
 function M.spareHeight(mounts: { sample.Mount }): number
-  return (MOUNTS - math.min(#mounts, MOUNTS)) * (style.text(LINE_HEIGHT) + style.SPACE.sm)
+  return (MOUNTS - math.clamp(#mounts, MOUNTS_LEAST, MOUNTS)) * (style.text(LINE_HEIGHT) + style.SPACE.sm)
 end
 
 -- A card with every disk but the main one.
@@ -95,37 +128,6 @@ function M.others(disks: sample.Disks, width: number): UiNode
   end
 
   return style.card({ key = "others", width = width, gap = style.SPACE.sm }, lines)
-end
-
--- As many of the disks as fit, and the history of the main one in what is left. Without a height, it takes what the column
--- leaves.
-function M.draw(disks: sample.Disks, history: histories.History, width: number, height: number?): UiNode
-  local inner = layout.inside(width)
-  local pitch = M.lineHeight() + style.SPACE.sm
-  local room = if height then layout.inside(height) - title.height() else (MOUNTS + 1) * pitch
-  local count = math.clamp(room // pitch - 1, 1, math.min(#disks.mounts, MOUNTS))
-  local left = room - (count + 1) * pitch - style.SPACE.sm
-  local children = { title.draw(noctalia.tr("disks"), M.rates(disks, inner), inner) }
-
-  if height and left >= CHART_LEAST then
-    table.insert(children, chart.mirrored(inner, left - 1, history.read, history.written, 0.5))
-  end
-
-  if room >= 2 * pitch then
-    table.insert(children, M.about(disks, inner))
-  end
-
-  for index = 1, count do
-    table.insert(children, M.line(disks.mounts[index], inner))
-  end
-
-  return style.card({
-    key = "disks",
-    width = width,
-    height = height,
-    gap = style.SPACE.sm,
-    isFilling = height == nil,
-  }, children)
 end
 
 return table.freeze(M)

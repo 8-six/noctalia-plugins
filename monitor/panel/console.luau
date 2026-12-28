@@ -8,12 +8,12 @@ local graphics = require("./graphics.luau")
 local layout = require("./layout.luau")
 local memory = require("./memory.luau")
 local network = require("./network.luau")
+local plot = require("./plot.luau")
 local processes = require("./processes.luau")
 local processor = require("./processor.luau")
 local selections = require("./selection.luau")
 local style = require("../ui/style.luau")
 local tile = require("./tile.luau")
-local title = require("./title.luau")
 local views = require("./view.luau")
 
 local NETWORK_HEIGHT = 78 -- of its graphs, with every other card there
@@ -24,6 +24,17 @@ local RESOURCES = { "memory", "network", "graphics", "disks" } -- at the side
 local TILE_COLUMNS = 3 -- up to this width, a low card is a tile
 
 local M = {}
+
+-- What the others leave of the column. The graphs of the network, or of the memory without it, are as tall as `room`.
+local function disksHeight(view: views.View, room: number): number
+  local taken = memory.height() + layout.GAP + room + network.chrome()
+
+  if view.current.graphics then
+    taken += layout.GAP + graphics.height()
+  end
+
+  return layout.bodyHeight() - taken - layout.GAP
+end
 
 -- What is missing leaves more room for the graphs of the network, or for one of the memory without it, so that the column
 -- stays as tall as the list.
@@ -50,7 +61,7 @@ local function side(view: views.View, paint: cards.Paint): UiNode
     end)
     table.insert(nodes, networkCard)
   else
-    local height = memory.height() + room + 2 * style.GAP.card + title.height() + 2 * layout.GAP + 1
+    local height = memory.height() + layout.GAP + room + network.chrome()
     local memoryCard = paint("memory", function()
       return memory.draw(current.memory, history, layout.SIDE, height)
     end)
@@ -68,7 +79,7 @@ local function side(view: views.View, paint: cards.Paint): UiNode
 
   if view.hasDisks then
     local disksCard = paint("disks", function()
-      return disks.draw(current.disks, history, layout.SIDE)
+      return plot.draw("disks", view, layout.SIDE, disksHeight(view, room))
     end)
     table.insert(nodes, disksCard)
   end
@@ -130,7 +141,7 @@ local function draw(selection: selections.Selection, id: string, view: views.Vie
   elseif id == "network" then
     return network.draw(current.network, history, width, height)
   elseif id == "disks" then
-    return disks.draw(current.disks, history, width, height)
+    return plot.draw(id, view, width, height)
   end
 
   return graphics.draw(current.graphics or {}, history, width, height)

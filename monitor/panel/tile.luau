@@ -1,38 +1,27 @@
 --!strict
 -- A resource in a small card: its number, and its history below.
 
+local cards = require("./cards.luau")
 local chart = require("../ui/chart.luau")
-local disks = require("./disks.luau")
+local disktile = require("./disktile.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
 local layout = require("./layout.luau")
 local memory = require("../lib/memory.luau")
 local meter = require("../ui/meter.luau")
 local rate = require("./rate.luau")
-local sample = require("../lib/sample.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local title = require("./title.luau")
 local tokens = require("../lib/tokens.luau")
 local views = require("./view.luau")
 
-type Tile = {
-  detail: UiNode?,
-  value: string,
-  beside: string?, -- at the end of the line of the value
-  color: UiColor?,
-  foot: (width: number, height: number) -> UiNode,
-}
-
-local RATES_LEAST = 130 -- width with room for what a disk reads and writes
 local VALUE, FOOT = 26, 34
 local DETAIL_LEAST = 130 -- width with room for more than the title
-local PATH = 92 -- how wide it can be beside its title
-local BLOCK_PITCH, BLOCK_HEIGHT = 9, 12
 
 local M = {}
 
-local function share(value: number, beside: string, role: style.Role, points: { number }): Tile
+local function share(value: number, beside: string, role: style.Role, points: { number }): cards.Tile
   local color = meter.color(value, style.color(role))
 
   return {
@@ -45,23 +34,7 @@ local function share(value: number, beside: string, role: style.Role, points: { 
   }
 end
 
--- Another disk that is almost full goes before what the main one has to say.
-local function diskDetail(current: sample.Disks): UiNode
-  for index = 2, #current.mounts do
-    local mount = current.mounts[index]
-    local use = memory.share(mount.usedBytes, mount.totalBytes)
-
-    if meter.color(use, "") == "error" then
-      return text.quiet(`{format.percent(use)} {mount.path}`, { color = "error", maxWidth = PATH })
-    end
-  end
-
-  return text.quiet(if current.celsius then format.degrees(current.celsius) else current.mounts[1].path, {
-    maxWidth = PATH,
-  })
-end
-
-local TILES: { [string]: ((view: views.View) -> Tile)? } = {
+local TILES: { [string]: ((view: views.View) -> cards.Tile)? } = {
   processor = function(view)
     local processor = view.current.processor
     local points = histories.points(view.history.processor, 1)
@@ -92,27 +65,7 @@ local TILES: { [string]: ((view: views.View) -> Tile)? } = {
       end,
     }
   end,
-  disks = function(view)
-    local current = view.current.disks
-    local main = current.mounts[1]
-    local use = memory.share(main.usedBytes, main.totalBytes)
-    local color = meter.color(use, style.color("disks"))
-
-    return {
-      detail = diskDetail(current),
-      value = format.percent(use),
-      beside = noctalia.tr("free", { size = format.bytes(main.totalBytes - main.usedBytes) }),
-      color = if color == "error" then color else nil,
-      foot = function(width: number, height: number)
-        return ui.column({ key = "disk", height = height, justify = "end", gap = style.SPACE.sm }, {
-          if width >= style.text(RATES_LEAST)
-            then ui.row({ key = "rates", width = width, justify = "space_between" }, disks.rates(current, width))
-            else ui.spacer({ key = "rates" }),
-          meter.level(width // BLOCK_PITCH, width, BLOCK_HEIGHT, { { share = use, color = color } }),
-        })
-      end,
-    }
-  end,
+  disks = disktile.describe,
 }
 
 local function chrome(): number
@@ -134,15 +87,27 @@ function M.draw(id: string, view: views.View, width: number, height: number): Ui
   -- With a large font there is no room beside the title.
   local hasDetail = tile.detail ~= nil and inner >= DETAIL_LEAST and not style.isTextLarge()
 
-  return style.card({ key = id, width = width, height = height, gap = style.SPACE.sm }, {
+  local value = tile.value
+  local footHeight = height - chrome()
+
+  local children = {
     title.draw(noctalia.tr(id), if hasDetail then { tile.detail :: UiNode } else {}, if hasDetail then nil else inner),
-    ui.row({ key = "value", height = style.text(VALUE), align = "center" }, {
-      text.value(tile.value, { fontSize = tokens.TYPE.header, fontWeight = "bold", color = tile.color }),
+  }
+
+  if value then
+    local line = ui.row({ key = "value", height = style.text(VALUE), align = "center" }, {
+      text.value(value, { fontSize = tokens.TYPE.header, fontWeight = "bold", color = tile.color }),
       ui.spacer({ flexGrow = 1 }),
       text.quiet(if hasDetail then tile.beside or "" else ""),
-    }),
-    tile.foot(inner, height - chrome()),
-  })
+    })
+    table.insert(children, line)
+  else
+    footHeight += style.text(VALUE) + style.SPACE.sm
+  end
+
+  table.insert(children, tile.foot(inner, footHeight))
+
+  return style.card({ key = id, width = width, height = height, gap = style.SPACE.sm }, children)
 end
 
 return table.freeze(M)

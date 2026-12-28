@@ -6,6 +6,18 @@ local views = require("./view.luau")
 
 export type Size = { width: number, height: number, rows: number }
 
+-- A small card. Without a value, `foot` has its line too.
+export type Tile = {
+  detail: UiNode?,
+  value: string?,
+  beside: string?, -- at the end of the line of the value
+  color: UiColor?,
+  foot: (width: number, height: number) -> UiNode,
+}
+
+-- A large card: the numbers beside its title, and what is under them.
+export type Plot = { numbers: { UiNode }, body: (width: number, height: number) -> UiNode }
+
 -- Draws a card with the look that it has of its own.
 export type Paint = (id: string, draw: () -> UiNode) -> UiNode
 
@@ -62,6 +74,10 @@ function M.choices(design: Design, id: string): { string }
 
   if M.kind(id).hasChart then
     table.insert(choices, 1, "chart")
+  end
+
+  if id == "disks" then
+    table.insert(choices, 1, "disk_card")
   end
 
   return choices

@@ -156,6 +156,15 @@
       "double": "Double click",
       "single": "Click",
       "none": "Only the keyboard"
+    },
+    "disk_card": {
+      "label": "Card of the disks",
+      "description": "What it shows. The compact panel has its own.",
+      "graph": "Graph",
+      "summary": "Summary",
+      "volumes": "Volumes",
+      "space": "Free space",
+      "speed": "Speed"
     }
   },
   "cores": "Cores",
@@ -186,7 +195,8 @@
     "tertiary": "Tertiary",
     "on_surface": "Neutral",
     "list": "List",
-    "disk": "Main disk"
+    "disk": "Main disk",
+    "disk_card": "Design"
   },
   "list": {
     "details": "Details",
@@ -233,6 +243,9 @@
     "filesystem": "File system",
     "active": "Time active",
     "peak_read": "Highest reading",
-    "peak_written": "Highest writing"
-  }
+    "peak_written": "Highest writing",
+    "reading": "Reading",
+    "writing": "Writing"
+  },
+  "free_of": "free of {total}"
 }

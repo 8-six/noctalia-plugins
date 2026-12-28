@@ -180,7 +180,7 @@ function M.draw(id: string, view: views.View, width: number): UiNode
   local describe = assert(DETAILS[id], "a card without details")
   local details = describe(view)
   local graph = if id == "cores" then "processor" else id
-  local nodes = { plot.draw(graph, view, width, plot.chrome() + style.text(GRAPH_HEIGHT)) }
+  local nodes = { plot.history(graph, view, width, plot.chrome() + style.text(GRAPH_HEIGHT)) }
 
   if details.cards then
     local more = details.cards(width)

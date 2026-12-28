@@ -2,7 +2,7 @@
 # end processes.
 id = "8-six/monitor"
 name = "Monitor"
-version = "0.6.0"
+version = "0.7.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -206,6 +206,20 @@ type = "string"
 label_key = "settings.disk.label"
 description_key = "settings.disk.description"
 default = "/"
+
+[[setting]]
+key = "disk_card"
+type = "select"
+label_key = "settings.disk_card.label"
+description_key = "settings.disk_card.description"
+default = "graph"
+options = [
+  { value = "graph", label_key = "settings.disk_card.graph" },
+  { value = "summary", label_key = "settings.disk_card.summary" },
+  { value = "volumes", label_key = "settings.disk_card.volumes" },
+  { value = "space", label_key = "settings.disk_card.space" },
+  { value = "speed", label_key = "settings.disk_card.speed" },
+]
 
 [[setting]]
 key = "show_disks"

@@ -1,8 +1,9 @@
 --!strict
 -- A resource in a large card: a graph of the last minutes, or a meter for each core.
 
+local cards = require("./cards.luau")
 local chart = require("../ui/chart.luau")
-local disks = require("./disks.luau")
+local diskplot = require("./diskplot.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
 local layout = require("./layout.luau")
@@ -14,8 +15,6 @@ local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local title = require("./title.luau")
 local views = require("./view.luau")
-
-type Plot = { numbers: { UiNode }, body: (width: number, height: number) -> UiNode }
 
 local CORE_WIDTH, CORE_HEIGHT = 8, 28
 local MODEL = 180 -- how wide the name of a processor can be
@@ -56,7 +55,7 @@ local function cores(processor: sample.Processor, width: number, height: number)
   return ui.row({ key = "cores", width = width, height = height, align = "center" }, nodes)
 end
 
-local PLOTS: { [string]: ((view: views.View, room: number) -> Plot)? } = {
+local PLOTS: { [string]: ((view: views.View, room: number) -> cards.Plot)? } = {
   processor = function(view)
     local processor = view.current.processor
 
@@ -107,21 +106,7 @@ local PLOTS: { [string]: ((view: views.View, room: number) -> Plot)? } = {
       body = mirrored(view.history.received, view.history.sent),
     }
   end,
-  disks = function(view, room)
-    local current = view.current.disks
-    local graph = mirrored(view.history.read, view.history.written)
-
-    return {
-      numbers = disks.rates(current, room),
-      body = function(width: number, height: number)
-        return ui.column({ key = "body", gap = style.SPACE.sm }, {
-          graph(width, height - 2 * (disks.lineHeight() + style.SPACE.sm)),
-          disks.about(current, width),
-          disks.line(current.mounts[1], width),
-        })
-      end,
-    }
-  end,
+  disks = diskplot.describe,
 }
 
 -- What a card needs besides its graph.
@@ -129,15 +114,27 @@ function M.chrome(): number
   return 2 * style.GAP.card + title.height() + style.GAP.block
 end
 
-function M.draw(id: string, view: views.View, width: number, height: number): UiNode
-  local describe = assert(PLOTS[id], "a card without a graph")
+local function frame(id: string, plot: cards.Plot, width: number, height: number): UiNode
   local inner = layout.inside(width)
-  local plot = describe(view, inner)
 
   return style.card({ key = id, width = width, height = height }, {
     title.draw(noctalia.tr(id), plot.numbers, inner),
     plot.body(inner, height - M.chrome()),
   })
+end
+
+function M.draw(id: string, view: views.View, width: number, height: number): UiNode
+  local describe = assert(PLOTS[id], "a card without a graph")
+  return frame(id, describe(view, layout.inside(width)), width, height)
+end
+
+-- Always with the graph, whatever the design of the card is.
+function M.history(id: string, view: views.View, width: number, height: number): UiNode
+  if id == "disks" then
+    return frame(id, diskplot.graph(view, layout.inside(width)), width, height)
+  end
+
+  return M.draw(id, view, width, height)
 end
 
 return table.freeze(M)

@@ -10,8 +10,9 @@ export type Card = { key: string, width: number?, height: number?, gap: number?,
 export type List = "heat" | "plain" | "tree"
 export type Meter = "blocks" | "bars" | "ticks"
 export type Chart = "line" | "columns"
+export type DiskCard = "graph" | "summary" | "volumes" | "space" | "speed"
 -- What one card has of its own instead of the settings.
-export type Look = { list: string?, meter: string?, chart: string?, color: string? }
+export type Look = { list: string?, meter: string?, chart: string?, color: string?, disk_card: string? }
 export type Role = "processor" | "memory" | "graphics" | "disks" | "received" | "sent"
 type Palette = { [Role]: UiColor }
 
@@ -61,6 +62,7 @@ local palette: Palette = PALETTES.resources :: Palette
 local list: List = "heat"
 local meter: Meter = "blocks"
 local chart: Chart = "line"
+local diskCard: DiskCard = "graph"
 local own: Look = {}
 local cornerScale, textScale, uiScale = 1, 1, 1
 local hasCardBorders = true
@@ -75,6 +77,7 @@ function M.follow()
   list = noctalia.getConfig("list") or "heat"
   meter = noctalia.getConfig("meter") or "blocks"
   chart = noctalia.getConfig("chart") or "line"
+  diskCard = noctalia.getConfig("disk_card") or "graph"
   cornerScale = numberSetting("shell.corner_radius_scale", 0, MAX_CORNER_SCALE)
   textScale = numberSetting("accessibility.font_scale", 0.5, 2.5)
   uiScale = numberSetting("accessibility.ui_scale", 0.25, 4)
@@ -112,6 +115,10 @@ end
 
 function M.chart(): Chart
   return own.chart :: Chart? or chart
+end
+
+function M.diskCard(): DiskCard
+  return own.disk_card :: DiskCard? or diskCard
 end
 
 function M.radius(token: number): number

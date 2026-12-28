@@ -156,6 +156,15 @@
       "double": "Clique duplo",
       "single": "Clique",
       "none": "Só o teclado"
+    },
+    "disk_card": {
+      "label": "Cartão dos discos",
+      "description": "O que ele mostra. O painel compacto tem o seu.",
+      "graph": "Gráfico",
+      "summary": "Resumo",
+      "volumes": "Volumes",
+      "space": "Espaço livre",
+      "speed": "Velocidade"
     }
   },
   "cores": "Núcleos",
@@ -186,7 +195,8 @@
     "tertiary": "Terciária",
     "on_surface": "Neutra",
     "list": "Lista",
-    "disk": "Disco principal"
+    "disk": "Disco principal",
+    "disk_card": "Visual"
   },
   "list": {
     "details": "Detalhes",
@@ -233,6 +243,9 @@
     "filesystem": "Sistema de arquivos",
     "active": "Tempo ativo",
     "peak_read": "Pico de leitura",
-    "peak_written": "Pico de gravação"
-  }
+    "peak_written": "Pico de gravação",
+    "reading": "Leitura",
+    "writing": "Gravação"
+  },
+  "free_of": "livres de {total}"
 }
