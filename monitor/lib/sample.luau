@@ -13,7 +13,20 @@ export type Processor = {
 }
 
 export type Graphics = { use: number?, celsius: number?, usedBytes: number?, totalBytes: number? }
-export type Network = { received: number, sent: number } -- bytes per second
+-- The interface that leads to the Internet, and what it moved since the computer started.
+export type Link = {
+  interface: string,
+  address: string?,
+  megabits: number?, -- per second, of a cable
+  receivedBytes: number,
+  sentBytes: number,
+}
+
+export type Network = {
+  received: number, -- bytes per second
+  sent: number,
+  link: Link?, -- only with the panel open
+}
 export type Mount = { path: string, filesystem: string, usedBytes: number, totalBytes: number }
 
 -- The main disk, which holds the first of `mounts`, and the space on all of them.

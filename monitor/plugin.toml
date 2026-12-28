@@ -2,7 +2,7 @@
 # end processes.
 id = "8-six/monitor"
 name = "Monitor"
-version = "0.5.0"
+version = "0.6.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -38,6 +38,18 @@ options = [
   { value = "panel", label_key = "settings.layout.panel" },
   { value = "graphs", label_key = "settings.layout.graphs" },
   { value = "compact", label_key = "settings.layout.compact" },
+]
+
+[[setting]]
+key = "card_open"
+type = "select"
+label_key = "settings.card_open.label"
+description_key = "settings.card_open.description"
+default = "double"
+options = [
+  { value = "double", label_key = "settings.card_open.double" },
+  { value = "single", label_key = "settings.card_open.single" },
+  { value = "none", label_key = "settings.card_open.none" },
 ]
 
 [[setting]]
@@ -242,6 +254,11 @@ capture_keys = [
   "alt+Right",
   "Delete",
   "shift+Delete",
+  "ctrl+Left",
+  "ctrl+Right",
+  "ctrl+Up",
+  "ctrl+Down",
+  "ctrl+e",
   "ctrl+f",
   "ctrl+i",
   "ctrl+k",
@@ -270,6 +287,11 @@ capture_keys = [
   "alt+Right",
   "Delete",
   "shift+Delete",
+  "ctrl+Left",
+  "ctrl+Right",
+  "ctrl+Up",
+  "ctrl+Down",
+  "ctrl+e",
   "ctrl+f",
   "ctrl+i",
   "ctrl+k",
@@ -287,6 +309,17 @@ max_height = 4000
 placement = "attached"
 position = "auto"
 open_near_click = true
+capture_keys = [
+  "ctrl+Left",
+  "ctrl+Right",
+  "ctrl+Up",
+  "ctrl+Down",
+  "alt+Left",
+  "Delete",
+  "ctrl+e",
+  "ctrl+i",
+  "ctrl+k",
+]
 
 [[panel]]
 id = "compact"

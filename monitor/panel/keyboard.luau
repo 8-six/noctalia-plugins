@@ -43,9 +43,6 @@ local EVERYWHERE: Keys = {
   Delete = finisher("TERM"),
   ["shift+Delete"] = finisher("KILL"),
   ["ctrl+f"] = selections.focusFilter,
-  ["ctrl+k"] = function(self)
-    self.host.onSetup()
-  end,
 }
 
 local ON_DETAILS: Keys = { ["ctrl+i"] = back, ["alt+Left"] = back }
@@ -79,7 +76,7 @@ local M = {}
 
 -- Enter in the filter.
 function M.enter(self: selections.Selection)
-  local row = selections.target(self)
+  local row = if self.host.onEnter() then nil else selections.target(self)
 
   if row then
     gestures.perform(self, "enter", row)
@@ -90,7 +87,7 @@ function M.press(self: selections.Selection, chord: string)
   local keys = if self.detailed then ON_DETAILS else ON_LIST
   local act = EVERYWHERE[chord] or keys[chord]
 
-  if act and noctalia.getConfig("shortcuts") ~= false then
+  if act then
     act(self)
   end
 end

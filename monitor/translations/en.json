@@ -144,11 +144,18 @@
     },
     "shortcuts": {
       "label": "Keyboard shortcuts",
-      "description": "Of the list. The README has all of them."
+      "description": "Of the panels. The README has all of them."
     },
     "disk": {
       "label": "Main disk",
       "description": "Where it is mounted. The card of the disks shows its details."
+    },
+    "card_open": {
+      "label": "Details of a card",
+      "description": "What opens them. The processes have their own settings.",
+      "double": "Double click",
+      "single": "Click",
+      "none": "Only the keyboard"
     }
   },
   "cores": "Cores",
@@ -178,7 +185,8 @@
     "secondary": "Secondary",
     "tertiary": "Tertiary",
     "on_surface": "Neutral",
-    "list": "List"
+    "list": "List",
+    "disk": "Main disk"
   },
   "list": {
     "details": "Details",
@@ -189,9 +197,7 @@
     "command": "Command",
     "background": "In the background",
     "columns": "Columns",
-    "columns_hint": "Set up the list. Right click: show or hide columns",
     "usual": "Back to the usual columns",
-    "setup": "Set up the list",
     "left": "Move left",
     "right": "Move right",
     "more": {
@@ -200,5 +206,33 @@
     }
   },
   "active": "{share} active",
-  "free": "{size} free"
+  "free": "{size} free",
+  "facts": {
+    "model": "Model",
+    "cores": "Cores",
+    "speed": "Speed",
+    "temperature": "Temperature",
+    "peak": "Highest in the graph",
+    "load": "Load, last minute",
+    "processes": "Processes",
+    "threads": "Threads",
+    "total": "Total",
+    "in_use": "In use",
+    "available": "Available",
+    "cache": "Cache",
+    "swap": "Swap",
+    "video_memory": "Video memory",
+    "interface": "Interface",
+    "address": "IPv4 address",
+    "link": "Link speed",
+    "received_total": "Received since the start",
+    "sent_total": "Sent since the start",
+    "peak_received": "Highest download",
+    "peak_sent": "Highest upload",
+    "mounted": "Mounted at",
+    "filesystem": "File system",
+    "active": "Time active",
+    "peak_read": "Highest reading",
+    "peak_written": "Highest writing"
+  }
 }

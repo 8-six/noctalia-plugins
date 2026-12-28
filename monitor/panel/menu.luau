@@ -1,22 +1,18 @@
 --!strict
--- The menus of a right click. The host opens one only while it calls the `onRightClick` of a button, and tells the choice
+-- The menu of a right click. The host opens one only while it calls the `onRightClick` of a button, and tells the choice
 -- to `onMenu` in the entry.
 
-local columns = require("../lib/columns.luau")
 local rows = require("../lib/rows.luau")
 local selections = require("./selection.luau")
 
 type Row = rows.Row
 
 local HANDLER = "onMenu"
-local COLUMNS = "columns" -- the context of the menu of the headings. Those of a row are `row:<id>`
-local ROW = "row:"
-local CHECKED, UNCHECKED = "✓  ", "     " -- the host has no items with a mark
 
 local M = {}
 
-local function item(id: string, label: string, isEnabled: boolean?): PanelContextMenuItem
-  local action: PanelContextMenuAction = { kind = "item", id = id, label = label, enabled = isEnabled ~= false }
+local function item(id: string, label: string): PanelContextMenuItem
+  local action: PanelContextMenuAction = { kind = "item", id = id, label = label }
 
   return action
 end
@@ -56,22 +52,7 @@ function M.row(self: selections.Selection, row: Row)
   table.insert(items, separator())
   table.insert(items, item("finish", noctalia.tr("finish.ask")))
   table.insert(items, item("force", noctalia.tr("finish.force")))
-  panel.openContextMenu({ items = items, onActivate = HANDLER, context = `{ROW}{row.id}` })
-end
-
-function M.columns(self: selections.Selection)
-  local choice = selections.columnsOf(self)
-  local items: { PanelContextMenuItem } = { header(noctalia.tr("list.columns")) }
-
-  for _, id in choice.order do
-    local mark = if choice.hidden[id] then UNCHECKED else CHECKED
-    table.insert(items, item(id, mark .. noctalia.tr(`column.{id}`)))
-  end
-
-  table.insert(items, separator())
-  table.insert(items, item("usual", noctalia.tr("list.usual"), self.columns ~= nil))
-  table.insert(items, item("setup", noctalia.tr("list.setup")))
-  panel.openContextMenu({ items = items, onActivate = HANDLER, context = COLUMNS })
+  panel.openContextMenu({ items = items, onActivate = HANDLER, context = row.id })
 end
 
 local function chooseRow(self: selections.Selection, action: string, row: Row)
@@ -90,24 +71,9 @@ local function chooseRow(self: selections.Selection, action: string, row: Row)
   end
 end
 
-local function chooseColumn(self: selections.Selection, action: string)
-  if action == "usual" then
-    selections.saveColumns(self, nil)
-  elseif action == "setup" then
-    self.host.onSetup()
-  elseif table.find(columns.IDS, action :: any) then
-    selections.saveColumns(self, columns.toggled(selections.columnsOf(self), action :: any))
-  end
-end
-
 -- What was chosen, as the host tells it. The row may have ended while the menu was open.
-function M.choose(self: selections.Selection, action: string, context: string)
-  if context == COLUMNS then
-    chooseColumn(self, action)
-    return
-  end
-
-  local row = selections.rowOf(self, string.sub(context, #ROW + 1))
+function M.choose(self: selections.Selection, action: string, id: string)
+  local row = selections.rowOf(self, id)
 
   if row then
     chooseRow(self, action, row)

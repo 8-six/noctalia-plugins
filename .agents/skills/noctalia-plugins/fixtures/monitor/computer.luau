@@ -2,7 +2,7 @@
 -- An invented computer, in place of monitor/service/computer.luau. It ends no process.
 
 type Program = { app: string, count: number, megabytes: number, use: (moment: number) -> number, names: { string } }
-type Computer = { moment: number }
+type Computer = { moment: number, wanted: string }
 
 local SCENARIO: string = "__SCENARIO__" -- setup.sh writes it
 local MB, GB = 1024 ^ 2, 1024 ^ 3
@@ -117,14 +117,29 @@ local function sent(moment: number): number
   return (0.05 + 0.4 * wave(moment, 17) ^ 3 + 1.4 * burst(moment, 1570, 1600)) * MB
 end
 
-local function mounts()
+local function mounts(wanted: string)
   local list = {
     { path = "/", filesystem = "btrfs", usedBytes = 412 * GB, totalBytes = 931 * GB },
     { path = "/home", filesystem = "ext4", usedBytes = 1204 * GB, totalBytes = 1863 * GB },
     { path = "/mnt/backup", filesystem = "xfs", usedBytes = 3440 * GB, totalBytes = 3726 * GB },
   }
 
-  return if SCENARIO == "small" then { list[1] } else list
+  if SCENARIO == "small" then
+    return { list[1] }
+  end
+
+  for index, mount in list do
+    if mount.path == wanted then
+      table.insert(list, 1, table.remove(list, index) :: any)
+      break
+    end
+  end
+
+  return list
+end
+
+function M.follow(self: Computer, wanted: string)
+  self.wanted = wanted
 end
 
 function M.sample(self: Computer)
@@ -163,21 +178,31 @@ function M.sample(self: Computer)
       swapUsedBytes = 0.42 * GB,
     },
     graphics = if SCENARIO == "small" then nil else graphics,
-    network = { received = received(moment), sent = sent(moment) },
+    network = {
+      received = received(moment),
+      sent = sent(moment),
+      link = {
+        interface = "enp5s0",
+        address = "192.0.2.24",
+        megabits = 1000,
+        receivedBytes = 41.3 * GB + moment * MB,
+        sentBytes = 6.8 * GB + moment * MB / 8,
+      },
+    },
     disks = {
       read = (0.4 + 5 * wave(moment, 31) ^ 4 + 60 * build(moment)) * MB,
       written = (0.8 + 7 * wave(moment, 14) ^ 4 + 120 * build(moment)) * MB,
       activity = math.min(0.02 + 0.2 * wave(moment, 14) ^ 4 + 0.7 * build(moment), 1),
       model = "Samsung SSD 990 PRO 1TB",
       celsius = 38 + 3 * wave(moment, 5),
-      mounts = mounts(),
+      mounts = mounts(self.wanted),
     },
   }
 end
 
 -- With a past, so that the graphs are full from the start.
-function M.new(): Computer
-  local self: Computer = { moment = START - POINTS }
+function M.new(wanted: string): Computer
+  local self: Computer = { moment = START - POINTS, wanted = wanted }
   local history: { [string]: { number } } =
     { processor = {}, memory = {}, graphics = {}, received = {}, sent = {}, read = {}, written = {} }
 

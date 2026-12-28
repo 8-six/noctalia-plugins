@@ -86,6 +86,17 @@ function M.spareHeight(mounts: { sample.Mount }): number
   return (MOUNTS - math.min(#mounts, MOUNTS)) * (style.text(LINE_HEIGHT) + style.SPACE.sm)
 end
 
+-- A card with every disk but the main one.
+function M.others(disks: sample.Disks, width: number): UiNode
+  local lines: { UiNode } = {}
+
+  for index = 2, #disks.mounts do
+    lines[index - 1] = M.line(disks.mounts[index], layout.inside(width))
+  end
+
+  return style.card({ key = "others", width = width, gap = style.SPACE.sm }, lines)
+end
+
 -- As many of the disks as fit, and the history of the main one in what is left. Without a height, it takes what the column
 -- leaves.
 function M.draw(disks: sample.Disks, history: histories.History, width: number, height: number?): UiNode

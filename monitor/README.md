@@ -45,7 +45,7 @@ whose icon is not found counts as one in the background.
 ![The three designs of the list, and the details of a process](docs/list.webp)
 
 - A click on a heading orders the list, and a second one turns the order around. Drag a heading to move its column.
-- The dots at the end of the headings open the design and the columns. Right click them to show or hide a column.
+- The design, the columns and their order are in the setup of the card, on the grid.
 - **Filter** looks in the name, the PID, the user and the command line, which is also the tooltip of a process.
 - **Apps** adds up the processes of each app.
 - Click a row to pick it, double click it for its details, and right click it for a menu that also copies the PID or the
@@ -59,13 +59,17 @@ The panel opens with the keyboard in the filter:
 | --- | --- |
 | Up, Down, Page Up, Page Down, Ctrl+Home, Ctrl+End | Pick a row. |
 | Enter, in the filter | Opens the details of the picked row, or of the first one. |
-| Ctrl+I | Opens the details, and closes them. |
+| Ctrl+I | Opens the details, and closes them, as Alt+Left does. |
 | Alt+Right, Alt+Left | Expand and collapse an app in the tree. Alt+Left also closes the details. |
 | Delete, Shift+Delete | End and force, when you press them twice. |
 | Ctrl+F | Goes back to the filter. |
 | Ctrl+T | Changes between apps and processes. |
 | Ctrl+S, Ctrl+R | Order by the next column, and turn the order around. |
-| Ctrl+K | Opens the design and the columns, where Tab reaches every button. |
+
+### The details of a card
+
+Double click a resource for its graph in large, with what the card has no room for: the cores and the busiest apps, the use of
+the swap, the address and the traffic of the network, or the model and the peaks of the disk.
 
 ### Arranging the cards
 
@@ -75,9 +79,21 @@ The button at the right of the header, in every panel but the compact one, shows
   them until it is as tall as the screen allows.
 - Point at a card for the two buttons in the middle of it. The gear gives it a graph, meter and color of its own, in
   place of those in the settings. The trash removes it, and **+** brings it back.
+- The disks let you choose there which one is the main disk, for every panel. The processes have their columns there.
 - The arrow puts back the usual layout. **Undo**, in the header, takes back that or a removal.
 
 Each panel has its own layout, and its own columns.
+
+### From card to card with the keyboard
+
+| Key | What it does |
+| --- | --- |
+| Ctrl and an arrow | Goes to the next card in that direction. |
+| Ctrl+I, or Enter in the filter | Opens the details of that card. |
+| Alt+Left, Ctrl+I | Goes back. |
+| Ctrl+E | Shows the grid, and hides it. |
+| Ctrl+K, on the grid | Sets up that card. |
+| Delete, on the grid | Removes that card. |
 
 ![Arranging the cards, with the pointer over the one of the processor](docs/arrange.webp)
 
@@ -88,16 +104,17 @@ Each panel has its own layout, and its own columns.
 | `interval_seconds` | `int` | `2` | Seconds between samples, from 1 to 10. The graphs keep 120 samples. |
 | `gpu_history` | `bool` | `true` | Samples the GPU with the panel closed too, which the widget needs. Turn it off on a laptop with a second GPU that should sleep. |
 | `layout` | `select` | `focus` | The panel that a click on the bar opens. |
+| `card_open` | `select` | `double` | What opens the details of a card: `double`, `single` or `none`, which leaves it to the keyboard. |
 | `list` | `select` | `heat` | The design of the list: `heat`, `plain` or `tree`. |
 | `list_tab` | `select` | `auto` | What the list opens with: `processes`, `apps`, or `auto` for apps only in the tree. |
 | `click`, `double_click`, `right_click` | `select` | `select`, `details`, `menu` | What they do on a row: `select`, `details`, `expand`, `finish`, `force` or `none`, and `menu` only for the right click. |
 | `enter` | `select` | `details` | The same for Enter in the filter. |
 | `filter_focus` | `bool` | `true` | Opens the panel with the keyboard in the filter. |
-| `shortcuts` | `bool` | `true` | The other keys of the list. |
+| `shortcuts` | `bool` | `true` | The other keys of the panels. |
 | `meter` | `select` | `blocks` | `blocks`, `bars` or `ticks`, also in the `blocks` design of the widget. |
 | `chart` | `select` | `line` | `line` or `columns`. |
 | `colors` | `select` | `resources` | `resources` for one per resource, `single` or `neutral`, also in the widget. |
-| `disk` | `string` | `/` | Where the main disk is mounted. The card of the disks shows its model, speed, activity and temperature. |
+| `disk` | `string` | `/` | Where the main disk is mounted, until you choose one on the grid. The card of the disks shows its model, speed, activity and temperature. |
 | `show_graphics`, `show_network`, `show_disks` | `bool` | `true` | What the panels show. |
 | `design` | `select` | `blocks` | Of the bar widget: `blocks`, `tubes`, or `underline` for a bar under each icon. |
 
@@ -114,5 +131,5 @@ Each panel has its own layout, and its own columns.
 - The temperature of a disk is read only with the panel open, and never from one that turns, since that can keep it awake.
 - When another disk passes 90%, the small card of the disks shows it in place of the temperature.
   A narrow card says R and W for read and write.
-- The plugin reads `/proc` and `/sys/block`. It writes only the layout and the columns of each panel,
-  in its data folder, and does not use the network.
+- The plugin reads `/proc`, `/sys/block` and `/sys/class/net`. It writes only the layout and the columns of each panel, and
+  the main disk, in its data folder, and does not use the network.

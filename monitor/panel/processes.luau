@@ -13,8 +13,7 @@ local views = require("./view.luau")
 
 local SPACE, CONTROL = style.SPACE, style.CONTROL
 local FILTER_WIDTH, FILTER_LEAST = 260, 90
-local OTHERS = 330 -- room for the tabs and the buttons beside the filter
-local INFO_GLYPH = 16
+local OTHERS = 300 -- room for the tabs and the buttons beside the filter
 local TAB_HEIGHT = 28
 
 local M = {}
@@ -92,24 +91,10 @@ local function tab(self: selections.Selection, key: "apps" | "processes"): UiNod
 end
 
 local function toolbar(self: selections.Selection, width: number): UiNode
-  local row = selections.current(self)
-
   return ui.row({ key = "toolbar", width = width, gap = SPACE.sm, height = CONTROL.md, align = "center" }, {
     filter(self, width),
     ui.spacer({ flexGrow = 1 }),
     ui.row({ key = "tabs", gap = style.GAP.mark }, { tab(self, "apps"), tab(self, "processes") }),
-    ui.button({
-      key = "info",
-      glyph = "info-circle",
-      glyphSize = INFO_GLYPH,
-      variant = "ghost",
-      controlSize = "sm",
-      tooltip = noctalia.tr("list.details"),
-      enabled = row ~= nil,
-      onClick = function()
-        selections.details(self, self.picked)
-      end,
-    }),
     button(self, "ask", "TERM"),
   })
 end

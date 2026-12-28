@@ -1,15 +1,13 @@
 --!strict
 -- What a click, a double click, a right click and Enter do with a row, as in the settings.
 
+local clicks = require("../shared/clicks.luau")
 local menu = require("./menu.luau")
 local rows = require("../lib/rows.luau")
 local selections = require("./selection.luau")
 
 type Row = rows.Row
 export type Gesture = "click" | "double_click" | "right_click" | "enter"
-type Click = { id: string, atMs: number }
-
-local DOUBLE_MS = 400
 
 local USUAL: { [string]: string } = {
   click = "select",
@@ -39,7 +37,7 @@ local ACTIONS: { [string]: ((self: selections.Selection, row: Row) -> ())? } = {
   menu = menu.row,
 }
 
-local lastClick: Click? = nil
+local rowClicks = clicks.new()
 
 local M = {}
 
@@ -55,19 +53,9 @@ function M.perform(self: selections.Selection, gesture: Gesture, row: Row)
   end
 end
 
--- The host only tells clicks, so two of them on a row in a short time are a double one.
 function M.click(self: selections.Selection, row: Row)
-  local now = noctalia.nowMs()
-  local isDouble = lastClick ~= nil and lastClick.id == row.id and now - lastClick.atMs <= DOUBLE_MS
-
-  if isDouble and actionOf("double_click") ~= "none" then
-    lastClick = nil
-    M.perform(self, "double_click", row)
-    return
-  end
-
-  lastClick = { id = row.id, atMs = now }
-  M.perform(self, "click", row)
+  local isDouble = clicks.isDouble(rowClicks, row.id, noctalia.nowMs())
+  M.perform(self, if isDouble and actionOf("double_click") ~= "none" then "double_click" else "click", row)
 end
 
 return table.freeze(M)

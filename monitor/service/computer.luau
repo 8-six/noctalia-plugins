@@ -5,6 +5,7 @@ local client = require("../lib/client.luau")
 local disk = require("./disk.luau")
 local diskstats = require("../lib/diskstats.luau")
 local memory = require("../lib/memory.luau")
+local networks = require("./network.luau")
 local process = require("../lib/process.luau")
 local sample = require("../lib/sample.luau")
 
@@ -13,6 +14,7 @@ export type Computer = {
   clock: process.Clock,
   model: string,
   disks: { string },
+  wanted: string, -- where the main disk is mounted
   main: disk.Disk?,
   moved: diskstats.MovedByDisk,
   movedAt: number,
@@ -31,11 +33,13 @@ local function read(path: string): string
   return noctalia.readFile(path) or ""
 end
 
-function M.new(): Computer
+-- `wanted` is where the main disk is mounted.
+function M.new(wanted: string): Computer
   local self: Computer = {
     clock = process.DEFAULT_CLOCK,
     model = string.match(read("/proc/cpuinfo"), "model name%s*:%s*([^\n]+)") or "CPU",
     disks = noctalia.listDir("/sys/block") or {},
+    wanted = wanted,
     moved = {},
     movedAt = 0,
     ticks = {},
@@ -51,9 +55,8 @@ function M.new(): Computer
   return self
 end
 
--- The disk of the settings first, and the source of that one.
-local function mounts(): ({ sample.Mount }, string?)
-  local wanted = noctalia.getConfig("disk")
+-- The wanted one first, and the source of that one.
+local function mounts(wanted: string): ({ sample.Mount }, string?)
   local found: { sample.Mount } = {}
   local sources: { string } = {}
 
@@ -76,7 +79,7 @@ local function mounts(): ({ sample.Mount }, string?)
 end
 
 local function disks(self: Computer, isPanelOpen: boolean): sample.Disks
-  local found, source = mounts()
+  local found, source = mounts(self.wanted)
 
   if source and (self.main == nil or self.main.source ~= source) then
     self.main = disk.find(source)
@@ -126,6 +129,10 @@ local function graphics(stats: SystemStats): sample.Graphics?
   }
 end
 
+function M.follow(self: Computer, wanted: string)
+  self.wanted = wanted
+end
+
 -- nil while the shell's own monitor is off.
 function M.sample(self: Computer, isPanelOpen: boolean): sample.Sample?
   local stats = noctalia.systemStats()
@@ -146,7 +153,11 @@ function M.sample(self: Computer, isPanelOpen: boolean): sample.Sample?
     },
     memory = memory.parse(read("/proc/meminfo")),
     graphics = graphics(stats),
-    network = { received = stats.net.rxBytesPerSec, sent = stats.net.txBytesPerSec },
+    network = {
+      received = stats.net.rxBytesPerSec,
+      sent = stats.net.txBytesPerSec,
+      link = if isPanelOpen then networks.link() else nil,
+    },
     disks = disks(self, isPanelOpen),
   }
 end

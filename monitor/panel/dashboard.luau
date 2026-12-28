@@ -6,12 +6,17 @@ local arrangements = require("../lib/arrangement.luau")
 local bento = require("../shared/bento.luau")
 local board = require("../shared/board.luau")
 local cards = require("./cards.luau")
+local clicks = require("../shared/clicks.luau")
+local cursors = require("../shared/cursor.luau")
 local format = require("../lib/format.luau")
 local headings = require("./heading.luau")
 local keyboard = require("./keyboard.luau")
 local layout = require("./layout.luau")
+local maindisk = require("../lib/maindisk.luau")
 local menu = require("./menu.luau")
 local motion = require("../shared/motion.luau")
+local resource = require("./resource.luau")
+local sample = require("../lib/sample.luau")
 local screen = require("../shared/screen.luau")
 local selections = require("./selection.luau")
 local setup = require("./setup.luau")
@@ -33,8 +38,10 @@ export type Dashboard = {
   board: board.Board,
   animator: motion.Animator,
   arrangement: Arrangement,
-  screen: "home" | "card" | "add",
-  editing: string, -- id of the card on the screen `card`
+  screen: "home" | "card" | "add" | "details",
+  editing: string, -- id of the card on the screens `card` and `details`
+  cursor: string?, -- id of the card that the arrows chose
+  clicks: clicks.Clicks,
   revision: number, -- changes with whatever a card draws
   drawn: views.View?, -- the one of `revision`
   memos: { [string]: Memo? },
@@ -43,6 +50,7 @@ export type Dashboard = {
 
 local NOTICE_MS = 10000
 local LIST = "processes" -- the card that `selection` belongs to
+local BACK: { [string]: boolean? } = { ["alt+Left"] = true, ["ctrl+i"] = true, ["ctrl+k"] = true }
 local PADDING = 2 * tokens.PANEL_PADDING -- the host's own, above and below
 
 local M = {}
@@ -132,8 +140,40 @@ local function choose(self: Dashboard, id: string, name: string, value: string?)
   save(self, changed)
 end
 
+local function go(self: Dashboard, to: "home" | "card" | "details", id: string?)
+  self.screen, self.editing = to, id or self.editing
+  invalidate(self)
+end
+
+local function click(self: Dashboard, id: string)
+  local gesture = noctalia.getConfig("card_open") or "double"
+  local isDouble = clicks.isDouble(self.clicks, id, noctalia.nowMs())
+
+  if self.board.isArranging or gesture == "none" then
+    return
+  elseif isDouble or gesture == "single" then
+    go(self, "details", id)
+  end
+end
+
 local function paint(self: Dashboard, id: string, draw: () -> UiNode): UiNode
-  return style.using(self.arrangement.looks[id] or {}, draw)
+  local node = style.using(self.arrangement.looks[id] or {}, draw)
+
+  if self.screen ~= "home" then
+    return node
+  end
+
+  if self.cursor == id then
+    node.props.border = "primary"
+  end
+
+  if id ~= LIST then
+    node.props.onClick = function()
+      click(self, id)
+    end
+  end
+
+  return node
 end
 
 -- It keeps the node of a card until something in it changes, so that a drag stays cheap.
@@ -166,8 +206,7 @@ local function itemOf(self: Dashboard, view: views.View, id: string): board.Item
         glyph = "settings",
         tooltip = noctalia.tr("setup.title"),
         run = function()
-          self.screen, self.editing = "card", id
-          invalidate(self)
+          go(self, "card", id)
         end,
       },
       {
@@ -243,8 +282,7 @@ end
 local function heading(self: Dashboard, words: string): UiNode
   return ui.row({ key = "heading", gap = style.SPACE.sm, align = "center" }, {
     toolbar.button("back", "arrow-left", noctalia.tr("setup.back"), function()
-      self.screen = "home"
-      invalidate(self)
+      go(self, "home")
     end),
     text.value(words, { fontSize = style.TYPE.title, fontWeight = "bold" }),
   })
@@ -280,6 +318,19 @@ local function header(self: Dashboard, left: UiNode, canAdd: boolean): UiNode
   })
 end
 
+-- The same disk in every panel, since the service measures only one.
+local function diskChoice(mounts: { sample.Mount }): UiNode
+  local paths: { string } = {}
+
+  for i, mount in mounts do
+    paths[i] = mount.path
+  end
+
+  table.sort(paths)
+
+  return setup.disk(paths, maindisk.chosen(), maindisk.choose)
+end
+
 local function setupCard(self: Dashboard, view: views.View): UiNode
   local id = self.editing
   local places = self.arrangement.places or self.design.start(view)
@@ -299,6 +350,8 @@ local function setupCard(self: Dashboard, view: views.View): UiNode
     more[1] = setup.columns(selections.columnsOf(selection), selection.columns == nil, function(choice)
       selections.saveColumns(selection, choice)
     end)
+  elseif id == "disks" then
+    more[1] = diskChoice(view.current.disks.mounts)
   end
 
   return setup.card(
@@ -318,6 +371,13 @@ local function content(self: Dashboard, view: views.View): (UiNode, UiNode, bool
 
   if self.screen == "card" and table.find(shown, self.editing) then
     return heading(self, noctalia.tr("setup.of", { card = noctalia.tr(self.editing) })), setupCard(self, view), false
+  elseif self.screen == "details" and table.find(shown, self.editing) then
+    local id = self.editing
+    local page = paint(self, id, function()
+      return resource.draw(id, view, self.design.width)
+    end)
+
+    return heading(self, noctalia.tr(if id == "cores" then "processor" else id)), page, false
   elseif self.screen == "add" and #hidden > 0 then
     local list = setup.add(hidden, self.design.width, function(id)
       show(self, id)
@@ -353,6 +413,19 @@ local function draw(self: Dashboard, view: views.View): UiNode
   })
 end
 
+-- Whether the arrows chose a card that has details.
+local function openCursor(self: Dashboard): boolean
+  local id = self.cursor
+
+  if id == nil or id == LIST then
+    return false
+  end
+
+  go(self, "details", id)
+
+  return true
+end
+
 function M.new(id: string, designOf: (selection: selections.Selection) -> cards.Design): Dashboard
   local self: Dashboard
 
@@ -370,10 +443,8 @@ function M.new(id: string, designOf: (selection: selections.Selection) -> cards.
       changed.columns = choice
       save(self, changed)
     end,
-    onSetup = function()
-      local isOpen = self.screen == "card" and self.editing == LIST
-      self.screen, self.editing = if isOpen then "home" else "card", LIST
-      onChange()
+    onEnter = function()
+      return openCursor(self)
     end,
   })
   selection.columns = arrangement.columns
@@ -396,6 +467,7 @@ function M.new(id: string, designOf: (selection: selections.Selection) -> cards.
     arrangement = arrangement,
     screen = "home",
     editing = "",
+    clicks = clicks.new(),
     revision = 0,
     memos = {},
   }
@@ -405,7 +477,7 @@ function M.new(id: string, designOf: (selection: selections.Selection) -> cards.
 end
 
 function M.open(self: Dashboard)
-  self.screen, self.notice = "home", nil
+  self.screen, self.notice, self.cursor = "home", nil, nil
   self.board.isArranging, self.board.holding = false, nil
   motion.readShell(self.animator)
   motion.forget(self.animator, "")
@@ -439,14 +511,61 @@ function M.frame(self: Dashboard, deltaMs: number)
   end
 end
 
-function M.onKey(self: Dashboard, chord: string)
-  local isSettingUp = self.screen == "card" and self.editing == LIST
+local function moveCursor(self: Dashboard, view: views.View, direction: cursors.Direction)
+  local shown = shownIds(self, view)
+  local places: bento.Places = {}
 
-  if self.board.isArranging or self.arrangement.hidden[LIST] or (self.screen ~= "home" and not isSettingUp) then
-    return
+  for id, place in self.arrangement.places or self.design.start(view) do
+    places[id] = if table.find(shown, id) then place else nil
   end
 
-  keyboard.press(self.selection, chord)
+  self.cursor = cursors.next(places, self.cursor, direction)
+  invalidate(self)
+end
+
+-- On the grid, the keys act on the card that the arrows chose.
+local function arrange(self: Dashboard, view: views.View, chord: string)
+  local id = self.cursor
+
+  if id == nil then
+    return
+  elseif chord == "ctrl+k" then
+    go(self, "card", id)
+  elseif chord == "Delete" then
+    self.cursor = nil
+    hide(self, view, id)
+  end
+end
+
+local function pressHome(self: Dashboard, view: views.View, chord: string)
+  local direction = cursors.direction(chord)
+
+  if direction then
+    moveCursor(self, view, direction)
+  elseif chord == "ctrl+e" then
+    board.toggle(self.board)
+  elseif self.board.isArranging then
+    arrange(self, view, chord)
+  elseif self.arrangement.hidden[LIST] or not table.find(self.design.ids, LIST) then
+    if chord == "ctrl+i" then
+      openCursor(self)
+    end
+  elseif chord ~= "ctrl+i" or not openCursor(self) then
+    self.cursor = nil
+    keyboard.press(self.selection, chord)
+  end
+end
+
+function M.onKey(self: Dashboard, chord: string)
+  local view = self.app.view
+
+  if view == nil or noctalia.getConfig("shortcuts") == false then
+    return
+  elseif self.screen == "home" then
+    pressHome(self, view, chord)
+  elseif BACK[chord] then
+    go(self, "home")
+  end
 end
 
 -- What was chosen in a menu of the list.

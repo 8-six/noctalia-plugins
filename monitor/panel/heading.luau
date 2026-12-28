@@ -2,7 +2,6 @@
 -- The headings of the list: a click orders by one, and a drag moves its column.
 
 local columns = require("../lib/columns.luau")
-local menu = require("./menu.luau")
 local motion = require("../shared/motion.luau")
 local planedrag = require("../shared/planedrag.luau")
 local rows = require("../lib/rows.luau")
@@ -20,7 +19,6 @@ export type Table = {
 }
 
 local HEIGHT, CHEVRON = 28, 12
-local BUTTON, BUTTON_GLYPH = 22, 14
 local SLACK = 4 -- pixels that a click can move
 local WHEEL_MS = 10 -- between the two calls of a turn of the wheel, which no press is as short as
 local HELD_OPACITY = 0.92
@@ -164,25 +162,6 @@ local function mark(shape: Table, held: selections.Drag, height: number): UiNode
   return stack.at(x, 0, box)
 end
 
-local function button(self: selections.Selection, shape: Table): UiNode
-  local node = ui.button({
-    key = "columns",
-    glyph = "dots-vertical",
-    glyphSize = BUTTON_GLYPH,
-    width = BUTTON,
-    height = BUTTON,
-    variant = "ghost",
-    controlSize = "sm",
-    tooltip = noctalia.tr("list.columns_hint"),
-    onClick = self.host.onSetup,
-    onRightClick = function()
-      menu.columns(self)
-    end,
-  })
-
-  return stack.at(shape.width - BUTTON, (M.height() - BUTTON) / 2, node)
-end
-
 -- The layers over a list of this height.
 function M.layers(self: selections.Selection, shape: Table, height: number): { UiNode }
   local layers: { UiNode } = {}
@@ -217,8 +196,6 @@ function M.layers(self: selections.Selection, shape: Table, height: number): { U
   for _, column in shape.columns do
     table.insert(layers, area(self, shape, column))
   end
-
-  table.insert(layers, button(self, shape))
 
   return layers
 end

@@ -29,7 +29,7 @@ export type Host = {
   animator: motion.Animator,
   onChange: () -> (),
   onColumns: (choice: columns.Choice?) -> (), -- saves them, and nil goes back to the usual ones
-  onSetup: () -> (),
+  onEnter: () -> boolean, -- whether a card that the arrows chose takes Enter
 }
 
 export type Selection = {

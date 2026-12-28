@@ -3,6 +3,7 @@
 
 local appicon = require("./appicon.luau")
 local chart = require("../ui/chart.luau")
+local facts = require("./facts.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
 local rows = require("../lib/rows.luau")
@@ -17,7 +18,7 @@ type Row = rows.Row
 
 local SPACE, GAP, CONTROL = style.SPACE, style.GAP, style.CONTROL
 local ICON, NAME_PART = 24, 0.45 -- the part is of the page
-local FACT_HEIGHT, FACT_LABEL = 34, 110
+local FACT_HEIGHT = 34
 local CHART_PART, CHART_LEAST, CHART_MOST = 0.3, 48, 130 -- the part is of the page
 local HEADROOM = 1.25 -- above the highest value of a graph
 local LEAST_CPU, LEAST_MEMORY = 0.01, 1024 * 1024 -- at the top of a graph
@@ -77,45 +78,20 @@ local function graph(
   })
 end
 
-local function facts(row: Row, width: number): { UiNode }
-  local pairsOf: { { key: string, value: string } } = {
-    { key = "column.user", value = row.user },
-    { key = "column.threads", value = tostring(row.threads) },
+local function factsOf(row: Row): { facts.Fact }
+  local list: { facts.Fact } = {
+    { name = noctalia.tr("column.user"), value = row.user },
+    { name = noctalia.tr("column.threads"), value = tostring(row.threads) },
   }
 
   if row.pid then
-    table.insert(pairsOf, 1, { key = "column.pid", value = tostring(row.pid) })
-    table.insert(pairsOf, { key = "list.command", value = row.command or "" })
+    table.insert(list, 1, { name = noctalia.tr("column.pid"), value = tostring(row.pid) })
+    table.insert(list, { name = noctalia.tr("list.command"), value = row.command or "" })
   else
-    table.insert(pairsOf, 1, { key = "processes", value = tostring(#row.processes) })
+    table.insert(list, 1, { name = noctalia.tr("processes"), value = tostring(#row.processes) })
   end
 
-  local nodes: { UiNode } = {}
-
-  for _, fact in pairsOf do
-    if #nodes > 0 then
-      table.insert(nodes, ui.box({ key = `line:{fact.key}`, width = width, height = 1, fill = style.TRACK }))
-    end
-
-    local room = width - style.text(FACT_LABEL) - 2 * SPACE.sm
-    table.insert(
-      nodes,
-      ui.row({
-        key = fact.key,
-        width = width,
-        height = style.text(FACT_HEIGHT),
-        paddingH = SPACE.sm,
-        align = "center",
-        tooltip = fact.value,
-      }, {
-        text.quiet(noctalia.tr(fact.key), { key = "label" }),
-        ui.spacer({ flexGrow = 1 }),
-        text.value(fact.value, { key = "value", maxWidth = room }),
-      })
-    )
-  end
-
-  return nodes
+  return list
 end
 
 function M.draw(self: selections.Selection, row: Row, width: number, height: number): UiNode
@@ -129,7 +105,7 @@ function M.draw(self: selections.Selection, row: Row, width: number, height: num
       graph("processor", format.percent(row.cpu, 1), use.cpu, LEAST_CPU, graphWidth, graphHeight),
       graph("memory", format.bytes(row.memory), use.memory, LEAST_MEMORY, graphWidth, graphHeight),
     }),
-    ui.scroll({ key = "facts", height = factsHeight }, facts(row, width - 2 * SPACE.xs)),
+    ui.scroll({ key = "facts", height = factsHeight }, facts.draw(factsOf(row), width - 2 * SPACE.xs, FACT_HEIGHT)),
   })
 end
 

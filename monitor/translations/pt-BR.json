@@ -144,11 +144,18 @@
     },
     "shortcuts": {
       "label": "Atalhos de teclado",
-      "description": "Da lista. O README tem todos."
+      "description": "Dos painéis. O README tem todos."
     },
     "disk": {
       "label": "Disco principal",
       "description": "Onde ele está montado. O cartão dos discos mostra os detalhes dele."
+    },
+    "card_open": {
+      "label": "Detalhes de um cartão",
+      "description": "O que os abre. Os processos têm as próprias configurações.",
+      "double": "Clique duplo",
+      "single": "Clique",
+      "none": "Só o teclado"
     }
   },
   "cores": "Núcleos",
@@ -178,7 +185,8 @@
     "secondary": "Secundária",
     "tertiary": "Terciária",
     "on_surface": "Neutra",
-    "list": "Lista"
+    "list": "Lista",
+    "disk": "Disco principal"
   },
   "list": {
     "details": "Detalhes",
@@ -189,9 +197,7 @@
     "command": "Comando",
     "background": "Em segundo plano",
     "columns": "Colunas",
-    "columns_hint": "Configurar a lista. Botão direito: mostrar ou esconder colunas",
     "usual": "Voltar às colunas padrão",
-    "setup": "Configurar a lista",
     "left": "Mover para a esquerda",
     "right": "Mover para a direita",
     "more": {
@@ -200,5 +206,33 @@
     }
   },
   "active": "{share} ativo",
-  "free": "{size} livres"
+  "free": "{size} livres",
+  "facts": {
+    "model": "Modelo",
+    "cores": "Núcleos",
+    "speed": "Frequência",
+    "temperature": "Temperatura",
+    "peak": "Pico no gráfico",
+    "load": "Carga do último minuto",
+    "processes": "Processos",
+    "threads": "Threads",
+    "total": "Total",
+    "in_use": "Em uso",
+    "available": "Disponível",
+    "cache": "Cache",
+    "swap": "Swap",
+    "video_memory": "Memória de vídeo",
+    "interface": "Interface",
+    "address": "Endereço IPv4",
+    "link": "Velocidade do cabo",
+    "received_total": "Recebido desde que ligou",
+    "sent_total": "Enviado desde que ligou",
+    "peak_received": "Pico de download",
+    "peak_sent": "Pico de upload",
+    "mounted": "Montado em",
+    "filesystem": "Sistema de arquivos",
+    "active": "Tempo ativo",
+    "peak_read": "Pico de leitura",
+    "peak_written": "Pico de gravação"
+  }
 }

@@ -6,6 +6,7 @@ local computer = require("./service/computer.luau")
 local histories = require("./lib/history.luau")
 local icons = require("./service/icons.luau")
 local keys = require("./lib/keys.luau")
+local maindisk = require("./lib/maindisk.luau")
 local process = require("./lib/process.luau")
 local sample = require("./lib/sample.luau")
 
@@ -17,7 +18,7 @@ local IDLE_EVERY = 5
 -- the list tries again: the host stops a service that fails five times in a minute.
 local LISTING_MS = 15000
 
-local machine = computer.new()
+local machine = computer.new(maindisk.path())
 local history = client.history() -- outlives a restart of the service
 local found = icons.new()
 local processes: { process.Process } = {}
@@ -97,11 +98,25 @@ function update()
   take()
 end
 
+-- What another disk did is not the history of this one.
+local function onDisk()
+  local wanted = maindisk.path()
+
+  if machine.wanted ~= wanted then
+    computer.follow(machine, wanted)
+    table.clear(history.read)
+    table.clear(history.written)
+    take()
+  end
+end
+
 function onConfigChanged()
   follow()
+  onDisk()
 end
 
 noctalia.state.watch(keys.PANEL_OPEN, onPanel)
 noctalia.state.watch(keys.COMMAND, onCommand)
+noctalia.state.watch(keys.DISK, onDisk)
 follow()
 take()

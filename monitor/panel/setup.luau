@@ -12,13 +12,18 @@ local ARROW, ARROW_GLYPH = 24, 14
 
 local M = {}
 
-local function choice(name: string, current: string?, onChange: (value: string?) -> ()): UiNode
-  local values = arrangements.CHOICES[name]
+-- The first one is always the one of the settings.
+local function segments(
+  name: string,
+  values: { string },
+  labelOf: (value: string) -> string,
+  current: string?,
+  onChange: (value: string?) -> ()
+): UiNode
   local options: { UiSegmentedOption } = { { label = noctalia.tr("setup.default"), value = "" } }
 
   for i, value in values do
-    options[i + 1] =
-      { label = noctalia.tr(if name == "color" then `setup.{value}` else `settings.{name}.{value}`), value = value }
+    options[i + 1] = { label = labelOf(value), value = value }
   end
 
   return ui.row({ key = name, gap = style.SPACE.md, align = "center" }, {
@@ -32,6 +37,18 @@ local function choice(name: string, current: string?, onChange: (value: string?)
       end,
     }),
   })
+end
+
+local function choice(name: string, current: string?, onChange: (value: string?) -> ()): UiNode
+  return segments(name, arrangements.CHOICES[name], function(value)
+    return noctalia.tr(if name == "color" then `setup.{value}` else `settings.{name}.{value}`)
+  end, current, onChange)
+end
+
+function M.disk(paths: { string }, current: string?, onChange: (path: string?) -> ()): UiNode
+  return segments("disk", paths, function(path)
+    return path
+  end, current, onChange)
 end
 
 -- A click on a name shows or hides the column, and the arrows beside it move it, which the keyboard can do too.

@@ -25,3 +25,9 @@ end
 function onFrameTick(deltaMs: any)
   dashboards.frame(dashboard, tonumber(deltaMs) or 16)
 end
+
+function onKey(chord: string, isPressed: boolean)
+  if isPressed then
+    dashboards.onKey(dashboard, chord)
+  end
+end
