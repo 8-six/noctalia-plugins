@@ -16,7 +16,7 @@ local syncer = require("./service/syncer.luau")
 local text = require("./ui/text.luau")
 local turns = require("./shared/turns.luau")
 
-local VERSION = "2.10.0"
+local VERSION = "2.11.0"
 local TICK_MS = 1000
 local SYNC_SCAN_MS = 60000
 

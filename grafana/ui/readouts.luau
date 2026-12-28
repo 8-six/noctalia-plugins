@@ -53,11 +53,11 @@ local RING_LABEL, LIMITS_MIN = 18, 100 -- in a smaller arc the limits would touc
 local ARC_SHARE, ARC_START = 0.75, 225
 local BAND_THICKNESS, BAND_SPACE, BAND_GAP = 3, 4, 0.012
 local ROW_HEIGHT, BAR_HEIGHT, MAX_BAR_GAP = 34, 10, 28
-local TABLE_ROW, MAX_TABLE_ROW, TABLE_HEAD, REST_HEIGHT = 28, 36, 24, 16
+local TABLE_ROW, MAX_TABLE_ROW, TABLE_HEAD, REST_HEIGHT = 28, 36, 28, 16
 local PERCENT_WIDTH = 46
 local CHARACTER, MIN_COLUMN, MAX_COLUMN = 7, 6, 28
 local MORE_HEIGHT = 14 -- the line that counts what does not fit
-local SLICE_ROW, SLICE_VALUE_WIDTH = 26, 224 -- a narrower list shows only the percentage
+local SLICE_ROW, SLICE_VALUE_WIDTH = 28, 224 -- a narrower list shows only the percentage
 local DONUT_SHARE, DONUT_THICKNESS_RATIO = 0.42, 0.15
 local MAX_DONUT, MAX_DONUT_THICKNESS = 280, 30
 local MIN_ARC = 0.004
@@ -711,6 +711,22 @@ local function shareBar(model: Model, items: { ItemModel }, total: number, width
   return ui.row({ key = "shares", width = width, height = SHARE_BAR_HEIGHT, gap = SHARE_BAR_GAP }, parts)
 end
 
+local function hinting(box: Box, index: number): ((string, string) -> ())?
+  local events = box.events
+
+  if events == nil then
+    return nil
+  end
+
+  return function(isIn)
+    if isIn == "true" then
+      events.onHint(index)
+    elseif box.state.hint == index then
+      events.onHint(nil)
+    end
+  end
+end
+
 -- Is the slice the one pointed at in the list, or kept by a click?
 local function isPickedSlice(box: Box, index: number): boolean
   return (box.state.hint or box.state.focus) == index
@@ -791,15 +807,7 @@ local function sliceRow(
         events.onFocus(index)
       end
       else nil,
-    onHover = if events
-      then function(isIn)
-        if isIn == "true" then
-          events.onHint(index)
-        elseif box.state.hint == index then
-          events.onHint(nil)
-        end
-      end
-      else nil,
+    onHover = hinting(box, index),
   }, sliceParts(model, items[index], index, total, width, box))
 end
 
@@ -954,6 +962,9 @@ local function headCell(source: types.TableModel, c: number, width: number, box:
     height = style.text(TABLE_HEAD),
     align = "center",
     justify = if source.numeric[c] then "end" else "start",
+    radius = style.radius(style.RADIUS.sm),
+    fill = if events and box.state.hint == c then "on_surface/0.08" else nil,
+    onHover = hinting(box, c),
     onClick = if events
       then function()
         events.onSort(c)

@@ -14,7 +14,7 @@ export type State = {
   from: number?, -- a range being dragged
   to: number?,
   focus: number?, -- the only series shown
-  hint: number?, -- the series the legend points at
+  hint: number?, -- the series of the legend or the column of the table under the pointer
   sort: Sort?, -- of a table
 }
 

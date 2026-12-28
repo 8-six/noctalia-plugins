@@ -23,6 +23,7 @@ local animator = motion.new()
 local chart = interaction.new()
 local look = looks.read()
 local hasRevealed = false
+local pointed = { frame = false, chart = false } -- only the innermost of the two hears the pointer
 local isQueued = false
 local view: viewer.Viewer
 
@@ -73,7 +74,13 @@ local function tween(key: string, target: number, spec: motion.Spec): number
 end
 
 -- A click stays with the widget, which opens the card.
-local events = interaction.events(chart, { onChange = queueDraw, canPick = false })
+local events = interaction.events(chart, {
+  onChange = queueDraw,
+  onEnter = function(isIn)
+    pointed.chart = isIn
+  end,
+  canPick = false,
+})
 
 local function content(): UiNode
   if not view.cards[1] then
@@ -120,6 +127,12 @@ local function draw()
     width = width,
     gap = 0,
     align = "start",
+    radius = style.radius(style.RADIUS.md),
+    fill = if card and (pointed.frame or pointed.chart) then "on_surface/0.06" else nil,
+    onHover = function(isIn)
+      pointed.frame = isIn == "true"
+      queueDraw()
+    end,
     onClick = function()
       viewer.openPanel(view, false)
     end,
