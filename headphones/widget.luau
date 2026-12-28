@@ -1,6 +1,6 @@
 --!strict
--- [[widget]] The mode of noise control and the emptiest side, while headphones are here. A click opens the panel and a
--- middle click changes the mode.
+-- [[widget]] The mode of noise control and the emptiest side, while headphones are here or their program needs
+-- attention. A click opens the panel and a middle click changes the mode.
 
 local battery = require("./lib/battery.luau")
 local client = require("./lib/client.luau")
@@ -10,6 +10,10 @@ local keys = require("./lib/keys.luau")
 local noise = require("./lib/noise.luau")
 local style = require("./ui/style.luau")
 local text = require("./ui/text.luau")
+
+-- Without the program nobody knows whether headphones are here, so the widget stays and leads to the panel.
+local MARKS: { [client.Program]: string? } =
+  { missing = "download", installing = "loader-2", stopped = "alert-triangle" }
 
 local function tooltip(current: headset.Headset): { TooltipRow }
   local control = current.state.noise
@@ -41,13 +45,30 @@ local function lookOf(current: headset.Headset): designs.Look
   }
 end
 
-local function draw()
-  local current = headset.pick(client.snapshot().headsets)
-  barWidget.setVisible(current ~= nil)
+local function drawAbsent(program: client.Program, problem: client.Problem?)
+  local mark = MARKS[program]
+  barWidget.setVisible(mark ~= nil)
 
-  if current == nil then
+  if mark == nil then
     return
   end
+
+  local reason = if program == "missing" and problem then problem else program
+  local title = if program == "installing" then "outside.installing" else `outside.{reason}.title`
+  barWidget.render(designs.absent(mark))
+  barWidget.setTooltip(noctalia.tr(title))
+end
+
+local function draw()
+  local snapshot = client.snapshot()
+  local current = headset.pick(snapshot.headsets)
+
+  if current == nil then
+    drawAbsent(snapshot.program, snapshot.problem)
+    return
+  end
+
+  barWidget.setVisible(true)
 
   local look = lookOf(current)
   local design = noctalia.getConfig("design") :: designs.Design -- a select of the manifest

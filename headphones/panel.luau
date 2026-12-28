@@ -9,6 +9,7 @@ local header = require("./panel/header.luau")
 local headset = require("./lib/headset.luau")
 local keys = require("./lib/keys.luau")
 local keysPage = require("./panel/keys.luau")
+local lit = require("./shared/lit.luau")
 local morePage = require("./panel/more.luau")
 local noise = require("./panel/noise.luau")
 local notice = require("./panel/notice.luau")
@@ -293,6 +294,7 @@ function onOpen(context: string?)
   question, dragged, isHeld, hasCopied = nil, nil, false, false
   noctalia.state.set(keys.PANEL_OPEN, true)
   style.follow()
+  lit.clear()
   draw()
 end
 
@@ -317,4 +319,5 @@ function onConfigChanged()
   draw()
 end
 
+lit.start(draw)
 noctalia.state.watch(keys.SNAPSHOT, onSnapshot)

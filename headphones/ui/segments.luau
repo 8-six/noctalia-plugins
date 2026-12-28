@@ -2,6 +2,7 @@
 -- One of several, as equal parts. `ui.segmented` makes each part as wide as its text, and has one row.
 
 local label = require("./label.luau")
+local lit = require("../shared/lit.luau")
 local style = require("./style.luau")
 
 export type Option = { value: string, label: string, glyph: string? }
@@ -53,7 +54,7 @@ local function part(choice: Choice, option: Option, width: number): UiNode
     fill = if isMain then "primary" else "surface_container_highest"
   end
 
-  return box({
+  local node = box({
     key = option.value,
     width = width,
     height = style.text(if option.glyph and not isWide then TALL else HEIGHT),
@@ -69,6 +70,8 @@ local function part(choice: Choice, option: Option, width: number): UiNode
       end
     end,
   }, content(option, color, isPicked, width))
+
+  return if isPicked then node else lit.on(`{choice.key}:{option.value}`, node)
 end
 
 function M.draw(choice: Choice): UiNode

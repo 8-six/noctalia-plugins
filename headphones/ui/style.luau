@@ -2,6 +2,7 @@
 -- What the shell scales for its own controls and leaves to a plugin: corners, see-through cards and
 -- room for text. Call `follow` before drawing and when the configuration changes.
 
+local lit = require("../shared/lit.luau")
 local tokens = require("../lib/tokens.luau")
 
 -- `accent` tints the border of a card that asks for attention.
@@ -23,6 +24,8 @@ type Palette = { [string]: string } -- by side, with `main` for the whole
 
 local MAX_CORNER_SCALE = 2
 local LARGE_TEXT = 1.2
+local LIT_ACTIVE_FILL = "primary/0.28"
+local LIT_FILL, LIT_BORDER = "surface_container_high", "primary/0.6" -- of a tile under the pointer
 local ACCENT = 0.5 -- of the color, on a border
 
 local M = {
@@ -141,7 +144,7 @@ end
 
 -- A small card that is a button as a whole.
 function M.tile(tile: Tile, children: { UiNode }): UiNode
-  return ui.row({
+  local node = ui.row({
     key = tile.key,
     width = tile.width,
     height = tile.height,
@@ -154,6 +157,11 @@ function M.tile(tile: Tile, children: { UiNode }): UiNode
     tooltip = tile.tooltip,
     onClick = tile.onClick,
   }, children)
+
+  return lit.on(`tile:{tile.key}`, node, {
+    fill = if tile.fill then LIT_ACTIVE_FILL else LIT_FILL,
+    border = if tile.border then "primary" elseif hasCardBorders then LIT_BORDER else nil,
+  })
 end
 
 return table.freeze(M)

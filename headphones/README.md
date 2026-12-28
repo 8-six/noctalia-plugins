@@ -25,7 +25,8 @@ The panel offers to install `headphonesd`, the program in [`headphonesd/`](headp
 ## Usage
 
 Add `status` in **Settings → Bar**. It shows the mode of noise control and the charge of the emptiest side, and hides
-while no headphones are connected. A middle click goes from cancelling to transparency to normal. Click it for the
+while no headphones are connected. Without `headphonesd` it stays with a download mark, and leads to the panel that
+installs it. A middle click goes from cancelling to transparency to normal. Click it for the
 panel, or run:
 
 ```sh

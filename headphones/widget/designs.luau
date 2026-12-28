@@ -11,7 +11,7 @@ export type Design = "cell" | "blocks" | "tubes" | "underline" | "number"
 export type Look = { glyph: string, isOn: boolean, level: number?, isLow: boolean, hasNumber: boolean }
 
 -- As the designs of the Monitor widget.
-local ICON = 15
+local ICON, MARK = 15, 12
 local BLOCKS, BLOCKS_WIDTH, BLOCK_HEIGHT = 6, 40, 10
 local TUBE_WIDTH, TUBE_HEIGHT = 6, 24
 local UNDERLINE_WIDTH, UNDERLINE_HEIGHT, UNDERLINE_ICON = 26, 4, 16
@@ -31,6 +31,14 @@ local ON: { [string]: string? } = {
 }
 
 local M = {}
+
+-- While the program that controls the headphones is not there. The mark says that a click has something to do.
+function M.absent(mark: string): UiNode
+  return ui.row({ key = "absent", gap = 2, align = "center" }, {
+    ui.glyph({ key = "icon", name = "headphones", size = ICON, color = "on_surface_variant" }),
+    ui.glyph({ key = "mark", name = mark, size = MARK, color = style.color("main") }),
+  })
+end
 
 local function icon(look: Look, size: number): UiNode
   local color = if look.isOn then style.color("main") else "on_surface_variant"

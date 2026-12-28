@@ -3,6 +3,7 @@
 
 local headset = require("../lib/headset.luau")
 local label = require("../ui/label.luau")
+local lit = require("../shared/lit.luau")
 local noise = require("../lib/noise.luau")
 local segments = require("../ui/segments.luau")
 local strip = require("../ui/strip.luau")
@@ -92,22 +93,21 @@ local function strength(current: headset.Noise, levels: number, view: views.View
   for level = 0, levels - 1 do
     local fill = if level <= picked then style.color("main") else style.TRACK
 
-    table.insert(
-      blocks,
-      ui.column({
-        key = `level{level}`,
-        height = BLOCK_ROW,
-        justify = "center",
-        tooltip = text.level(level),
-        onClick = function()
-          if level ~= picked then
-            view.change("noise", { mode = "anc", scene = current.scene, level = level })
-          end
-        end,
-      }, {
-        ui.box({ width = BLOCK_WIDTH, height = BLOCK_HEIGHT, radius = style.softened(BLOCK_RADIUS), fill = fill }),
-      })
-    )
+    local block = ui.column({
+      key = `level{level}`,
+      height = BLOCK_ROW,
+      justify = "center",
+      radius = style.softened(BLOCK_RADIUS),
+      tooltip = text.level(level),
+      onClick = function()
+        if level ~= picked then
+          view.change("noise", { mode = "anc", scene = current.scene, level = level })
+        end
+      end,
+    }, {
+      ui.box({ width = BLOCK_WIDTH, height = BLOCK_HEIGHT, radius = style.softened(BLOCK_RADIUS), fill = fill }),
+    })
+    table.insert(blocks, lit.on(`level{level}`, block))
   end
 
   local children = {

@@ -2,6 +2,7 @@
 -- One of several on a common track. A part shows an icon, a name or both.
 
 local label = require("./label.luau")
+local lit = require("../shared/lit.luau")
 local style = require("./style.luau")
 
 export type Part = { value: string, name: string, glyph: string? }
@@ -66,7 +67,7 @@ function M.draw(strip: Strip): UiNode
   for i, part in strip.parts do
     local isPicked = part.value == strip.picked
 
-    nodes[i] = ui.row({
+    local node = ui.row({
       key = part.value,
       width = if strip.isMain then nil else width,
       flexGrow = if strip.isMain then share(part) else nil,
@@ -84,6 +85,7 @@ function M.draw(strip: Strip): UiNode
         end
       end,
     }, content(strip, part))
+    nodes[i] = if isPicked then node else lit.on(`{strip.key}:{part.value}`, node)
   end
 
   return ui.row({
