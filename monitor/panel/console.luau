@@ -16,9 +16,9 @@ local tile = require("./tile.luau")
 local title = require("./title.luau")
 local views = require("./view.luau")
 
-local NETWORK_HEIGHT = 102 -- of its graphs, with every other card there
+local NETWORK_HEIGHT = 78 -- of its graphs, with every other card there
 local GRAPHICS_HEIGHT = 74 -- of the card with the gap above it
-local DISKS_HEIGHT = 70 -- of the card without its lines, with the gap above it
+local DISKS_HEIGHT = 94 -- of the card without its lines, with the gap above it
 local TOP_ROWS, BODY_ROWS, SIDE_COLUMNS = 4, 8, 4
 local RESOURCES = { "memory", "network", "graphics", "disks" } -- at the side
 local TILE_COLUMNS = 3 -- up to this width, a low card is a tile
@@ -68,7 +68,7 @@ local function side(view: views.View, paint: cards.Paint): UiNode
 
   if view.hasDisks then
     local disksCard = paint("disks", function()
-      return disks.draw(current.disks, layout.SIDE)
+      return disks.draw(current.disks, history, layout.SIDE)
     end)
     table.insert(nodes, disksCard)
   end
@@ -130,7 +130,7 @@ local function draw(selection: selections.Selection, id: string, view: views.Vie
   elseif id == "network" then
     return network.draw(current.network, history, width, height)
   elseif id == "disks" then
-    return disks.draw(current.disks, width, height)
+    return disks.draw(current.disks, history, width, height)
   end
 
   return graphics.draw(current.graphics or {}, history, width, height)

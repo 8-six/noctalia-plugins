@@ -2,6 +2,7 @@
 -- A resource in a large card: a graph of the last minutes, or a meter for each core.
 
 local chart = require("../ui/chart.luau")
+local disks = require("./disks.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
 local layout = require("./layout.luau")
@@ -55,7 +56,7 @@ local function cores(processor: sample.Processor, width: number, height: number)
   return ui.row({ key = "cores", width = width, height = height, align = "center" }, nodes)
 end
 
-local PLOTS: { [string]: ((view: views.View) -> Plot)? } = {
+local PLOTS: { [string]: ((view: views.View, room: number) -> Plot)? } = {
   processor = function(view)
     local processor = view.current.processor
 
@@ -106,15 +107,19 @@ local PLOTS: { [string]: ((view: views.View) -> Plot)? } = {
       body = mirrored(view.history.received, view.history.sent),
     }
   end,
-  disks = function(view)
-    local disks = view.current.disks
+  disks = function(view, room)
+    local current = view.current.disks
+    local graph = mirrored(view.history.read, view.history.written)
 
     return {
-      numbers = {
-        text.quiet(noctalia.tr("reading", { rate = format.rate(disks.read) })),
-        text.quiet(noctalia.tr("writing", { rate = format.rate(disks.written) })),
-      },
-      body = mirrored(view.history.read, view.history.written),
+      numbers = disks.rates(current, room),
+      body = function(width: number, height: number)
+        return ui.column({ key = "body", gap = style.SPACE.sm }, {
+          graph(width, height - 2 * (disks.lineHeight() + style.SPACE.sm)),
+          disks.about(current, width),
+          disks.line(current.mounts[1], width),
+        })
+      end,
     }
   end,
 }
@@ -126,8 +131,8 @@ end
 
 function M.draw(id: string, view: views.View, width: number, height: number): UiNode
   local describe = assert(PLOTS[id], "a card without a graph")
-  local plot = describe(view)
   local inner = layout.inside(width)
+  local plot = describe(view, inner)
 
   return style.card({ key = id, width = width, height = height }, {
     title.draw(noctalia.tr(id), plot.numbers, inner),

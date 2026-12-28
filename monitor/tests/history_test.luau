@@ -24,7 +24,7 @@ for use = 1, 121 do
     processor = { model = "", use = use, cores = {}, load = 0 },
     memory = { totalBytes = 0, usedBytes = 0, cacheBytes = 0, swapTotalBytes = 0, swapUsedBytes = 0 },
     network = { received = 0, sent = 0 },
-    disks = { read = 0, written = 0, mounts = {} },
+    disks = { read = 0, written = 0, activity = 0, mounts = {} },
   })
 end
 

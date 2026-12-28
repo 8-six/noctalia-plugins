@@ -4,6 +4,7 @@
 local appicon = require("./appicon.luau")
 local chart = require("../ui/chart.luau")
 local client = require("../lib/client.luau")
+local disks = require("./disks.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
 local keys = require("../lib/keys.luau")
@@ -60,12 +61,15 @@ local function resources(view: views.View): UiNode
   end
 
   if view.hasDisks then
-    for _, mount in current.disks.mounts do
+    for index, mount in current.disks.mounts do
       local size = `{format.bytes(mount.usedBytes)} / {format.bytes(mount.totalBytes)}`
-      table.insert(
-        list,
-        resource(mount.path, mount.path, size, memory.share(mount.usedBytes, mount.totalBytes), "disks")
-      )
+      local node = resource(mount.path, mount.path, size, memory.share(mount.usedBytes, mount.totalBytes), "disks")
+
+      if index == 1 then
+        node = ui.column({ key = "main", gap = style.GAP.icon }, { node, disks.about(current.disks, INSIDE) })
+      end
+
+      table.insert(list, node)
     end
   end
 

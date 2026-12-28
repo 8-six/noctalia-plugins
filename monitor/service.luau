@@ -45,7 +45,7 @@ local function onProcesses(list: { process.Process }, threads: number)
 end
 
 local function take()
-  local current = computer.sample(machine)
+  local current = computer.sample(machine, isPanelOpen)
   local isDue = isPanelOpen or sampleCount % IDLE_EVERY == 0
   sampleCount += 1
 

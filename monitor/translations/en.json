@@ -20,6 +20,8 @@
   "used_of": "{used} of {total}",
   "reading": "read {rate}",
   "writing": "write {rate}",
+  "reading_short": "R {rate}",
+  "writing_short": "W {rate}",
   "uptime": "up {time}",
   "load": "load {value}",
   "filter": "Filter",
@@ -143,6 +145,10 @@
     "shortcuts": {
       "label": "Keyboard shortcuts",
       "description": "Of the list. The README has all of them."
+    },
+    "disk": {
+      "label": "Main disk",
+      "description": "Where it is mounted. The card of the disks shows its details."
     }
   },
   "cores": "Cores",
@@ -192,5 +198,7 @@
       "one": "{count} more. The filter finds it.",
       "other": "{count} more. The filter finds them."
     }
-  }
+  },
+  "active": "{share} active",
+  "free": "{size} free"
 }

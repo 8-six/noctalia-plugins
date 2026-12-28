@@ -20,6 +20,8 @@
   "used_of": "{used} de {total}",
   "reading": "lê {rate}",
   "writing": "grava {rate}",
+  "reading_short": "L {rate}",
+  "writing_short": "G {rate}",
   "uptime": "ligado há {time}",
   "load": "carga {value}",
   "filter": "Filtrar",
@@ -143,6 +145,10 @@
     "shortcuts": {
       "label": "Atalhos de teclado",
       "description": "Da lista. O README tem todos."
+    },
+    "disk": {
+      "label": "Disco principal",
+      "description": "Onde ele está montado. O cartão dos discos mostra os detalhes dele."
     }
   },
   "cores": "Núcleos",
@@ -192,5 +198,7 @@
       "one": "Mais {count}. O filtro encontra.",
       "other": "Mais {count}. O filtro encontra."
     }
-  }
+  },
+  "active": "{share} ativo",
+  "free": "{size} livres"
 }

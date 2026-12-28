@@ -119,9 +119,9 @@ end
 
 local function mounts()
   local list = {
-    { path = "/", usedBytes = 412 * GB, totalBytes = 931 * GB },
-    { path = "/home", usedBytes = 1204 * GB, totalBytes = 1863 * GB },
-    { path = "/mnt/backup", usedBytes = 3440 * GB, totalBytes = 3726 * GB },
+    { path = "/", filesystem = "btrfs", usedBytes = 412 * GB, totalBytes = 931 * GB },
+    { path = "/home", filesystem = "ext4", usedBytes = 1204 * GB, totalBytes = 1863 * GB },
+    { path = "/mnt/backup", filesystem = "xfs", usedBytes = 3440 * GB, totalBytes = 3726 * GB },
   }
 
   return if SCENARIO == "small" then { list[1] } else list
@@ -167,6 +167,9 @@ function M.sample(self: Computer)
     disks = {
       read = (0.4 + 5 * wave(moment, 31) ^ 4 + 60 * build(moment)) * MB,
       written = (0.8 + 7 * wave(moment, 14) ^ 4 + 120 * build(moment)) * MB,
+      activity = math.min(0.02 + 0.2 * wave(moment, 14) ^ 4 + 0.7 * build(moment), 1),
+      model = "Samsung SSD 990 PRO 1TB",
+      celsius = 38 + 3 * wave(moment, 5),
       mounts = mounts(),
     },
   }

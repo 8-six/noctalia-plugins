@@ -2,6 +2,7 @@
 -- This computer: what /proc, `ps` and the shell say about it, and the signals that end its processes.
 
 local client = require("../lib/client.luau")
+local disk = require("./disk.luau")
 local diskstats = require("../lib/diskstats.luau")
 local memory = require("../lib/memory.luau")
 local process = require("../lib/process.luau")
@@ -12,6 +13,7 @@ export type Computer = {
   clock: process.Clock,
   model: string,
   disks: { string },
+  main: disk.Disk?,
   moved: diskstats.MovedByDisk,
   movedAt: number,
   ticks: process.TicksById,
@@ -49,31 +51,54 @@ function M.new(): Computer
   return self
 end
 
-local function mounts(): { sample.Mount }
+-- The disk of the settings first, and the source of that one.
+local function mounts(): ({ sample.Mount }, string?)
+  local wanted = noctalia.getConfig("disk")
   local found: { sample.Mount } = {}
+  local sources: { string } = {}
 
   for _, mount in noctalia.diskMounts() do
     local usage = noctalia.diskStats(mount.path)
 
     if usage and usage.totalBytes > 0 and usage.freeBytes > 0 and diskstats.isWritable(mount.filesystem) then
-      table.insert(found, {
+      local index = if mount.path == wanted then 1 else #found + 1
+      table.insert(sources, index, mount.source)
+      table.insert(found, index, {
         path = mount.path,
+        filesystem = mount.filesystem,
         usedBytes = usage.totalBytes - usage.freeBytes,
         totalBytes = usage.totalBytes,
       })
     end
   end
 
-  return found
+  return found, sources[1]
 end
 
-local function disks(self: Computer): sample.Disks
+local function disks(self: Computer, isPanelOpen: boolean): sample.Disks
+  local found, source = mounts()
+
+  if source and (self.main == nil or self.main.source ~= source) then
+    self.main = disk.find(source)
+  end
+
+  local main = self.main
   local now = noctalia.nowMs()
   local moved = diskstats.parse(read("/proc/diskstats"), self.disks)
-  local rate = diskstats.rate(self.moved, moved, (now - self.movedAt) / SECOND)
+  -- Without a disk of its own, as over a network block device, the numbers are of all of them.
+  local names = if main and #main.names > 0 then main.names else self.disks
+  local rate = diskstats.rate(self.moved, moved, (now - self.movedAt) / SECOND, names)
   self.moved, self.movedAt = moved, now
 
-  return { read = rate.read, written = rate.written, mounts = mounts() }
+  return {
+    read = rate.read,
+    written = rate.written,
+    activity = rate.activity,
+    model = if main then main.model else nil,
+    -- Asking a sleeping disk for it wakes it.
+    celsius = if main and isPanelOpen then disk.celsius(main) else nil,
+    mounts = found,
+  }
 end
 
 local function cores(): { number }
@@ -102,7 +127,7 @@ local function graphics(stats: SystemStats): sample.Graphics?
 end
 
 -- nil while the shell's own monitor is off.
-function M.sample(self: Computer): sample.Sample?
+function M.sample(self: Computer, isPanelOpen: boolean): sample.Sample?
   local stats = noctalia.systemStats()
 
   if stats == nil then
@@ -122,7 +147,7 @@ function M.sample(self: Computer): sample.Sample?
     memory = memory.parse(read("/proc/meminfo")),
     graphics = graphics(stats),
     network = { received = stats.net.rxBytesPerSec, sent = stats.net.txBytesPerSec },
-    disks = disks(self),
+    disks = disks(self, isPanelOpen),
   }
 end
 

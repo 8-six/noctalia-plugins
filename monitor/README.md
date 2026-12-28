@@ -97,6 +97,7 @@ Each panel has its own layout, and its own columns.
 | `meter` | `select` | `blocks` | `blocks`, `bars` or `ticks`, also in the `blocks` design of the widget. |
 | `chart` | `select` | `line` | `line` or `columns`. |
 | `colors` | `select` | `resources` | `resources` for one per resource, `single` or `neutral`, also in the widget. |
+| `disk` | `string` | `/` | Where the main disk is mounted. The card of the disks shows its model, speed, activity and temperature. |
 | `show_graphics`, `show_network`, `show_disks` | `bool` | `true` | What the panels show. |
 | `design` | `select` | `blocks` | Of the bar widget: `blocks`, `tubes`, or `underline` for a bar under each icon. |
 
@@ -110,5 +111,8 @@ Each panel has its own layout, and its own columns.
 - A process of another user does not end, and a notification says so.
 - The list needs a fraction of the 25 ms the shell gives a script: 9 ms for 300 processes and 22 ms for 800, on a server at
   2.3 GHz. Past that, the list stops and the rest goes on.
+- The temperature of a disk is read only with the panel open, and never from one that turns, since that can keep it awake.
+- When another disk passes 90%, the small card of the disks shows it in place of the temperature.
+  A narrow card says R and W for read and write.
 - The plugin reads `/proc` and `/sys/block`. It writes only the layout and the columns of each panel,
   in its data folder, and does not use the network.

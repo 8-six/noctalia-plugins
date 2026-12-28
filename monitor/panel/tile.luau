@@ -2,12 +2,14 @@
 -- A resource in a small card: its number, and its history below.
 
 local chart = require("../ui/chart.luau")
+local disks = require("./disks.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
 local layout = require("./layout.luau")
 local memory = require("../lib/memory.luau")
 local meter = require("../ui/meter.luau")
 local rate = require("./rate.luau")
+local sample = require("../lib/sample.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local title = require("./title.luau")
@@ -17,13 +19,15 @@ local views = require("./view.luau")
 type Tile = {
   detail: UiNode?,
   value: string,
+  beside: string?, -- at the end of the line of the value
   color: UiColor?,
   foot: (width: number, height: number) -> UiNode,
 }
 
+local RATES_LEAST = 130 -- width with room for what a disk reads and writes
 local VALUE, FOOT = 26, 34
 local DETAIL_LEAST = 130 -- width with room for more than the title
-local PATH = 75 -- how wide it can be beside its title
+local PATH = 92 -- how wide it can be beside its title
 local BLOCK_PITCH, BLOCK_HEIGHT = 9, 12
 
 local M = {}
@@ -39,6 +43,22 @@ local function share(value: number, beside: string, role: style.Role, points: { 
       return chart.draw({ width = width, height = height, points = points, color = style.color(role) })
     end,
   }
+end
+
+-- Another disk that is almost full goes before what the main one has to say.
+local function diskDetail(current: sample.Disks): UiNode
+  for index = 2, #current.mounts do
+    local mount = current.mounts[index]
+    local use = memory.share(mount.usedBytes, mount.totalBytes)
+
+    if meter.color(use, "") == "error" then
+      return text.quiet(`{format.percent(use)} {mount.path}`, { color = "error", maxWidth = PATH })
+    end
+  end
+
+  return text.quiet(if current.celsius then format.degrees(current.celsius) else current.mounts[1].path, {
+    maxWidth = PATH,
+  })
 end
 
 local TILES: { [string]: ((view: views.View) -> Tile)? } = {
@@ -73,26 +93,22 @@ local TILES: { [string]: ((view: views.View) -> Tile)? } = {
     }
   end,
   disks = function(view)
-    local mounts = view.current.disks.mounts
-    local fullest = mounts[1]
-
-    for _, mount in mounts do
-      if mount.usedBytes / mount.totalBytes > fullest.usedBytes / fullest.totalBytes then
-        fullest = mount
-      end
-    end
-
-    local use = memory.share(fullest.usedBytes, fullest.totalBytes)
+    local current = view.current.disks
+    local main = current.mounts[1]
+    local use = memory.share(main.usedBytes, main.totalBytes)
+    local color = meter.color(use, style.color("disks"))
 
     return {
-      detail = text.quiet(fullest.path, { maxWidth = PATH }),
+      detail = diskDetail(current),
       value = format.percent(use),
-      color = if meter.color(use, "") == "error" then "error" else nil,
+      beside = noctalia.tr("free", { size = format.bytes(main.totalBytes - main.usedBytes) }),
+      color = if color == "error" then color else nil,
       foot = function(width: number, height: number)
-        return ui.row({ key = "level", height = height, align = "end" }, {
-          meter.level(width // BLOCK_PITCH, width, BLOCK_HEIGHT, {
-            { share = use, color = meter.color(use, style.color("disks")) },
-          }),
+        return ui.column({ key = "disk", height = height, justify = "end", gap = style.SPACE.sm }, {
+          if width >= style.text(RATES_LEAST)
+            then ui.row({ key = "rates", width = width, justify = "space_between" }, disks.rates(current, width))
+            else ui.spacer({ key = "rates" }),
+          meter.level(width // BLOCK_PITCH, width, BLOCK_HEIGHT, { { share = use, color = color } }),
         })
       end,
     }
@@ -122,6 +138,8 @@ function M.draw(id: string, view: views.View, width: number, height: number): Ui
     title.draw(noctalia.tr(id), if hasDetail then { tile.detail :: UiNode } else {}, if hasDetail then nil else inner),
     ui.row({ key = "value", height = style.text(VALUE), align = "center" }, {
       text.value(tile.value, { fontSize = tokens.TYPE.header, fontWeight = "bold", color = tile.color }),
+      ui.spacer({ flexGrow = 1 }),
+      text.quiet(if hasDetail then tile.beside or "" else ""),
     }),
     tile.foot(inner, height - chrome()),
   })

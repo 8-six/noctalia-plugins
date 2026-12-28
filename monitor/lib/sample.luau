@@ -14,8 +14,17 @@ export type Processor = {
 
 export type Graphics = { use: number?, celsius: number?, usedBytes: number?, totalBytes: number? }
 export type Network = { received: number, sent: number } -- bytes per second
-export type Mount = { path: string, usedBytes: number, totalBytes: number }
-export type Disks = { read: number, written: number, mounts: { Mount } } -- bytes per second
+export type Mount = { path: string, filesystem: string, usedBytes: number, totalBytes: number }
+
+-- The main disk, which holds the first of `mounts`, and the space on all of them.
+export type Disks = {
+  read: number, -- bytes per second
+  written: number,
+  activity: number, -- share of the time with something to do
+  model: string?,
+  celsius: number?, -- only with the panel open
+  mounts: { Mount },
+}
 
 export type Sample = {
   uptimeSeconds: number,
