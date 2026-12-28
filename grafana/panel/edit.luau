@@ -21,6 +21,12 @@ local util = require("../lib/util.luau")
 type Panel = context.Panel
 type Card = types.Card
 
+export type Tools = {
+  delete: (id: string) -> (),
+  duplicate: (card: Card) -> (),
+  sync: (card: Card) -> (), -- asks Grafana now
+}
+
 type Form = {
   id: string,
   patch: any, -- the arguments of card.update
@@ -179,14 +185,17 @@ local function undo(self: Panel, form: Form)
   changed(self, form)
 end
 
-local function actionBar(self: Panel, form: Form, onDelete: (id: string) -> ()): UiNode
+local function actionBar(self: Panel, form: Form, card: Card, tools: Tools): UiNode
   local isDirty = M.isDirty(self)
 
   return footer.draw({
     footer.deleteButton(self, function()
       context.go(self, "grid")
-      onDelete(form.id)
+      tools.delete(form.id)
     end),
+    kit.button("duplicate", noctalia.tr("menu.duplicate"), "copy-plus", "ghost", function()
+      tools.duplicate(card)
+    end, not isDirty),
   }, {
     kit.button("undo", noctalia.tr("edit.undo"), "arrow-back-up", "ghost", function()
       undo(self, form)
@@ -626,7 +635,7 @@ local function detach(self: Panel, form: Form, card: Card)
   changed(self, form)
 end
 
-local function syncTab(self: Panel, form: Form, card: Card, inner: number): { UiNode }
+local function syncTab(self: Panel, form: Form, card: Card, inner: number, tools: Tools): { UiNode }
   local mode, source = form.patch.sync, card.source
   local origin = { dash = source.dashboardTitle or "", panel = tostring(source.panelId or "") }
 
@@ -641,6 +650,11 @@ local function syncTab(self: Panel, form: Form, card: Card, inner: number): { Ui
       kit.part(inner, 2, 3),
       noctalia.tr(`sync.hint.{mode}`)
     ),
+    ui.row({ key = "now" }, {
+      kit.button("sync", noctalia.tr("menu.sync"), "cloud-download", "outline", function()
+        tools.sync(card)
+      end, not M.isDirty(self)),
+    }),
     kit.field(
       noctalia.tr("edit.detach_title"),
       ui.row({ gap = style.SPACE.sm }, {
@@ -655,15 +669,15 @@ local function syncTab(self: Panel, form: Form, card: Card, inner: number): { Ui
   }
 end
 
-local TABS: { [string]: ((self: Panel, form: Form, card: Card, inner: number) -> { UiNode })? } = {
+local TABS: { [string]: ((self: Panel, form: Form, card: Card, inner: number, tools: Tools) -> { UiNode })? } = {
   chart = chartTab,
   data = dataTab,
   look = lookTab,
   sync = syncTab,
 }
 
-local function drawForm(self: Panel, form: Form, card: Card, width: number): UiNode
-  local content = (TABS[form.tab] or chartTab)(self, form, card, kit.paneRoom(width))
+local function drawForm(self: Panel, form: Form, card: Card, width: number, tools: Tools): UiNode
+  local content = (TABS[form.tab] or chartTab)(self, form, card, kit.paneRoom(width), tools)
 
   return ui.column({ key = "form", width = width, flexGrow = 1, gap = style.SPACE.sm, align = "stretch" }, {
     kit.tabs("tab", tabsOf(self, form, card), form.tab, function(tab)
@@ -697,7 +711,7 @@ local function drawPreview(self: Panel, form: Form, card: Card, width: number, i
   }, width, isWide)
 end
 
-function M.draw(self: Panel, onDelete: (id: string) -> ()): UiNode
+function M.draw(self: Panel, tools: Tools): UiNode
   local form = forms[self]
   local card = if form then context.findCard(self, form.id) else nil
 
@@ -712,12 +726,12 @@ function M.draw(self: Panel, onDelete: (id: string) -> ()): UiNode
 
   local parts = {
     drawPreview(self, form, card, if isWide then width - formWidth - gap else width, isWide),
-    drawForm(self, form, card, formWidth),
+    drawForm(self, form, card, formWidth, tools),
   }
 
   return ui.column({ flexGrow = 1, gap = gap }, {
     kit.panes(isWide, parts),
-    footer.question(self, "grid") or actionBar(self, form, onDelete),
+    footer.question(self, "grid") or actionBar(self, form, card, tools),
   })
 end
 

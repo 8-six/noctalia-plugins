@@ -31,7 +31,6 @@ export type Sizing = {
 
 export type Panel = {
   board: board.Board,
-  menuFor: string?, -- the card whose menu is open
   cursor: string?, -- the card that the arrows chose
   clicks: clicks.Clicks,
   places: bento.Places, -- of the cards as they were last drawn

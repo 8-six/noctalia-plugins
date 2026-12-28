@@ -48,7 +48,7 @@ noctalia msg panel-toggle 8-six/grafana:expanded
 
 The panel is as tall as its cards, and `panel_height` sets what happens at the edge of the screen.
 
-![Arranging the cards, the menu of a card, and dragging over a chart to zoom](docs/arrange.webp)
+![Arranging the cards, the gear and the trash of a card, and dragging over a chart to zoom](docs/arrange.webp)
 
 ### Charts
 
@@ -64,6 +64,9 @@ The panel is as tall as its cards, and `panel_height` sets what happens at the e
 
 With the keyboard, Ctrl and an arrow go from card to card, Ctrl+I opens one and Alt+Left goes back. Ctrl+E shows the grid,
 where Ctrl+K edits the card and Delete removes it.
+
+A card shows a grip and a button to refresh it under the pointer. The gear on the grid opens its editor, which also
+duplicates and deletes it, and the card in full copies its value and opens it in Grafana.
 
 ![Pointing at a chart, comparing with a moment kept on screen, and one series alone](docs/panel.webp)
 
@@ -117,7 +120,7 @@ Cards:
 | `show_card_age` | `bool` | `false` | Old data is always marked. |
 | `card_open` | `select` | `double` | `double`, `single`, `none`. What opens a card in full. The compact panel always opens with one click. |
 | `shortcuts` | `bool` | `true` | The keys that go from card to card. |
-| `card_actions` | `select` | `hover` | `hover`, `always`. When the buttons of a card show. |
+| `card_actions` | `select` | `hover` | `hover`, `always`. When the grip and the refresh button of a card show. |
 | `text_scale` | `double` | `1.0` | 1 is the normal size. From 0.85 to 1.2. |
 | `animations` | `bool` | `true` | Also follows the animation setting of the shell. |
 

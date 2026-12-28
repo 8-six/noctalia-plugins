@@ -2,7 +2,6 @@
 -- One card of the grid: frame, title, what Grafana changed, and its body.
 
 local body = require("../ui/body.luau")
-local cardmenu = require("./cardmenu.luau")
 local cards = require("../lib/card.luau")
 local context = require("./context.luau")
 local interaction = require("../lib/interaction.luau")
@@ -42,7 +41,6 @@ export type Actions = {
   edit: (card: Card) -> (),
   delete: (card: Card) -> (),
   fixConnection: (card: Card) -> (),
-  menu: (card: Card) -> { cardmenu.Item },
   zoom: (card: Card, from: number, to: number) -> (), -- a range in ms
 }
 
@@ -50,7 +48,7 @@ type Memo = { signature: { any }, node: UiNode }
 
 local HEADER, NOTICE = style.CONTROL.lg, style.CONTROL.lg
 local ICON = style.CONTROL.sm
-local ACTIONS_WIDTH = 4 * ICON
+local ACTIONS_WIDTH = 3 * ICON -- also room for the age of the data
 local AGE_WIDTH = 76 -- what the title leaves free while the actions are hidden
 local STAGGER_MS, MAX_STAGGER = tokens.ANIMATION_MS.fast / 3, 8
 local SPIN_MS = 2 * tokens.ANIMATION_MS.slow
@@ -119,11 +117,8 @@ local function grip(self: Panel, id: string): UiNode
   })
 end
 
-local function actionRow(self: Panel, card: Card, slot: Slot, actions: Actions, opacity: number): UiNode
+local function actionRow(self: Panel, card: Card, slot: Slot, opacity: number): UiNode
   local id = card.id
-  local isOpen = self.menuFor == id
-  -- Over an open menu the tip would cover its first entries.
-  local menuTip = if isOpen then nil else noctalia.tr("card.menu_tip")
 
   return ui.row(
     { key = "actions", width = ACTIONS_WIDTH, height = ICON, gap = 0, justify = "end", opacity = opacity },
@@ -131,13 +126,6 @@ local function actionRow(self: Panel, card: Card, slot: Slot, actions: Actions, 
       if slot.isFree then ui.spacer({ key = "grip" }) else grip(self, id),
       iconButton(self, id, "refresh", noctalia.tr("card.refresh"), function()
         context.send(self, "card.refresh", { id = id })
-      end),
-      iconButton(self, id, "pencil", noctalia.tr("menu.edit"), function()
-        actions.edit(card)
-      end),
-      iconButton(self, id, if isOpen then "x" else "dots-vertical", menuTip, function()
-        self.menuFor = if isOpen then nil else id
-        context.invalidate(self)
       end),
     }
   )
@@ -199,13 +187,12 @@ local function status(self: Panel, state: CardState?, opacity: number): UiNode
   }, parts)
 end
 
-local function header(self: Panel, card: Card, slot: Slot, state: CardState?, actions: Actions, hover: number): UiNode
+local function header(self: Panel, card: Card, slot: Slot, state: CardState?, hover: number): UiNode
   local width = slot.width - self.look.padding * 2
-  -- The button that closes an open menu is one of the actions.
-  local isShown = self.look.cardActions == "always" or self.menuFor == card.id
+  local isShown = self.look.cardActions == "always"
   -- Arranging has its own buttons.
   local shown = if self.board.isArranging then 0 elseif isShown then 1 else hover
-  local corner = { status(self, state, 1 - shown), actionRow(self, card, slot, actions, shown) }
+  local corner = { status(self, state, 1 - shown), actionRow(self, card, slot, shown) }
 
   local taken = if shown > 0 then ACTIONS_WIDTH else style.text(AGE_WIDTH)
 
@@ -393,7 +380,7 @@ end
 local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hover: number, glow: number): UiNode
   local state = self.states[card.id]
   local notice = card.source.notice
-  local children = { header(self, card, slot, state, actions, hover) }
+  local children = { header(self, card, slot, state, hover) }
 
   if notice then
     table.insert(children, noticeBar(self, card, notice, slot.width))
@@ -401,11 +388,7 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
 
   local height = slot.height - M.chrome(card, self.look)
 
-  if self.menuFor == card.id then
-    table.insert(children, cardmenu.draw(self, actions.menu(card), slot.width, height))
-  else
-    table.insert(children, bodyOf(self, card, slot, state, actions, height))
-  end
+  table.insert(children, bodyOf(self, card, slot, state, actions, height))
 
   local color, width = outline(self, card.id, hover, glow)
 
@@ -462,7 +445,6 @@ local function signatureOf(self: Panel, card: Card, slot: Slot, hover: number, g
     palette.stamp(),
     slot.isQuiet,
     style.stamp(),
-    self.menuFor == card.id,
     self.cursor == card.id,
   }
 end

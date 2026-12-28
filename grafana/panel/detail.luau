@@ -14,6 +14,12 @@ local types = require("../lib/types.luau")
 
 type Panel = context.Panel
 
+export type Tools = {
+  open: (card: types.Card) -> (), -- in Grafana
+  hasValue: (card: types.Card) -> boolean,
+  copy: (card: types.Card) -> (),
+}
+
 type View = {
   id: string,
   from: string?, -- one of the usual ranges, or nil for the card's own
@@ -149,7 +155,7 @@ local function rangeBar(self: Panel, view: View): { UiNode }
   return bar
 end
 
-function M.draw(self: Panel, actions: cardView.Actions, openLink: (types.Card) -> ()): UiNode
+function M.draw(self: Panel, actions: cardView.Actions, tools: Tools): UiNode
   local view, card = views[self], M.card(self)
 
   if view == nil or card == nil then
@@ -159,9 +165,18 @@ function M.draw(self: Panel, actions: cardView.Actions, openLink: (types.Card) -
 
   local bar = rangeBar(self, view)
 
+  if tools.hasValue(card) then
+    table.insert(
+      bar,
+      kit.iconButton("copy", "copy", noctalia.tr("menu.copy"), function()
+        tools.copy(card)
+      end)
+    )
+  end
+
   if cardlib.isImport(card) then
     local function open()
-      openLink(card)
+      tools.open(card)
     end
 
     -- The way back from a range needs the room of the words in the small panel.

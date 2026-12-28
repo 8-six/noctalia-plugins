@@ -84,7 +84,6 @@
     "series": "Série {n}",
     "cached": "cache · {age}",
     "refresh": "Atualizar",
-    "menu_tip": "Mais",
     "drag_tip": "Arraste para reordenar",
     "untitled": "Sem título",
     "copied": "Copiado: {value}",
@@ -99,15 +98,11 @@
   },
   "menu": {
     "edit": "Editar",
-    "refresh": "Atualizar agora",
     "sync": "Conferir Grafana",
     "open": "Abrir no Grafana",
-    "copy_value": "Copiar valor",
     "duplicate": "Duplicar",
     "delete": "Excluir",
-    "copy": "Copiar valor",
-    "first": "Mover para o início",
-    "last": "Mover para o fim"
+    "copy": "Copiar valor"
   },
   "common": {
     "save": "Salvar",

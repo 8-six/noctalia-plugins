@@ -4,7 +4,6 @@
 local add = require("./add.luau")
 local cardView = require("./card.luau")
 local cardlib = require("../lib/card.luau")
-local cardmenu = require("./cardmenu.luau")
 local chrome = require("./chrome.luau")
 local clicks = require("../shared/clicks.luau")
 local connections = require("./connections.luau")
@@ -157,59 +156,10 @@ local function duplicate(self: Panel, card: Card)
   end)
 end
 
-local function moveTo(self: Panel, card: Card, position: number)
-  context.send(self, "layout.move", { id = card.id, to = position }, function(reply)
-    if reply.ok then
-      context.reveal(self, card.id)
-    else
-      context.sayFailure(self, reply)
-    end
-  end)
-end
-
 -- The compact panel leaves what needs room to the dashboard.
 local function handOver(card: Card, isEditing: boolean)
   noctalia.state.set(keys.FOCUS, { id = card.id, edit = isEditing, detail = not isEditing, t = noctalia.nowMs() })
   noctalia.togglePanel(keys.PANEL_ID)
-end
-
-local function menuItems(self: Panel, card: Card): { cardmenu.Item }
-  local isImport = cardlib.isImport(card)
-  local order: { string } = if self.config then self.config.layout.order else {}
-
-  local function item(id: string, glyph: string, isEnabled: boolean, run: (Panel, Card) -> ()): cardmenu.Item
-    return {
-      id = id,
-      glyph = glyph,
-      isEnabled = isEnabled,
-      run = function()
-        run(self, card)
-      end,
-    }
-  end
-
-  return {
-    item("edit", "pencil", true, function(_, target)
-      if self.source == "compact" then
-        handOver(target, true)
-      else
-        edit.open(self, target)
-      end
-    end),
-    item("duplicate", "copy-plus", true, duplicate),
-    item("copy", "copy", headlineOf(self.states[card.id]) ~= nil, copyValue),
-    item("open", "external-link", isImport, openLink),
-    item("sync", "cloud-download", isImport, syncCard),
-    item("first", "arrow-bar-to-up", order[1] ~= card.id, function(_, target)
-      moveTo(self, target, 1)
-    end),
-    item("last", "arrow-bar-to-down", order[#order] ~= card.id, function(_, target)
-      moveTo(self, target, #order)
-    end),
-    item("delete", "trash", true, function(_, target)
-      deleteCard(self, target.id)
-    end),
-  }
 end
 
 local function cardActions(self: Panel): cardView.Actions
@@ -251,9 +201,6 @@ local function cardActions(self: Panel): cardView.Actions
     end,
     fixConnection = function(card)
       connections.edit(self, context.findConnection(self, card.connection), "grid")
-    end,
-    menu = function(card)
-      return menuItems(self, card)
     end,
     zoom = function(card, from, to)
       if isCompact then
@@ -347,9 +294,18 @@ local function formScreens(self: Panel): { [string]: Screen? }
     edit = {
       title = translated("edit.title_h"),
       draw = function()
-        return edit.draw(self, function(id)
-          deleteCard(self, id)
-        end)
+        return edit.draw(self, {
+          delete = function(id)
+            deleteCard(self, id)
+          end,
+          duplicate = function(card)
+            context.go(self, "grid")
+            duplicate(self, card)
+          end,
+          sync = function(card)
+            syncCard(self, card)
+          end,
+        })
       end,
       back = function()
         footer.leave(self, edit.isDirty(self), "grid")
@@ -373,9 +329,17 @@ local function screens(self: Panel, actions: cardView.Actions): { [string]: Scre
       return if card then card.source.dashboardTitle or cardlib.title(card) else ""
     end,
     draw = function()
-      return detail.draw(self, actions, function(card)
-        openLink(self, card)
-      end)
+      return detail.draw(self, actions, {
+        open = function(card)
+          openLink(self, card)
+        end,
+        hasValue = function(card)
+          return headlineOf(self.states[card.id]) ~= nil
+        end,
+        copy = function(card)
+          copyValue(self, card)
+        end,
+      })
     end,
   }
 
@@ -539,7 +503,7 @@ end
 local function openCallback(self: Panel, known: { [string]: Screen? }): (any) -> ()
   return function(argument)
     self.isOpen = true
-    self.shownView, self.menuFor, self.cursor = nil, nil, nil
+    self.shownView, self.cursor = nil, nil
     self.sizing, self.pointed = nil, nil
     readShell(self)
     motion.forget(self.animator, "")
