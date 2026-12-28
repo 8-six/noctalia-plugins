@@ -24,8 +24,8 @@ tags = ["bar", "desktop", "launcher", "panel", "service", "development", "networ
 [[plugin]]
 id = "8-six/vanilla-os"
 name = "Vanilla OS"
-version = "0.5.0"
-updated_at = 1798426595
+version = "0.6.0"
+updated_at = 1798432576
 added_at = 1798125026
 author = "8-six"
 license = "MIT"
