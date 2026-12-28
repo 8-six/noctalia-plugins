@@ -639,7 +639,7 @@
       "description": "Pinning keeps the values on screen and compares other moments with them.",
       "options": {
         "inspect": "Pin the values",
-        "open": "Open the card"
+        "open": "The same as on the card"
       }
     },
     "column_radius": {
@@ -709,6 +709,19 @@
         "single": "Only the main color",
         "neutral": "Neutral"
       }
+    },
+    "card_open": {
+      "label": "Open a card",
+      "description": "What opens a card in full, in the two large panels.",
+      "options": {
+        "double": "Double click",
+        "single": "Click",
+        "none": "Only the keyboard"
+      }
+    },
+    "shortcuts": {
+      "label": "Keyboard shortcuts",
+      "description": "To go from card to card, open one and arrange them. The README has them all."
     }
   },
   "detail": {

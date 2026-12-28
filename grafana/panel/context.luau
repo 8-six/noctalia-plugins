@@ -3,6 +3,7 @@
 
 local bento = require("../shared/bento.luau")
 local board = require("../shared/board.luau")
+local clicks = require("../shared/clicks.luau")
 local cmd = require("../lib/cmd.luau")
 local interaction = require("../lib/interaction.luau")
 local keys = require("../lib/keys.luau")
@@ -31,6 +32,9 @@ export type Sizing = {
 export type Panel = {
   board: board.Board,
   menuFor: string?, -- the card whose menu is open
+  cursor: string?, -- the card that the arrows chose
+  clicks: clicks.Clicks,
+  places: bento.Places, -- of the cards as they were last drawn
   hoveredCard: string?,
   source: Source,
   isExpanded: boolean,
@@ -198,9 +202,14 @@ function M.findConnection(self: Panel, id: string?): types.Connection?
 end
 
 -- Scrolls to a card. The cards above it may still change height, so it holds for a moment.
-function M.reveal(self: Panel, id: string)
+function M.scrollTo(self: Panel, id: string)
   self.revealKey = `card-{id}`
   self.revealUntil = noctalia.nowMs() + REVEAL_MS
+  M.invalidate(self)
+end
+
+function M.reveal(self: Panel, id: string)
+  M.scrollTo(self, id)
   motion.enter(self.animator, `glow:{id}`, 1, 0, motion.SLOW_EFFECT, 500)
   M.invalidate(self)
 end
@@ -328,6 +337,8 @@ function M.new(source: Source, isExpanded: boolean, width: number): Panel
 
   self = {
     board = arranged,
+    clicks = clicks.new(),
+    places = {},
     source = source,
     isExpanded = isExpanded,
     fullWidth = width - PADDING,

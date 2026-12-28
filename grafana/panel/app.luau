@@ -6,6 +6,7 @@ local cardView = require("./card.luau")
 local cardlib = require("../lib/card.luau")
 local cardmenu = require("./cardmenu.luau")
 local chrome = require("./chrome.luau")
+local clicks = require("../shared/clicks.luau")
 local connections = require("./connections.luau")
 local context = require("./context.luau")
 local detail = require("./detail.luau")
@@ -13,6 +14,7 @@ local edit = require("./edit.luau")
 local footer = require("./footer.luau")
 local grid = require("./grid.luau")
 local interaction = require("../lib/interaction.luau")
+local keyboard = require("./keyboard.luau")
 local keys = require("../lib/keys.luau")
 local kit = require("../ui/kit.luau")
 local looks = require("../lib/look.luau")
@@ -35,6 +37,7 @@ export type App = {
   frame: (deltaMs: number) -> (),
   second: () -> (),
   ipc: (event: string, payload: string) -> (),
+  key: (chord: string) -> (),
 }
 
 type Screen = { title: (() -> string)?, draw: () -> UiNode, back: (() -> ())? }
@@ -212,12 +215,28 @@ end
 local function cardActions(self: Panel): cardView.Actions
   local isCompact = self.source == "compact"
 
+  local function open(card: Card)
+    if isCompact then
+      handOver(card, false)
+    else
+      detail.open(self, card)
+    end
+  end
+
   return {
-    open = function(card)
-      if isCompact then
-        handOver(card, false)
-      else
-        detail.open(self, card)
+    open = open,
+    click = function(card)
+      local isDouble = clicks.isDouble(self.clicks, card.id, noctalia.nowMs())
+      local gesture = self.look.cardOpen
+
+      -- A value of the compact panel is a link to the dashboard.
+      if isCompact or gesture == "single" or (isDouble and gesture == "double") then
+        open(card)
+      end
+    end,
+    clickChart = function(card)
+      if clicks.isDouble(self.clicks, card.id, noctalia.nowMs()) and self.look.cardOpen ~= "none" then
+        open(card)
       end
     end,
     edit = function(card)
@@ -339,8 +358,7 @@ local function formScreens(self: Panel): { [string]: Screen? }
   }
 end
 
-local function screens(self: Panel): { [string]: Screen? }
-  local actions = cardActions(self)
+local function screens(self: Panel, actions: cardView.Actions): { [string]: Screen? }
   local known = formScreens(self)
 
   known.grid = {
@@ -521,7 +539,7 @@ end
 local function openCallback(self: Panel, known: { [string]: Screen? }): (any) -> ()
   return function(argument)
     self.isOpen = true
-    self.shownView, self.menuFor = nil, nil
+    self.shownView, self.menuFor, self.cursor = nil, nil, nil
     self.sizing, self.pointed = nil, nil
     readShell(self)
     motion.forget(self.animator, "")
@@ -669,7 +687,8 @@ end
 
 function M.new(source: context.Source, isExpanded: boolean, width: number): App
   local self = context.new(source, isExpanded, width)
-  local known = screens(self)
+  local actions = cardActions(self)
+  local known = screens(self, actions)
   local seconds = 0
   watchService(self)
 
@@ -691,6 +710,9 @@ function M.new(source: context.Source, isExpanded: boolean, width: number): App
       second(self, seconds)
     end,
     ipc = ipcCallback(self),
+    key = function(chord)
+      keyboard.press(self, chord, actions)
+    end,
   }
 end
 

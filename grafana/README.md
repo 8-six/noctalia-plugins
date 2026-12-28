@@ -60,7 +60,10 @@ The panel is as tall as its cards, and `panel_height` sets what happens at the e
 | Click a name in the legend | See that series alone, on its own scale. Click again to see all |
 | Point at a name beside a donut | See its share. Click to keep it |
 | Click the title of a column in a table | Sort by it: descending, ascending, and back |
-| Click the card outside the chart | Open the card in full |
+| Double click a card | Open the card in full |
+
+With the keyboard, Ctrl and an arrow go from card to card, Ctrl+I opens one and Alt+Left goes back. Ctrl+E shows the grid,
+where Ctrl+K edits the card and Delete removes it.
 
 ![Pointing at a chart, comparing with a moment kept on screen, and one series alone](docs/panel.webp)
 
@@ -112,6 +115,8 @@ Cards:
 | `card_gap` | `int` | `-1` | In pixels. -1 is 10 at the scale of the shell. Up to 40. |
 | `card_padding` | `int` | `-1` | In pixels. -1 follows the cards of the shell. From 4 to 32. |
 | `show_card_age` | `bool` | `false` | Old data is always marked. |
+| `card_open` | `select` | `double` | `double`, `single`, `none`. What opens a card in full. The compact panel always opens with one click. |
+| `shortcuts` | `bool` | `true` | The keys that go from card to card. |
 | `card_actions` | `select` | `hover` | `hover`, `always`. When the buttons of a card show. |
 | `text_scale` | `double` | `1.0` | 1 is the normal size. From 0.85 to 1.2. |
 | `animations` | `bool` | `true` | Also follows the animation setting of the shell. |
@@ -143,7 +148,7 @@ Charts:
 | `legend_value` | `select` | `last` | `last`, `min`, `max`, `none`. Left out when that lets more series show. |
 | `tooltip` | `select` | `all` | `all`, `single`, `none`. What shows when you point at a chart. |
 | `shared_crosshair` | `bool` | `true` | The other time charts mark the same moment. |
-| `chart_click` | `select` | `inspect` | `inspect`, `open`. Pinning keeps the values on screen and compares other moments with them. |
+| `chart_click` | `select` | `inspect` | `inspect`, `open`. Pinning keeps the values on screen and compares other moments with them. With `open`, a chart does the same as the rest of its card. |
 | `column_radius` | `int` | `-1` | In pixels, under the corner scale of the shell. -1 follows the shell. Up to 12. |
 | `show_column_values` | `bool` | `true` | Written above columns wide enough for them. |
 | `pie_style` | `select` | `donut` | `donut`, `bar`. How a pie chart is drawn. |

@@ -28,6 +28,12 @@ function onConfigChanged()
   dashboard.configure()
 end
 
+function onKey(chord: string, isPressed: boolean)
+  if isPressed then
+    dashboard.key(chord)
+  end
+end
+
 -- noctalia msg plugin 8-six/grafana:expanded all view grid|connections|connection|add[:query]
 -- noctalia msg plugin 8-six/grafana:expanded all edit|detail|focus <card> | import <link>
 function onIpc(event: string, payload: any)

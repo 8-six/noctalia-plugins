@@ -96,7 +96,7 @@ local function itemOf(self: Panel, card: Card, index: number, actions: cardView.
     },
     draw = function(width, height, rows)
       if isSingle and rows <= TILE_ROWS then
-        return summary.tile(self, card, index, { width = width, height = height }, actions.open)
+        return summary.tile(self, card, index, { width = width, height = height }, actions.click)
       end
 
       return cardView.draw(self, card, {

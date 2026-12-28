@@ -159,8 +159,7 @@ local function freely(
   return plan
 end
 
--- `room` is what the screen leaves for the grid.
-function M.plan(self: Panel, room: number, actions: cardView.Actions): Plan
+local function usual(self: Panel, room: number): Plan
   local config, look = self.config, self.look
 
   if config == nil or #config.cards == 0 then
@@ -214,7 +213,23 @@ function M.plan(self: Panel, room: number, actions: cardView.Actions): Plan
     before = before,
   }
 
-  return if arrange.isActive(self) then freely(self, config, plan, room, actions) else plan
+  return plan
+end
+
+-- `room` is what the screen leaves for the grid.
+function M.plan(self: Panel, room: number, actions: cardView.Actions): Plan
+  local plan = usual(self, room)
+
+  if self.config and arrange.isActive(self) then
+    plan = freely(self, self.config, plan, room, actions)
+  end
+
+  if self.source ~= "compact" then
+    -- For the arrows.
+    self.places = if plan.free then plan.free.places else arrange.fromRows(self, plan.singles, plan.rows, plan.heights)
+  end
+
+  return plan
 end
 
 function M.isEmpty(self: Panel): boolean
@@ -342,7 +357,7 @@ function M.draw(self: Panel, plan: Plan, actions: cardView.Actions): { UiNode }
 
   if #plan.singles > 0 then
     local draw = if self.source == "compact" then summary.lines else summary.tiles
-    table.insert(rows, plan.before + 1, draw(self, plan.singles, M.width(self), actions.open))
+    table.insert(rows, plan.before + 1, draw(self, plan.singles, M.width(self), actions.click))
   end
 
   table.move(rows, 1, #rows, #nodes + 1, nodes)

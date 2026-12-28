@@ -149,7 +149,10 @@ function M.tile(self: Panel, card: Card, index: number, size: Size, open: Open):
     padding = look.padding,
     radius = style.radius(look.corner),
     fill = style.cardFill(),
-    border = if look.hasOutline and style.hasCardBorders() then self.outline.color else nil,
+    border = if self.cursor == card.id
+      then "primary"
+      elseif look.hasOutline and style.hasCardBorders() then self.outline.color
+      else nil,
     borderWidth = self.outline.width,
     clip = true,
     tooltip = failure(state),

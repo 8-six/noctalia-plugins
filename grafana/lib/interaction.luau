@@ -32,6 +32,7 @@ export type Options = {
   onChange: () -> (), -- draw again
   onEnter: ((isIn: boolean) -> ())?, -- the pointer is on the chart or its legend
   canPick: boolean,
+  onPick: (() -> ())?, -- after a click that pinned or let go
   onZoom: ((from: number, to: number) -> ())?, -- a range of columns was chosen
 }
 
@@ -113,6 +114,10 @@ function M.events(state: State, options: Options): Events
       then function(place)
         state.pin = if state.pin == place then nil else place
         options.onChange()
+
+        if options.onPick then
+          options.onPick()
+        end
       end
       else nil,
     onBrush = if onZoom

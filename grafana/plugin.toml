@@ -3,7 +3,7 @@
 # folder, edited from the panel: a plugin cannot write its own settings.
 id = "8-six/grafana"
 name = "Grafana"
-version = "2.7.0"
+version = "2.8.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -163,6 +163,25 @@ type = "bool"
 label_key = "settings.show_card_age.label"
 description_key = "settings.show_card_age.description"
 default = false
+
+[[setting]]
+key = "card_open"
+type = "select"
+label_key = "settings.card_open.label"
+description_key = "settings.card_open.description"
+default = "double"
+options = [
+  { value = "double", label_key = "settings.card_open.options.double" },
+  { value = "single", label_key = "settings.card_open.options.single" },
+  { value = "none", label_key = "settings.card_open.options.none" },
+]
+
+[[setting]]
+key = "shortcuts"
+type = "bool"
+label_key = "settings.shortcuts.label"
+description_key = "settings.shortcuts.description"
+default = true
 
 [[setting]]
 key = "card_actions"
@@ -549,6 +568,17 @@ max_height = 4000
 placement = "attached"
 position = "auto"
 open_near_click = true
+capture_keys = [
+  "ctrl+Left",
+  "ctrl+Right",
+  "ctrl+Up",
+  "ctrl+Down",
+  "alt+Left",
+  "Delete",
+  "ctrl+e",
+  "ctrl+i",
+  "ctrl+k",
+]
 
 # Only the values. What needs more room opens the dashboard.
 [[panel]]
@@ -570,6 +600,17 @@ height = "content"
 max_height = 4000
 placement = "floating"
 position = "center"
+capture_keys = [
+  "ctrl+Left",
+  "ctrl+Right",
+  "ctrl+Up",
+  "ctrl+Down",
+  "alt+Left",
+  "Delete",
+  "ctrl+e",
+  "ctrl+i",
+  "ctrl+k",
+]
 
 [[desktop_widget]]
 id = "desktop"

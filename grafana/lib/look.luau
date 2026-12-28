@@ -22,6 +22,7 @@ export type Look = {
   padding: number,
   hasAge: boolean,
   cardActions: "hover" | "always",
+  cardOpen: "double" | "single" | "none",
   textScale: number,
   isAnimated: boolean,
 
@@ -81,6 +82,7 @@ local RULES: { [string]: Rule? } = {
   padding = { key = "card_padding", default = FOLLOW, token = tokens.CARD_PADDING, low = 4, high = 32 },
   hasAge = { key = "show_card_age", default = false },
   cardActions = { key = "card_actions", default = "hover", options = { "hover", "always" } },
+  cardOpen = { key = "card_open", default = "double", options = { "double", "single", "none" } },
   textScale = { key = "text_scale", default = 1, low = 0.85, high = 1.2 },
   isAnimated = { key = "animations", default = true },
 

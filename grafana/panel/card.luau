@@ -36,6 +36,8 @@ export type Slot = {
 }
 
 export type Actions = {
+  click: (card: Card) -> (), -- on what is not the chart: opens it, if the settings say so
+  clickChart: (card: Card) -> (), -- the second of two opens the card
   open: (card: Card) -> (),
   edit: (card: Card) -> (),
   delete: (card: Card) -> (),
@@ -334,6 +336,9 @@ local function chartEvents(self: Panel, card: Card, model: types.Model?, actions
       context.hover(self, card.id, context.CHART, isIn)
     end,
     canPick = self.look.chartClick == "inspect",
+    onPick = function()
+      actions.clickChart(card)
+    end,
     onZoom = if canZoom and model
       then function(from, to)
         actions.zoom(card, interaction.momentAt(model, from), interaction.momentAt(model, to))
@@ -369,9 +374,13 @@ local function bodyOf(self: Panel, card: Card, slot: Slot, state: CardState?, ac
 end
 
 -- The card has the outline of the panel itself, unless the settings say otherwise.
-local function outline(self: Panel, hover: number, glow: number): (string, number)
+local function outline(self: Panel, id: string, hover: number, glow: number): (string, number)
   if glow > 0.01 then
     return palette.alpha("primary", glow), math.max(style.FOCUS_BORDER, self.outline.width)
+  end
+
+  if self.cursor == id then
+    return "primary", math.max(style.LINE, self.outline.width)
   end
 
   if self.look.hasOutline and style.hasCardBorders() then
@@ -398,7 +407,7 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
     table.insert(children, bodyOf(self, card, slot, state, actions, height))
   end
 
-  local color, width = outline(self, hover, glow)
+  local color, width = outline(self, card.id, hover, glow)
 
   return ui.column({
     key = "frame",
@@ -412,7 +421,7 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
     borderWidth = width,
     onHover = hoverHandler(self, card.id, "frame"),
     onClick = function()
-      actions.open(card)
+      actions.click(card)
     end,
   }, children)
 end
@@ -454,6 +463,7 @@ local function signatureOf(self: Panel, card: Card, slot: Slot, hover: number, g
     slot.isQuiet,
     style.stamp(),
     self.menuFor == card.id,
+    self.cursor == card.id,
   }
 end
 

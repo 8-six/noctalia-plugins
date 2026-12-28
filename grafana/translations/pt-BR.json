@@ -639,7 +639,7 @@
       "description": "Fixar mantém os valores na tela e compara outros momentos com eles.",
       "options": {
         "inspect": "Fixar os valores",
-        "open": "Abrir o cartão"
+        "open": "O mesmo que no cartão"
       }
     },
     "column_radius": {
@@ -709,6 +709,19 @@
         "single": "Só a cor principal",
         "neutral": "Neutras"
       }
+    },
+    "card_open": {
+      "label": "Abrir um cartão",
+      "description": "O que abre um cartão por inteiro, nos dois painéis grandes.",
+      "options": {
+        "double": "Clique duplo",
+        "single": "Clique",
+        "none": "Só o teclado"
+      }
+    },
+    "shortcuts": {
+      "label": "Atalhos de teclado",
+      "description": "Para ir de um cartão a outro, abrir e organizar. O README tem todos."
     }
   },
   "detail": {
