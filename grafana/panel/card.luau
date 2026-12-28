@@ -391,6 +391,14 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
   table.insert(children, bodyOf(self, card, slot, state, actions, height))
 
   local color, width = outline(self, card.id, hover, glow)
+  local fill: string? = if self.look.background == "filled" then style.cardFill() else FILLS[self.look.background]
+  local canOpen = self.look.cardOpen ~= "none" and not self.board.isArranging
+
+  if canOpen and context.isPointed(context.cardUi(self, card.id)) then
+    local lit = style.cardLit()
+    fill = lit.fill
+    color = if self.cursor == card.id or glow > 0.01 then color else lit.border or color
+  end
 
   return ui.column({
     key = "frame",
@@ -399,13 +407,15 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
     gap = 0,
     align = "start",
     radius = style.radius(self.look.corner),
-    fill = if self.look.background == "filled" then style.cardFill() else FILLS[self.look.background],
+    fill = fill,
     border = color,
     borderWidth = width,
     onHover = hoverHandler(self, card.id, "frame"),
-    onClick = function()
-      actions.click(card)
-    end,
+    onClick = if canOpen
+      then function()
+        actions.click(card)
+      end
+      else nil,
   }, children)
 end
 
@@ -434,6 +444,7 @@ local function signatureOf(self: Panel, card: Card, slot: Slot, hover: number, g
     self.board.isArranging,
     slot.index,
     hover,
+    context.isPointed(context.cardUi(self, card.id)),
     glow,
     if state then text.age(state.fetchedAt) else "",
     `{chart.column}:{chart.y}:{chart.pin}:{chart.from}:{chart.to}:{chart.focus}:{chart.hint}`,

@@ -96,6 +96,7 @@ local SNACK_MS, ACTION_SNACK_MS = 5000, 10000
 local PREVIEW_DELAY_MS = 450
 local PADDING = 2 * tokens.PANEL_PADDING -- the host's own, on both sides
 local REVEAL_MS = 2500
+local CROSSING_MS = 100 -- from one part of a card to the next
 local LINGER_MS = 700 -- the edges of a card hide its hover, so it stays lit for a moment
 local FALLBACK_HEIGHT = 1080 -- until the settings are read
 
@@ -147,8 +148,7 @@ function M.readLook(self: Panel)
   end
 
   local room = screen.room(style.uiScale())
-  local limit = if self.look.panelHeight == "fixed" then self.look.maxHeight else room.height
-  self.maxHeight = limit - PADDING
+  self.maxHeight = room.height - PADDING
   self.width = math.min(self.fullWidth, room.width - PADDING)
 end
 
@@ -233,6 +233,11 @@ end
 
 function M.isLit(cardUi: CardUi): boolean
   return next(cardUi.hovered) ~= nil or noctalia.nowMs() - cardUi.leftAt < LINGER_MS
+end
+
+-- Shorter than `isLit`, which also keeps the actions in reach: two cards would look chosen at once.
+function M.isPointed(cardUi: CardUi): boolean
+  return next(cardUi.hovered) ~= nil or noctalia.nowMs() - cardUi.leftAt < CROSSING_MS
 end
 
 function M.isLingering(self: Panel): boolean

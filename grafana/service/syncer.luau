@@ -7,6 +7,7 @@ local cards = require("../lib/card.luau")
 local dashboard = require("../lib/dashboard.luau")
 local grafana = require("./grafana.luau")
 local sync = require("../lib/sync.luau")
+local turns = require("../shared/turns.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
@@ -167,15 +168,21 @@ function M.dashboard(app: App, connectionId: string, uid: string, isForced: bool
 
     local remaining, changed = #targets, 0
 
-    for _, card in targets do
-      syncCard(app, connection, card, loaded, isForced, function(didChange)
-        remaining -= 1
-        changed += if didChange then 1 else 0
+    local function onCard(didChange: boolean)
+      remaining -= 1
+      changed += if didChange then 1 else 0
 
-        if remaining == 0 then
-          apps.save(app)
-          report(changed, nil)
-        end
+      if remaining == 0 then
+        apps.save(app)
+        report(changed, nil)
+      end
+    end
+
+    for _, card in targets do
+      turns.add(app.turns, function()
+        syncCard(app, connection, card, loaded, isForced, onCard)
+      end, function()
+        onCard(false)
       end)
     end
   end)

@@ -2,6 +2,7 @@
 -- HTTP to Grafana: authentication, a queue per connection, deadlines, a size limit and error kinds.
 -- An answer that arrives after its deadline is dropped.
 
+local turns = require("../shared/turns.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
@@ -16,7 +17,7 @@ export type Options = {
 }
 
 -- error: transport, timeout, offline, cancelled, auth, forbidden, notfound, server, client, too_big,
--- bad_json or secret_missing.
+-- bad_json, secret_missing or internal.
 export type Response = { ok: boolean, status: number, data: any?, error: string?, message: string? }
 
 export type OnResponse = (Response) -> ()
@@ -26,6 +27,7 @@ export type Client = {
   running: { [string]: number? },
   active: { [number]: Job? },
   nextId: number,
+  turns: turns.Turns,
 }
 
 type Job = {
@@ -48,8 +50,8 @@ local M = {}
 
 local pump: (client: Client, key: string) -> ()
 
-function M.new(): Client
-  return { queues = {}, running = {}, active = {}, nextId = 0 }
+function M.new(queue: turns.Turns): Client
+  return { queues = {}, running = {}, active = {}, nextId = 0, turns = queue }
 end
 
 local function failure(kind: string, status: number?, message: string?): Response
@@ -137,8 +139,9 @@ local function finish(client: Client, job: Job, response: Response)
   local key = job.connection.id
   client.active[job.id] = nil
   client.running[key] = math.max(0, (client.running[key] or 1) - 1)
-  job.onResponse(response)
+  -- First, because an error in the answer would leave the queue waiting.
   pump(client, key)
+  job.onResponse(response)
 end
 
 local function start(client: Client, job: Job)
@@ -147,8 +150,27 @@ local function start(client: Client, job: Job)
   client.active[job.id] = job
   job.deadline = noctalia.nowMs() + (job.options.timeoutMs or DEFAULT_TIMEOUT_MS)
 
+  -- Reading a large answer and using it are two turns. Whoever waits hears of an error in either of them.
   local isStarted = noctalia.http(buildRequest(job), function(raw)
-    finish(client, job, readResponse(raw))
+    local response: Response
+
+    local function onError(message: string)
+      local failed = failure("internal", nil, message)
+
+      if client.active[job.id] then
+        finish(client, job, failed)
+      else
+        job.onResponse(failed)
+      end
+    end
+
+    turns.add(client.turns, function()
+      response = readResponse(raw)
+
+      turns.add(client.turns, function()
+        finish(client, job, response)
+      end, onError)
+    end, onError)
   end)
 
   if not isStarted then

@@ -2,6 +2,7 @@
 -- What has no token in a prop: sizes worked out from the shell's own, under the corner scale, the text
 -- size and the borders the user chose for the shell. See lib/tokens.luau for what to try first.
 
+local lit = require("../shared/lit.luau")
 local tokens = require("../lib/tokens.luau")
 
 type Sizes = {
@@ -41,6 +42,7 @@ local M = {
 local cornerScale, textScale, uiScale = 1, 1, 1
 local hasCardBorders, hasInputBorders = true, true
 local cardFill = "surface_container"
+local cardLit: lit.Look = {}
 
 M.TYPE.body = nil
 
@@ -59,6 +61,10 @@ function M.follow(ownTextScale: number)
   local mode = tostring(noctalia.getSetting("shell.panel.transparency_mode"))
   local opacities: { [string]: number? } = tokens.CARD_OPACITY :: any
   cardFill = `surface_container/{opacities[mode] or 1}`
+  cardLit = {
+    fill = `surface_container_high/{opacities[mode] or 1}`,
+    border = if hasCardBorders then "primary/0.6" else nil,
+  }
   local sizes: { [string]: number? } = M.TYPE :: any
 
   for name, size in SIZES do
@@ -114,6 +120,11 @@ function M.hasInputBorders(): boolean
 end
 
 -- The background of the shell's cards, as see-through as theirs.
+-- A card under the pointer that opens with a click.
+function M.cardLit(): lit.Look
+  return cardLit
+end
+
 function M.cardFill(): string
   return cardFill
 end

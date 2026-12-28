@@ -10,6 +10,7 @@ local grafana = require("./grafana.luau")
 local models = require("../lib/model.luau")
 local query = require("../lib/query.luau")
 local timerange = require("../lib/timerange.luau")
+local turns = require("../shared/turns.luau")
 local types = require("../lib/types.luau")
 local units = require("../lib/units.luau")
 local util = require("../lib/util.luau")
@@ -91,7 +92,7 @@ local function runQuery(
   onResponse: client.OnResponse
 )
   local text = noctalia.json.encode(if options.maxAgeMs > 0 then body.queries else body) or ""
-  local key = `{connection.id}:{util.hash(text)}:{#text}`
+  local key = `{connection.id}:{text}`
   local recent = app.responses[key]
 
   if recent and noctalia.nowMs() - recent.at < options.maxAgeMs then
@@ -119,7 +120,11 @@ local function runQuery(
     end
 
     for _, callback in callbacks do
-      callback(response)
+      turns.add(app.turns, function()
+        callback(response)
+      end, function(message)
+        callback({ ok = false, status = 0, error = "internal", message = message })
+      end)
     end
   end)
 end
@@ -135,16 +140,21 @@ local function readAnswer(step: Step, response: client.Response, span: timerange
   end
 
   local parsed = frames.parse(response.data)
-  local modelOptions = { buckets = sizeOf(step.card).buckets, separator = units.separator() }
-  local model = models.build(step.effective, parsed, span.fromMs, span.toMs, modelOptions)
-  local isBroken = #parsed.errors > 0 and not models.hasData(model)
-  step.done({
-    model = if isBroken then nil else model,
-    error = if isBroken then "query" else nil,
-    message = if isBroken then parsed.errors[1] else nil,
-    varOptions = variables.foundOptions(step.effective.vars),
-    effective = step.effective,
-  })
+
+  turns.add(step.app.turns, function()
+    local modelOptions = { buckets = sizeOf(step.card).buckets, separator = units.separator() }
+    local model = models.build(step.effective, parsed, span.fromMs, span.toMs, modelOptions)
+    local isBroken = #parsed.errors > 0 and not models.hasData(model)
+    step.done({
+      model = if isBroken then nil else model,
+      error = if isBroken then "query" else nil,
+      message = if isBroken then parsed.errors[1] else nil,
+      varOptions = variables.foundOptions(step.effective.vars),
+      effective = step.effective,
+    })
+  end, function(message)
+    step.fail("internal", message)
+  end)
 end
 
 local function ask(step: Step, known: query.Datasources, span: timerange.Span)
@@ -184,9 +194,15 @@ local function prepare(step: Step, known: query.Datasources)
   variables.resolve(step.app, job, function(name, reason)
     if name then
       step.fail("var_unresolved", reason, name)
-    else
-      ask(step, known, span)
+      return
     end
+
+    -- Building the query takes a while when it is long.
+    turns.add(step.app.turns, function()
+      ask(step, known, span)
+    end, function(message)
+      step.fail("internal", message)
+    end)
   end)
 end
 

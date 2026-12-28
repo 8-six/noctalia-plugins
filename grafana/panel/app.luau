@@ -16,6 +16,7 @@ local interaction = require("../lib/interaction.luau")
 local keyboard = require("./keyboard.luau")
 local keys = require("../lib/keys.luau")
 local kit = require("../ui/kit.luau")
+local lit = require("../shared/lit.luau")
 local looks = require("../lib/look.luau")
 local motion = require("../shared/motion.luau")
 local options = require("./options.luau")
@@ -45,9 +46,9 @@ local HEARTBEAT_SECONDS = 30
 local AGE_SECONDS = 15
 local FOCUS_MAX_AGE_MS = 5000
 local SLIDE = 2 * style.SPACE.lg
--- Forms keep one height, so the panel does not jump from one tab to the next.
+-- Forms keep one height, so the panel does not jump from one tab to the next. A long one scrolls.
 local FORM_HEIGHT = 780
-local FORM_HEIGHTS: { [string]: number? } = { add = 880 }
+local FREE: { [string]: boolean? } = { grid = true, detail = true, options = true } -- as tall as what they show
 -- How deep each screen is: going deeper slides from the right, coming back from the left.
 local DEPTH: { [string]: number? } = {
   grid = 0,
@@ -185,7 +186,9 @@ local function cardActions(self: Panel): cardView.Actions
       end
     end,
     clickChart = function(card)
-      if clicks.isDouble(self.clicks, card.id, noctalia.nowMs()) and self.look.cardOpen ~= "none" then
+      local isDouble = clicks.isDouble(self.clicks, card.id, noctalia.nowMs())
+
+      if isCompact or (isDouble and self.look.cardOpen ~= "none") then
         open(card)
       end
     end,
@@ -366,26 +369,25 @@ local function enterScreen(self: Panel)
   motion.enter(self.animator, "view:fade", 0, 1, motion.EFFECT)
 end
 
--- The least and the exact height of the content. Without an exact one, the panel follows what it
--- shows, up to the screen.
-local function heightsOf(self: Panel): (number?, number?)
-  local isGrid = self.view == "grid"
-  local isFixed = self.look.panelHeight == "fixed" and (not isGrid or self.isScrolling)
+-- The height of the content, or nil to follow what it shows.
+local function heightOf(self: Panel): number?
+  local isScrolling = self.view == "grid" and self.isScrolling
 
-  if isFixed then
-    return nil, self.maxHeight
+  if isScrolling or (self.look.panelHeight == "fixed" and self.view ~= "grid") then
+    return self.maxHeight
   end
 
-  return if isGrid
-      or self.view == "detail"
-      or self.view == "options"
-    then nil
-    else math.min(FORM_HEIGHTS[self.view] or FORM_HEIGHT, self.maxHeight),
-    nil
+  return if FREE[self.view] then nil else math.min(FORM_HEIGHT, self.maxHeight)
 end
 
 local function screenOf(self: Panel, known: { [string]: Screen? }): Screen
   return assert(known[self.view] or known.grid, "the grid is always there")
+end
+
+local function backOf(self: Panel, screen: Screen): () -> ()
+  return screen.back or function()
+    context.go(self, "grid")
+  end
 end
 
 local function draw(self: Panel, known: { [string]: Screen? })
@@ -394,10 +396,6 @@ local function draw(self: Panel, known: { [string]: Screen? })
   -- A screen whose card is gone sends the panel back to the grid.
   local screen = screenOf(self, known)
   enterScreen(self)
-
-  local back = screen.back or function()
-    context.go(self, "grid")
-  end
 
   local title = if screen.title then screen.title() else nil
   local children: { UiNode } = {}
@@ -425,18 +423,16 @@ local function draw(self: Panel, known: { [string]: Screen? })
     table.insert(children, snack)
   end
 
-  local minHeight, height = heightsOf(self)
   local body = ui.column({ key = "body", flexGrow = 1, gap = style.SPACE.md, align = "stretch" }, children)
   local parts = { body }
 
   if self.source ~= "compact" then
-    table.insert(parts, 1, chrome.header(self, title, back, not grid.isEmpty(self)))
+    table.insert(parts, 1, chrome.header(self, title, backOf(self, screen), not grid.isEmpty(self)))
   end
 
   panel.render(ui.column({
     width = self.width,
-    minHeight = minHeight,
-    height = height,
+    height = heightOf(self),
     flexGrow = 1,
     gap = headerGap(self),
     align = "stretch",
@@ -507,6 +503,7 @@ local function openCallback(self: Panel, known: { [string]: Screen? }): (any) ->
     self.sizing, self.pointed = nil, nil
     readShell(self)
     motion.forget(self.animator, "")
+    lit.clear()
 
     for _, cardUi in self.cards do
       cardUi.hasEntered, cardUi.hovered, cardUi.leftAt = false, {}, 0
@@ -631,6 +628,7 @@ local function second(self: Panel, count: number)
     return
   end
 
+  self.queue.expire(noctalia.nowMs())
   -- The settings can change while the panel is open.
   context.readLook(self)
 
@@ -655,6 +653,9 @@ function M.new(source: context.Source, isExpanded: boolean, width: number): App
   local known = screens(self, actions)
   local seconds = 0
   watchService(self)
+  lit.start(function()
+    context.invalidate(self)
+  end)
 
   return {
     open = openCallback(self, known),
@@ -675,7 +676,9 @@ function M.new(source: context.Source, isExpanded: boolean, width: number): App
     end,
     ipc = ipcCallback(self),
     key = function(chord)
-      keyboard.press(self, chord, actions)
+      keyboard.press(self, chord, actions, function()
+        backOf(self, screenOf(self, known))()
+      end)
     end,
   }
 end

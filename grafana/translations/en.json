@@ -193,6 +193,7 @@
       "one": "Import {count} panel",
       "other": "Import {count} panels"
     },
+    "opening": "Opening…",
     "importing": "Importing…",
     "need_url": "Paste a Grafana link first",
     "no_conn": "Create a connection first, or paste a link to create it from there.",
@@ -522,11 +523,11 @@
     },
     "panel_height": {
       "label": "Panel height",
-      "description": "Fit grows with the cards and shrinks them at the edge of the screen, so nothing scrolls while they fit. Content keeps their size and scrolls past the screen.",
+      "description": "Fit grows with the cards and shrinks them at the height limit, so nothing scrolls while they fit. Content keeps their size and scrolls past the limit.",
       "options": {
-        "fit": "Fit the screen",
+        "fit": "Fit the limit",
         "content": "Follow the cards",
-        "fixed": "Fixed limit"
+        "fixed": "Always the limit"
       }
     },
     "panel_max_height": {
@@ -725,7 +726,6 @@
   "arrange": {
     "add": "Add a card",
     "hint": "Arrange the cards: drag them, or resize them by the corner",
-    "full": "No more room on the screen.",
     "grow": "Release the card and the panel grows.",
     "reset": "Back to the usual layout",
     "done": "Done",

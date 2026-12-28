@@ -193,6 +193,7 @@
       "one": "Importar {count} painel",
       "other": "Importar {count} painéis"
     },
+    "opening": "Abrindo…",
     "importing": "Importando…",
     "need_url": "Cole um link do Grafana primeiro",
     "no_conn": "Crie uma conexão antes, ou cole um link para criá-la a partir dele.",
@@ -522,11 +523,11 @@
     },
     "panel_height": {
       "label": "Altura do painel",
-      "description": "Ajustar cresce com os cartões e os encolhe no limite da tela, para não rolar enquanto couberem. Seguir mantém o tamanho deles e rola depois da tela.",
+      "description": "Ajustar cresce com os cartões e os encolhe no limite de altura, para não rolar enquanto couberem. Seguir mantém o tamanho deles e rola depois do limite.",
       "options": {
-        "fit": "Ajustar à tela",
+        "fit": "Ajustar ao limite",
         "content": "Seguir os cartões",
-        "fixed": "Limite fixo"
+        "fixed": "Sempre o limite"
       }
     },
     "panel_max_height": {
@@ -725,7 +726,6 @@
   "arrange": {
     "add": "Adicionar cartão",
     "hint": "Organizar os cartões: arraste para mover, ou o canto para mudar o tamanho",
-    "full": "Não há mais espaço na tela.",
     "grow": "Solte o cartão e o painel cresce.",
     "reset": "Voltar à disposição padrão",
     "done": "Concluir",

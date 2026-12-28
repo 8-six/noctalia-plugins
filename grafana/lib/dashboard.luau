@@ -309,16 +309,27 @@ function M.variables(dashboard: any, linkVars: { [string]: { string }? }?): { Va
   return vars
 end
 
+-- The names after each `opening`. A plain search is many times faster than a pattern over long queries.
+local function mention(text: string, opening: string, pattern: string, mentioned: { [string]: boolean })
+  local at = string.find(text, opening, 1, true)
+
+  while at do
+    local name = string.match(text, pattern, at + #opening)
+
+    if name then
+      mentioned[name] = true
+    end
+
+    at = string.find(text, opening, at + #opening, true)
+  end
+end
+
 -- Only the variables this panel mentions.
 function M.usedVariables(spec: Spec, vars: { Var }): { Var }
   local text = noctalia.json.encode({ spec.targets, spec.datasource or "", spec.title }) or ""
   local mentioned: { [string]: boolean } = {}
-
-  for _, pattern in { "%$%{?([%w_]+)", "%[%[([%w_]+)" } do
-    for name in string.gmatch(text, pattern) do
-      mentioned[name] = true
-    end
-  end
+  mention(text, "$", "^%{?([%w_]+)", mentioned)
+  mention(text, "[[", "^([%w_]+)", mentioned)
 
   local used = {}
 

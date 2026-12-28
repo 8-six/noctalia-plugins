@@ -10,7 +10,6 @@ local grafana = require("./grafana.luau")
 local interpolate = require("../lib/interpolate.luau")
 local query = require("../lib/query.luau")
 local types = require("../lib/types.luau")
-local util = require("../lib/util.luau")
 local varresolve = require("../lib/varresolve.luau")
 
 type App = apps.App
@@ -123,7 +122,7 @@ local function fetchOptions(
 
   local text = varresolve.queryText(definition) or ""
   local identity = noctalia.json.encode({ text, vars }) or text
-  local key = `{job.connection.id}/{definition.name}/{util.hash(identity)}`
+  local key = `{job.connection.id}/{definition.name}/{identity}`
   local cached = app.variableOptions[key]
 
   if cached and noctalia.nowMs() - cached.at < TTL_MS then

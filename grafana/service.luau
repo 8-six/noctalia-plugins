@@ -14,15 +14,17 @@ local migrate = require("./service/migrate.luau")
 local store = require("./service/store.luau")
 local syncer = require("./service/syncer.luau")
 local text = require("./ui/text.luau")
+local turns = require("./shared/turns.luau")
 
-local VERSION = "2.7.0"
+local VERSION = "2.10.0"
 local TICK_MS = 1000
 local SYNC_SCAN_MS = 60000
 
 -- The settings the service itself uses. The others are about looks, and need no new data.
 local OWN_SETTINGS = table.freeze({ "min_refresh_seconds", "cache_max_mb", "sync_check_hours" })
 
-local app = apps.new(VERSION)
+local app = apps.new(VERSION, turns.new(TICK_MS))
+local lastTick = 0
 local lastSyncScan = 0
 local lastSettings = ""
 
@@ -95,8 +97,15 @@ local IPC: { [string]: ((payload: string) -> ())? } = {
 }
 
 function update()
-  fetcher.tick(app)
   local now = noctalia.nowMs()
+
+  -- The updates in between are quick ones, for the turns.
+  if turns.run(app.turns) and now - lastTick < TICK_MS then
+    return
+  end
+
+  lastTick = now
+  fetcher.tick(app)
 
   if now - lastSyncScan > SYNC_SCAN_MS then
     lastSyncScan = now
@@ -154,7 +163,7 @@ local function start()
     end
   end)
 
-  noctalia.setUpdateInterval(TICK_MS)
+  turns.rest(app.turns, TICK_MS)
 end
 
 start()

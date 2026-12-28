@@ -8,6 +8,7 @@ local util = require("./util.luau")
 type Var = types.Var
 
 export type Context = { vars: { [string]: Var? }, dsType: string?, builtins: { [string]: string? } }
+type Formatted = { [string]: string? }
 type Formatter = (values: { string }, isList: boolean) -> string
 
 local ALL = "$__all"
@@ -33,6 +34,9 @@ local DEFAULT_FORMATS = table.freeze({
 
 -- What each format sends when All has no known options.
 local EMPTY_VALUES: { [string]: string? } = { regex = ".*", glob = "*", sqlstring = "''", singlequote = "''" }
+
+local BRACKETED = table.freeze({ "^%${([%w_]+):?(%w*)}", "^%[%[([%w_]+):?(%w*)%]%]" })
+local BARE = "^%$([%w_]+)(%(?)"
 
 local M = { ALL = ALL }
 
@@ -168,35 +172,72 @@ local function formatValue(var: Var, format: string?, dsType: string?): string
   return (FORMATTERS[name] or globbed)(values, isList)
 end
 
-local function lookup(context: Context, name: string, format: string?): string?
+-- A query may name a variable a hundred times, and All may stand for a thousand options, so `formatted` keeps what each
+-- name became.
+local function lookup(context: Context, formatted: Formatted, name: string, format: string?): string?
   if string.sub(name, 1, 2) == "__" then
     return context.builtins[name]
   end
 
   local var = context.vars[name]
 
-  return if var then formatValue(var, util.asText(format), context.dsType) else nil
+  if var == nil then
+    return nil
+  end
+
+  local key = `{name}:{format or ""}`
+  local value = formatted[key] or formatValue(var, util.asText(format), context.dsType)
+  formatted[key] = value
+
+  return value
 end
 
-function M.text(text: string, context: Context): string
-  if string.find(text, "[%$%[]") == nil then
-    return text
+type Reference = { name: string, format: string?, last: number }
+
+-- The variable that `text` names at `first`, if it does.
+local function referenceAt(text: string, first: number): Reference?
+  for _, pattern in BRACKETED do
+    local _, last, name, format = string.find(text, pattern, first)
+
+    if last then
+      return { name = name :: any, format = format :: any, last = last }
+    end
   end
 
-  -- `any`: the gsub type only knows patterns with one capture.
-  local replace: any = function(name: string, format: string?): string?
-    return lookup(context, name, format)
-  end
+  local _, last, name, paren = string.find(text, BARE, first)
 
   -- $name( is a data source macro such as $__timeFilter(...): it stays.
-  local replaceBare: any = function(name: string, paren: string): string?
-    return if paren == "" then lookup(context, name) else nil
+  return if last and paren == "" then { name = name :: any, last = last } else nil
+end
+
+-- The host looks at the clock at every step of a pattern, which makes a gsub over a long query take a whole callback.
+-- A plain search has no steps, so patterns only see the places where a variable may start.
+function M.text(text: string, context: Context): string
+  local parts: { string } = {}
+  local formatted: Formatted = {}
+  local copied = 0 -- how much of `text` is in `parts`
+  local dollar, bracket = string.find(text, "$", 1, true), string.find(text, "[[", 1, true)
+
+  while dollar or bracket do
+    local first = math.min(dollar or math.huge, bracket or math.huge)
+    local reference = referenceAt(text, first)
+    local value = if reference then lookup(context, formatted, reference.name, reference.format) else nil
+    local last = first
+
+    if reference and value then
+      last = reference.last
+      table.insert(parts, string.sub(text, copied + 1, first - 1))
+      table.insert(parts, value)
+      copied = last
+    end
+
+    dollar = if dollar and dollar <= last then string.find(text, "$", last + 1, true) else dollar
+    bracket = if bracket and bracket <= last then string.find(text, "[[", last + 1, true) else bracket
   end
 
-  local result = string.gsub(text, "%${([%w_]+):?(%w*)}", replace)
-  result = string.gsub(result, "%[%[([%w_]+):?(%w*)%]%]", replace)
+  table.insert(parts, string.sub(text, copied + 1))
 
-  return (string.gsub(result, "%$([%w_]+)(%(?)", replaceBare))
+  return table.concat(parts)
 end
 
 -- Interpolates every string inside a query target.

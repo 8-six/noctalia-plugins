@@ -323,8 +323,9 @@ function M.tiles(key: string, options: { Option }, selected: string, onPick: (st
 
     table.insert(
       row,
-      ui.column({ key = `{key}{i}`, width = size, gap = SPACE.xs, align = "stretch", onClick = pick }, {
+      ui.column({ key = `{key}{i}`, width = size, gap = SPACE.xs, align = "stretch" }, {
         ui.button({
+          key = "pick",
           glyph = option.glyph,
           glyphSize = style.GLYPH.lg,
           variant = "outline",

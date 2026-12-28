@@ -7,6 +7,7 @@ local dashboard = require("../lib/dashboard.luau")
 local grafana = require("./grafana.luau")
 local query = require("../lib/query.luau")
 local sync = require("../lib/sync.luau")
+local turns = require("../shared/turns.luau")
 local types = require("../lib/types.luau")
 local urlparse = require("../lib/urlparse.luau")
 local util = require("../lib/util.luau")
@@ -85,12 +86,22 @@ local function buildCard(import: Import, panelId: number, panelJson: any): Card
   }
 end
 
--- Imports the panels one by one, so the cards keep the order of the list.
+-- Imports the panels one by one, so the cards keep the order of the list. Each has a turn of its own.
 local function importPanels(import: Import, ids: { number }, isRelative: boolean, reply: types.ReplyFn)
   local created: { string } = {}
   local problems: { Problem } = {}
+  local step: (index: number) -> ()
 
-  local function step(index: number)
+  local function continueFrom(index: number)
+    turns.add(import.app.turns, function()
+      step(index)
+    end, function()
+      table.insert(problems, { panel = ids[index], reason = "internal" })
+      continueFrom(index + 1)
+    end)
+  end
+
+  function step(index: number)
     local id = ids[index]
 
     if id == nil then
@@ -113,7 +124,7 @@ local function importPanels(import: Import, ids: { number }, isRelative: boolean
 
     if panel == nil then
       table.insert(problems, { panel = id, reason = "panel_not_found" })
-      step(index + 1)
+      continueFrom(index + 1)
 
       return
     end
@@ -127,11 +138,11 @@ local function importPanels(import: Import, ids: { number }, isRelative: boolean
         table.insert(problems, { panel = id, reason = if failure then failure.error or "library" else "library" })
       end
 
-      step(index + 1)
+      continueFrom(index + 1)
     end)
   end
 
-  step(1)
+  continueFrom(1)
 end
 
 -- args: { url, connection?, panels? }. A link without a panel answers with the list to choose from.

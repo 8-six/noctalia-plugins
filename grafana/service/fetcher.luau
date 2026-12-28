@@ -8,11 +8,13 @@ local cardlib = require("../lib/card.luau")
 local client = require("./client.luau")
 local pipeline = require("./pipeline.luau")
 local timerange = require("../lib/timerange.luau")
+local turns = require("../shared/turns.luau")
 local types = require("../lib/types.luau")
 
 type App = apps.App
 type Card = types.Card
 type Runtime = apps.Runtime
+type Failure = { read error: string?, read message: string?, read var: string? }
 
 local MAX_STARTS_PER_TICK = 6
 local SUBSCRIPTION_MS = 95000 -- three missed heartbeats
@@ -29,10 +31,10 @@ local function retryDelayMs(failures: number): number
   return math.min(MAX_RETRY_SECONDS, FIRST_RETRY_SECONDS * 2 ^ math.max(0, failures - 1)) * 1000
 end
 
-local function recordFailure(app: App, card: Card, runtime: Runtime, result: pipeline.Result)
-  local kind = result.error or "unknown"
+local function recordFailure(app: App, card: Card, runtime: Runtime, failure: Failure)
+  local kind = failure.error or "unknown"
   runtime.status = "error"
-  runtime.errorKind, runtime.error, runtime.errorVar = kind, result.message, result.var
+  runtime.errorKind, runtime.error, runtime.errorVar = kind, failure.message, failure.var
   runtime.failures += 1
   runtime.nextAt = noctalia.nowMs() + retryDelayMs(runtime.failures)
 
@@ -52,7 +54,7 @@ local function recordFailure(app: App, card: Card, runtime: Runtime, result: pip
   end
 end
 
-local function recordSuccess(app: App, card: Card, runtime: Runtime, result: pipeline.Result)
+local function recordSuccess(runtime: Runtime, result: pipeline.Result)
   local now = noctalia.nowMs()
   local effective = result.effective
   runtime.status, runtime.failures, runtime.isStale = "ok", 0, false
@@ -62,7 +64,6 @@ local function recordSuccess(app: App, card: Card, runtime: Runtime, result: pip
   local minimum = apps.setting("min_refresh_seconds", DEFAULT_MIN_REFRESH_SECONDS)
   local isLive = effective.spec.type ~= "text" and timerange.isRelative(effective.from, effective.to)
   runtime.nextAt = if isLive then now + math.max(effective.refreshSeconds, minimum) * 1000 else math.huge
-  cache.write(app, card.id)
 end
 
 local function fetch(app: App, card: Card)
@@ -84,13 +85,32 @@ local function fetch(app: App, card: Card)
     runtime.isFetching = false
 
     if result.model then
-      recordSuccess(app, card, runtime, result)
+      recordSuccess(runtime, result)
     else
       recordFailure(app, card, runtime, result)
     end
 
     apps.publishCard(app, card.id)
     apps.publishStatus(app)
+
+    -- Last, because a large model is slow to write and the card can do without.
+    if result.model then
+      turns.add(app.turns, function()
+        cache.write(app, card.id)
+      end)
+    end
+  end)
+end
+
+-- In a turn of its own, since building a query can take a while.
+local function queue(app: App, card: Card)
+  turns.add(app.turns, function()
+    fetch(app, card)
+  end, function(message)
+    local runtime = apps.runtimeOf(app, card.id)
+    runtime.isFetching = false
+    recordFailure(app, card, runtime, { error = "internal", message = message })
+    apps.publishCard(app, card.id)
   end)
 end
 
@@ -126,7 +146,7 @@ function M.tick(app: App)
 
     if card then
       started += 1
-      fetch(app, card)
+      queue(app, card)
     end
   end
 end

@@ -3,7 +3,7 @@
 # folder, edited from the panel: a plugin cannot write its own settings.
 id = "8-six/grafana"
 name = "Grafana"
-version = "2.9.2"
+version = "2.10.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -169,7 +169,7 @@ key = "card_open"
 type = "select"
 label_key = "settings.card_open.label"
 description_key = "settings.card_open.description"
-default = "double"
+default = "single"
 options = [
   { value = "double", label_key = "settings.card_open.options.double" },
   { value = "single", label_key = "settings.card_open.options.single" },
@@ -228,11 +228,10 @@ key = "panel_max_height"
 type = "int"
 label_key = "settings.panel_max_height.label"
 description_key = "settings.panel_max_height.description"
-default = 860
+default = 800
 min = 400
 max = 4000
 step = 20
-visible_when = { key = "panel_height", values = ["fixed"] }
 
 [[setting]]
 key = "row_height"
@@ -396,7 +395,7 @@ key = "chart_click"
 type = "select"
 label_key = "settings.chart_click.label"
 description_key = "settings.chart_click.description"
-default = "inspect"
+default = "open"
 options = [
   { value = "inspect", label_key = "settings.chart_click.options.inspect" },
   { value = "open", label_key = "settings.chart_click.options.open" },

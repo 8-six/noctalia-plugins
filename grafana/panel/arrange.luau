@@ -115,13 +115,7 @@ local function itemOf(self: Panel, card: Card, index: number, actions: cardView.
   }
 end
 
-function M.plan(
-  self: Panel,
-  cards: { Card },
-  start: bento.Places,
-  size: { width: number, room: number },
-  actions: cardView.Actions
-): board.Plan
+function M.plan(self: Panel, cards: { Card }, start: bento.Places, width: number, actions: cardView.Actions): board.Plan
   local items: { board.Item } = {}
   local singles = 0
 
@@ -130,7 +124,7 @@ function M.plan(
     items[i] = itemOf(self, card, singles, actions)
   end
 
-  return board.plan(self.board, items, start, lookOf(self), size)
+  return board.plan(self.board, items, start, lookOf(self), width)
 end
 
 local function put(self: Panel, places: bento.Places?)

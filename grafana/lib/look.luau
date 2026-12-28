@@ -27,7 +27,6 @@ export type Look = {
   isAnimated: boolean,
 
   panelHeight: "fit" | "content" | "fixed",
-  maxHeight: number,
   rowHeight: number,
   fillsRows: boolean,
 
@@ -82,12 +81,11 @@ local RULES: { [string]: Rule? } = {
   padding = { key = "card_padding", default = FOLLOW, token = tokens.CARD_PADDING, low = 4, high = 32 },
   hasAge = { key = "show_card_age", default = false },
   cardActions = { key = "card_actions", default = "hover", options = { "hover", "always" } },
-  cardOpen = { key = "card_open", default = "double", options = { "double", "single", "none" } },
+  cardOpen = { key = "card_open", default = "single", options = { "double", "single", "none" } },
   textScale = { key = "text_scale", default = 1, low = 0.85, high = 1.2 },
   isAnimated = { key = "animations", default = true },
 
   panelHeight = { key = "panel_height", default = "fit", options = { "fit", "content", "fixed" } },
-  maxHeight = { key = "panel_max_height", default = 860, low = 400, high = 4000 },
   rowHeight = { key = "row_height", default = 184, low = 90, high = 600 },
   fillsRows = { key = "fill_rows", default = true },
 
@@ -105,7 +103,7 @@ local RULES: { [string]: Rule? } = {
   legendValue = { key = "legend_value", default = "last", options = { "last", "min", "max", "none" } },
   tooltip = { key = "tooltip", default = "all", options = { "all", "single", "none" } },
   isCrosshairShared = { key = "shared_crosshair", default = true },
-  chartClick = { key = "chart_click", default = "inspect", options = { "inspect", "open" } },
+  chartClick = { key = "chart_click", default = "open", options = { "inspect", "open" } },
   columnRadius = { key = "column_radius", default = FOLLOW, token = tokens.RADIUS.sm, low = 0, high = 12 },
   hasColumnValues = { key = "show_column_values", default = true },
   pie = { key = "pie_style", default = "donut", options = { "donut", "bar" } },

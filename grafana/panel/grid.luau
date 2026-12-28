@@ -138,13 +138,7 @@ local function summaryHeight(self: Panel, singles: { Card }): number
 end
 
 -- The same cards on the free grid, which begins with the rows until the user moves something.
-local function freely(
-  self: Panel,
-  config: types.PublishedConfig,
-  plan: Plan,
-  room: number,
-  actions: cardView.Actions
-): Plan
+local function freely(self: Panel, config: types.PublishedConfig, plan: Plan, actions: cardView.Actions): Plan
   local start = arrange.saved(self) or arrange.fromRows(self, plan.singles, plan.rows, plan.heights)
   local banners = 0
 
@@ -152,8 +146,7 @@ local function freely(
     banners += kit.BANNER_HEIGHT + self.look.gap
   end
 
-  local size = { width = M.width(self), room = room - banners }
-  local free = arrange.plan(self, inOrder(config), start, size, actions)
+  local free = arrange.plan(self, inOrder(config), start, M.width(self), actions)
   plan.free, plan.height = free, free.height + banners
 
   return plan
@@ -221,7 +214,7 @@ function M.plan(self: Panel, room: number, actions: cardView.Actions): Plan
   local plan = usual(self, room)
 
   if self.config and arrange.isActive(self) then
-    plan = freely(self, self.config, plan, room, actions)
+    plan = freely(self, self.config, plan, actions)
   end
 
   if self.source ~= "compact" then

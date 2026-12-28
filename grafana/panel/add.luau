@@ -22,7 +22,8 @@ type Form = {
   typed: string, -- a link, or what to search for
   problem: string?,
   missingBase: string?, -- a link to a Grafana with no connection yet
-  isBusy: boolean, -- importing, or opening a dashboard
+  isBusy: boolean, -- importing
+  opening: string?, -- the uid of the dashboard whose panels are on their way
   isSearching: boolean,
   isRejected: boolean, -- the login of the connection does not work
   connection: string?,
@@ -289,10 +290,10 @@ end
 
 local function search(self: Panel, form: Form)
   form.isSearching, form.problem, form.isRejected = true, nil, false
-  local wanted = form.typed
+  local wanted, connection = form.typed, form.connection
 
-  context.send(self, "browse.dashboards", { connection = form.connection, query = wanted }, function(reply)
-    if form.typed ~= wanted then
+  context.send(self, "browse.dashboards", { connection = connection, query = wanted }, function(reply)
+    if form.typed ~= wanted or form.connection ~= connection then
       return
     end
 
@@ -312,7 +313,7 @@ end
 local function readTyped(self: Panel, form: Form, value: string)
   form.typed = value
   form.problem, form.missingBase = nil, nil
-  form.isSearching = false
+  form.isSearching, form.isBusy, form.opening = false, false, nil
 
   if not isLink(value) and form.connection then
     search(self, form)
@@ -340,7 +341,7 @@ local function sourceRow(self: Panel, form: Form): UiNode
 
   if form.connection then
     local connection = picker.connections(self, form.connection, function(id)
-      form.connection, form.dashboards = id, nil
+      form.connection, form.dashboards, form.opening = id, nil, nil
       context.invalidate(self)
     end)
 
@@ -351,10 +352,15 @@ local function sourceRow(self: Panel, form: Form): UiNode
 end
 
 local function openDashboard(self: Panel, form: Form, uid: string)
-  form.isBusy = true
+  form.opening, form.problem = uid, nil
 
   context.send(self, "browse.panels", { connection = form.connection, uid = uid }, function(reply)
-    form.isBusy = false
+    -- Another one was clicked, or something else was typed.
+    if form.opening ~= uid then
+      return
+    end
+
+    form.opening = nil
 
     if not reply.ok then
       form.problem = text.replyError(reply)
@@ -398,7 +404,13 @@ local function dashboardRow(self: Panel, form: Form, entry: any, width: number):
       fontSize = style.TYPE.mini,
       color = "on_surface_variant",
     }),
-    ui.glyph({ name = "chevron-right", color = "on_surface_variant" }),
+    if form.opening == entry.uid
+      then ui.label({
+        text = noctalia.tr("add.opening"),
+        fontSize = style.TYPE.mini,
+        color = "on_surface_variant",
+      })
+      else ui.glyph({ name = "chevron-right", color = "on_surface_variant" }),
   })
 end
 
@@ -413,7 +425,7 @@ local function dashboardRows(self: Panel, form: Form, width: number): { UiNode }
     return rows
   end
 
-  if form.isBusy or form.isSearching then
+  if form.isSearching then
     for i = 1, SKELETONS do
       local fill = `on_surface/{0.08 - i * 0.012}`
       table.insert(

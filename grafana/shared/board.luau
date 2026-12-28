@@ -33,9 +33,7 @@ export type Holding = {
   moved: { x: number, y: number },
   base: bento.Places,
   draft: bento.Places,
-  rows: number, -- on screen since it began, and the limit of the draft
-  isTallest: boolean, -- the panel cannot grow past those rows
-  isBlocked: boolean, -- where the pointer is, the cards would not fit
+  rows: number, -- on screen since it began
   isSaving: boolean?,
 }
 
@@ -52,14 +50,13 @@ export type Plan = {
   items: { Item },
   look: Look,
   places: bento.Places,
-  rows: number, -- shown, with the free ones while arranging
-  isTallest: boolean, -- the screen has no room for more
+  rows: number,
   unit: number, -- pixels of a column, with its gap
   width: number,
   height: number,
 }
 
-local SPARE_ROWS = 2 -- free below the cards, which is how much one drag can make the panel grow
+local MOST_GROWTH = 2 -- rows that one drag can add below the others
 local GRIP, GRIP_REACH = 12, 24
 local GRIP_INSET = 8
 local TOOL, TOOL_GLYPH, TOOL_GAP = 32, 16, 8
@@ -90,25 +87,15 @@ function M.toggle(self: Board)
   self.invalidate()
 end
 
--- Why the held card does not follow the pointer: the screen is full, or the panel grows only once it is released.
-function M.obstacle(self: Board): ("full" | "grow")?
+-- Whether the held card goes below the last row. The plane under the pointer must not move, so the panel grows later.
+function M.willGrow(self: Board): boolean
   local holding = self.holding
 
-  if holding == nil or not holding.isBlocked then
-    return nil
-  end
-
-  return if holding.isTallest then "full" else "grow"
+  return holding ~= nil and not holding.isSaving and bento.rows(holding.draft) > holding.rows
 end
 
 -- `start` has the cells of the cards that have one. The others go to the first gap.
-function M.plan(
-  self: Board,
-  items: { Item },
-  start: bento.Places,
-  look: Look,
-  size: { width: number, room: number }
-): Plan
+function M.plan(self: Board, items: { Item }, start: bento.Places, look: Look, width: number): Plan
   local places: bento.Places = {}
   local holding = self.holding
 
@@ -122,12 +109,9 @@ function M.plan(
     end
   end
 
-  local used = bento.rows(places)
-  local most = math.max((size.room + look.gap) // look.row, used)
-  local rows = if self.isArranging then math.min(used + SPARE_ROWS, most) else used
+  local rows = bento.rows(places)
 
   if holding then
-    -- The panel grows once the card is released: until then the plane under the pointer must not move.
     places, rows = holding.draft, holding.rows
   end
 
@@ -136,9 +120,8 @@ function M.plan(
     look = look,
     places = places,
     rows = rows,
-    isTallest = rows >= most,
-    unit = (size.width + look.gap) / bento.COLUMNS,
-    width = size.width,
+    unit = (width + look.gap) / bento.COLUMNS,
+    width = width,
     height = rows * look.row - look.gap,
   }
 end
@@ -185,8 +168,6 @@ local function hold(self: Board, plan: Plan, id: string, isResizing: boolean): H
     base = plan.places,
     draft = plan.places,
     rows = plan.rows,
-    isTallest = plan.isTallest,
-    isBlocked = false,
   }
   self.holding = holding
 
@@ -226,9 +207,8 @@ local function drag(self: Board, plan: Plan, id: string, isResizing: boolean, ax
 
   follow(holding, axis, position)
   local draft = draftOf(plan, holding)
-  holding.isBlocked = bento.rows(draft) > holding.rows
 
-  if not holding.isBlocked then
+  if bento.rows(draft) <= holding.rows + MOST_GROWTH then
     holding.draft = draft
   end
 
@@ -247,7 +227,7 @@ local function release(self: Board)
   if bento.isSame(holding.draft, holding.base) then
     self.holding = nil
   else
-    holding.isSaving, holding.isBlocked = true, false
+    holding.isSaving = true
     holding.axis, holding.moved = "x", { x = 0, y = 0 }
 
     -- The new places stay on screen until the saved ones arrive.
@@ -309,14 +289,13 @@ local function target(self: Board, plan: Plan, layers: { UiNode })
   end
 
   local rect = rectOf(plan, holding.draft[holding.id])
-  local color = if holding.isBlocked and holding.isTallest then "error" else "primary"
   local box = ui.box({
     key = "target",
     width = rect.width,
     height = rect.height,
     radius = plan.look.corner,
-    fill = `{color}/0.12`,
-    border = color,
+    fill = "primary/0.12",
+    border = "primary",
     borderWidth = 1,
   })
   table.insert(layers, stack.at(rect.x, rect.y, box))
@@ -485,6 +464,9 @@ function M.draw(self: Board, plan: Plan): UiNode
   end
 
   local node = stack.new(plan.width, math.max(plan.height, 1), layers, "board")
+
+  -- What a drag moves below the last row.
+  node.props.clip = M.willGrow(self)
 
   if self.isArranging then
     -- Between the cards.

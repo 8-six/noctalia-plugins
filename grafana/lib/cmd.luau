@@ -10,29 +10,30 @@ type ReplyFn = types.ReplyFn
 
 export type Queue = {
   send: (op: string, args: any?, onReply: ReplyFn?) -> (),
+  expire: (nowMs: number) -> (), -- answers for a service that stopped, once a second is enough
 }
+
+type Waiting = { reply: ReplyFn, untilMs: number }
 
 type Command = { seq: number, op: string, args: any }
 
 local MAX_PENDING = 30
+local PATIENCE_MS = 45000 -- longer than the slowest request of the service
 
 local M = {}
 
--- Runs the callbacks whose results arrived.
-local function deliver(callbacks: { [string]: ReplyFn? }, results: { [string]: any })
-  for id, result in results do
-    local callback = callbacks[id]
+local function answer(callbacks: { [string]: Waiting? }, id: string, result: any)
+  local waiting = callbacks[id]
 
-    if callback == nil then
-      continue
-    end
+  if waiting == nil then
+    return
+  end
 
-    callbacks[id] = nil
-    local ok, err = pcall(callback, result)
+  callbacks[id] = nil
+  local ok, err = pcall(waiting.reply, result)
 
-    if not ok then
-      log.error(`reply handler failed: {err}`)
-    end
+  if not ok then
+    log.error(`reply handler failed: {err}`)
   end
 end
 
@@ -50,7 +51,7 @@ end
 
 function M.new(source: string): Queue
   local pending: { Command } = {}
-  local callbacks: { [string]: ReplyFn? } = {}
+  local callbacks: { [string]: Waiting? } = {}
   local lastSeq = 0
 
   local function publish()
@@ -72,7 +73,9 @@ function M.new(source: string): Queue
     end
 
     if type(ack.results) == "table" then
-      deliver(callbacks, ack.results)
+      for id, result in ack.results do
+        answer(callbacks, id, result)
+      end
     end
   end)
 
@@ -86,10 +89,17 @@ function M.new(source: string): Queue
       end
 
       if onReply then
-        callbacks[tostring(lastSeq)] = onReply
+        callbacks[tostring(lastSeq)] = { reply = onReply, untilMs = noctalia.nowMs() + PATIENCE_MS }
       end
 
       publish()
+    end,
+    expire = function(nowMs)
+      for id, waiting in table.clone(callbacks) do
+        if waiting and nowMs > waiting.untilMs then
+          answer(callbacks, id, { ok = false, error = "timeout" })
+        end
+      end
     end,
   }
 end

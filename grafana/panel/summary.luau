@@ -6,6 +6,7 @@ local cell = require("../ui/cell.luau")
 local chart = require("../ui/chart.luau")
 local context = require("./context.luau")
 local headline = require("../ui/headline.luau")
+local lit = require("../shared/lit.luau")
 local meter = require("../ui/meter.luau")
 local palette = require("../ui/palette.luau")
 local readouts = require("../ui/readouts.luau")
@@ -115,16 +116,11 @@ local function failure(state: types.CardState?): string?
   return if state and state.status == "error" then text.errorTitle(state.errorKind) else nil
 end
 
-function M.tile(self: Panel, card: Card, index: number, size: Size, open: Open): UiNode
-  local width, height = size.width, size.height
-  local look, state = self.look, self.states[card.id]
-  local values = headline.list(state, MOST_VALUES)
-  local isScaled = SCALED[kindOf(self, card)] == true
-  local value = worst(values, isScaled)
-  local inner = width - 2 * look.padding
-  local detail = if value and #values > 1
+-- The title, with the name of the value or its change beside it.
+local function tileWords(self: Panel, card: Card, value: headline.Headline?, count: number, inner: number): { UiNode }
+  local detail = if value and count > 1
     then ui.label({ text = value.name, fontSize = TYPE.dense, color = "on_surface_variant", maxLines = 1 })
-    else (if value and look.hasDelta then readouts.delta(value.first, value.value) else nil)
+    else (if value and self.look.hasDelta then readouts.delta(value.first, value.value) else nil)
   local hasDetail = detail ~= nil and inner >= DETAIL_LEAST and not style.isTextLarge()
   local words = {
     ui.label({
@@ -141,7 +137,18 @@ function M.tile(self: Panel, card: Card, index: number, size: Size, open: Open):
     table.insert(words, detail)
   end
 
-  return ui.column({
+  return words
+end
+
+function M.tile(self: Panel, card: Card, index: number, size: Size, open: Open): UiNode
+  local width, height = size.width, size.height
+  local look, state = self.look, self.states[card.id]
+  local values = headline.list(state, MOST_VALUES)
+  local isScaled = SCALED[kindOf(self, card)] == true
+  local value = worst(values, isScaled)
+  local inner = width - 2 * look.padding
+  local canOpen = look.cardOpen ~= "none" and not self.board.isArranging
+  local node = ui.column({
     key = `tile:{card.id}`,
     width = width,
     height = height,
@@ -156,11 +163,16 @@ function M.tile(self: Panel, card: Card, index: number, size: Size, open: Open):
     borderWidth = self.outline.width,
     clip = true,
     tooltip = failure(state),
-    onClick = function()
-      open(card)
-    end,
+    onClick = if canOpen
+      then function()
+        open(card)
+      end
+      else nil,
   }, {
-    ui.row({ key = "title", height = style.text(TITLE), gap = SPACE.sm, align = "center" }, words),
+    ui.row(
+      { key = "title", height = style.text(TITLE), gap = SPACE.sm, align = "center" },
+      tileWords(self, card, value, #values, inner)
+    ),
     ui.row({ key = "value", height = style.text(VALUE), align = "center" }, {
       ui.label({
         text = if value then value.full elseif failure(state) then "!" else "–",
@@ -176,6 +188,8 @@ function M.tile(self: Panel, card: Card, index: number, size: Size, open: Open):
       color = palette.resource(index, look.palette),
     }),
   })
+
+  return if canOpen then lit.on(`tile:{card.id}`, node, style.cardLit()) else node
 end
 
 function M.tileHeight(self: Panel): number
@@ -284,14 +298,17 @@ local function drawLine(self: Panel, line: Line, index: number, width: number, o
     table.insert(children, meter.level(self.look.meter, level))
   end
 
-  return ui.column({
+  local node = ui.column({
     key = `line{index}`,
     height = lineHeight(line),
     gap = SPACE.xs,
+    radius = style.radius(style.RADIUS.sm),
     onClick = function()
       open(line.card)
     end,
   }, children)
+
+  return lit.on(`line{index}`, node)
 end
 
 function M.lines(self: Panel, list: { Card }, width: number, open: Open): UiNode

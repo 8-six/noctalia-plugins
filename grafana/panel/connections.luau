@@ -4,6 +4,7 @@
 local context = require("./context.luau")
 local footer = require("./footer.luau")
 local kit = require("../ui/kit.luau")
+local lit = require("../shared/lit.luau")
 local palette = require("../ui/palette.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
@@ -35,7 +36,7 @@ local function connectionRow(self: Panel, connection: Connection, width: number)
   local detail = if stopped then noctalia.tr("conn.stopped") else noctalia.trp("conn.used_by", connection.usedBy or 0)
   local color = if stopped then "error" else "primary"
 
-  return ui.row({
+  local node = ui.row({
     key = connection.id,
     width = width,
     height = style.text(ROW_HEIGHT),
@@ -79,6 +80,8 @@ local function connectionRow(self: Panel, connection: Connection, width: number)
     }),
     ui.glyph({ name = "chevron-right", color = "on_surface_variant" }),
   })
+
+  return lit.on(connection.id, node, style.cardLit())
 end
 
 -- As wide as what scrolls above it.

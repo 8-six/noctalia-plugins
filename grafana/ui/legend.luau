@@ -38,6 +38,7 @@ type Entry = {
 -- How the entries share the width. On a single line each has a width of its own.
 type Grid = { columns: number, rows: number, width: number, hasValues: boolean, widths: { number }? }
 
+local HINT_RADIUS = 4
 local ENTRY_WIDTH, NARROW_ENTRY_WIDTH, ENTRY_HEIGHT = 148, 84, 18
 local HEADLINE_HEIGHT = 28
 local SWATCH, SWATCH_RADIUS = 8, 2.5
@@ -270,6 +271,8 @@ local function chip(props: Props, source: Entry, index: number, grid: Grid): UiN
     gap = NAME_GAP,
     align = "center",
     opacity = if state.focus == nil or isFocused then 1 else 0.5,
+    radius = style.softened(HINT_RADIUS),
+    fill = if events and state.hint == index then "on_surface/0.08" else nil,
     onClick = if events
       then function()
         events.onFocus(index)

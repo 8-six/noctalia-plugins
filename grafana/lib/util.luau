@@ -3,8 +3,6 @@
 
 local ID_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"
 local ID_LENGTH = 6
-local FNV_OFFSET = 2166136261
-local UINT32 = 4294967296
 local MAX_EXACT_INTEGER = 1e15
 
 local UNIT_SECONDS: { [string]: number? } = {
@@ -96,18 +94,6 @@ function M.newId(prefix: string, taken: { [string]: boolean }): string
       return id
     end
   end
-end
-
--- FNV-1a, 32 bits, in hex. The multiplication by 16777619 is split to stay exact in a double.
-function M.hash(text: string): string
-  local h = FNV_OFFSET
-
-  for i = 1, #text do
-    h = bit32.bxor(h, string.byte(text, i))
-    h = (bit32.lshift(h, 24) + bit32.lshift(h, 8) + h * 0x93) % UINT32
-  end
-
-  return string.format("%08x", h)
 end
 
 function M.trim(text: string): string

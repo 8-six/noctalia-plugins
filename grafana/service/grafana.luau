@@ -6,6 +6,7 @@ local client = require("./client.luau")
 local dashboard = require("../lib/dashboard.luau")
 local query = require("../lib/query.luau")
 local secrets = require("./secrets.luau")
+local turns = require("../shared/turns.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
@@ -73,15 +74,32 @@ function M.datasources(app: App, connection: Connection, onLoaded: (query.Dataso
     return
   end
 
+  local waiting = app.awaitingSources[connection.id]
+
+  if waiting then
+    table.insert(waiting, onLoaded)
+    return
+  end
+
+  local callbacks = { onLoaded }
+  app.awaitingSources[connection.id] = callbacks
+
   M.request(app, connection, { path = "/api/frontend/settings" }, function(response)
-    if not response.ok then
-      onLoaded(nil, response)
-      return
+    app.awaitingSources[connection.id] = nil
+    local known = if response.ok then readDatasources(asTable(response.data)) else nil
+
+    if known then
+      app.datasources[connection.id] = { at = noctalia.nowMs(), data = known }
     end
 
-    local known = readDatasources(asTable(response.data))
-    app.datasources[connection.id] = { at = noctalia.nowMs(), data = known }
-    onLoaded(known, nil)
+    -- Each card that waited builds its query now.
+    for _, callback in callbacks do
+      turns.add(app.turns, function()
+        callback(known, if known then nil else response)
+      end, function(message)
+        callback(nil, { ok = false, status = 0, error = "internal", message = message })
+      end)
+    end
   end)
 end
 

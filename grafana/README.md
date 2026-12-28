@@ -46,7 +46,7 @@ noctalia msg panel-toggle 8-six/grafana:expanded
    a card change its size too.
 4. **Set up the panel** with the gear: the number of columns, the large panel, the connections and the settings below.
 
-The panel is as tall as its cards, and `panel_height` sets what happens at the edge of the screen.
+The panel is as tall as its cards, and `panel_height` sets what happens at the limit of `panel_max_height`.
 
 ![Arranging the cards, the gear and the trash of a card, and dragging over a chart to zoom](docs/arrange.webp)
 
@@ -60,7 +60,7 @@ The panel is as tall as its cards, and `panel_height` sets what happens at the e
 | Click a name in the legend | See that series alone, on its own scale. Click again to see all |
 | Point at a name beside a donut | See its share. Click to keep it |
 | Click the title of a column in a table | Sort by it: descending, ascending, and back |
-| Double click a card | Open the card in full |
+| Click a card | Open the card in full |
 
 With the keyboard, Ctrl and an arrow go from card to card, Ctrl+I opens one and Alt+Left goes back. Ctrl+E shows the grid,
 where Ctrl+K edits the card and Delete removes it.
@@ -118,7 +118,7 @@ Cards:
 | `card_gap` | `int` | `-1` | In pixels. -1 is 10 at the scale of the shell. Up to 40. |
 | `card_padding` | `int` | `-1` | In pixels. -1 follows the cards of the shell. From 4 to 32. |
 | `show_card_age` | `bool` | `false` | Old data is always marked. |
-| `card_open` | `select` | `double` | `double`, `single`, `none`. What opens a card in full. The compact panel always opens with one click. |
+| `card_open` | `select` | `single` | `single`, `double`, `none`. What opens a card in full. The compact panel always opens with one click. |
 | `shortcuts` | `bool` | `true` | The keys that go from card to card. |
 | `card_actions` | `select` | `hover` | `hover`, `always`. When the grip and the refresh button of a card show. |
 | `text_scale` | `double` | `1.0` | 1 is the normal size. From 0.85 to 1.2. |
@@ -128,8 +128,8 @@ Panel:
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
-| `panel_height` | `select` | `fit` | `fit`, `content`, `fixed`. Fit grows with the cards and shrinks them at the edge of the screen, and scrolls once they would be too small to read. Content keeps their size and scrolls past the screen. |
-| `panel_max_height` | `int` | `860` | In pixels. Past it, the panel scrolls. From 400 to 4000. |
+| `panel_height` | `select` | `fit` | `fit`, `content`, `fixed`. Fit grows with the cards and shrinks them at the height limit, and scrolls once they would be too small to read. Content keeps their size and scrolls past the limit. |
+| `panel_max_height` | `int` | `800` | In pixels. Past it, the panel scrolls. From 400 to 4000. |
 | `row_height` | `int` | `184` | Height of the content of a medium card, in pixels. Low and tall cards follow it. From 90 to 600. |
 | `fill_rows` | `bool` | `true` | The last card of a row takes the room that is left. A card alone keeps its width. |
 
@@ -151,7 +151,7 @@ Charts:
 | `legend_value` | `select` | `last` | `last`, `min`, `max`, `none`. Left out when that lets more series show. |
 | `tooltip` | `select` | `all` | `all`, `single`, `none`. What shows when you point at a chart. |
 | `shared_crosshair` | `bool` | `true` | The other time charts mark the same moment. |
-| `chart_click` | `select` | `inspect` | `inspect`, `open`. Pinning keeps the values on screen and compares other moments with them. With `open`, a chart does the same as the rest of its card. |
+| `chart_click` | `select` | `open` | `open`, `inspect`. With `inspect`, a click pins the values of a moment. Pinning keeps the values on screen and compares other moments with them. With `open`, a chart does the same as the rest of its card. |
 | `column_radius` | `int` | `-1` | In pixels, under the corner scale of the shell. -1 follows the shell. Up to 12. |
 | `show_column_values` | `bool` | `true` | Written above columns wide enough for them. |
 | `pie_style` | `select` | `donut` | `donut`, `bar`. How a pie chart is drawn. |

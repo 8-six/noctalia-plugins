@@ -5,6 +5,7 @@ local context = require("./context.luau")
 local grid = require("./grid.luau")
 local keys = require("../lib/keys.luau")
 local kit = require("../ui/kit.luau")
+local lit = require("../shared/lit.luau")
 local style = require("../ui/style.luau")
 
 type Panel = context.Panel
@@ -28,9 +29,10 @@ local M = {}
 local function lineOf(line: Line, width: number): UiNode
   local room = width - kit.BADGE - line.trailingWidth - 2 * SPACE.md
 
-  return ui.row({
+  local node = ui.row({
     key = line.key,
     minHeight = kit.BADGE,
+    radius = style.radius(style.RADIUS.md),
     gap = SPACE.md,
     align = "center",
     onClick = line.onClick,
@@ -54,6 +56,8 @@ local function lineOf(line: Line, width: number): UiNode
     }),
     line.trailing,
   })
+
+  return if line.onClick then lit.on(line.key, node) else node
 end
 
 local function link(key: string, glyph: string, title: string, detail: string, width: number, onClick: () -> ()): UiNode

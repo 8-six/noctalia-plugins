@@ -28,6 +28,8 @@ check(
   "WHERE $__timeFilter(t) AND 60000"
 )
 check("unknown kept", interpolate.text("$nope", ctx), "$nope")
+check("side by side", interpolate.text("$one[[one]]${one}$ [[ $one", ctx), "x.yx.yx.y$ [[ x.y")
+check("macro with variable", interpolate.text("$__timeGroup($one, $__interval)", ctx), "$__timeGroup(x.y, 1m)")
 local sctx: interpolate.Context = { vars = vars, dsType = "grafana-postgresql-datasource", builtins = {} }
 check("sql multi", interpolate.text("IN ($many)", sctx), "IN ('a','b''c')")
 check("sql all", interpolate.text("IN ($dist)", sctx), "IN ('North','South')")

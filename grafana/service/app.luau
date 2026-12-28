@@ -7,6 +7,7 @@ local log = require("../lib/log.luau")
 local query = require("../lib/query.luau")
 local secrets = require("./secrets.luau")
 local store = require("./store.luau")
+local turns = require("../shared/turns.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
@@ -39,6 +40,7 @@ export type App = {
   authStopped: { [string]: string? }, -- connection id to the error that paused it
   sharedQueries: { [string]: { client.OnResponse }? },
   responses: { [string]: Timed<any>? }, -- recent answers, for previews
+  awaitingSources: { [string]: { OnSources }? }, -- by connection, while they are being read
   datasources: { [string]: Timed<query.Datasources>? },
   templating: { [string]: Timed<any>? }, -- "<connection>/<dashboard>" to its variables
   variableOptions: { [string]: Timed<{ string }>? },
@@ -46,13 +48,15 @@ export type App = {
   trash: { card: Card, index: number?, at: number }?,
   secrets: secrets.Vault,
   client: client.Client,
+  turns: turns.Turns,
 }
 
+type OnSources = (query.Datasources?, client.Response?) -> ()
 type Timed<T> = { at: number, data: T }
 
 local M = {}
 
-function M.new(version: string): App
+function M.new(version: string, queue: turns.Turns): App
   return {
     version = version,
     config = store.defaults(),
@@ -63,12 +67,14 @@ function M.new(version: string): App
     authStopped = {},
     sharedQueries = {},
     responses = {},
+    awaitingSources = {},
     datasources = {},
     templating = {},
     variableOptions = {},
     syncing = {},
     secrets = secrets.new(),
-    client = client.new(),
+    client = client.new(queue),
+    turns = queue,
   }
 end
 
