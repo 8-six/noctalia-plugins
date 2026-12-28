@@ -41,16 +41,16 @@ fmt-check:
 lint:
     {{ selene }} .
 
-# Copy `shared/` into the plugins that use it: Noctalia installs only the folder of a plugin
+# Update the copies of `shared/` in the plugins: Noctalia installs only the folder of a plugin
 shared:
-    for folder in */shared; do
-        cp shared/*.luau "$folder/"
+    for copy in */shared/*.luau; do
+        cp "shared/${copy##*/}" "$copy"
     done
 
 # Compare those copies with `shared/`
 shared-check:
-    for folder in */shared; do
-        diff --recursive --exclude=tests shared "$folder" || { echo 'run `just shared`' >&2; exit 1; }
+    for copy in */shared/*.luau; do
+        diff "shared/${copy##*/}" "$copy" || { echo 'run `just shared`' >&2; exit 1; }
     done
 
 # Create a plugin from the template

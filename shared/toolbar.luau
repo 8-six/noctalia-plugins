@@ -90,12 +90,10 @@ local function arranging(self: board.Board, onAdd: (() -> ())?, onReset: () -> (
 end
 
 function M.draw(props: Props): UiNode
-  local obstacle = board.obstacle(props.board)
   local children: { UiNode } = {}
 
-  if obstacle then
-    local color = if obstacle == "full" then "error" else "on_surface_variant"
-    children = { message(props, noctalia.tr(if obstacle == "full" then "arrange.full" else "arrange.grow"), color, 1) }
+  if board.willGrow(props.board) then
+    children = { message(props, noctalia.tr("arrange.grow"), "on_surface_variant", 1) }
   elseif props.notice then
     children = said(props, props.notice)
   end
