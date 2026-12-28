@@ -11,8 +11,8 @@
 [[plugin]]
 id = "8-six/grafana"
 name = "Grafana"
-version = "2.6.0"
-updated_at = 1798406764
+version = "2.7.0"
+updated_at = 1798409753
 added_at = 1798070909
 author = "8-six"
 license = "MIT"
@@ -50,8 +50,8 @@ tags = ["audio", "bar", "hardware", "panel", "service"]
 [[plugin]]
 id = "8-six/monitor"
 name = "Monitor"
-version = "0.2.0"
-updated_at = 1798405306
+version = "0.3.0"
+updated_at = 1798409753
 added_at = 1798400735
 author = "8-six"
 license = "MIT"
