@@ -1,0 +1,213 @@
+--!strict
+-- A line with a box for each update: the system, the Flatpak apps and the apt packages.
+
+local container = require("../lib/container.luau")
+local flatpak = require("../lib/flatpak.luau")
+local label = require("../ui/label.luau")
+local motion = require("./motion.luau")
+local selection = require("../lib/selection.luau")
+local snapshot = require("../lib/snapshot.luau")
+local spinner = require("./spinner.luau")
+local style = require("../ui/style.luau")
+local text = require("../ui/text.luau")
+local tokens = require("../lib/tokens.luau")
+
+export type Data = { current: snapshot.Snapshot, apps: flatpak.Apps?, packages: container.Container? }
+
+type Row = {
+  id: string,
+  icon: UiNode,
+  name: string,
+  value: string,
+  valueColor: string?,
+  valueWidth: number,
+  tooltip: string?,
+  isUpdating: boolean,
+  canCheck: boolean,
+}
+
+local GAP = style.GAP
+local ROW, BOX, BOX_RADIUS, CHECK = 30, 20, 5, 14
+local ICON, GLYPH = 20, 18
+local SIZE_WIDTH, STATE_WIDTH = 60, 150 -- of "148.0 MB" and of what became of the packages
+
+local WAITING = 0.45 -- the opacity of a box that has to wait for the updates under way
+
+local M = { PITCH = ROW + GAP.icon }
+
+local function glyph(name: string, color: string?): UiNode
+  return ui.row({ key = "icon", width = ICON, justify = "center" }, {
+    ui.glyph({ key = "glyph", name = name, size = GLYPH, color = color or "on_surface_variant" }),
+  })
+end
+
+local function appIcon(path: string?): UiNode
+  return if path and path ~= ""
+    then ui.image({ key = "icon", path = path, width = ICON, height = ICON, fit = "contain" })
+    else glyph("package")
+end
+
+local function systemRow(current: snapshot.Snapshot): Row
+  local version = current.version
+
+  return {
+    id = selection.SYSTEM,
+    icon = glyph("versions", style.color("primary")),
+    name = noctalia.tr("system.title"),
+    value = if version then `{version.root} → {snapshot.otherRoot(version)}` else "",
+    valueColor = style.color("primary"),
+    valueWidth = SIZE_WIDTH,
+    isUpdating = false,
+    canCheck = true,
+  }
+end
+
+local function appRow(app: flatpak.Application, updating: { string }?): Row
+  return {
+    id = app.ref,
+    icon = appIcon(app.icon),
+    name = app.name,
+    value = app.size,
+    valueWidth = SIZE_WIDTH,
+    isUpdating = updating ~= nil and table.find(updating, app.ref) ~= nil,
+    canCheck = updating == nil,
+  }
+end
+
+local function packagesRow(packages: container.Container): Row
+  local hasFailed = packages.result == "failed" and not packages.isUpdating
+
+  return {
+    id = selection.PACKAGES,
+    icon = glyph("terminal-2", if hasFailed then "error" else nil),
+    name = noctalia.tr("container.title"),
+    value = text.packages(packages),
+    valueColor = if hasFailed then "error" else nil,
+    valueWidth = STATE_WIDTH,
+    tooltip = noctalia.tr("container.detail"),
+    isUpdating = packages.isUpdating,
+    canCheck = not packages.isUpdating,
+  }
+end
+
+local function rows(data: Data): { Row }
+  local list: { Row } = {}
+
+  if selection.hasSystem(data.current.phase) then
+    table.insert(list, systemRow(data.current))
+  end
+
+  if data.apps then
+    for _, app in data.apps.list do
+      table.insert(list, appRow(app, data.apps.updating))
+    end
+  end
+
+  if data.packages then
+    table.insert(list, packagesRow(data.packages))
+  end
+
+  return list
+end
+
+local function box(isChecked: boolean, canCheck: boolean): UiNode
+  local color = style.color("primary")
+  local children = if isChecked then { ui.glyph({ name = "check", size = CHECK, color = style.on(color) }) } else {}
+
+  return ui.column({
+    key = "box",
+    width = BOX,
+    height = BOX,
+    radius = style.softened(BOX_RADIUS),
+    fill = if isChecked then color else `{color}/0`,
+    border = if isChecked then color else "on_surface_variant/0.7",
+    align = "center",
+    justify = "center",
+    opacity = if canCheck then 1 else WAITING,
+  }, children)
+end
+
+local function draw(
+  row: Row,
+  choices: selection.Choices,
+  state: motion.Motion,
+  width: number,
+  onCheck: (string, boolean) -> ()
+): UiNode
+  local isChecked = selection.isChecked(choices, row.id)
+  -- With large text the state of the packages leaves no room for their name.
+  local hasValue = row.value ~= "" and not (row.valueWidth == STATE_WIDTH and style.isTextLarge())
+  local taken = if hasValue then style.text(row.valueWidth) + GAP.block else 0
+  local children = {
+    if row.isUpdating then spinner.draw(state, BOX) else box(isChecked, row.canCheck),
+    row.icon,
+    label.value(row.name, {
+      key = "name",
+      flexGrow = 1,
+      maxWidth = width - BOX - ICON - 2 * GAP.block - taken,
+    }),
+  }
+
+  if hasValue then
+    table.insert(children, label.quiet(row.value, { key = "value", color = row.valueColor }))
+  end
+
+  return ui.row({
+    key = row.id,
+    width = width,
+    height = ROW,
+    gap = GAP.block,
+    align = "center",
+    tooltip = row.tooltip,
+    onClick = if row.canCheck
+      then function()
+        onCheck(row.id, not isChecked)
+      end
+      else nil,
+  }, children)
+end
+
+function M.count(data: Data): number
+  return #rows(data)
+end
+
+function M.draw(
+  data: Data,
+  choices: selection.Choices,
+  state: motion.Motion,
+  width: number,
+  maxRows: number,
+  onCheck: (string, boolean) -> ()
+): UiNode
+  local list = rows(data)
+  local isScrolling = #list > maxRows
+  local room = if isScrolling then width - tokens.SCROLL_GUTTER else width
+  local children: { UiNode } = {}
+
+  for i, row in list do
+    children[i] = draw(row, choices, state, room, onCheck)
+  end
+
+  if not isScrolling then
+    return ui.column({ key = "rows", gap = GAP.icon, align = "start" }, children)
+  end
+
+  -- Half a row more shows that there is something below. The scroll keeps a margin of its own, so it starts further left
+  -- and higher to line up with the title and with a list that does not scroll.
+  local inset, insetTop = tokens.SCROLL_INSET, tokens.SCROLL_INSET_TOP
+  local height = M.PITCH * maxRows + ROW / 2
+
+  return ui.column({
+    key = "view",
+    width = width + 2 * inset,
+    height = height,
+    align = "stretch",
+    translateX = -inset,
+  }, {
+    ui.column({ key = "frame", height = height + insetTop, align = "stretch", translateY = -insetTop }, {
+      ui.scroll({ key = "scroll", flexGrow = 1, gap = GAP.icon }, children),
+    }),
+  })
+end
+
+return table.freeze(M)

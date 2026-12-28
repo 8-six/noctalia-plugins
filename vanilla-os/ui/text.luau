@@ -8,6 +8,7 @@ local snapshot = require("../lib/snapshot.luau")
 
 export type Look = { glyph: string, color: string } -- the color goes through `style.color`
 
+local SECOND_MS = 1000
 local MINUTE_MS, HOUR_MS, DAY_MS = 60000, 3600000, 86400000
 local SHORT_DIGEST = 12
 local NAMED_APPS = 2
@@ -29,7 +30,6 @@ local LOOKS: { [snapshot.Phase]: Look } = {
 local ACTION_GLYPHS: { [actions.Action]: string } = {
   check = "refresh",
   update = "download",
-  update_all = "download",
   cancel = "x",
   restart = "power",
   back = "history",
@@ -58,8 +58,6 @@ end
 function M.action(action: actions.Action, phase: snapshot.Phase): string
   if action == "update" and phase == "failed" then
     return noctalia.tr("action.retry")
-  elseif action == "update_all" and phase ~= "available" then
-    return noctalia.tr("apps.update_all_apps")
   end
 
   return noctalia.tr(`action.{action}`)
@@ -74,6 +72,27 @@ function M.duration(milliseconds: number): string
   end
 
   return noctalia.trp("time.minutes", math.max(0, milliseconds // MINUTE_MS))
+end
+
+local function elapsed(milliseconds: number): string
+  local seconds, minutes = milliseconds // SECOND_MS % 60, milliseconds // MINUTE_MS % 60
+
+  if milliseconds >= HOUR_MS then
+    return noctalia.tr("elapsed.hours", { hours = milliseconds // HOUR_MS, minutes = minutes })
+  elseif milliseconds >= MINUTE_MS then
+    return noctalia.tr("elapsed.minutes", { minutes = minutes, seconds = seconds })
+  end
+
+  return noctalia.tr("elapsed.seconds", { seconds = math.max(0, seconds) })
+end
+
+-- For how long an update has run, or how long it took.
+function M.time(current: snapshot.Snapshot): string?
+  if current.tookMs then
+    return noctalia.tr("elapsed.took", { time = elapsed(current.tookMs) })
+  end
+
+  return if current.startedAt then elapsed(noctalia.nowMs() - current.startedAt) else nil
 end
 
 function M.lastCheck(current: snapshot.Snapshot): string
@@ -92,8 +111,13 @@ function M.lastCheck(current: snapshot.Snapshot): string
   return if age < MINUTE_MS then noctalia.tr("check.now") else noctalia.tr("check.ago", { time = M.duration(age) })
 end
 
-function M.detail(current: snapshot.Snapshot): string
-  return noctalia.tr(if M.isCancelled(current) then "detail.blocked" else `detail.{current.phase}`)
+-- nil when the title says it all.
+function M.detail(current: snapshot.Snapshot): string?
+  if M.isCancelled(current) then
+    return noctalia.tr("detail.blocked")
+  end
+
+  return if current.phase == "switching" then nil else noctalia.tr(`detail.{current.phase}`)
 end
 
 function M.digest(version: snapshot.Version): string
@@ -102,18 +126,18 @@ end
 
 function M.version(version: snapshot.Version): string
   return if version.installedAt
-    then noctalia.tr("versions.installed", { date = noctalia.formatTime("%x", version.installedAt) })
-    else M.digest(version)
+    then noctalia.tr("versions.current", { root = version.root, date = noctalia.formatTime("%x", version.installedAt) })
+    else noctalia.tr("versions.undated", { root = version.root })
 end
 
--- Nobody knows whether there is something new, so after an update it says when that was.
+-- What became of the last update. Nobody knows whether there is something new.
 function M.packages(packages: container.Container): string
   if packages.isUpdating then
     return noctalia.tr("apps.updating")
   elseif packages.result == "failed" then
     return noctalia.tr("apps.not_updated")
   elseif packages.endedAt == nil then
-    return noctalia.tr("container.detail")
+    return ""
   end
 
   local age = noctalia.nowMs() - packages.endedAt

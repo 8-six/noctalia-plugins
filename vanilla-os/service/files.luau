@@ -5,6 +5,7 @@ local abroot = require("../lib/abroot.luau")
 
 export type Files = {
   isRunning: boolean,
+  startedAt: number?, -- seconds; nil when nothing runs
   isFinalizing: boolean,
   isStopRequested: boolean,
   finishedAt: number?, -- seconds; nil when no installed version waits for a restart
@@ -31,10 +32,12 @@ end
 
 function M.read(): Files
   local isRunning = isLocked()
+  local lock = if isRunning then noctalia.fileInfo(LOCK) else nil
   local finished = if noctalia.fileExists(FINISHED) then noctalia.fileInfo(FINISHED) else nil
 
   return {
     isRunning = isRunning,
+    startedAt = if lock then lock.mtime else nil,
     isFinalizing = isRunning and noctalia.fileExists(FINALIZING),
     isStopRequested = noctalia.fileExists(STOP),
     finishedAt = if finished then finished.mtime else nil,

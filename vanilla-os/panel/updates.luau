@@ -1,142 +1,157 @@
 --!strict
--- The card with everything that can be updated, and the one button for what comes next.
+-- The card with everything that can be updated, and the one button that updates what is checked.
 
-local actions = require("../lib/actions.luau")
-local appsList = require("./apps.luau")
-local container = require("../lib/container.luau")
-local containerLine = require("./container.luau")
+local checklist = require("./checklist.luau")
 local flatpak = require("../lib/flatpak.luau")
-local line = require("./line.luau")
+local label = require("../ui/label.luau")
 local motion = require("./motion.luau")
+local selection = require("../lib/selection.luau")
 local snapshot = require("../lib/snapshot.luau")
-local spinner = require("./spinner.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local title = require("./title.luau")
 
-export type Data = { current: snapshot.Snapshot, apps: flatpak.Apps?, packages: container.Container? }
 export type Handlers = {
-  run: (actions.Action) -> (),
-  updateApp: (string) -> (),
-  updatePackages: () -> (),
-  toggleList: () -> (),
+  check: () -> (), -- for updates
+  choose: (ids: { string }, isChecked: boolean) -> (),
+  update: (ids: { string }) -> (),
 }
+
+-- What the card is about when it lists no update.
+local RESTING: { [snapshot.Phase]: string? } =
+  { current = "updates.none", unknown = "phase.unknown", unsupported = "updates.none" }
 
 local M = {}
 
-local function system(
-  current: snapshot.Snapshot,
-  main: actions.Action?,
-  state: motion.Motion,
-  width: number,
-  run: (actions.Action) -> ()
-): UiNode
-  local phase = current.phase
-  local look = text.look(phase)
-  local trailing: UiNode? = nil
+local function heading(data: checklist.Data): string
+  local phase = data.current.phase
+  local count = if data.apps then #data.apps.list else 0
 
-  if snapshot.isBusy(phase) then
-    trailing = spinner.draw(state)
-  elseif phase == "current" or phase == "ready" then
-    trailing = line.done()
-  elseif phase == "available" and main == "update_all" then
-    trailing = ui.button({
-      key = "update",
-      glyph = "download",
-      variant = "ghost",
-      controlSize = "sm",
-      tooltip = noctalia.tr("system.update_one"),
-      onClick = function()
-        run("update")
-      end,
-    })
+  if selection.hasSystem(phase) then
+    return noctalia.trp("updates.count", count + 1)
+  elseif count > 0 then
+    return noctalia.trp("apps.count", count)
   end
 
-  return line.draw({
-    key = "system",
-    glyph = look.glyph,
-    color = style.color(look.color),
-    title = noctalia.tr("system.title"),
-    detail = noctalia.tr(`system.{phase}`),
-    isError = phase == "failed",
-    trailing = trailing,
-  }, width)
+  local hasCheckFailed = data.current.hasCheckFailed or (data.apps ~= nil and data.apps.hasCheckFailed)
+
+  return noctalia.tr(if hasCheckFailed then "updates.title" else RESTING[phase] or "updates.title")
 end
 
-local function mainButton(
-  action: actions.Action,
-  data: Data,
-  canAct: boolean,
+-- Checks all, or none when all are.
+local function all(ids: { string }, choices: selection.Choices, choose: ({ string }, boolean) -> ()): UiNode
+  local isAll = #selection.checked(ids, choices) == #ids
+
+  return ui.row({
+    key = "all",
+    onClick = function()
+      choose(ids, not isAll)
+    end,
+  }, {
+    label.quiet(noctalia.tr(if isAll then "updates.uncheck_all" else "updates.check_all"), {
+      key = "words",
+      color = style.color("primary"),
+    }),
+  })
+end
+
+-- What went wrong with the apps, which have no line of their own to say it.
+local function problem(apps: flatpak.Apps?, width: number): UiNode?
+  if apps == nil or apps.updating then
+    return nil
+  end
+
+  local key = if flatpak.hasFailed(apps) then "apps.failed" elseif apps.hasCheckFailed then "apps.not_checked" else nil
+
+  return if key
+    then label.quiet(noctalia.tr(key), { key = "problem", color = "error", maxWidth = width, maxLines = 2 })
+    else nil
+end
+
+-- Whether there is an update to check, other than the packages, of which nobody knows.
+local function canChoose(data: checklist.Data): boolean
+  local apps = data.apps
+
+  return selection.hasSystem(data.current.phase) or (apps ~= nil and apps.updating == nil and #apps.list > 0)
+end
+
+local function button(
+  data: checklist.Data,
+  checked: { string },
+  isFirst: boolean,
   state: motion.Motion,
-  run: (actions.Action) -> ()
-): UiNode
-  local phase = data.current.phase
-  local isWaiting = action == "check" and data.current.isChecking
-  local isSpent = action == "update_all" and data.apps ~= nil and data.apps.updating ~= nil
-  local isPossible = action == "update_all" or actions.has(phase, action)
+  handlers: Handlers
+): UiNode?
+  local current = data.current
+  local mustLook = #checked == 0 and current.phase == "unknown"
+
+  if #checked == 0 and not mustLook and not canChoose(data) then
+    return nil
+  end
+
+  local unchecked = if mustLook then "action.check" else "updates.nothing"
 
   return ui.button({
     key = "main",
-    text = text.action(action, phase),
-    glyph = text.actionGlyph(action),
-    -- In the previous version, the band has the button that matters.
+    text = if #checked > 0 then noctalia.trp("updates.update", #checked) else noctalia.tr(unchecked),
+    glyph = if mustLook then "refresh" else "download",
     fontSize = style.TYPE.caption,
-    variant = if action == "cancel" or phase == "previous" then "outline" else "primary",
+    variant = if isFirst then "primary" else "outline",
     controlSize = "sm",
     contentAlign = "center",
-    enabled = canAct and isPossible and not isWaiting and not isSpent,
+    enabled = not current.isRestarting and (if mustLook then not current.isChecking else #checked > 0),
     onClick = function()
-      if motion.takesClicks(state) then
-        run(action)
+      if not motion.takesClicks(state) then
+        return
+      elseif mustLook then
+        handlers.check()
+      else
+        handlers.update(checked)
       end
     end,
   })
 end
 
+-- `isFirst` when no card above it has the button that matters.
 function M.draw(
-  data: Data,
+  data: checklist.Data,
+  choices: selection.Choices,
+  isFirst: boolean,
   hasQuestion: boolean,
-  isListOpen: boolean,
   maxRows: number,
   state: motion.Motion,
   width: number,
   handlers: Handlers
 ): UiNode?
-  local current, apps = data.current, data.apps
-  local room = style.inside(width)
-  local main = actions.main(current.phase, apps ~= nil and #apps.list > 0)
-  local lines: { UiNode } = {}
+  local count = checklist.count(data)
 
-  if current.phase ~= "unsupported" then
-    table.insert(lines, system(current, main, state, room, handlers.run))
-  end
-
-  if apps then
-    local node = appsList.line(apps, state, room, isListOpen, main ~= "update_all", handlers)
-
-    if isListOpen and #apps.list > 0 then
-      local list = appsList.list(apps, state, room, maxRows, handlers.updateApp)
-      node = ui.column({ key = "apps", gap = style.SPACE.sm, align = "stretch" }, { node, list })
-    end
-
-    table.insert(lines, node)
-  end
-
-  local packages = containerLine.draw(data.packages, state, room, handlers.updatePackages)
-
-  if packages then
-    table.insert(lines, packages)
-  end
-
-  if #lines == 0 then
+  if count == 0 and RESTING[data.current.phase] == nil then
     return nil
   end
 
-  local children = { title.draw(noctalia.tr("updates.title")), line.list(lines) }
+  local room = style.inside(width)
+  local ids = selection.ids(data.current.phase, data.apps, data.packages)
+  local children = {
+    title.draw(heading(data), if #ids > 1 then { all(ids, choices, handlers.choose) } else nil),
+  }
+  local trouble = problem(data.apps, room)
+
+  if trouble then
+    table.insert(children, trouble)
+  end
+
+  if count > 0 then
+    local function onCheck(id: string, isChecked: boolean)
+      handlers.choose({ id }, isChecked)
+    end
+
+    table.insert(children, checklist.draw(data, choices, state, room, maxRows, onCheck))
+  end
 
   -- A question has its own buttons, in the band.
-  if main and not hasQuestion then
-    table.insert(children, mainButton(main, data, not current.isRestarting, state, handlers.run))
+  local main = if hasQuestion then nil else button(data, selection.checked(ids, choices), isFirst, state, handlers)
+
+  if main then
+    table.insert(children, main)
   end
 
   return style.card({ key = "updates" }, children)

@@ -22,7 +22,10 @@ check("the first is the first by name", flatpak.updates({ entry("b", "alpha"), e
 check("an app without a name shows its id", flatpak.updates({ entry("org.a.B", "") })[1].name, "org.a.B")
 check("no remote, no answer", flatpak.updates(nil), {})
 
-local list = flatpak.updates({ entry("org.a.Editor", "Editor") })
-check("only an app of the list can be updated", flatpak.has(list, "app/org.a.Other/x86_64/stable"), false)
+local list = flatpak.updates({ entry("a", "A"), entry("b", "B"), entry("c", "C") })
+local A, B, C = list[1].ref, list[2].ref, list[3].ref
+check("only an app of the list can be updated", flatpak.known(list, { C, "app/d/x86_64/stable", A }), { A, C })
+check("all of them", flatpak.known(list, { flatpak.ALL }), { A, B, C })
+check("the list without the ones that are done", flatpak.without(list, { A, C }), { list[2] })
 
 testing.finish()

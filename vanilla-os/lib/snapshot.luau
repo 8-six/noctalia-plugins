@@ -31,6 +31,8 @@ export type Snapshot = {
   isRestarting: boolean, -- asked for, and the session is about to end
   isBlocked: boolean, -- a cancelled update blocks every other one until a restart or `--unblock`
   checkedAt: number?, -- milliseconds
+  startedAt: number?, -- milliseconds; only while an update runs
+  tookMs: number?, -- only when it is installed
   failure: string?, -- ABRoot's own words
   version: Version?,
   system: System?,

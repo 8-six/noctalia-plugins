@@ -32,6 +32,7 @@ export type App = {
 local ABROOT = table.freeze({ "env", "LC_ALL=C", "pkexec", "abroot" })
 local HOUR_MS = 3600000
 local RETRY_MS = 900000
+local SECOND_MS = 1000
 local COMMAND_TIMEOUT_MS = 60000
 local UPDATE, ROLLBACK, SCHEDULE = "update", "rollback", "schedule"
 
@@ -87,6 +88,7 @@ end
 
 function M.publish(app: App)
   local schedule = files.schedule()
+  local startedAt, finishedAt = app.memory.startedAt, app.files.finishedAt
   local current: snapshot.Snapshot = {
     phase = phase(app),
     isChecking = app.isChecking,
@@ -94,6 +96,8 @@ function M.publish(app: App)
     isRestarting = app.isRestarting,
     isBlocked = app.files.isStopRequested,
     checkedAt = app.memory.checkedAt,
+    startedAt = if startedAt and finishedAt == nil then startedAt * SECOND_MS else nil,
+    tookMs = if startedAt and finishedAt then math.max(0, finishedAt - startedAt) * SECOND_MS else nil,
     failure = app.failure,
     version = app.version,
     system = app.system,
@@ -293,9 +297,24 @@ local function noticeLostUpdate(app: App, before: files.Files)
   end
 end
 
+-- The lock has the start of an update, and is gone when it ends.
+local function rememberStart(app: App)
+  local current = app.files
+  local startedAt = if current.isRunning
+    then current.startedAt
+    elseif current.finishedAt then app.memory.startedAt
+    else nil
+
+  if startedAt ~= app.memory.startedAt then
+    app.memory.startedAt = startedAt
+    store.save(app.memory)
+  end
+end
+
 function M.tick(app: App)
   local before = app.files
   app.files = files.read()
+  rememberStart(app)
   noticeLostUpdate(app, before)
   takeResults(app)
 

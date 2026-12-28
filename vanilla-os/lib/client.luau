@@ -7,7 +7,7 @@ local flatpak = require("./flatpak.luau")
 local keys = require("./keys.luau")
 local snapshot = require("./snapshot.luau")
 
-export type Command = { op: string, value: string?, t: number }
+export type Command = { op: string, value: string?, ids: { string }?, t: number }
 export type View = { view: actions.Confirmation, t: number }
 
 local M = {}
@@ -27,6 +27,12 @@ end
 
 function M.send(op: string, value: string?)
   local command: Command = { op = op, value = value, t = noctalia.nowMs() }
+  noctalia.state.set(keys.COMMAND, command)
+end
+
+-- `ids` are of lib/selection.luau.
+function M.update(ids: { string })
+  local command: Command = { op = "update_selected", ids = ids, t = noctalia.nowMs() }
   noctalia.state.set(keys.COMMAND, command)
 end
 

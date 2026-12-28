@@ -9,11 +9,11 @@ export type Apps = {
   isChecking: boolean,
   hasChecked: boolean,
   hasCheckFailed: boolean,
-  updating: string?, -- a ref, or ALL
+  updating: { string }?, -- refs
   hasUpdateFailed: boolean,
 }
 
-local M = { ALL = "all" }
+local M = { ALL = "all" } -- in the place of a ref
 
 local function application(entry: any): Application?
   if type(entry) ~= "table" or type(entry.ref) ~= "string" or type(entry.application_id) ~= "string" then
@@ -57,11 +57,11 @@ function M.hasFailed(apps: Apps): boolean
 end
 
 -- The list without what has just been updated, until the next check confirms it.
-function M.without(list: { Application }, target: string): { Application }
+function M.without(list: { Application }, refs: { string }): { Application }
   local rest: { Application } = {}
 
   for _, app in list do
-    if target ~= M.ALL and app.ref ~= target then
+    if not table.find(refs, app.ref) then
       table.insert(rest, app)
     end
   end
@@ -69,14 +69,17 @@ function M.without(list: { Application }, target: string): { Application }
   return rest
 end
 
-function M.has(list: { Application }, ref: string): boolean
+-- The refs that are in the list, in its order, so that nothing else can be updated.
+function M.known(list: { Application }, refs: { string }): { string }
+  local known: { string } = {}
+
   for _, app in list do
-    if app.ref == ref then
-      return true
+    if table.find(refs, app.ref) or table.find(refs, M.ALL) then
+      table.insert(known, app.ref)
     end
   end
 
-  return false
+  return known
 end
 
 return table.freeze(M)

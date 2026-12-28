@@ -2,35 +2,24 @@
 -- What fits on the screen. A script cannot measure what it draws, so the height is worked out from
 -- what the panel took at two text scales, rounded up.
 
-local container = require("../lib/container.luau")
-local flatpak = require("../lib/flatpak.luau")
+local checklist = require("./checklist.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
 
--- With `scrollHeight` the panel scrolls as a whole and the list of apps does not.
-export type Room = { appRows: number, scrollHeight: number? }
+-- With `scrollHeight` the panel scrolls as a whole and the list of updates does not.
+export type Room = { rows: number, scrollHeight: number? }
 
-local ROWS, LEAST_ROWS = 6, 3
-local ROW = style.CONTROL.sm + style.SPACE.xs
+local ROWS, LEAST_ROWS = 8, 3
 local OUTSIDE = 80 -- the bar, the margin at the other end and the panel's padding
-local HEADER, BAND, UPDATES, VERSIONS = 32, 77, 140, 95 -- the card of updates with its line for the system
-local LINE_OF_CARD = 57
+local HEADER, STEPS, BAND, UPDATES, VERSION = 32, 134, 77, 98, 32 -- the card of updates without its lines
 local QUESTION, FAILURE = 58, 48 -- what they add to the band
 local PAGE, LINE, LETTERS = 420, 18, 40 -- the page with one line for each value, and a line of it
 local GROWTH = 0.85 -- of the words' share, for each 1 of text scale over 1
 
 local M = {}
 
-local function listHeight(count: number, rows: number): number
-  if count == 0 then
-    return 0
-  end
-
-  return style.SPACE.sm + ROW * (if count > rows then rows + 0.5 else count)
-end
-
-local function fixedHeight(phase: snapshot.Phase, lines: number, hasQuestion: boolean): number
-  local total = HEADER + BAND + UPDATES + VERSIONS + lines * LINE_OF_CARD
+local function fixedHeight(phase: snapshot.Phase, hasSteps: boolean, hasQuestion: boolean): number
+  local total = HEADER + (if hasSteps then STEPS else BAND) + UPDATES + VERSION
 
   if phase == "failed" then
     total += FAILURE
@@ -43,24 +32,18 @@ local function fixedHeight(phase: snapshot.Phase, lines: number, hasQuestion: bo
   return total * (1 + GROWTH * (style.textScale() - 1)) + 3 * style.GAP.block
 end
 
-function M.of(
-  phase: snapshot.Phase,
-  apps: flatpak.Apps?,
-  packages: container.Container?,
-  isListOpen: boolean,
-  hasQuestion: boolean
-): Room
+function M.of(data: checklist.Data, hasSteps: boolean, hasQuestion: boolean): Room
   local room = style.screenHeight() - OUTSIDE
-  local fixed = fixedHeight(phase, (if apps then 1 else 0) + (if packages then 1 else 0), hasQuestion)
-  local count = if apps and isListOpen then #apps.list else 0
+  local fixed = fixedHeight(data.current.phase, hasSteps, hasQuestion)
+  local count = checklist.count(data)
 
   for rows = ROWS, LEAST_ROWS, -1 do
-    if fixed + listHeight(count, rows) <= room then
-      return { appRows = rows, scrollHeight = nil }
+    if fixed + checklist.PITCH * (if count > rows then rows + 0.5 else count) <= room then
+      return { rows = rows, scrollHeight = nil }
     end
   end
 
-  return { appRows = math.huge, scrollHeight = room }
+  return { rows = math.huge, scrollHeight = room }
 end
 
 -- The same for the page of details, whose values can take many lines.
@@ -75,7 +58,7 @@ function M.ofPage(system: snapshot.System?): Room
     end
   end
 
-  return { appRows = ROWS, scrollHeight = if height > room then room else nil }
+  return { rows = ROWS, scrollHeight = if height > room then room else nil }
 end
 
 return table.freeze(M)

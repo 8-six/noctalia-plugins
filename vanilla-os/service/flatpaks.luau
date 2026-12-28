@@ -1,5 +1,5 @@
 --!strict
--- The Flatpak half of the service: which apps have an update, and updating one or all of them.
+-- The Flatpak half of the service: which apps have an update, and updating some or all of them.
 -- Flatpak asks for no password for this.
 
 local flatpak = require("../lib/flatpak.luau")
@@ -84,22 +84,24 @@ function M.check(state: State)
   M.publish(state)
 end
 
--- `target` is the ref of an app in the list, or ALL, which brings the runtimes up to date too.
-function M.update(state: State, target: string)
+-- `refs` are of apps in the list, or ALL. With all of them, the runtimes are brought up to date too.
+function M.update(state: State, refs: { string })
   local apps = state.apps
+  local known = if apps then flatpak.known(apps.list, refs) else {}
+  local isAll = apps ~= nil and #known == #apps.list
 
-  if apps == nil or apps.updating or (target ~= flatpak.ALL and not flatpak.has(apps.list, target)) then
+  if apps == nil or apps.updating or (#known == 0 and not table.find(refs, flatpak.ALL)) then
     return
   end
 
   local argv = command("update", "--noninteractive", "--assumeyes")
 
-  if target ~= flatpak.ALL then
-    table.insert(argv, target)
+  if not isAll then
+    table.move(known, 1, #known, #argv + 1, argv)
   end
 
   if jobs.start(JOB, argv) then
-    apps.updating, apps.hasUpdateFailed = target, false
+    apps.updating, apps.hasUpdateFailed = known, false
   end
 
   M.publish(state)

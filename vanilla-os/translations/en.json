@@ -16,17 +16,9 @@
   },
   "detail": {
     "unsupported": "This plugin needs Vanilla OS 2 or later, with abroot and pkexec.",
-    "unknown": "Check for updates to know if there is a newer version.",
-    "current": "This is the latest version of your system image.",
-    "available": "It installs in the background, and you choose when to restart.",
-    "downloading": "You can keep using the computer.",
-    "installing": "Too late to cancel. Keep the computer on.",
-    "stopping": "It stops at the end of the current step.",
-    "ready": "The new version starts with the next restart.",
     "failed": "This version was not changed. Try again, or read /var/log/abroot.log.1.",
     "previous": "The next restart goes back to the newer version, unless you keep this one.",
-    "blocked": "Automatic updates wait until you update or restart.",
-    "switching": "It takes a few seconds."
+    "blocked": "Automatic updates wait until you update or restart."
   },
   "action": {
     "check": "Check for updates",
@@ -36,8 +28,7 @@
     "restart": "Restart",
     "back": "Go back to the previous version",
     "keep": "Keep this version",
-    "details": "Details",
-    "update_all": "Update system and apps"
+    "details": "Details"
   },
   "action_detail": {
     "check": "Look for updates of the system and the apps",
@@ -87,11 +78,11 @@
     }
   },
   "versions": {
-    "in_use": "Version in use",
+    "current": "Version {root} · {date}",
+    "undated": "Version {root}",
     "back": "Go back to {root}",
-    "next": "{root}: new version",
-    "newer": "{root}: newer version",
-    "installed": "Installed on {date}"
+    "next": "{root} starts at the restart",
+    "newer": "{root}: newer version"
   },
   "schedule": {
     "title": "Automatic updates",
@@ -140,14 +131,19 @@
       "single": "Only the main color",
       "neutral": "Neutral"
     },
+    "design": {
+      "label": "Look",
+      "description": "How the bar says that something is new.",
+      "count": "Icon and number",
+      "dot": "Icon with a dot"
+    },
     "show_count": {
       "label": "Show the number of updates",
       "description": "Next to the icon, the system and each app count as one."
     }
   },
   "restarting": {
-    "title": "Restarting",
-    "detail": "The programs are closing."
+    "title": "Restarting"
   },
   "apps": {
     "title": "Apps",
@@ -162,8 +158,7 @@
       "one": "{count} app",
       "other": "{count} apps"
     },
-    "show": "Show the apps",
-    "hide": "Hide the apps"
+    "not_checked": "Apps were not checked. Is the network on?"
   },
   "container": {
     "title": "apt packages",
@@ -186,30 +181,36 @@
     "image": "System image"
   },
   "updates": {
-    "title": "Updates"
-  },
-  "band": {
+    "title": "Updates",
+    "none": "Everything is up to date",
     "count": {
       "one": "{count} update",
       "other": "{count} updates"
     },
-    "both": "System and apps",
-    "apps": "Apps",
-    "updating_apps": "Updating the apps",
+    "check_all": "Check all",
+    "uncheck_all": "Uncheck all",
+    "update": {
+      "one": "Update {count} item",
+      "other": "Update {count} items"
+    },
+    "nothing": "Update"
+  },
+  "band": {
     "cancelled": "Update cancelled"
   },
   "system": {
-    "title": "System",
-    "update_one": "Update only the system",
-    "unknown": "Not checked yet",
-    "current": "Up to date",
-    "available": "New version available",
-    "downloading": "Downloading the new version",
-    "installing": "Installing the new version",
-    "stopping": "Stopping",
-    "ready": "New version installed",
-    "failed": "Could not update",
-    "previous": "In the previous version",
-    "switching": "Keeping this version"
+    "title": "System"
+  },
+  "step": {
+    "download": "Download",
+    "install": "Install",
+    "restart": "Restart",
+    "cancel": "Cancel"
+  },
+  "elapsed": {
+    "seconds": "{seconds} s",
+    "minutes": "{minutes} min {seconds} s",
+    "hours": "{hours} h {minutes} min",
+    "took": "Took {time}"
   }
 }

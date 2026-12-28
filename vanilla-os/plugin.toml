@@ -2,7 +2,7 @@
 # what it publishes and ask it to act.
 id = "8-six/vanilla-os"
 name = "Vanilla OS"
-version = "0.5.0"
+version = "0.6.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -74,11 +74,23 @@ entry = "widget.luau"
   default = true
 
   [[widget.setting]]
+  key = "design"
+  type = "select"
+  label_key = "settings.design.label"
+  description_key = "settings.design.description"
+  default = "count"
+  options = [
+    { value = "count", label_key = "settings.design.count" },
+    { value = "dot", label_key = "settings.design.dot" },
+  ]
+
+  [[widget.setting]]
   key = "show_count"
   type = "bool"
   label_key = "settings.show_count.label"
   description_key = "settings.show_count.description"
   default = true
+  visible_when = { key = "design", values = ["count"] }
 
 [[panel]]
 id = "panel"

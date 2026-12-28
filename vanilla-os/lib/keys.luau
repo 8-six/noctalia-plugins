@@ -8,7 +8,7 @@ return table.freeze({
   SNAPSHOT = "service.snapshot",
   APPS = "service.apps", -- nil without Flatpak
   CONTAINER = "service.container", -- nil without VSO's container
-  COMMAND = "service.command", -- { op, value?, t }
+  COMMAND = "service.command", -- { op, value?, ids?, t }
   PANEL_OPEN = "panel.open",
   PANEL_VIEW = "panel.view", -- { view, t }: the confirmation the panel should show
 })

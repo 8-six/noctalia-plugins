@@ -1,9 +1,9 @@
 --!strict
--- [[panel]] What is new, the updates of the system, the apps and the packages, the version in use, and
--- a page with the rest.
+-- [[panel]] What needs the user or is under way, the updates to choose from, the version in use, and a page with the rest.
 
 local actions = require("./lib/actions.luau")
 local band = require("./panel/band.luau")
+local checklist = require("./panel/checklist.luau")
 local client = require("./lib/client.luau")
 local details = require("./panel/details.luau")
 local header = require("./panel/header.luau")
@@ -11,7 +11,9 @@ local keys = require("./lib/keys.luau")
 local motion = require("./panel/motion.luau")
 local rooms = require("./panel/room.luau")
 local schedule = require("./panel/schedule.luau")
+local selection = require("./lib/selection.luau")
 local snapshot = require("./lib/snapshot.luau")
+local steps = require("./panel/steps.luau")
 local style = require("./ui/style.luau")
 local text = require("./ui/text.luau")
 local tokens = require("./lib/tokens.luau")
@@ -23,10 +25,11 @@ local FRESH_REQUEST_MS = 3000
 
 local isOpen = false
 local isInDetails = false
-local isListOpen = false
+local choices: selection.Choices = {}
 local confirmation: actions.Confirmation? = nil
 local state = motion.new()
 local lastCheck = ""
+local lastTime: string? = nil
 
 local draw: () -> ()
 
@@ -65,17 +68,14 @@ local handlers: band.Handlers = {
 }
 
 local updateHandlers: updates.Handlers = {
-  run = run,
-  updateApp = function(target)
-    client.send("update_app", target)
+  check = function()
+    run("check")
   end,
-  updatePackages = function()
-    client.send("update_packages")
-  end,
-  toggleList = function()
-    isListOpen = not isListOpen
+  choose = function(ids, isChecked)
+    choices = selection.with(choices, ids, isChecked)
     draw()
   end,
+  update = client.update,
 }
 
 local function top(current: snapshot.Snapshot, width: number): UiNode
@@ -104,7 +104,7 @@ local function top(current: snapshot.Snapshot, width: number): UiNode
   return header.home(noctalia.tr("title"), lastCheck, width, buttons)
 end
 
-local function cards(current: snapshot.Snapshot, width: number, appRows: number): { UiNode }
+local function cards(current: snapshot.Snapshot, width: number, rows: number): { UiNode }
   if isInDetails and details.has(current) then
     local automatic = schedule.draw(current, width, function(picked)
       client.send("schedule", picked)
@@ -124,19 +124,19 @@ local function cards(current: snapshot.Snapshot, width: number, appRows: number)
     end
   end
 
-  add(band.draw(current, client.apps(), confirmation, state, width, handlers))
-  add(
-    updates.draw(
-      { current = current, apps = client.apps(), packages = client.container() },
-      confirmation ~= nil,
-      isListOpen,
-      appRows,
-      state,
-      width,
-      updateHandlers
-    )
-  )
-  add(versions.draw(current, style.inside(width), canAct, function()
+  local data: checklist.Data = { current = current, apps = client.apps(), packages = client.container() }
+  local hasSteps = steps.has(current) and confirmation == nil
+
+  if hasSteps then
+    add(steps.draw(current, state, width, run))
+  else
+    add(band.draw(current, confirmation, state, width, handlers))
+  end
+
+  -- In the previous version, the band has the button that matters.
+  local isFirst = not hasSteps and current.phase ~= "previous"
+  add(updates.draw(data, choices, isFirst, confirmation ~= nil, rows, state, width, updateHandlers))
+  add(versions.draw(current, width, canAct, function()
     run("back")
   end))
 
@@ -148,7 +148,11 @@ local function content(current: snapshot.Snapshot): UiNode
   local isPage = isInDetails and details.has(current)
   local room = if isPage
     then rooms.ofPage(current.system)
-    else rooms.of(current.phase, client.apps(), client.container(), isListOpen, confirmation ~= nil)
+    else rooms.of(
+      { current = current, apps = client.apps(), packages = client.container() },
+      steps.has(current),
+      confirmation ~= nil
+    )
   local height = room.scrollHeight
   local page = if isPage then "details" else "cards"
   local opacity = 1
@@ -162,7 +166,7 @@ local function content(current: snapshot.Snapshot): UiNode
   if height == nil then
     return ui.column(
       { key = page, gap = style.GAP.block, align = "stretch", opacity = opacity },
-      cards(current, WIDTH, room.appRows)
+      cards(current, WIDTH, room.rows)
     )
   end
 
@@ -178,7 +182,7 @@ local function content(current: snapshot.Snapshot): UiNode
   }, {
     ui.scroll(
       { key = "page", flexGrow = 1, gap = style.GAP.block, align = "stretch" },
-      cards(current, WIDTH - tokens.SCROLL_GUTTER, room.appRows)
+      cards(current, WIDTH - tokens.SCROLL_GUTTER, room.rows)
     ),
   })
 end
@@ -203,6 +207,7 @@ function draw()
     confirmation = nil
   end
 
+  lastTime = if current then text.time(current) else nil
   lastCheck = if current then text.lastCheck(current) else noctalia.tr("starting")
   panel.render(if current then content(current) else header.home(noctalia.tr("title"), lastCheck, WIDTH, {}))
   panel.setNeedsFrameTick(style.motionSpeed() > 0 and isMoving(current))
@@ -217,7 +222,7 @@ local function takeRequest(request: client.View?)
 end
 
 function onOpen()
-  isOpen, isInDetails, isListOpen, confirmation, state = true, false, false, nil, motion.new()
+  isOpen, isInDetails, choices, confirmation, state = true, false, {}, nil, motion.new()
   noctalia.state.set(keys.PANEL_OPEN, true)
   style.follow()
   draw()
@@ -244,11 +249,11 @@ function onFrameTick(deltaMs: string)
   draw()
 end
 
--- Only the age of the last check changes with time.
+-- Only the age of the last check and the time of an update change by themselves.
 function update()
   local current = client.snapshot()
 
-  if isOpen and current and text.lastCheck(current) ~= lastCheck then
+  if isOpen and current and (text.lastCheck(current) ~= lastCheck or text.time(current) ~= lastTime) then
     draw()
   end
 end

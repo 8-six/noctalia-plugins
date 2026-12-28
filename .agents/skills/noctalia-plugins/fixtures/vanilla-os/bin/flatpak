@@ -17,22 +17,25 @@ list() {
   echo ']'
 }
 
+# The apps of the refs, or all of them without one. The ones that work are updated even when another fails.
 update() {
-  local ref=${*: -1}
-  local id=${ref#app/}
-  id=${id%%/*}
+  local ref id name size status=0
+  local refs=()
+  for ref in "$@"; do
+    [[ $ref != app/* ]] || refs+=("$ref")
+  done
   sleep 4
-  if [[ $ref != app/* ]]; then
-    grep Broken "$apps" >"$apps.new"
-  else
-    grep -v "^$id" "$apps" >"$apps.new"
-  fi
-  if grep -q Broken "$apps" && { [[ $ref != app/* ]] || [[ $id == *Broken* ]]; }; then
-    [[ $ref == app/* ]] || mv "$apps.new" "$apps"
-    echo "error: Failed to update org.example.Broken" >&2
-    exit 1
-  fi
+  while IFS=$'\t' read -r id name size; do
+    if ((${#refs[@]})) && [[ " ${refs[*]} " != *" app/$id/"* ]]; then
+      printf '%s\t%s\t%s\n' "$id" "$name" "$size"
+    elif [[ $id == *Broken* ]]; then
+      printf '%s\t%s\t%s\n' "$id" "$name" "$size"
+      echo "error: Failed to update $id" >&2
+      status=1
+    fi
+  done <"$apps" >"$apps.new"
   mv "$apps.new" "$apps"
+  return "$status"
 }
 
 case $1 in

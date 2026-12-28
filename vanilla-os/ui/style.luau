@@ -108,6 +108,11 @@ function M.color(color: string): string
   return if colors == "single" then "primary" else "on_surface"
 end
 
+-- What can be read on a color that `color` gave.
+function M.on(color: string): string
+  return if color == "on_surface" then "surface" else `on_{color}`
+end
+
 -- What a card of this width has for its content.
 function M.inside(width: number): number
   return width - 2 * M.GAP.card

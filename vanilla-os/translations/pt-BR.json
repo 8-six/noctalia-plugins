@@ -16,17 +16,9 @@
   },
   "detail": {
     "unsupported": "Este plugin precisa do Vanilla OS 2 ou mais novo, com abroot e pkexec.",
-    "unknown": "Verifique para saber se há uma versão mais nova.",
-    "current": "Esta é a imagem mais nova do sistema.",
-    "available": "Ela é instalada em segundo plano, e você escolhe quando reiniciar.",
-    "downloading": "Você pode continuar usando o computador.",
-    "installing": "Não dá para cancelar agora. Não desligue.",
-    "stopping": "Ela para no fim da etapa atual.",
-    "ready": "A nova versão começa a valer ao reiniciar.",
     "failed": "Esta versão não foi alterada. Tente de novo ou leia /var/log/abroot.log.1.",
     "previous": "Ao reiniciar, o computador volta para a versão mais nova, a menos que você mantenha esta.",
-    "blocked": "As automáticas esperam até você atualizar ou reiniciar.",
-    "switching": "Leva alguns segundos."
+    "blocked": "As automáticas esperam até você atualizar ou reiniciar."
   },
   "action": {
     "check": "Verificar atualizações",
@@ -36,8 +28,7 @@
     "restart": "Reiniciar",
     "back": "Voltar para a versão anterior",
     "keep": "Manter versão",
-    "details": "Detalhes",
-    "update_all": "Atualizar sistema e aplicativos"
+    "details": "Detalhes"
   },
   "action_detail": {
     "check": "Procurar atualizações do sistema e dos aplicativos",
@@ -87,11 +78,11 @@
     }
   },
   "versions": {
-    "in_use": "Versão em uso",
+    "current": "Versão {root} · {date}",
+    "undated": "Versão {root}",
     "back": "Voltar para {root}",
-    "next": "{root}: versão nova",
-    "newer": "{root}: mais nova",
-    "installed": "Instalada em {date}"
+    "next": "{root} entra ao reiniciar",
+    "newer": "{root}: mais nova"
   },
   "schedule": {
     "title": "Atualizações automáticas",
@@ -140,14 +131,19 @@
       "single": "Só a cor principal",
       "neutral": "Neutras"
     },
+    "design": {
+      "label": "Visual",
+      "description": "Como a barra diz que há algo novo.",
+      "count": "Ícone e número",
+      "dot": "Ícone com um ponto"
+    },
     "show_count": {
       "label": "Mostrar o número de atualizações",
       "description": "Ao lado do ícone, o sistema e cada aplicativo contam como uma."
     }
   },
   "restarting": {
-    "title": "Reiniciando",
-    "detail": "Os programas estão sendo fechados."
+    "title": "Reiniciando"
   },
   "apps": {
     "title": "Aplicativos",
@@ -162,8 +158,7 @@
       "one": "{count} aplicativo",
       "other": "{count} aplicativos"
     },
-    "show": "Mostrar os aplicativos",
-    "hide": "Ocultar os aplicativos"
+    "not_checked": "Os aplicativos não foram verificados. A rede está ligada?"
   },
   "container": {
     "title": "Pacotes do apt",
@@ -186,30 +181,36 @@
     "image": "Imagem do sistema"
   },
   "updates": {
-    "title": "Atualizações"
-  },
-  "band": {
+    "title": "Atualizações",
+    "none": "Tudo atualizado",
     "count": {
       "one": "{count} atualização",
       "other": "{count} atualizações"
     },
-    "both": "Sistema e aplicativos",
-    "apps": "Aplicativos",
-    "updating_apps": "Atualizando os aplicativos",
+    "check_all": "Marcar tudo",
+    "uncheck_all": "Desmarcar tudo",
+    "update": {
+      "one": "Atualizar {count} item",
+      "other": "Atualizar {count} itens"
+    },
+    "nothing": "Atualizar"
+  },
+  "band": {
     "cancelled": "Atualização cancelada"
   },
   "system": {
-    "title": "Sistema",
-    "update_one": "Atualizar só o sistema",
-    "unknown": "Ainda não verificado",
-    "current": "Atualizado",
-    "available": "Nova versão disponível",
-    "downloading": "Baixando a nova versão",
-    "installing": "Instalando a nova versão",
-    "stopping": "Parando",
-    "ready": "Nova versão instalada",
-    "failed": "Não foi possível atualizar",
-    "previous": "Na versão anterior",
-    "switching": "Mantendo esta versão"
+    "title": "Sistema"
+  },
+  "step": {
+    "download": "Baixar",
+    "install": "Instalar",
+    "restart": "Reiniciar",
+    "cancel": "Cancelar"
+  },
+  "elapsed": {
+    "seconds": "{seconds} s",
+    "minutes": "{minutes} min {seconds} s",
+    "hours": "{hours} h {minutes} min",
+    "took": "Levou {time}"
   }
 }

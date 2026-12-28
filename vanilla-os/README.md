@@ -21,24 +21,27 @@ Vanilla OS with ABRoot 2. Everything the plugin runs is part of it: `abroot`, `v
 
 ## Usage
 
-Add `status` in **Settings → Bar**. The icon, with the number of updates, is there while something needs you: an update is available, being
-installed or ready, it failed, you are in the previous version, or an app has an update. Click it for the panel, or run:
+Add `status` in **Settings → Bar**. The icon, with the number of updates, is there while something needs you: an update
+is available, being installed or ready, it failed, you are in the previous version, or an app has an update. Click it
+for the panel, or run:
 
 ```sh
 noctalia msg panel-toggle 8-six/vanilla-os:panel
 ```
 
-- **Update system and apps** does both together. Each line has its own button too.
-- An update of the system downloads the new image and writes it to the partition that is not in use. You can cancel until the
-  writing starts.
+- The panel lists the system, the Flatpak apps and the apt packages. The button updates the ones that are checked. The
+  apt packages start unchecked, since nothing says whether they have an update.
+- An update of the system downloads the new image and writes it to the partition that is not in use. You can cancel
+  until the writing starts. The panel shows the step and for how long it has run, and a line runs under the icon in the
+  bar.
 - **Restart** appears when the update is installed, and asks first.
-- **Go back to B** (or A) restarts the computer. Choose *Previous State* in the boot menu, then **Keep this version** in the panel,
-  or the next restart returns to the newer version.
-- **Apps** opens the list of Flatpak apps with an update, to update only some of them.
+- The clock at the bottom goes back to the version in the other partition, B or A, and restarts the computer. Choose
+  *Previous State* in the boot menu, then **Keep this version** in the panel, or the next restart returns to the newer
+  version.
 - **apt packages** updates what you installed with `vso` or in its terminal. A configuration file you changed stays as
   it is.
-- The gear has the automatic updates, a setting of Vanilla OS itself, so changing it asks for your
-  password. It also shows the kernel, its parameters and the packages added to or removed from the system.
+- The gear has the automatic updates, a setting of Vanilla OS itself, so changing it asks for your password. It also
+  shows the kernel, its parameters and the packages added to or removed from the system.
 
 In the launcher, `/vos` shows the state and the same actions.
 
@@ -51,7 +54,8 @@ In the launcher, `/vos` shows the state and the same actions.
 | `meter` | `select` | `blocks` | How the panel shows that an update is running: `blocks`, `bars` or `ticks`. |
 | `colors` | `select` | `states` | `states` has one color per state, `single` uses the main color, `neutral` has none. A failure is red in all. |
 | `show_apps` | `bool` | `true` | Of the bar widget: shows the icon when only apps have an update. |
-| `show_count` | `bool` | `true` | Of the bar widget: shows the number of updates next to the icon. |
+| `design` | `select` | `count` | Of the bar widget: `count` is an icon per state with the number of updates, `dot` one icon with a dot in the color of the state. |
+| `show_count` | `bool` | `true` | Of the bar widget: shows the number of updates next to the icon, with `count`. |
 | `always_show` | `bool` | `false` | Of the bar widget: keeps the icon when the system is up to date. |
 
 ## IPC

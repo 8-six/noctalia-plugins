@@ -5,6 +5,7 @@ export type Memory = {
   digest: string?, -- the version the last check was about
   hasUpdate: boolean?,
   checkedAt: number?,
+  startedAt: number?, -- seconds; of the update that runs or waits for a restart
   notified: string?, -- the last notification, so that it is not sent twice
 }
 
@@ -31,6 +32,7 @@ function M.load(): Memory
     digest = if type(saved.digest) == "string" then saved.digest else nil,
     hasUpdate = if type(saved.hasUpdate) == "boolean" then saved.hasUpdate else nil,
     checkedAt = if type(saved.checkedAt) == "number" then saved.checkedAt else nil,
+    startedAt = if type(saved.startedAt) == "number" then saved.startedAt else nil,
     notified = if type(saved.notified) == "string" then saved.notified else nil,
   }
 end
