@@ -9,7 +9,7 @@ anything, this file included.
 
 ```sh
 just check
-just check-go    # after a change in Go
+just check-go    # after a change in Go, and `just prebuild`
 ```
 
 If the change draws something, look at it in light and dark with `just up <plugin>`, then run `just nox problems`. Say

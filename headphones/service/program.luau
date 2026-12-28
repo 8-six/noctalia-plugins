@@ -188,9 +188,16 @@ function M.set(self: Runner, address: string, key: string, value: any)
   sendNext(self)
 end
 
--- The status that follows says how it went.
 function M.act(self: Runner, address: string, action: client.Action)
-  send(self, address, action, nil, function() end)
+  self.refused = nil
+  self.onChange()
+  send(self, address, action, nil, function(isDone)
+    -- When it worked, the status of the headphones says so.
+    if not isDone then
+      self.refused, self.refusedUntil = action, noctalia.nowMs() + REFUSED_MS
+      self.onChange()
+    end
+  end)
 end
 
 function M.tick(self: Runner)

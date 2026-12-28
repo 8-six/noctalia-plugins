@@ -51,7 +51,7 @@
     "away": "Turn one on to see its controls",
     "missing": {
       "title": "The headphones program is missing",
-      "detail": "It controls the headphones and is built here, with the Go of your system."
+      "detail": "It controls the headphones and comes with the plugin."
     },
     "starting": {
       "title": "Looking for headphones",
@@ -69,7 +69,7 @@
     "installing": "Installing",
     "no_go": {
       "title": "Go 1.27 or newer is missing",
-      "detail": "Install it and try again."
+      "detail": "No program for this processor comes with the plugin, so it is built here. Install Go and try again."
     },
     "failed": {
       "title": "It could not be installed",
@@ -111,7 +111,15 @@
   },
   "refused": {
     "title": "The headphones did not take the change",
-    "detail": "They keep the previous setting. Try again."
+    "detail": "They keep the previous setting. Try again.",
+    "release": {
+      "title": "The controls were not released",
+      "detail": "Try again. The log of Noctalia has the reason."
+    },
+    "resume": {
+      "title": "The controls did not come back",
+      "detail": "Check that the headphones are on, and close their app on the phone."
+    }
   },
   "action": {
     "release": "Release to the phone",

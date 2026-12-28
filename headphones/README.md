@@ -15,12 +15,13 @@ battery, without the app on the phone.
 ## Requirements
 
 - Headphones paired over Bluetooth, with BlueZ.
-- `go`, version 1.27 or newer. See [how to install it](https://go.dev/dl/).
-- `bash`, `sed`, `sha256sum` and `sort`, which every distribution has.
+- `bash`, `gzip`, `sed`, `sha256sum` and `sort`, which every distribution has.
+- Only on a processor other than x86-64: `go`, version 1.27 or newer. See [how to install it](https://go.dev/dl/).
 
 The panel offers to install `headphonesd`, the program in [`headphonesd/`](headphonesd/) that talks to the headphones.
-**Install** builds it with your Go from the source that comes with the plugin, and never downloads Go itself. A
-`headphonesd` in the `PATH` of Noctalia is used instead, if there is one.
+**Install** unpacks the one in [`prebuilt/`](prebuilt/), built from that source with `just prebuild`, and downloads
+nothing. When you change the source, or on another processor, it builds the source with your Go. A `headphonesd` in the
+`PATH` of Noctalia is used instead, if there is one.
 
 ## Usage
 
@@ -40,6 +41,8 @@ noctalia msg panel-toggle 8-six/headphones:panel
 - **Settings** has the balance, the voice prompts, the timers and the diagnostics to copy into a report.
 - The button with a phone releases the controls, since the headphones answer to one app at a time. The sound stays. They
   come back when the headphones connect again, or with **Take them back**.
+
+Alt+Left goes back from a page.
 
 What a model does not have is not in its panel.
 

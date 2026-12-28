@@ -2,14 +2,14 @@
 # it to act.
 id = "8-six/headphones"
 name = "Headphones"
-version = "0.6.0"
+version = "0.7.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
 icon = "headphones"
 description = "Noise cancelling, equalizer, buttons and battery of the QCY H3 Pro and the SOUNDPEATS Capsule3 Pro+."
 tags = ["audio", "bar", "hardware", "panel", "service"]
-dependencies = ["bash", "go", "sed", "sha256sum", "sort"]
+dependencies = ["bash", "gzip", "sed", "sha256sum", "sort"]
 
 [[setting]]
 key = "low_battery"
@@ -94,3 +94,4 @@ max_height = 1000
 placement = "attached"
 position = "auto"
 open_near_click = true
+capture_keys = ["alt+Left"]

@@ -19,7 +19,7 @@ skill := justfile_directory() / '.agents/skills/noctalia-plugins'
 
 # Check everything but the Go code
 [parallel]
-check: fmt-check lint types translations test shared-check
+check: fmt-check lint types translations test shared-check prebuild-check
 
 # Check the Go code, as CI does
 [working-directory('headphones/headphonesd')]
@@ -28,6 +28,32 @@ check-go:
     {{ golangci_lint }} run
     {{ go }} test -race -shuffle=on ./...
     {{ go }} run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+# Build the headphonesd that comes with the plugin, for those without Go. Its licenses ask to come along
+[working-directory('headphones')]
+prebuild:
+    mkdir -p prebuilt
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 {{ go }} build -C headphonesd -trimpath -buildvcs=false -ldflags='-s -w' \
+        -o ../prebuilt/headphonesd-x86_64 .
+    chmod 644 prebuilt/headphonesd-x86_64
+    gzip -9nf prebuilt/headphonesd-x86_64
+    bash install.sh > prebuilt/source
+
+    {
+        printf '== Go\n\n'
+        cat "$({{ go }} env GOROOT)/LICENSE"
+        {{ go }} list -C headphonesd -deps -f '{{{{with .Module}}{{{{if not .Main}}{{{{.Path}} {{{{.Dir}}{{{{end}}{{{{end}}' . \
+            | sort -u | while read -r path folder; do
+            [[ -n $path ]] || continue
+            printf '\n\n== %s\n\n' "$path"
+            cat "$folder"/LICENSE*
+        done
+    } > prebuilt/LICENSES.txt
+
+# Compare the headphonesd that comes with the plugin with its source
+[working-directory('headphones')]
+prebuild-check:
+    [[ $(bash install.sh) == "$(cat prebuilt/source)" ]] || { echo 'run `just prebuild`' >&2; exit 1; }
 
 # Format the files
 fmt:

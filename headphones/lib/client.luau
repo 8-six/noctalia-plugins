@@ -12,7 +12,7 @@ export type Snapshot = {
   program: Program,
   problem: Problem?,
   headsets: { headset.Headset },
-  refused: string?, -- the last setting the headphones did not take, for a moment
+  refused: string?, -- the setting or the action that the headphones did not take, for a moment
 }
 
 export type Action = "set" | "release" | "resume" | "install"

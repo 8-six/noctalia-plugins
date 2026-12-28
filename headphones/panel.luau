@@ -124,12 +124,14 @@ local function notices(current: headset.Headset, refused: string?, width: number
   end
 
   if refused then
+    local reason = if refused == "release" or refused == "resume" then `refused.{refused}` else "refused"
+
     return notice.draw({
       key = "refused",
       glyph = "alert-circle",
       isError = true,
-      title = noctalia.tr("refused.title"),
-      detail = noctalia.tr("refused.detail"),
+      title = noctalia.tr(`{reason}.title`),
+      detail = noctalia.tr(`{reason}.detail`),
     }, width)
   end
 
@@ -306,6 +308,13 @@ end
 
 function onExit()
   noctalia.state.set(keys.PANEL_OPEN, false)
+end
+
+-- What the arrow of a page does, or the "no" of a question.
+function onKey(_chord: string, isPressed: boolean)
+  if isPressed and (question or page ~= "main") then
+    show(if question then page else "main")
+  end
 end
 
 function onFrameTick(deltaMs: string)

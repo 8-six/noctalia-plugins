@@ -51,7 +51,7 @@
     "away": "Ligue um deles para ver os controles",
     "missing": {
       "title": "Falta o programa do fone",
-      "detail": "Ele controla o fone e é compilado aqui, com o Go do seu sistema."
+      "detail": "Ele controla o fone e vem com o plugin."
     },
     "starting": {
       "title": "Procurando fones",
@@ -69,7 +69,7 @@
     "installing": "Instalando",
     "no_go": {
       "title": "Falta o Go 1.27 ou mais novo",
-      "detail": "Instale e tente de novo."
+      "detail": "O plugin não traz o programa para este processador, então ele é compilado aqui. Instale o Go e tente de novo."
     },
     "failed": {
       "title": "Não foi possível instalar",
@@ -111,7 +111,15 @@
   },
   "refused": {
     "title": "O fone não aceitou a mudança",
-    "detail": "O ajuste anterior continua valendo. Tente de novo."
+    "detail": "O ajuste anterior continua valendo. Tente de novo.",
+    "release": {
+      "title": "Os controles não foram liberados",
+      "detail": "Tente de novo. O log do Noctalia tem o motivo."
+    },
+    "resume": {
+      "title": "Os controles não voltaram",
+      "detail": "Verifique se o fone está ligado e feche o app dele no celular."
+    }
   },
   "action": {
     "release": "Liberar para o celular",
