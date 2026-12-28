@@ -18,7 +18,6 @@ export type Line = {
 local SPACE, GAP = style.SPACE, style.GAP
 local ICON, GLYPH = 20, 16
 local TOGGLE_WIDTH = 40
-local VALUE_WIDTH = 170 -- of what a line that opens a page says at its end
 
 local M = {}
 
@@ -103,26 +102,6 @@ function M.toggle(
       end,
     }),
     trailingWidth = TOGGLE_WIDTH,
-  }, width)
-end
-
--- The whole line opens the page, and says at its end what is set there.
-function M.link(key: string, glyph: string, title: string, value: string, width: number, onClick: () -> ()): UiNode
-  local isStacked = style.isTextLarge()
-  local ending = { ui.glyph({ key = "chevron", name = "chevron-right", size = GLYPH, color = "on_surface_variant" }) }
-
-  if not isStacked then
-    table.insert(ending, 1, label.quiet(value, { key = "value", maxWidth = VALUE_WIDTH }))
-  end
-
-  return M.draw({
-    key = key,
-    glyph = glyph,
-    title = title,
-    detail = if isStacked then value else nil,
-    trailing = ui.row({ key = "ending", gap = GAP.icon, align = "center" }, ending),
-    trailingWidth = if isStacked then GLYPH else VALUE_WIDTH + GAP.icon + GLYPH,
-    onClick = onClick,
   }, width)
 end
 

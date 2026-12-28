@@ -15,9 +15,9 @@ local notice = require("./panel/notice.luau")
 local outside = require("./panel/outside.luau")
 local rooms = require("./panel/room.luau")
 local segments = require("./ui/segments.luau")
-local settings = require("./panel/settings.luau")
 local style = require("./ui/style.luau")
 local text = require("./ui/text.luau")
+local tiles = require("./panel/tiles.luau")
 local tokens = require("./lib/tokens.luau")
 local views = require("./panel/view.luau")
 
@@ -169,9 +169,6 @@ local function top(current: headset.Headset, width: number): UiNode
     header.button("release", "device-mobile", noctalia.tr("action.release"), function()
       client.release(current.address)
     end),
-    header.button("more", "settings", noctalia.tr("page.more"), function()
-      show("more")
-    end),
   })
 end
 
@@ -201,8 +198,7 @@ local function mainPage(view: views.View, here: { headset.Headset }): { UiNode }
   end
 
   add(noise.draw(view))
-  add(settings.connection(view))
-  add(settings.pages(view))
+  add(tiles.draw(view))
 
   return cards
 end

@@ -27,6 +27,7 @@
     "design": {
       "label": "Design",
       "description": "How the bar shows the charge.",
+      "cell": "Battery",
       "blocks": "Meter",
       "tubes": "Tube",
       "underline": "Icon and bar",
@@ -34,7 +35,7 @@
     },
     "show_number": {
       "label": "Show the number",
-      "description": "The charge in percent, after the drawing."
+      "description": "The charge in percent, in the battery or after the drawing."
     }
   },
   "status": {
@@ -137,7 +138,8 @@
   },
   "noise": {
     "strength": "Strength",
-    "title": "Noise control"
+    "title": "Noise control",
+    "scene": "Environment"
   },
   "level": {
     "low": "Low",
@@ -154,8 +156,6 @@
     "game": "Less delay in the sound",
     "ldac": "Better sound, one device only",
     "two_devices": "Connected at once, without LDAC",
-    "buttons": "Volume, multifunction",
-    "touches": "What each touch does",
     "spatial": "Takes the place of the equalizer",
     "touch": "Off, the earbuds ignore every touch"
   },
@@ -173,9 +173,7 @@
     "equalizer": "Equalizer"
   },
   "equalizer": {
-    "presets": "Presets",
-    "hint": "Move a bar to make your own curve.",
-    "curve": "Curve"
+    "preset": "Preset"
   },
   "preset": {
     "unknown": "Curve of another app",
@@ -261,9 +259,12 @@
     "left": "Left +{percent}%",
     "right": "Right +{percent}%"
   },
-  "connection": "Connection",
   "more": {
     "sound": "Sound",
     "power": "Power"
+  },
+  "state": {
+    "on": "On",
+    "off": "Off"
   }
 }

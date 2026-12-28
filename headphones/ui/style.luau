@@ -7,6 +7,17 @@ local tokens = require("../lib/tokens.luau")
 -- `accent` tints the border of a card that asks for attention.
 export type Card = { key: string, gap: number?, accent: string? }
 
+-- `fill` and `border` take the place of a card's own.
+export type Tile = {
+  key: string,
+  width: number,
+  height: number,
+  fill: string?,
+  border: string?,
+  tooltip: string?,
+  onClick: () -> (),
+}
+
 export type Meter = "blocks" | "bars" | "ticks"
 type Palette = { [string]: string } -- by side, with `main` for the whole
 
@@ -125,6 +136,23 @@ function M.card(card: Card, children: { UiNode }): UiNode
     fill = cardFill,
     border = if hasCardBorders then border else nil,
     align = "stretch",
+  }, children)
+end
+
+-- A small card that is a button as a whole.
+function M.tile(tile: Tile, children: { UiNode }): UiNode
+  return ui.row({
+    key = tile.key,
+    width = tile.width,
+    height = tile.height,
+    gap = M.GAP.block,
+    paddingH = M.SPACE.md,
+    radius = M.radius(tokens.RADIUS.xl),
+    fill = tile.fill or cardFill,
+    border = tile.border or if hasCardBorders then "outline_variant" else nil,
+    align = "center",
+    tooltip = tile.tooltip,
+    onClick = tile.onClick,
   }, children)
 end
 

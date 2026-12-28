@@ -2,7 +2,7 @@
 # it to act.
 id = "8-six/headphones"
 name = "Headphones"
-version = "0.4.0"
+version = "0.5.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -67,8 +67,9 @@ entry = "widget.luau"
   type = "select"
   label_key = "settings.design.label"
   description_key = "settings.design.description"
-  default = "blocks"
+  default = "cell"
   options = [
+    { value = "cell", label_key = "settings.design.cell" },
     { value = "blocks", label_key = "settings.design.blocks" },
     { value = "tubes", label_key = "settings.design.tubes" },
     { value = "underline", label_key = "settings.design.underline" },

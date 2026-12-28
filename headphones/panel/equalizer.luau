@@ -1,35 +1,51 @@
 --!strict
--- The page of the equalizer: a bar for each band and the presets.
+-- The page of the equalizer: the presets, and a curve with a knob for each band.
 
 local equalizer = require("../lib/equalizer.luau")
 local header = require("./header.luau")
 local headset = require("../lib/headset.luau")
 local label = require("../ui/label.luau")
-local segments = require("../ui/segments.luau")
+local picker = require("./picker.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
-local title = require("./title.luau")
 local views = require("./view.luau")
 
 local SPACE, TYPE = style.SPACE, style.TYPE
-local HEIGHT, TRACK, KNOB = 130, 6, 14
+local HEIGHT, KNOB, KNOB_BORDER, LINE = 180, 12, 2, 2
+local REACH = 0.86 -- of the height, for the limits, so that a knob at one stays inside
+local GRAPH_ROOM = 0.88 -- of its height, that the host's graph draws in
+local GRID_STEPS = 4
+local AREA = 0.18
 local SLIDER_HEIGHT, SLIDER_PADDING = style.CONTROL.sm, 2 -- the host's own
-local RESTING = 0.45 -- the bars of a preset, whose gains the headphones do not say
+local SLIDER_KNOB = 14
+local RESTING = 0.45 -- the curve of a preset, whose gains the headphones do not say
 
 local M = {}
 
--- The host's sliders lie down, so this one is turned a quarter around its middle. The bar below it is what one sees.
-local function grip(limit: number, gain: number, width: number, onChange: (number) -> (), onDrop: () -> ()): UiNode
-  local length = HEIGHT - KNOB + 2 * (SLIDER_HEIGHT / 2 + SLIDER_PADDING)
+-- Where a gain is, from the top.
+local function at(gain: number, limit: number): number
+  return HEIGHT / 2 * (1 - gain / limit * REACH)
+end
 
+-- The host's sliders lie down, so this one is turned a quarter around its middle. One does not see it, only the knob on
+-- the curve that it moves. `offset` puts its middle over the band.
+local function grip(
+  key: string,
+  limit: number,
+  gain: number,
+  length: number,
+  offset: number,
+  onChange: (number) -> (),
+  onDrop: () -> ()
+): UiNode
   return ui.row({
-    key = "grip",
+    key = key,
     width = length,
     height = SLIDER_HEIGHT,
     opacity = 0,
     rotation = -90,
     align = "center",
-    translateX = -(length + width) / 2 - TRACK / 2 - KNOB / 2,
+    translateX = offset,
     translateY = (HEIGHT - SLIDER_HEIGHT) / 2,
   }, {
     ui.slider({
@@ -52,87 +68,133 @@ local function grip(limit: number, gain: number, width: number, onChange: (numbe
   })
 end
 
-local function bar(
-  limit: number,
-  gain: number,
-  isKnown: boolean,
-  width: number,
-  onChange: (number) -> (),
-  onDrop: () -> ()
-): UiNode
-  local reach = (HEIGHT - KNOB) / 2
-  local middle = HEIGHT / 2
-  local length = math.abs(gain) / limit * reach
-  local opacity = if isKnown then 1 else RESTING
-  local top = if gain > 0 then middle - length else middle
-  -- Each layer goes back over the ones before it, since the host has nothing that stacks.
-  local center = width / 2
+-- The host has nothing that stacks: each layer is moved back over the ones before it, and what they took is counted.
+local function chart(view: views.View, curve: headset.Curve, room: number): UiNode
+  local features = view.current.features
+  local limit = features.equalizer.limit
+  local gains = equalizer.own(curve, features)
+  local band = room / #gains
+  local opacity = if curve.gains then 1 else RESTING
+  local layers: { UiNode } = {}
+  local taken = 0
 
-  return ui.row({ key = "bar", width = width, height = HEIGHT, align = "start" }, {
-    ui.box({
-      key = "track",
-      width = TRACK,
+  local function add(width: number, make: (offset: number) -> UiNode)
+    table.insert(layers, make(-taken))
+    taken += width
+  end
+
+  for step = 0, GRID_STEPS do
+    add(room, function(offset)
+      return ui.box({
+        key = `grid{step}`,
+        width = room,
+        height = 1,
+        fill = if step == GRID_STEPS / 2 then "outline_variant" else "outline_variant/0.35",
+        translateX = offset,
+        translateY = math.round((HEIGHT - 1) * step / GRID_STEPS),
+      })
+    end)
+  end
+
+  add(room - band, function(offset)
+    return ui.graph({
+      key = "line",
+      width = room - band,
       height = HEIGHT,
-      radius = style.round(TRACK),
-      fill = style.TRACK,
-      translateX = center - TRACK / 2,
-    }),
-    ui.box({
-      key = "fill",
+      values = equalizer.line(gains, limit, REACH / GRAPH_ROOM),
+      color = style.color("main"),
+      lineWidth = LINE,
+      fillOpacity = AREA,
       opacity = opacity,
-      width = TRACK,
-      height = length,
-      fill = style.color("main"),
-      translateX = center - 3 * TRACK / 2,
-      translateY = top,
-    }),
-    ui.box({
-      key = "knob",
-      opacity = opacity,
-      width = KNOB,
-      height = KNOB,
-      radius = style.round(KNOB),
-      fill = style.color("main"),
-      translateX = center - 2 * TRACK - KNOB / 2,
-      translateY = middle - gain / limit * reach - KNOB / 2,
-    }),
-    grip(limit, gain, width, onChange, onDrop),
-  })
+      translateX = offset + band / 2,
+    })
+  end)
+
+  for i, gain in gains do
+    add(KNOB, function(offset)
+      return ui.box({
+        key = `knob{i}`,
+        width = KNOB,
+        height = KNOB,
+        radius = style.round(KNOB),
+        fill = "surface_container",
+        border = style.color("main"),
+        borderWidth = KNOB_BORDER,
+        opacity = opacity,
+        translateX = offset + (i - 0.5) * band - KNOB / 2,
+        translateY = at(gain, limit) - KNOB / 2,
+      })
+    end)
+  end
+
+  local length = HEIGHT * REACH + SLIDER_KNOB + 2 * SLIDER_PADDING
+
+  for i, gain in gains do
+    add(length, function(offset)
+      return grip(`grip{i}`, limit, gain, length, offset + (i - 0.5) * band - length / 2, function(wanted)
+        view.drag("equalizer", equalizer.withGain(gains, i, wanted))
+      end, view.drop)
+    end)
+  end
+
+  return ui.row({ key = "chart", width = room, height = HEIGHT, align = "start" }, layers)
 end
 
-local function bands(view: views.View, curve: headset.Curve, room: number): UiNode
+-- The frequency of each band, with its gain when the headphones say it.
+local function legend(view: views.View, curve: headset.Curve, room: number): UiNode
   local features = view.current.features
-  local gains = equalizer.own(curve, features)
-  local width = room / #features.equalizer.frequencies
   local columns: { UiNode } = {}
 
-  for band, frequency in features.equalizer.frequencies do
-    local gain = gains[band]
+  for i, frequency in features.equalizer.frequencies do
+    local gain = if curve.gains then curve.gains[i] else nil
 
-    columns[band] = ui.column({ key = `band{band}`, width = width, gap = SPACE.xs, align = "center" }, {
-      label.value(if curve.gains then equalizer.gain(gain) else " ", {
+    columns[i] = ui.column({
+      key = `band{i}`,
+      width = room / #features.equalizer.frequencies,
+      gap = style.GAP.mark,
+      align = "center",
+    }, {
+      label.quiet(equalizer.frequency(frequency), { key = "frequency", fontSize = TYPE.mini }),
+      label.value(if gain then equalizer.gain(gain) else " ", {
         key = "gain",
         fontSize = TYPE.mini,
         color = if gain == 0 then "on_surface_variant" else nil,
       }),
-      bar(features.equalizer.limit, gain, curve.gains ~= nil, width, function(wanted)
-        view.drag("equalizer", equalizer.withGain(gains, band, wanted))
-      end, view.drop),
-      label.quiet(equalizer.frequency(frequency), { key = "frequency", fontSize = TYPE.mini }),
     })
   end
 
-  return ui.row({ key = "bands", width = room }, columns)
+  return ui.row({ key = "legend", width = room }, columns)
+end
+
+-- A curve that is not one of the presets, such as the user's own, is in the list only while it is on.
+local function presets(view: views.View, curve: headset.Curve, room: number): UiNode
+  local values = table.clone(view.current.features.equalizer.presets)
+  local labels: { string } = {}
+
+  if not table.find(values, curve.preset) then
+    table.insert(values, 1, curve.preset)
+  end
+
+  for i, preset in values do
+    labels[i] = text.preset({ preset = preset })
+  end
+
+  return picker.draw(
+    "presets",
+    noctalia.tr("equalizer.preset"),
+    nil,
+    labels,
+    table.find(values, curve.preset),
+    room,
+    function(picked)
+      view.change("equalizer", { preset = values[picked] })
+    end
+  )
 end
 
 function M.draw(view: views.View): { UiNode }
   local curve: headset.Curve = views.value(view, "equalizer") or { preset = "" }
   local room = style.inside(view.width)
-  local options: { segments.Option } = {}
-
-  for i, preset in view.current.features.equalizer.presets do
-    options[i] = { value = preset, label = noctalia.tr(`preset.{preset}`) }
-  end
 
   local reset = ui.button({
     key = "reset",
@@ -144,28 +206,14 @@ function M.draw(view: views.View): { UiNode }
       view.change("equalizer", equalizer.flat(view.current.features))
     end,
   })
-  local said = if curve.gains then text.preset(curve) else noctalia.tr("equalizer.hint")
 
   return {
     header.page(noctalia.tr("page.equalizer"), function()
       view.show("main")
     end, { reset }),
-    style.card({ key = "bands" }, {
-      title.draw(noctalia.tr("equalizer.curve"), { label.quiet(said, { key = "said" }) }),
-      bands(view, curve, room),
-    }),
-    style.card({ key = "presets" }, {
-      title.draw(noctalia.tr("equalizer.presets")),
-      segments.draw({
-        key = "options",
-        options = options,
-        picked = curve.preset,
-        columns = if style.isTextLarge() then 2 else 3,
-        width = room,
-        onPick = function(preset)
-          view.change("equalizer", { preset = preset })
-        end,
-      }),
+    style.card({ key = "equalizer", gap = style.GAP.card }, {
+      presets(view, curve, room),
+      ui.column({ key = "curve", gap = SPACE.xs }, { chart(view, curve, room), legend(view, curve, room) }),
     }),
   }
 end

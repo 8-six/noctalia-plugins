@@ -6,7 +6,7 @@ local meter = require("../ui/meter.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 
-export type Design = "blocks" | "tubes" | "underline" | "number"
+export type Design = "cell" | "blocks" | "tubes" | "underline" | "number"
 -- `level` is nil when nobody knows it, or when the settings hide it.
 export type Look = { glyph: string, isOn: boolean, level: number?, isLow: boolean, hasNumber: boolean }
 
@@ -15,8 +15,20 @@ local ICON = 15
 local BLOCKS, BLOCKS_WIDTH, BLOCK_HEIGHT = 6, 40, 10
 local TUBE_WIDTH, TUBE_HEIGHT = 6, 24
 local UNDERLINE_WIDTH, UNDERLINE_HEIGHT, UNDERLINE_ICON = 26, 4, 16
+local CELL_WIDTH, CELL_HEIGHT, CELL_RADIUS, CELL_LEAST = 34, 17, 5, 5
+local POLE_WIDTH, POLE_HEIGHT = 2, 6
+local CELL_TRACK = 0.3 -- of the color
 local NUMBER_WIDTH = 34 -- of "100%", so that the bar does not move with the number
 local FULL = 100
+
+-- What can be read on each color of the palettes.
+local ON: { [string]: string? } = {
+  primary = "on_primary",
+  secondary = "on_secondary",
+  tertiary = "on_tertiary",
+  error = "on_error",
+  on_surface = "surface",
+}
 
 local M = {}
 
@@ -32,6 +44,54 @@ local function number(look: Look, level: number): UiNode
   })
 end
 
+-- The number inside a battery. It is drawn twice, and the copy on the filled part is cut where that part ends, so that it
+-- can be read at any charge.
+local function cell(look: Look, level: number, color: string): UiNode
+  local width, height = style.text(CELL_WIDTH), style.text(CELL_HEIGHT)
+  local filled = math.max(math.round(width * level / FULL), CELL_LEAST)
+  local radius = style.softened(CELL_RADIUS)
+
+  local function face(key: string, words: string): UiNode
+    return ui.row({ key = key, width = width, height = height, align = "center", justify = "center" }, {
+      label.value(tostring(level), {
+        fontSize = style.TYPE.mini,
+        fontWeight = "bold",
+        color = words,
+        visible = look.hasNumber,
+      }),
+    })
+  end
+
+  return ui.row({ key = "cell", gap = 1, align = "center" }, {
+    ui.row({
+      key = "case",
+      width = width,
+      height = height,
+      radius = radius,
+      fill = `{color}/{CELL_TRACK}`,
+      clip = true,
+    }, {
+      face("below", "on_surface"),
+      ui.row({
+        key = "filled",
+        width = filled,
+        height = height,
+        radius = radius,
+        fill = color,
+        clip = true,
+        translateX = -width,
+      }, { face("above", ON[color] or "surface") }),
+    }),
+    ui.box({
+      key = "pole",
+      width = POLE_WIDTH,
+      height = POLE_HEIGHT,
+      radius = POLE_WIDTH / 2,
+      fill = `{color}/{CELL_TRACK}`,
+    }),
+  })
+end
+
 function M.draw(design: Design, look: Look): UiNode
   local level = look.level
 
@@ -42,7 +102,9 @@ function M.draw(design: Design, look: Look): UiNode
   local share, color = level / FULL, if look.isLow then "error" else style.color("main")
   local children: { UiNode }
 
-  if design == "underline" then
+  if design == "cell" then
+    children = { icon(look, ICON), cell(look, level, color) }
+  elseif design == "underline" then
     children = {
       ui.column({ key = "underline", width = UNDERLINE_WIDTH, gap = style.SPACE.xs, align = "center" }, {
         icon(look, UNDERLINE_ICON),
@@ -57,7 +119,7 @@ function M.draw(design: Design, look: Look): UiNode
     children = { icon(look, ICON), meter.level(share, color, BLOCKS, BLOCKS_WIDTH, BLOCK_HEIGHT) }
   end
 
-  if look.hasNumber or design == "number" then
+  if (look.hasNumber and design ~= "cell") or design == "number" then
     table.insert(children, number(look, level))
   end
 

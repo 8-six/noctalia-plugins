@@ -27,6 +27,7 @@
     "design": {
       "label": "Visual",
       "description": "Como a barra mostra a carga.",
+      "cell": "Pilha",
       "blocks": "Medidor",
       "tubes": "Tubo",
       "underline": "Ícone e barra",
@@ -34,7 +35,7 @@
     },
     "show_number": {
       "label": "Mostrar o número",
-      "description": "A carga em porcentagem, depois do desenho."
+      "description": "A carga em porcentagem, dentro da pilha ou depois do desenho."
     }
   },
   "status": {
@@ -137,7 +138,8 @@
   },
   "noise": {
     "strength": "Intensidade",
-    "title": "Controle de ruído"
+    "title": "Controle de ruído",
+    "scene": "Ambiente"
   },
   "level": {
     "low": "Baixa",
@@ -154,8 +156,6 @@
     "game": "Menos atraso no som",
     "ldac": "Mais qualidade, com um aparelho só",
     "two_devices": "Ligados ao mesmo tempo, sem LDAC",
-    "buttons": "Volume, multifunção",
-    "touches": "O que cada toque faz",
     "spatial": "Fica no lugar do equalizador",
     "touch": "Desligados, o fone ignora todos os toques"
   },
@@ -173,9 +173,7 @@
     "equalizer": "Equalizador"
   },
   "equalizer": {
-    "presets": "Predefinições",
-    "hint": "Mova uma barra para criar a sua curva.",
-    "curve": "Curva"
+    "preset": "Predefinição"
   },
   "preset": {
     "unknown": "Curva de outro aplicativo",
@@ -261,9 +259,12 @@
     "left": "Esquerda +{percent}%",
     "right": "Direita +{percent}%"
   },
-  "connection": "Conexão",
   "more": {
     "sound": "Som",
     "power": "Energia"
+  },
+  "state": {
+    "on": "Ligado",
+    "off": "Desligado"
   }
 }

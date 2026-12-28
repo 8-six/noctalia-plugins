@@ -32,11 +32,11 @@ panel, or run:
 noctalia msg panel-toggle 8-six/headphones:panel
 ```
 
-- **Equalizer** has the presets and a bar for each band. Moving one starts your own curve.
+- **Equalizer** has the presets and a curve with a point for each band. Moving one starts your own curve.
 - **LDAC**, **Two devices** and **Spatial sound** restart the headphones, so the panel asks first. LDAC and two devices do
   not work together.
 - **Buttons**, or **Touches** on the earbuds, sets what each one does.
-- The gear has the balance, the voice prompts, the timers and the diagnostics to copy into a report.
+- **Settings** has the balance, the voice prompts, the timers and the diagnostics to copy into a report.
 - The button with a phone releases the controls, since the headphones answer to one app at a time. The sound stays. They
   come back when the headphones connect again, or with **Take them back**.
 
@@ -50,8 +50,8 @@ What a model does not have is not in its panel.
 | `meter` | `select` | `blocks` | How the panel and the bar show the charge: `blocks`, `bars` or `ticks`. |
 | `colors` | `select` | `single` | `single` uses the main color, `sides` has one per side, `neutral` has none. A low battery is red in all. |
 | `show_battery` | `bool` | `true` | Of the bar widget: shows the charge next to the icon. |
-| `design` | `select` | `blocks` | Of the bar widget: `blocks` follows `meter`, `tubes` is a tube, `underline` a bar under the icon, `number` only the number. |
-| `show_number` | `bool` | `true` | Of the bar widget: shows the charge in percent after the drawing. |
+| `design` | `select` | `cell` | Of the bar widget: `cell` is a battery with the number inside, `blocks` follows `meter`, `tubes` is a tube, `underline` a bar under the icon, `number` only the number. |
+| `show_number` | `bool` | `true` | Of the bar widget: shows the charge in percent, in the battery or after the drawing. |
 
 ## IPC
 
@@ -64,7 +64,7 @@ noctalia msg plugin 8-six/headphones:service all resume
 ## Notes
 
 - Nobody has confirmed the protocol of the Capsule3 Pro+ on a real pair yet.
-- The headphones do not say the curve of a preset, so the bars rest at zero while one is on.
+- The headphones do not say the curve of a preset, so the points rest at zero while one is on.
 - The service runs `headphonesd run` while the plugin is on, and `headphonesd send` for each change. They only use
   Bluetooth, through the system D-Bus, and save nothing.
 - `install.sh` runs when you press **Install**, and again when an update of the plugin changes the source. The program is
