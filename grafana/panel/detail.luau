@@ -190,13 +190,6 @@ function M.draw(self: Panel, actions: cardView.Actions, tools: Tools): UiNode
     )
   end
 
-  table.insert(
-    bar,
-    kit.button("edit", noctalia.tr("menu.edit"), "pencil", "outline", function()
-      actions.edit(card)
-    end)
-  )
-
   return ui.column({ flexGrow = 1, gap = style.SPACE.md }, {
     ui.row({ key = "ranges", gap = style.SPACE.sm, align = "center" }, bar),
     preview.draw(self, {
