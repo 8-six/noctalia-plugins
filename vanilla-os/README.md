@@ -43,6 +43,8 @@ noctalia msg panel-toggle 8-six/vanilla-os:panel
 - The gear has the automatic updates, a setting of Vanilla OS itself, so changing it asks for your password. It also
   shows the kernel, its parameters and the packages added to or removed from the system.
 
+Alt+Left goes back from the details.
+
 In the launcher, `/vos` shows the state and the same actions.
 
 ## Settings

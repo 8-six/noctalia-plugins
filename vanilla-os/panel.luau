@@ -246,6 +246,13 @@ function onConfigChanged()
   draw()
 end
 
+-- What the arrow of the details does, or the "no" of a question.
+function onKey(_chord: string, isPressed: boolean)
+  if isPressed and (confirmation or isInDetails) then
+    ask(nil)
+  end
+end
+
 function onFrameTick(deltaMs: string)
   motion.tick(state, tonumber(deltaMs) or 0)
   draw()

@@ -2,7 +2,7 @@
 # what it publishes and ask it to act.
 id = "8-six/vanilla-os"
 name = "Vanilla OS"
-version = "0.7.0"
+version = "0.8.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -101,6 +101,7 @@ max_height = 1000
 placement = "attached"
 position = "auto"
 open_near_click = true
+capture_keys = ["alt+Left"]
 
 [[launcher_provider]]
 id = "launcher"
