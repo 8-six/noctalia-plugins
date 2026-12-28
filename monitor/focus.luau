@@ -31,3 +31,7 @@ function onKey(chord: string, isPressed: boolean)
     dashboards.onKey(dashboard, chord)
   end
 end
+
+function onMenu(action: string, context: string)
+  dashboards.onMenu(dashboard, action, context)
+end

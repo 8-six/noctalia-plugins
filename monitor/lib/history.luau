@@ -24,7 +24,8 @@ function M.new(): History
   return { processor = {}, memory = {}, graphics = {}, received = {}, sent = {}, read = {}, written = {} }
 end
 
-local function push(values: { number }, value: number)
+-- Keeps the last ones only.
+function M.push(values: { number }, value: number)
   table.insert(values, value)
 
   if #values > POINTS then
@@ -33,13 +34,13 @@ local function push(values: { number }, value: number)
 end
 
 function M.add(history: History, current: sample.Sample)
-  push(history.processor, current.processor.use)
-  push(history.memory, memory.share(current.memory.usedBytes, current.memory.totalBytes))
-  push(history.graphics, if current.graphics then current.graphics.use or 0 else 0)
-  push(history.received, current.network.received)
-  push(history.sent, current.network.sent)
-  push(history.read, current.disks.read)
-  push(history.written, current.disks.written)
+  M.push(history.processor, current.processor.use)
+  M.push(history.memory, memory.share(current.memory.usedBytes, current.memory.totalBytes))
+  M.push(history.graphics, if current.graphics then current.graphics.use or 0 else 0)
+  M.push(history.received, current.network.received)
+  M.push(history.sent, current.network.sent)
+  M.push(history.read, current.disks.read)
+  M.push(history.written, current.disks.written)
 end
 
 -- The values as parts of `scale`. A short history starts at the right, after zeros.

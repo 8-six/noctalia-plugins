@@ -24,7 +24,6 @@
   "load": "carga {value}",
   "filter": "Filtrar",
   "none": "Nada corresponde ao filtro",
-  "totals": "{processes} processos, {threads} threads",
   "column": {
     "name": "Nome",
     "pid": "PID",
@@ -36,10 +35,11 @@
   "finish": {
     "ask": "Encerrar",
     "ask_hint": "Pede para fechar (SIGTERM)",
-    "again": "Aperte Delete de novo para encerrar",
+    "again": "Aperte de novo para encerrar",
     "force": "Forçar",
     "force_hint": "Para na hora e perde o que não foi salvo (SIGKILL)",
-    "failed": "Não foi possível encerrar {name}. Ele pode ser de outro usuário."
+    "failed": "Não foi possível encerrar {name}. Ele pode ser de outro usuário.",
+    "confirm": "Confirmar"
   },
   "settings": {
     "interval_seconds": {
@@ -96,6 +96,53 @@
     "show_disks": {
       "label": "Mostrar os discos",
       "description": "No painel."
+    },
+    "list": {
+      "label": "Lista de processos",
+      "description": "As colunas são configuradas no painel.",
+      "heat": "Tingida pelo uso",
+      "plain": "Simples",
+      "tree": "Árvore de apps"
+    },
+    "list_tab": {
+      "label": "Abre com",
+      "description": "O que a lista mostra na primeira vez que o painel abre.",
+      "auto": "Apps na árvore, processos nas outras",
+      "processes": "Processos",
+      "apps": "Apps"
+    },
+    "click": {
+      "label": "Clique",
+      "description": "Em uma linha da lista."
+    },
+    "double_click": {
+      "label": "Clique duplo",
+      "description": "Em uma linha da lista."
+    },
+    "right_click": {
+      "label": "Botão direito",
+      "description": "Em uma linha da lista."
+    },
+    "enter": {
+      "label": "Enter",
+      "description": "No filtro: na linha selecionada ou na primeira."
+    },
+    "action": {
+      "menu": "Abrir o menu",
+      "select": "Selecionar a linha",
+      "details": "Abrir os detalhes",
+      "expand": "Expandir o app, na árvore",
+      "finish": "Encerrar, com confirmação",
+      "force": "Forçar, com confirmação",
+      "none": "Nada"
+    },
+    "filter_focus": {
+      "label": "Começar no filtro",
+      "description": "O painel abre pronto para digitar."
+    },
+    "shortcuts": {
+      "label": "Atalhos de teclado",
+      "description": "Da lista. O README tem todos."
     }
   },
   "cores": "Núcleos",
@@ -124,6 +171,26 @@
     "primary": "Primária",
     "secondary": "Secundária",
     "tertiary": "Terciária",
-    "on_surface": "Neutra"
+    "on_surface": "Neutra",
+    "list": "Lista"
+  },
+  "list": {
+    "details": "Detalhes",
+    "expand": "Expandir",
+    "collapse": "Recolher",
+    "copy_pid": "Copiar PID",
+    "copy_command": "Copiar comando",
+    "command": "Comando",
+    "background": "Em segundo plano",
+    "columns": "Colunas",
+    "columns_hint": "Configurar a lista. Botão direito: mostrar ou esconder colunas",
+    "usual": "Voltar às colunas padrão",
+    "setup": "Configurar a lista",
+    "left": "Mover para a esquerda",
+    "right": "Mover para a direita",
+    "more": {
+      "one": "Mais {count}. O filtro encontra.",
+      "other": "Mais {count}. O filtro encontra."
+    }
   }
 }

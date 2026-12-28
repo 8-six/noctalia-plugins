@@ -16,8 +16,11 @@ export type Row = {
   pid: number?, -- of a process alone
   command: string?, -- of a process alone
   processes: { Process },
+  isChild: boolean?, -- a process under the row of its app
+  isBackground: boolean?, -- of an app without a window, in the tree
 }
 
+export type Order = { column: Column, isDescending: boolean }
 export type Column = "name" | "pid" | "user" | "threads" | "memory" | "cpu"
 
 local M = {}
@@ -131,6 +134,34 @@ function M.sorted(rows: { Row }, column: Column, isDescending: boolean): { Row }
   end)
 
   return sorted
+end
+
+-- The apps that `hasWindow` knows, then the others, each with its processes below it when it is in `open`.
+function M.tree(
+  sorted: { Row },
+  order: Order,
+  open: { [string]: boolean? },
+  hasWindow: (app: string) -> boolean
+): { Row }
+  local tree: { Row }, background: { Row } = {}, {}
+
+  for _, row in sorted do
+    local isBackground = not hasWindow(row.app)
+    local part = if isBackground then background else tree
+    row.isBackground = isBackground
+    table.insert(part, row)
+
+    if not open[row.id] or #row.processes < 2 then
+      continue
+    end
+
+    for _, child in M.sorted(M.byProcess(row.processes), order.column, order.isDescending) do
+      child.isChild, child.isBackground = true, isBackground
+      table.insert(part, child)
+    end
+  end
+
+  return table.move(background, 1, #background, #tree + 1, tree)
 end
 
 return table.freeze(M)

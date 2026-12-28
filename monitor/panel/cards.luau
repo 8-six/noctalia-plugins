@@ -56,6 +56,10 @@ function M.choices(design: Design, id: string): { string }
     table.insert(choices, 1, "meter")
   end
 
+  if id == "processes" then
+    table.insert(choices, 1, "list")
+  end
+
   if M.kind(id).hasChart then
     table.insert(choices, 1, "chart")
   end

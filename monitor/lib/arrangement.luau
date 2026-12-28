@@ -2,15 +2,18 @@
 -- What the user arranged in one panel: the cells of the cards, which of them are gone, and what each has of its own.
 
 local bento = require("../shared/bento.luau")
+local columns = require("./columns.luau")
 
-export type Look = { meter: string?, chart: string?, color: string? }
+export type Look = { list: string?, meter: string?, chart: string?, color: string? }
 export type Arrangement = {
   places: bento.Places?, -- nil until something moves
   hidden: { [string]: boolean? },
   looks: { [string]: Look? },
+  columns: columns.Choice?, -- of the list, nil until the user changes them
 }
 
 local CHOICES: { [string]: { string } } = {
+  list = { "heat", "plain", "tree" },
   meter = { "blocks", "bars", "ticks" },
   chart = { "line", "columns" },
   color = { "primary", "secondary", "tertiary", "on_surface" },
@@ -38,6 +41,7 @@ function M.normalize(raw: any): Arrangement
   end
 
   known.places = bento.normalize(raw.places)
+  known.columns = columns.normalize(raw.columns)
 
   for id, isHidden in if type(raw.hidden) == "table" then raw.hidden else {} do
     known.hidden[tostring(id)] = isHidden == true or nil

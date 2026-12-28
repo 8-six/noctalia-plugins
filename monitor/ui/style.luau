@@ -7,10 +7,11 @@ local tokens = require("../lib/tokens.luau")
 -- Without a size, it follows its content. `isFilling` takes the room that is left in a column.
 export type Card = { key: string, width: number?, height: number?, gap: number?, isFilling: boolean? }
 
+export type List = "heat" | "plain" | "tree"
 export type Meter = "blocks" | "bars" | "ticks"
 export type Chart = "line" | "columns"
 -- What one card has of its own instead of the settings.
-export type Look = { meter: string?, chart: string?, color: string? }
+export type Look = { list: string?, meter: string?, chart: string?, color: string? }
 export type Role = "processor" | "memory" | "graphics" | "disks" | "received" | "sent"
 type Palette = { [Role]: UiColor }
 
@@ -57,6 +58,7 @@ local PALETTES: { [string]: Palette? } = {
 }
 
 local palette: Palette = PALETTES.resources :: Palette
+local list: List = "heat"
 local meter: Meter = "blocks"
 local chart: Chart = "line"
 local own: Look = {}
@@ -70,6 +72,7 @@ end
 
 function M.follow()
   palette = PALETTES[tostring(noctalia.getConfig("colors"))] or PALETTES.resources :: Palette
+  list = noctalia.getConfig("list") or "heat"
   meter = noctalia.getConfig("meter") or "blocks"
   chart = noctalia.getConfig("chart") or "line"
   cornerScale = numberSetting("shell.corner_radius_scale", 0, MAX_CORNER_SCALE)
@@ -97,6 +100,10 @@ function M.color(role: Role): UiColor
   end
 
   return palette[role]
+end
+
+function M.list(): List
+  return own.list :: List? or list
 end
 
 function M.meter(): Meter

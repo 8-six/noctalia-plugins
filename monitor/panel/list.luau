@@ -1,151 +1,262 @@
 --!strict
--- The list of processes or apps. A click on a heading orders it, and one on a row picks it.
+-- The rows of processes or apps under their headings, in the three designs.
 
 local appicon = require("./appicon.luau")
+local columns = require("../lib/columns.luau")
 local format = require("../lib/format.luau")
-local meter = require("../ui/meter.luau")
+local gestures = require("./gesture.luau")
+local headings = require("./heading.luau")
 local rows = require("../lib/rows.luau")
 local selections = require("./selection.luau")
+local stack = require("../shared/stack.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local tokens = require("../lib/tokens.luau")
+local views = require("./view.luau")
 
 type Row = rows.Row
-type Column = { id: rows.Column, width: number, justify: "start" | "end" }
+type Column = headings.Column
+type Design = { row: number, icon: number, hasTint: boolean, isTree: boolean }
 -- What the rows have in common.
-type Look = { columns: { Column }, icons: { [string]: string? }, busiest: number }
+type Look = {
+  design: Design,
+  shape: headings.Table,
+  icons: { [string]: string? },
+  width: number, -- of a row
+  height: number,
+  most: { [string]: number }, -- of the rows, for the tint
+}
+type Memo = { signature: string, node: UiNode }
 
 local SPACE = style.SPACE
-local HEAD_HEIGHT, ROW_HEIGHT, EMPTY_HEIGHT = 24, 28, 60
-local PID, USER, THREADS, MEMORY = 56, 72, 60, 76
-local BAR, BAR_HEIGHT, PERCENT = 104, 4, 44
-local CPU_GAP = style.GAP.block
-local ICON, CHEVRON = 18, 12
-local NAME_RESERVE = 60 -- for the icon and the count beside a name
-local BUSY = 0.1
-local PID_LEAST, USER_LEAST = 460, 600 -- widths of a list with room for these columns
-local SMALLEST_SCALE = 0.1 -- the bars compare the rows, and an idle computer keeps them short
+local GAP = style.GAP.mark -- between two cells
+local DESIGNS: { [string]: Design } = {
+  heat = { row = 30, icon = 18, hasTint = true, isTree = false },
+  plain = { row = 36, icon = 22, hasTint = false, isTree = false },
+  tree = { row = 30, icon = 18, hasTint = true, isTree = true },
+}
+local WIDTHS: { [string]: number } = { pid = 72, user = 88, threads = 84, memory = 96, cpu = 108 }
+local NAME_LEAST = 150
+local NAME_RESERVE = 70 -- for the icon and the count beside a name
+local EMPTY_HEIGHT = 60
+local TWIST, TWIST_GLYPH = 24, 14
+local CORNER = 3
+local FAINTEST, STRONGEST = 0.03, 0.36 -- of the tint
+local LEAST_CPU = 0.02 -- the tint compares the rows, and an idle computer keeps them faint
+local SCROLL_MARGIN = 4 -- the host's own, at each side
+local HOVER = 0.12 -- what is seen of the button over a row, which is all that its hover and its focus show
+
+local memos: { [any]: Memo } = setmetatable({}, { __mode = "k" }) :: any -- by selection
 
 local M = {}
 
-local function columnOf(id: rows.Column, width: number, justify: "start" | "end"): Column
-  return { id = id, width = width, justify = justify }
+local function widthOf(id: columns.Id): number
+  return style.text(WIDTHS[id]) + GAP
 end
 
--- The name gets the room that the others leave.
-local function columnsFor(width: number): { Column }
-  local columns: { Column } = {}
+local function shapeOf(self: selections.Selection, width: number): headings.Table
+  local rowWidth = width - 2 * SCROLL_MARGIN - tokens.SCROLL_GUTTER
+  local ids = columns.shown(selections.columnsOf(self))
 
-  if width >= PID_LEAST then
-    table.insert(columns, columnOf("pid", style.text(PID), "start"))
+  -- Only a process has one, and in the tree they are below the apps.
+  if selections.isByApp(self) and self.list ~= "tree" then
+    local index = table.find(ids, "pid" :: columns.Id)
+
+    if index then
+      table.remove(ids, index)
+    end
   end
 
-  if width >= USER_LEAST and not style.isTextLarge() then
-    table.insert(columns, columnOf("user", style.text(USER), "start"))
-    table.insert(columns, columnOf("threads", style.text(THREADS), "end"))
+  if self.drag then
+    ids = self.drag.order
   end
 
-  table.insert(columns, columnOf("memory", style.text(MEMORY), "end"))
-  table.insert(columns, columnOf("cpu", BAR + CPU_GAP + style.text(PERCENT) + SPACE.md, "end"))
+  ids = columns.fitting(ids, widthOf, rowWidth - style.text(NAME_LEAST))
+  local nameWidth = rowWidth
 
-  local room = width - 2 * SPACE.md - tokens.SCROLL_GUTTER
-
-  for _, column in columns do
-    room -= column.width + SPACE.md
+  for _, id in ids do
+    nameWidth -= widthOf(id)
   end
 
-  table.insert(columns, 1, columnOf("name", room, "start"))
+  local x = SCROLL_MARGIN + nameWidth
+  local list: { Column } = {}
 
-  return columns
-end
+  for i, id in ids do
+    list[i] = { id = id, x = x + GAP, width = widthOf(id) - GAP }
+    x += widthOf(id)
+  end
 
-local function heading(self: selections.Selection, column: Column): UiNode
-  local isActive = self.column == column.id
-  local children = {
-    text.quiet(noctalia.tr(`column.{column.id}`), {
-      key = "label",
-      color = if isActive then "on_surface" else nil,
-      fontWeight = if isActive then "semibold" else "normal",
-    }),
+  return {
+    name = { id = "name", x = SCROLL_MARGIN, width = nameWidth },
+    columns = list,
+    width = width,
+    widthOf = widthOf,
   }
+end
 
-  if isActive then
-    local name = if self.isDescending then "chevron-down" else "chevron-up"
-    table.insert(children, ui.glyph({ key = "order", name = name, size = CHEVRON, color = "on_surface" }))
+local function nameCell(self: selections.Selection, row: Row, look: Look): UiNode
+  local width, icon = look.shape.name.width, look.design.icon
+  local children: { UiNode } = {}
+
+  if look.design.isTree then
+    local isOpen = self.open[row.id] and not row.isChild
+    local canExpand = #row.processes > 1
+    table.insert(
+      children,
+      ui.row(
+        { key = "twist", width = TWIST, justify = "center" },
+        if canExpand
+          then {
+            ui.glyph({
+              name = if isOpen then "chevron-down" else "chevron-right",
+              size = TWIST_GLYPH,
+              color = "on_surface_variant",
+            }),
+          }
+          else {}
+      )
+    )
   end
+
+  if row.isChild then
+    table.insert(children, ui.row({ key = "indent", width = icon, height = icon }, {}))
+  else
+    table.insert(children, appicon.draw(look.icons[row.app], icon))
+  end
+
+  local weight: "medium" | "normal" = if row.isChild then "normal" else "medium"
+  local most = width - NAME_RESERVE - (if look.design.isTree then TWIST else 0)
+  table.insert(children, text.value(row.name, { key = "name", fontWeight = weight, maxWidth = most }))
+
+  if #row.processes > 1 then
+    table.insert(children, text.quiet(tostring(#row.processes), { key = "count" }))
+  end
+
+  return ui.row({
+    key = "name",
+    width = width,
+    height = look.height,
+    paddingH = SPACE.sm,
+    gap = SPACE.sm,
+    align = "center",
+  }, children)
+end
+
+local function valueOf(row: Row, id: rows.Column): string
+  if id == "cpu" then
+    return format.percent(row.cpu, 1)
+  elseif id == "memory" then
+    return format.bytes(row.memory)
+  elseif id == "threads" then
+    return tostring(row.threads)
+  elseif id == "pid" then
+    return tostring(row.pid or "")
+  end
+
+  return row.user
+end
+
+local function tintOf(row: Row, id: rows.Column, look: Look): UiColor?
+  if not look.design.hasTint or (id ~= "cpu" and id ~= "memory") then
+    return nil
+  end
+
+  local share = (if id == "cpu" then row.cpu else row.memory) / look.most[id]
+  local color = style.color(if id == "cpu" then "processor" else "memory")
+
+  return string.format("%s/%.3f", color, FAINTEST + (STRONGEST - FAINTEST) * share)
+end
+
+local function cell(row: Row, column: Column, look: Look): UiNode
+  local isMain = column.id == "cpu" or column.id == "memory"
+  local value = valueOf(row, column.id)
+  local options: UiLabelProps = { maxWidth = column.width - 2 * SPACE.sm }
 
   return ui.row({
     key = column.id,
     width = column.width,
-    gap = style.GAP.mark,
+    height = look.height - GAP,
+    paddingH = SPACE.sm,
     align = "center",
-    justify = column.justify,
+    justify = "end",
+    radius = style.softened(CORNER),
+    fill = tintOf(row, column.id, look),
+  }, { if isMain then text.value(value, options) else text.quiet(value, options) })
+end
+
+-- Only a button hears the right click, and it has no children. So it lies over the row, almost invisible.
+local function cover(self: selections.Selection, row: Row, look: Look): UiNode
+  return ui.button({
+    key = "cover",
+    width = look.width,
+    height = look.height,
+    variant = "ghost",
+    controlSize = "sm",
+    opacity = HOVER,
+    tooltip = row.command,
     onClick = function()
-      selections.sortBy(self, column.id)
+      gestures.click(self, row)
     end,
-  }, children)
-end
-
-local function nameCell(row: Row, width: number, icon: string?): UiNode
-  local children = {
-    appicon.draw(icon, ICON),
-    text.value(row.name, { key = "name", maxWidth = width - NAME_RESERVE }),
-  }
-
-  if #row.processes > 1 then
-    table.insert(children, text.quiet(tostring(#row.processes), { key = "count", fontSize = style.TYPE.mini }))
-  end
-
-  return ui.row({ key = "name", width = width, gap = SPACE.sm, align = "center" }, children)
-end
-
-local function processorCell(row: Row, width: number, busiest: number): UiNode
-  local percent = text.value(format.percent(row.cpu, 1), {
-    fontWeight = if row.cpu > BUSY then "semibold" else "normal",
+    onRightClick = function()
+      gestures.perform(self, "right_click", row)
+    end,
   })
-
-  return ui.row({ key = "cpu", width = width, gap = CPU_GAP, align = "center", justify = "end" }, {
-    meter.bar(row.cpu / busiest, style.color("processor"), BAR, BAR_HEIGHT),
-    text.cell(style.text(PERCENT), "end", percent),
-  })
-end
-
-local function cell(row: Row, column: Column, look: Look): UiNode
-  if column.id == "name" then
-    return nameCell(row, column.width, look.icons[row.app])
-  elseif column.id == "cpu" then
-    return processorCell(row, column.width, look.busiest)
-  elseif column.id == "memory" then
-    return text.cell(column.width, column.justify, text.value(format.bytes(row.memory)))
-  elseif column.id == "pid" then
-    return text.cell(column.width, column.justify, text.quiet(tostring(row.pid or "")))
-  elseif column.id == "threads" then
-    return text.cell(column.width, column.justify, text.quiet(tostring(row.threads)))
-  end
-
-  return text.cell(column.width, column.justify, text.quiet(row.user))
 end
 
 local function line(self: selections.Selection, row: Row, look: Look): UiNode
-  local cells: { UiNode } = {}
+  local cells: { UiNode } = { nameCell(self, row, look) }
 
-  for i, column in look.columns do
-    cells[i] = cell(row, column, look)
+  for i, column in look.shape.columns do
+    cells[i + 1] = cell(row, column, look)
   end
 
+  local fill: UiColor? = nil
+
+  if selections.isConfirming(self, row) then
+    fill = "error/0.25"
+  elseif self.picked == row.id then
+    fill = "primary/0.2"
+  end
+
+  local layers = {
+    ui.row({
+      key = "cells",
+      width = look.width,
+      height = look.height,
+      gap = GAP,
+      align = "center",
+      radius = style.radius(style.RADIUS.md),
+      fill = fill,
+    }, cells),
+    cover(self, row, look),
+  }
+
+  if look.design.isTree and #row.processes > 1 then
+    local twist = ui.button({
+      key = "twist",
+      width = TWIST,
+      height = look.height,
+      variant = "ghost",
+      controlSize = "sm",
+      opacity = HOVER,
+      onClick = function()
+        selections.expand(self, row.id, not self.open[row.id])
+      end,
+    })
+    table.insert(layers, stack.at(SPACE.sm, 0, twist))
+  end
+
+  return stack.new(look.width, look.height, layers, row.id)
+end
+
+local function section(key: string, look: Look): UiNode
   return ui.row({
-    key = row.id,
-    height = style.text(ROW_HEIGHT),
-    gap = SPACE.md,
-    paddingH = SPACE.sm,
+    key = `section:{key}`,
+    width = look.width,
+    height = look.height,
+    paddingH = SPACE.md,
     align = "center",
-    radius = style.radius(style.RADIUS.md),
-    fill = if self.picked == row.id then "primary/0.2" else "surface/0",
-    tooltip = row.command,
-    onClick = function()
-      selections.toggle(self, row.id)
-    end,
-  }, cells)
+  }, { text.value(noctalia.tr(key), { fontWeight = "bold" }) })
 end
 
 local function lines(self: selections.Selection, look: Look): { UiNode }
@@ -158,33 +269,94 @@ local function lines(self: selections.Selection, look: Look): { UiNode }
   end
 
   local nodes: { UiNode } = {}
+  local isBackground: boolean? = nil
 
-  for i, row in self.shown do
-    nodes[i] = line(self, row, look)
+  for _, row in self.shown do
+    if look.design.isTree and row.isBackground ~= isBackground then
+      isBackground = row.isBackground
+      table.insert(nodes, section(if isBackground then "list.background" else "apps", look))
+    end
+
+    table.insert(nodes, line(self, row, look))
+  end
+
+  local hidden = #self.all - #self.shown
+
+  if hidden > 0 then
+    local more = text.quiet(noctalia.trp("list.more", hidden))
+    table.insert(
+      nodes,
+      ui.row(
+        { key = "more", width = look.width, height = look.height, paddingH = SPACE.md, align = "center" },
+        { more }
+      )
+    )
   end
 
   return nodes
 end
 
-function M.draw(self: selections.Selection, icons: { [string]: string? }, width: number, height: number): UiNode
-  local look: Look = { columns = columnsFor(width), icons = icons, busiest = SMALLEST_SCALE }
-  local headings: { UiNode } = {}
-  local headHeight = style.text(HEAD_HEIGHT)
-
-  for i, column in look.columns do
-    headings[i] = heading(self, column)
-  end
+local function lookOf(self: selections.Selection, view: views.View, shape: headings.Table): Look
+  local design = DESIGNS[self.list]
+  local look: Look = {
+    design = design,
+    shape = shape,
+    icons = view.icons,
+    width = shape.width - 2 * SCROLL_MARGIN - tokens.SCROLL_GUTTER,
+    height = style.text(design.row),
+    most = { cpu = LEAST_CPU, memory = 1 },
+  }
 
   for _, row in self.shown do
-    look.busiest = math.max(look.busiest, row.cpu)
+    look.most.cpu = math.max(look.most.cpu, row.cpu)
+    look.most.memory = math.max(look.most.memory, row.memory)
   end
 
-  return ui.column({ key = "list", width = width, height = height, clip = true }, {
-    -- The rows start further in, by their own padding and the margin of the scroll.
-    ui.row({ key = "head", height = headHeight, gap = SPACE.md, paddingH = SPACE.md, align = "center" }, headings),
-    ui.box({ key = "line", width = width, height = 1, fill = "outline_variant" }),
-    ui.scroll({ key = "rows", height = height - headHeight - 1, revealKey = self.revealed }, lines(self, look)),
-  })
+  return look
+end
+
+-- The rows stay as they are until something in them changes, so that a drag of a heading stays cheap.
+local function body(
+  self: selections.Selection,
+  view: views.View,
+  shape: headings.Table,
+  height: number,
+  isChanged: boolean
+): UiNode
+  local signature = `{self.revision}:{shape.width}:{height}:{self.list}:{style.color("processor")}`
+  local memo = memos[self]
+
+  if memo and memo.signature == signature and not isChanged then
+    return memo.node
+  end
+
+  local node =
+    ui.scroll({ key = "rows", height = height, revealKey = self.revealed }, lines(self, lookOf(self, view, shape)))
+  memos[self] = { signature = signature, node = node }
+
+  return node
+end
+
+-- `isChanged` is what selections.refresh said.
+function M.draw(self: selections.Selection, view: views.View, width: number, height: number, isChanged: boolean): UiNode
+  local shape, headHeight = shapeOf(self, width), headings.height()
+
+  local layers = {
+    ui.column({ key = "body", width = width, height = height }, {
+      ui.row({ key = "head", width = width, height = headHeight }, {}),
+      ui.box({ key = "line", width = width, height = 1, fill = "outline_variant" }),
+      body(self, view, shape, height - headHeight - 1, isChanged),
+    }),
+  }
+
+  for _, layer in headings.layers(self, shape, height) do
+    table.insert(layers, layer)
+  end
+
+  local node = stack.new(width, height, layers, "list")
+  node.props.clip = true
+
+  return node
 end
 
 return table.freeze(M)

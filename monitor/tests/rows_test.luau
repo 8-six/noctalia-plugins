@@ -52,4 +52,17 @@ check("a filter by app", names(rows.matching(each, "firefox")), { "Web", "firefo
 check("a filter by pid", names(rows.matching(each, "20")), { "foot" })
 check("a filter is not a pattern", names(rows.matching(each, ".")), {})
 
+local function hasWindow(app: string): boolean
+  return app == "foot"
+end
+
+local order: rows.Order = { column = "cpu", isDescending = true }
+local closed = rows.tree(rows.sorted(rows.byApp(processes), "cpu", true), order, {}, hasWindow)
+check("the apps with a window come first", names(closed), { "foot", "firefox" })
+
+local open =
+  rows.tree(rows.sorted(rows.byApp(processes), "cpu", true), order, { firefox = true, foot = true }, hasWindow)
+check("an open app has its processes below it", names(open), { "foot", "firefox", "firefox", "Web" })
+check("an app of one process has nothing to open", { open[1].isChild, open[3].isChild }, { nil, true } :: { any })
+
 testing.finish()

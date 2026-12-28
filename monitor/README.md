@@ -37,14 +37,35 @@ noctalia msg panel-toggle 8-six/monitor:compact
 | Graphs | `graphs` | A graph for each resource and a meter for each core, without processes. |
 | Compact | `compact` | A narrow column with the resources and the five busiest apps. |
 
-In a list of processes:
+### The list of processes
 
-- A click on a heading orders the list, and a second one turns the order around.
+It has three designs: tinted by use, plain, and a tree of apps that open to show their processes. In the tree, an app
+whose icon is not found counts as one in the background.
+
+![The three designs of the list, and the details of a process](docs/list.webp)
+
+- A click on a heading orders the list, and a second one turns the order around. Drag a heading to move its column.
+- The dots at the end of the headings open the design and the columns. Right click them to show or hide a column.
 - **Filter** looks in the name, the PID, the user and the command line, which is also the tooltip of a process.
 - **Apps** adds up the processes of each app.
-- Pick a row with a click or the arrows. **End** asks it to close, and **Force** stops it at once. In an app, both act on all of
-  its processes.
-- Delete does the same as **End** when you press it twice.
+- Click a row to pick it, double click it for its details, and right click it for a menu that also copies the PID or the
+  command. The settings can change what each click does.
+- **End** asks the picked row to close. **Force**, in the details and in the menu, stops it at once. In an app, both act
+  on all the processes that the list counts beside it, which with a filter are only the ones that match.
+
+The panel opens with the keyboard in the filter:
+
+| Key | What it does |
+| --- | --- |
+| Up, Down, Page Up, Page Down, Ctrl+Home, Ctrl+End | Pick a row. |
+| Enter, in the filter | Opens the details of the picked row, or of the first one. |
+| Ctrl+I | Opens the details, and closes them. |
+| Alt+Right, Alt+Left | Expand and collapse an app in the tree. Alt+Left also closes the details. |
+| Delete, Shift+Delete | End and force, when you press them twice. |
+| Ctrl+F | Goes back to the filter. |
+| Ctrl+T | Changes between apps and processes. |
+| Ctrl+S, Ctrl+R | Order by the next column, and turn the order around. |
+| Ctrl+K | Opens the design and the columns, where Tab reaches every button. |
 
 ### Arranging the cards
 
@@ -56,7 +77,7 @@ The button at the right of the header, in every panel but the compact one, shows
   place of those in the settings. The trash removes it, and **+** brings it back.
 - The arrow puts back the usual layout. **Undo**, in the header, takes back that or a removal.
 
-Each panel has its own layout.
+Each panel has its own layout, and its own columns.
 
 ![Arranging the cards, with the pointer over the one of the processor](docs/arrange.webp)
 
@@ -67,6 +88,12 @@ Each panel has its own layout.
 | `interval_seconds` | `int` | `2` | Seconds between samples, from 1 to 10. The graphs keep 120 samples. |
 | `gpu_history` | `bool` | `true` | Samples the GPU with the panel closed too, which the widget needs. Turn it off on a laptop with a second GPU that should sleep. |
 | `layout` | `select` | `focus` | The panel that a click on the bar opens. |
+| `list` | `select` | `heat` | The design of the list: `heat`, `plain` or `tree`. |
+| `list_tab` | `select` | `auto` | What the list opens with: `processes`, `apps`, or `auto` for apps only in the tree. |
+| `click`, `double_click`, `right_click` | `select` | `select`, `details`, `menu` | What they do on a row: `select`, `details`, `expand`, `finish`, `force` or `none`, and `menu` only for the right click. |
+| `enter` | `select` | `details` | The same for Enter in the filter. |
+| `filter_focus` | `bool` | `true` | Opens the panel with the keyboard in the filter. |
+| `shortcuts` | `bool` | `true` | The other keys of the list. |
 | `meter` | `select` | `blocks` | `blocks`, `bars` or `ticks`, also in the `blocks` design of the widget. |
 | `chart` | `select` | `line` | `line` or `columns`. |
 | `colors` | `select` | `resources` | `resources` for one per resource, `single` or `neutral`, also in the widget. |
@@ -77,9 +104,11 @@ Each panel has its own layout.
 
 - A share of the processor is of all its cores together, so one busy core of eight is 12.5%.
 - The list has the first 40 rows of the order you chose. The filter looks in all of them.
+- The graphs in the details of a process start when the panel opens.
+- The shell gives a plugin no middle click, and a heading that can be dragged gets no right click.
 - With the panel closed, the service lists the processes at every fifth sample, so that the panel opens with real numbers.
 - A process of another user does not end, and a notification says so.
 - The list needs a fraction of the 25 ms the shell gives a script: 9 ms for 300 processes and 22 ms for 800, on a server at
   2.3 GHz. Past that, the list stops and the rest goes on.
-- The plugin reads `/proc` and `/sys/block`. It writes only the layout of each panel, in its data
-  folder, and does not use the network.
+- The plugin reads `/proc` and `/sys/block`. It writes only the layout and the columns of each panel,
+  in its data folder, and does not use the network.

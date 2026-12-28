@@ -24,7 +24,6 @@
   "load": "load {value}",
   "filter": "Filter",
   "none": "Nothing matches the filter",
-  "totals": "{processes} processes, {threads} threads",
   "column": {
     "name": "Name",
     "pid": "PID",
@@ -36,10 +35,11 @@
   "finish": {
     "ask": "End",
     "ask_hint": "Asks it to close (SIGTERM)",
-    "again": "Press Delete again to end it",
+    "again": "Press it again to end it",
     "force": "Force",
     "force_hint": "Stops it at once, losing what was not saved (SIGKILL)",
-    "failed": "Could not end {name}. It may belong to another user."
+    "failed": "Could not end {name}. It may belong to another user.",
+    "confirm": "Confirm"
   },
   "settings": {
     "interval_seconds": {
@@ -96,6 +96,53 @@
     "show_disks": {
       "label": "Show the disks",
       "description": "In the panel."
+    },
+    "list": {
+      "label": "List of processes",
+      "description": "Its columns are set up in the panel.",
+      "heat": "Tinted by use",
+      "plain": "Plain",
+      "tree": "Tree of apps"
+    },
+    "list_tab": {
+      "label": "Opens with",
+      "description": "What the list has when the panel opens for the first time.",
+      "auto": "Apps in the tree, processes in the others",
+      "processes": "Processes",
+      "apps": "Apps"
+    },
+    "click": {
+      "label": "Click",
+      "description": "On a row of the list."
+    },
+    "double_click": {
+      "label": "Double click",
+      "description": "On a row of the list."
+    },
+    "right_click": {
+      "label": "Right click",
+      "description": "On a row of the list."
+    },
+    "enter": {
+      "label": "Enter",
+      "description": "In the filter: on the picked row, or on the first one."
+    },
+    "action": {
+      "menu": "Open the menu",
+      "select": "Pick the row",
+      "details": "Open the details",
+      "expand": "Expand the app, in the tree",
+      "finish": "End, with a confirmation",
+      "force": "Force, with a confirmation",
+      "none": "Nothing"
+    },
+    "filter_focus": {
+      "label": "Start in the filter",
+      "description": "The panel opens ready to type."
+    },
+    "shortcuts": {
+      "label": "Keyboard shortcuts",
+      "description": "Of the list. The README has all of them."
     }
   },
   "cores": "Cores",
@@ -124,6 +171,26 @@
     "primary": "Primary",
     "secondary": "Secondary",
     "tertiary": "Tertiary",
-    "on_surface": "Neutral"
+    "on_surface": "Neutral",
+    "list": "List"
+  },
+  "list": {
+    "details": "Details",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "copy_pid": "Copy PID",
+    "copy_command": "Copy command",
+    "command": "Command",
+    "background": "In the background",
+    "columns": "Columns",
+    "columns_hint": "Set up the list. Right click: show or hide columns",
+    "usual": "Back to the usual columns",
+    "setup": "Set up the list",
+    "left": "Move left",
+    "right": "Move right",
+    "more": {
+      "one": "{count} more. The filter finds it.",
+      "other": "{count} more. The filter finds them."
+    }
   }
 }

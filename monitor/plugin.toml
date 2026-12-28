@@ -2,7 +2,7 @@
 # end processes.
 id = "8-six/monitor"
 name = "Monitor"
-version = "0.3.0"
+version = "0.4.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -39,6 +39,105 @@ options = [
   { value = "graphs", label_key = "settings.layout.graphs" },
   { value = "compact", label_key = "settings.layout.compact" },
 ]
+
+[[setting]]
+key = "list"
+type = "select"
+label_key = "settings.list.label"
+description_key = "settings.list.description"
+default = "heat"
+options = [
+  { value = "heat", label_key = "settings.list.heat" },
+  { value = "plain", label_key = "settings.list.plain" },
+  { value = "tree", label_key = "settings.list.tree" },
+]
+
+[[setting]]
+key = "list_tab"
+type = "select"
+label_key = "settings.list_tab.label"
+description_key = "settings.list_tab.description"
+default = "auto"
+options = [
+  { value = "auto", label_key = "settings.list_tab.auto" },
+  { value = "processes", label_key = "settings.list_tab.processes" },
+  { value = "apps", label_key = "settings.list_tab.apps" },
+]
+
+[[setting]]
+key = "click"
+type = "select"
+label_key = "settings.click.label"
+description_key = "settings.click.description"
+default = "select"
+options = [
+  { value = "select", label_key = "settings.action.select" },
+  { value = "details", label_key = "settings.action.details" },
+  { value = "expand", label_key = "settings.action.expand" },
+  { value = "finish", label_key = "settings.action.finish" },
+  { value = "force", label_key = "settings.action.force" },
+  { value = "none", label_key = "settings.action.none" },
+]
+
+[[setting]]
+key = "double_click"
+type = "select"
+label_key = "settings.double_click.label"
+description_key = "settings.double_click.description"
+default = "details"
+options = [
+  { value = "select", label_key = "settings.action.select" },
+  { value = "details", label_key = "settings.action.details" },
+  { value = "expand", label_key = "settings.action.expand" },
+  { value = "finish", label_key = "settings.action.finish" },
+  { value = "force", label_key = "settings.action.force" },
+  { value = "none", label_key = "settings.action.none" },
+]
+
+[[setting]]
+key = "right_click"
+type = "select"
+label_key = "settings.right_click.label"
+description_key = "settings.right_click.description"
+default = "menu"
+options = [
+  { value = "menu", label_key = "settings.action.menu" },
+  { value = "select", label_key = "settings.action.select" },
+  { value = "details", label_key = "settings.action.details" },
+  { value = "expand", label_key = "settings.action.expand" },
+  { value = "finish", label_key = "settings.action.finish" },
+  { value = "force", label_key = "settings.action.force" },
+  { value = "none", label_key = "settings.action.none" },
+]
+
+[[setting]]
+key = "enter"
+type = "select"
+label_key = "settings.enter.label"
+description_key = "settings.enter.description"
+default = "details"
+options = [
+  { value = "select", label_key = "settings.action.select" },
+  { value = "details", label_key = "settings.action.details" },
+  { value = "expand", label_key = "settings.action.expand" },
+  { value = "finish", label_key = "settings.action.finish" },
+  { value = "force", label_key = "settings.action.force" },
+  { value = "none", label_key = "settings.action.none" },
+]
+
+[[setting]]
+key = "filter_focus"
+type = "bool"
+label_key = "settings.filter_focus.label"
+description_key = "settings.filter_focus.description"
+default = true
+
+[[setting]]
+key = "shortcuts"
+type = "bool"
+label_key = "settings.shortcuts.label"
+description_key = "settings.shortcuts.description"
+default = true
 
 [[setting]]
 key = "meter"
@@ -125,7 +224,24 @@ max_height = 4000
 placement = "attached"
 position = "auto"
 open_near_click = true
-capture_keys = ["Up", "Down", "Delete"]
+capture_keys = [
+  "Up",
+  "Down",
+  "Page_Up",
+  "Page_Down",
+  "ctrl+Home",
+  "ctrl+End",
+  "alt+Left",
+  "alt+Right",
+  "Delete",
+  "shift+Delete",
+  "ctrl+f",
+  "ctrl+i",
+  "ctrl+k",
+  "ctrl+r",
+  "ctrl+s",
+  "ctrl+t",
+]
 
 [[panel]]
 id = "focus"
@@ -136,7 +252,24 @@ max_height = 4000
 placement = "attached"
 position = "auto"
 open_near_click = true
-capture_keys = ["Up", "Down", "Delete"]
+capture_keys = [
+  "Up",
+  "Down",
+  "Page_Up",
+  "Page_Down",
+  "ctrl+Home",
+  "ctrl+End",
+  "alt+Left",
+  "alt+Right",
+  "Delete",
+  "shift+Delete",
+  "ctrl+f",
+  "ctrl+i",
+  "ctrl+k",
+  "ctrl+r",
+  "ctrl+s",
+  "ctrl+t",
+]
 
 [[panel]]
 id = "graphs"

@@ -7,7 +7,10 @@ local bento = require("../shared/bento.luau")
 local board = require("../shared/board.luau")
 local cards = require("./cards.luau")
 local format = require("../lib/format.luau")
+local headings = require("./heading.luau")
+local keyboard = require("./keyboard.luau")
 local layout = require("./layout.luau")
+local menu = require("./menu.luau")
 local motion = require("../shared/motion.luau")
 local screen = require("../shared/screen.luau")
 local selections = require("./selection.luau")
@@ -39,6 +42,7 @@ export type Dashboard = {
 }
 
 local NOTICE_MS = 10000
+local LIST = "processes" -- the card that `selection` belongs to
 local PADDING = 2 * tokens.PANEL_PADDING -- the host's own, above and below
 
 local M = {}
@@ -59,6 +63,7 @@ end
 
 local function save(self: Dashboard, arrangement: Arrangement)
   self.arrangement = arrangement
+  self.selection.columns = arrangement.columns
 
   if not arrangements.save(self.app.id, arrangement) then
     say(self, "arrange.failed", true)
@@ -111,7 +116,11 @@ local function show(self: Dashboard, id: string)
 end
 
 local function reset(self: Dashboard)
-  change(self, "arrange.reset_done", { hidden = {}, looks = self.arrangement.looks })
+  change(
+    self,
+    "arrange.reset_done",
+    { hidden = {}, looks = self.arrangement.looks, columns = self.arrangement.columns }
+  )
 end
 
 local function choose(self: Dashboard, id: string, name: string, value: string?)
@@ -283,10 +292,20 @@ local function setupCard(self: Dashboard, view: views.View): UiNode
     rows = place.h,
   })
 
+  local more: { UiNode } = {}
+
+  if id == LIST then
+    local selection = self.selection
+    more[1] = setup.columns(selections.columnsOf(selection), selection.columns == nil, function(choice)
+      selections.saveColumns(selection, choice)
+    end)
+  end
+
   return setup.card(
     cards.choices(self.design, id),
     self.arrangement.looks[id] or {},
     preview,
+    more,
     self.design.width,
     function(name, value)
       choose(self, id, name, value)
@@ -341,8 +360,23 @@ function M.new(id: string, designOf: (selection: selections.Selection) -> cards.
     invalidate(self)
   end
 
-  local selection = selections.new(onChange)
   local animator = motion.new()
+  local arrangement = arrangements.load(id)
+  local selection = selections.new({
+    animator = animator,
+    onChange = onChange,
+    onColumns = function(choice)
+      local changed = table.clone(self.arrangement)
+      changed.columns = choice
+      save(self, changed)
+    end,
+    onSetup = function()
+      local isOpen = self.screen == "card" and self.editing == LIST
+      self.screen, self.editing = if isOpen then "home" else "card", LIST
+      onChange()
+    end,
+  })
+  selection.columns = arrangement.columns
 
   local created: Dashboard = {
     app = apps.new(id, function(view)
@@ -359,7 +393,7 @@ function M.new(id: string, designOf: (selection: selections.Selection) -> cards.
       onSaved()
     end),
     animator = animator,
-    arrangement = arrangements.load(id),
+    arrangement = arrangement,
     screen = "home",
     editing = "",
     revision = 0,
@@ -392,6 +426,10 @@ end
 function M.frame(self: Dashboard, deltaMs: number)
   local hasMoved = motion.tick(self.animator, deltaMs)
 
+  if motion.isActiveFor(self.animator, headings.SPRING) then
+    self.revision += 1
+  end
+
   if self.app.isDirty or hasMoved then
     apps.draw(self.app)
   end
@@ -402,9 +440,18 @@ function M.frame(self: Dashboard, deltaMs: number)
 end
 
 function M.onKey(self: Dashboard, chord: string)
-  if self.screen == "home" and not self.board.isArranging and not self.arrangement.hidden.processes then
-    selections.onKey(self.selection, chord)
+  local isSettingUp = self.screen == "card" and self.editing == LIST
+
+  if self.board.isArranging or self.arrangement.hidden[LIST] or (self.screen ~= "home" and not isSettingUp) then
+    return
   end
+
+  keyboard.press(self.selection, chord)
+end
+
+-- What was chosen in a menu of the list.
+function M.onMenu(self: Dashboard, action: string, context: string)
+  menu.choose(self.selection, action, context)
 end
 
 return table.freeze(M)
