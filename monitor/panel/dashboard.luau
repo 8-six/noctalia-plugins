@@ -181,7 +181,6 @@ local function lookOf(): board.Look
     gap = layout.GAP,
     row = (tile.height() + layout.GAP) / cards.TILE_ROWS,
     corner = style.radius(tokens.RADIUS.xl),
-    slotCorner = style.radius(tokens.RADIUS.md),
   }
 end
 

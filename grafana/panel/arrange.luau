@@ -39,7 +39,6 @@ local function lookOf(self: Panel): board.Look
     gap = self.look.gap,
     row = (summary.tileHeight(self) + self.look.gap) / TILE_ROWS,
     corner = style.radius(self.look.corner),
-    slotCorner = style.radius(style.RADIUS.md),
   }
 end
 

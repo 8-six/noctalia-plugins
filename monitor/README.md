@@ -52,8 +52,8 @@ The button at the right of the header, in every panel but the compact one, shows
 
 - Drag a card to move it, or its lower right corner to change its size. The others make room, and the panel grows with
   them until it is as tall as the screen allows.
-- Point at a card for its two buttons. The gear gives it a graph, meter and color of its own, in place of those in the
-  settings. The trash removes it, and **+** brings it back.
+- Point at a card for the two buttons in the middle of it. The gear gives it a graph, meter and color of its own, in
+  place of those in the settings. The trash removes it, and **+** brings it back.
 - The arrow puts back the usual layout. **Undo**, in the header, takes back that or a removal.
 
 Each panel has its own layout.

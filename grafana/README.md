@@ -41,8 +41,9 @@ noctalia msg panel-toggle 8-six/grafana:expanded
      lines, columns, stat, gauge, bars, donut or table.
 3. **Arrange** with the button in the header. On a grid of 12 columns, drag a card to move it, or its lower right corner to
    change its size: the others make room, and the panel grows with them until it is as tall as the screen allows. Point at
-   a card for its gear and its trash, and **Undo** appears in the header. The arrow puts back the usual layout. The compact
-   panel has no grid. Until you arrange them, the right and the lower edge of a card change its size too.
+   a card for its gear and its trash, which show in the middle of it. After a removal, **Undo** appears in the header. The
+   arrow puts back the usual layout. The compact panel has no grid. Until you arrange them, the right and the lower edge of
+   a card change its size too.
 4. **Set up the panel** with the gear: the number of columns, the large panel, the connections and the settings below.
 
 The panel is as tall as its cards, and `panel_height` sets what happens at the edge of the screen.

@@ -2,11 +2,11 @@
 -- Cards on a free grid: each is dragged to a cell, resized by its corner, and has buttons of its own while arranging.
 
 local bento = require("./bento.luau")
+local grid = require("./grid.luau")
 local hovers = require("./hover.luau")
 local motion = require("./motion.luau")
 local planedrag = require("./planedrag.luau")
 local stack = require("./stack.luau")
-local veil = require("./veil.luau")
 
 export type Tool = { key: string, glyph: string, tooltip: string, run: () -> () }
 
@@ -22,7 +22,6 @@ export type Look = {
   gap: number,
   row: number, -- pixels of a row, with its gap
   corner: number, -- of a card, after the shell's corner scale
-  slotCorner: number,
 }
 
 -- A card being dragged to another cell, or resized by its corner.
@@ -60,16 +59,13 @@ export type Plan = {
   height: number,
 }
 
-type Rect = { x: number, y: number, width: number, height: number }
-
 local SPARE_ROWS = 2 -- free below the cards, which is how much one drag can make the panel grow
 local GRIP, GRIP_REACH = 12, 24
 local GRIP_INSET = 8
-local TOOL, TOOL_GLYPH, TOOL_GAP, TOOL_INSET = 28, 15, 8, 8
-local CURVE = 0.3 -- of the radius of a corner, that a square one needs to stay inside of it
+local TOOL, TOOL_GLYPH, TOOL_GAP = 32, 16, 8
+local FADED = 0.12 -- what is left of a card under its buttons
 local VISIBLE = 0.01
 local HELD_OPACITY = 0.92
-local SLOT_FILL = "on_surface/0.05"
 
 local M = {}
 
@@ -147,7 +143,7 @@ function M.plan(
   }
 end
 
-local function rectOf(plan: Plan, place: bento.Place): Rect
+local function rectOf(plan: Plan, place: bento.Place): grid.Rect
   return {
     x = place.x * plan.unit,
     y = place.y * plan.look.row,
@@ -270,7 +266,7 @@ local function heldBy(self: Board, id: string): Holding?
 end
 
 -- Where the card is drawn: under the pointer while it is held, and on its way to its cell otherwise.
-local function shownRect(self: Board, plan: Plan, id: string): Rect
+local function shownRect(self: Board, plan: Plan, id: string): grid.Rect
   local animator, holding = self.animator, heldBy(self, id)
   local rect = rectOf(plan, plan.places[id])
 
@@ -290,32 +286,19 @@ local function shownRect(self: Board, plan: Plan, id: string): Rect
   return rect
 end
 
--- One box per free cell. Those under a card would only shine through it.
-local function slots(plan: Plan, layers: { UiNode })
-  local isTaken: { [number]: boolean? } = {}
+local function slots(self: Board, plan: Plan): UiNode
+  local holding = self.holding
 
-  for _, place in plan.places do
-    for y = place.y, place.y + place.h - 1 do
-      for x = place.x, place.x + place.w - 1 do
-        isTaken[y * bento.COLUMNS + x] = true
-      end
-    end
-  end
-
-  for cell = 0, plan.rows * bento.COLUMNS - 1 do
-    if isTaken[cell] then
-      continue
-    end
-
-    local slot = ui.box({
-      key = `slot{cell}`,
-      width = plan.unit - plan.look.gap,
-      height = plan.look.row - plan.look.gap,
-      radius = plan.look.slotCorner,
-      fill = SLOT_FILL,
-    })
-    table.insert(layers, stack.at(cell % bento.COLUMNS * plan.unit, cell // bento.COLUMNS * plan.look.row, slot))
-  end
+  return grid.draw({
+    places = plan.places,
+    rows = plan.rows,
+    unit = plan.unit,
+    row = plan.look.row,
+    gap = plan.look.gap,
+    width = plan.width,
+    height = plan.height,
+    target = if holding and not holding.isSaving then rectOf(plan, holding.draft[holding.id]) else nil,
+  })
 end
 
 local function target(self: Board, plan: Plan, layers: { UiNode })
@@ -349,8 +332,28 @@ local function hearing(self: Board, id: string): (string, string) -> ()
   end
 end
 
--- Over the card, so that they take nothing from it.
-local function toolRow(self: Board, item: Item, width: number, opacity: number): UiNode
+local function toolsOpacity(self: Board, id: string): number
+  return if self.isArranging and self.holding == nil then hovers.opacity(self.hover, id) else 0
+end
+
+-- The card itself stays when its content fades.
+local function backdrop(plan: Plan, id: string, rect: grid.Rect, opacity: number): UiNode
+  local box = ui.box({
+    key = `backdrop:{id}`,
+    width = rect.width,
+    height = rect.height,
+    radius = plan.look.corner,
+    fill = "surface_container",
+    border = "outline_variant",
+    borderWidth = 1,
+    opacity = opacity,
+  })
+
+  return stack.at(rect.x, rect.y, box)
+end
+
+-- In the middle of the card, whose content fades meanwhile.
+local function toolRow(self: Board, item: Item, shown: grid.Rect): UiNode
   local buttons: { UiNode } = {}
 
   for i, tool in item.tools do
@@ -367,23 +370,36 @@ local function toolRow(self: Board, item: Item, width: number, opacity: number):
     })
   end
 
-  return ui.row({
+  local width = #item.tools * (TOOL + TOOL_GAP) - TOOL_GAP
+  local row = ui.row({
     key = `tools:{item.id}`,
     width = width,
     height = TOOL,
     gap = TOOL_GAP,
     onHover = hearing(self, item.id),
-    opacity = opacity,
+    opacity = toolsOpacity(self, item.id),
   }, buttons)
+
+  return stack.at(shown.x + (shown.width - width) / 2, shown.y + (shown.height - TOOL) / 2, row)
+end
+
+local function grip(id: string, shown: grid.Rect, isHeld: boolean): UiNode
+  local color = if isHeld then "primary" else "on_surface_variant"
+  local mark = ui.row({ key = `mark:{id}`, width = GRIP, height = GRIP }, {
+    ui.glyph({ name = "arrows-diagonal-2", size = GRIP, color = color }),
+  })
+  local inset = GRIP + GRIP_INSET
+
+  return stack.at(shown.x + shown.width - inset, shown.y + shown.height - inset, mark)
 end
 
 -- What lies over a card while arranging. The areas stay where the drag began, or the pointer would lose them.
-local function handles(self: Board, plan: Plan, item: Item, shown: Rect, layers: { UiNode })
+local function handles(self: Board, plan: Plan, item: Item, shown: grid.Rect, layers: { UiNode })
   local id, holding = item.id, heldBy(self, item.id)
   local rect = rectOf(plan, if holding then holding.base[id] else plan.places[id])
 
   local function area(key: string, x: number, y: number, width: number, height: number, isResizing: boolean): UiNode
-    local node = planedrag.area({
+    return planedrag.area({
       key = `{key}:{id}`,
       x = x,
       y = y,
@@ -397,36 +413,11 @@ local function handles(self: Board, plan: Plan, item: Item, shown: Rect, layers:
         release(self)
       end,
     })
-
-    return node
-  end
-
-  local opacity = if holding then 0 else hovers.opacity(self.hover, id)
-  local toolsWidth = #item.tools * (TOOL + TOOL_GAP) - TOOL_GAP
-  local toolsX, toolsY = shown.x + shown.width - TOOL_INSET - toolsWidth, shown.y + TOOL_INSET
-
-  if opacity > VISIBLE then
-    -- Under the area that drags, which it would cover.
-    local margin = math.min(math.ceil(plan.look.corner * CURVE), TOOL_INSET)
-    local node = veil.draw({
-      key = `veil:{id}`,
-      width = 2 * TOOL_INSET + toolsWidth - margin,
-      height = TOOL_INSET + TOOL - margin,
-      opacity = opacity,
-    })
-    table.insert(layers, stack.at(toolsX - TOOL_INSET - veil.ACROSS, shown.y + margin, node))
   end
 
   -- Whatever lies over the catcher would keep the pointer from it.
-  local isResizing = holding ~= nil and holding.isResizing
-
-  if holding == nil or isResizing then
-    local color = if isResizing then "primary" else "on_surface_variant"
-    local mark = ui.row({ key = `mark:{id}`, width = GRIP, height = GRIP }, {
-      ui.glyph({ name = "arrows-diagonal-2", size = GRIP, color = color }),
-    })
-    local inset = GRIP + GRIP_INSET
-    table.insert(layers, stack.at(shown.x + shown.width - inset, shown.y + shown.height - inset, mark))
+  if holding == nil or holding.isResizing then
+    table.insert(layers, grip(id, shown, holding ~= nil))
   end
 
   local isIn, rim = hovers.isIn(self.hover, id) or holding ~= nil, hovers.RIM
@@ -445,18 +436,18 @@ local function handles(self: Board, plan: Plan, item: Item, shown: Rect, layers:
     table.insert(layers, stack.at(right, bottom, area("size", right, bottom, GRIP_REACH, GRIP_REACH, true)))
   end
 
-  if opacity > VISIBLE then
-    table.insert(layers, stack.at(toolsX, toolsY, toolRow(self, item, toolsWidth, opacity)))
+  if toolsOpacity(self, id) > VISIBLE then
+    table.insert(layers, toolRow(self, item, shown))
   end
 end
 
 function M.draw(self: Board, plan: Plan): UiNode
   local layers: { UiNode } = {}
   local held: UiNode? = nil
-  local rects: { [string]: Rect } = {}
+  local rects: { [string]: grid.Rect } = {}
 
   if self.isArranging then
-    slots(plan, layers)
+    table.insert(layers, slots(self, plan))
     target(self, plan, layers)
   end
 
@@ -467,7 +458,12 @@ function M.draw(self: Board, plan: Plan): UiNode
       item.draw(rect.width, rect.height, plan.places[item.id].h),
     })
     stack.at(rect.x, rect.y, node)
-    node.props.opacity = 1
+    local opacity = toolsOpacity(self, item.id)
+    node.props.opacity = 1 - (1 - FADED) * opacity
+
+    if opacity > VISIBLE then
+      table.insert(layers, backdrop(plan, item.id, rect, opacity))
+    end
 
     if heldBy(self, item.id) then
       node.props.opacity = HELD_OPACITY
