@@ -33,8 +33,8 @@ noctalia msg panel-toggle 8-six/headphones:panel
 ```
 
 - **Equalizer** has the presets and a curve with a point for each band. Moving one starts your own curve.
-- **LDAC**, **Two devices** and **Spatial sound** restart the headphones, so the panel asks first. LDAC and two devices do
-  not work together.
+- **LDAC**, **Two devices** and **Spatial sound** restart the headphones, so the panel asks first. LDAC and two devices
+  do not work together.
 - **Buttons**, or **Touches** on the earbuds, sets what each one does.
 - **Settings** has the balance, the voice prompts, the timers and the diagnostics to copy into a report.
 - The button with a phone releases the controls, since the headphones answer to one app at a time. The sound stays. They
@@ -67,5 +67,5 @@ noctalia msg plugin 8-six/headphones:service all resume
 - The headphones do not say the curve of a preset, so the points rest at zero while one is on.
 - The service runs `headphonesd run` while the plugin is on, and `headphonesd send` for each change. They only use
   Bluetooth, through the system D-Bus, and save nothing.
-- `install.sh` runs when you press **Install**, and again when an update of the plugin changes the source. The program is
-  in the data directory of the plugin. When that fails, the one that is there goes on.
+- `install.sh` runs when you press **Install**, and again when an update of the plugin changes the source. The program
+  is in the data directory of the plugin. When that fails, the one that is there goes on.
