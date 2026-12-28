@@ -98,6 +98,8 @@
     "ready_detail": "The update is installed and starts with the next restart.",
     "failed_detail": "This version was not changed. Open the panel to try again.",
     "restart_failed": "The computer could not restart",
+    "cancel_failed": "The update could not be cancelled",
+    "schedule_failed": "The automatic updates could not be changed",
     "keep_failed": "This version could not be kept"
   },
   "settings": {
@@ -181,6 +183,7 @@
     "image": "System image"
   },
   "updates": {
+    "checking": "Looking for updates",
     "title": "Updates",
     "none": "Everything is up to date",
     "count": {

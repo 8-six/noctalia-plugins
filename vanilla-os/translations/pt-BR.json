@@ -98,6 +98,8 @@
     "ready_detail": "A atualização está instalada e começa a valer ao reiniciar.",
     "failed_detail": "Esta versão não foi alterada. Abra o painel para tentar de novo.",
     "restart_failed": "Não foi possível reiniciar o computador",
+    "cancel_failed": "Não foi possível cancelar a atualização",
+    "schedule_failed": "Não foi possível mudar as atualizações automáticas",
     "keep_failed": "Não foi possível manter esta versão"
   },
   "settings": {
@@ -181,6 +183,7 @@
     "image": "Imagem do sistema"
   },
   "updates": {
+    "checking": "Procurando atualizações",
     "title": "Atualizações",
     "none": "Tudo atualizado",
     "count": {

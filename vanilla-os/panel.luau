@@ -8,6 +8,7 @@ local client = require("./lib/client.luau")
 local details = require("./panel/details.luau")
 local header = require("./panel/header.luau")
 local keys = require("./lib/keys.luau")
+local lit = require("./shared/lit.luau")
 local motion = require("./panel/motion.luau")
 local rooms = require("./panel/room.luau")
 local schedule = require("./panel/schedule.luau")
@@ -225,6 +226,7 @@ function onOpen()
   isOpen, isInDetails, choices, confirmation, state = true, false, {}, nil, motion.new()
   noctalia.state.set(keys.PANEL_OPEN, true)
   style.follow()
+  lit.clear()
   draw()
   takeRequest(noctalia.state.get(keys.PANEL_VIEW))
 end
@@ -258,6 +260,7 @@ function update()
   end
 end
 
+lit.start(draw)
 noctalia.state.watch(keys.SNAPSHOT, draw)
 noctalia.state.watch(keys.APPS, draw)
 noctalia.state.watch(keys.CONTAINER, draw)

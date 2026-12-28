@@ -4,6 +4,7 @@
 local container = require("../lib/container.luau")
 local flatpak = require("../lib/flatpak.luau")
 local label = require("../ui/label.luau")
+local lit = require("../shared/lit.luau")
 local motion = require("./motion.luau")
 local selection = require("../lib/selection.luau")
 local snapshot = require("../lib/snapshot.luau")
@@ -152,10 +153,11 @@ local function draw(
     table.insert(children, label.quiet(row.value, { key = "value", color = row.valueColor }))
   end
 
-  return ui.row({
+  local node = ui.row({
     key = row.id,
     width = width,
     height = ROW,
+    radius = style.softened(BOX_RADIUS),
     gap = GAP.block,
     align = "center",
     tooltip = row.tooltip,
@@ -165,6 +167,8 @@ local function draw(
       end
       else nil,
   }, children)
+
+  return if row.canCheck then lit.on(row.id, node) else node
 end
 
 function M.count(data: Data): number

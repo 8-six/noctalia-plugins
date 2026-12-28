@@ -4,6 +4,7 @@
 local checklist = require("./checklist.luau")
 local flatpak = require("../lib/flatpak.luau")
 local label = require("../ui/label.luau")
+local lit = require("../shared/lit.luau")
 local motion = require("./motion.luau")
 local selection = require("../lib/selection.luau")
 local snapshot = require("../lib/snapshot.luau")
@@ -17,8 +18,9 @@ export type Handlers = {
 }
 
 -- What the card is about when it lists no update.
-local RESTING: { [snapshot.Phase]: string? } =
-  { current = "updates.none", unknown = "phase.unknown", unsupported = "updates.none" }
+local RESTING: { [snapshot.Phase]: string? } = { current = "updates.none", unknown = "phase.unknown" }
+
+local LINK_RADIUS = 5
 
 local M = {}
 
@@ -34,15 +36,24 @@ local function heading(data: checklist.Data): string
 
   local hasCheckFailed = data.current.hasCheckFailed or (data.apps ~= nil and data.apps.hasCheckFailed)
 
-  return noctalia.tr(if hasCheckFailed then "updates.title" else RESTING[phase] or "updates.title")
+  -- The apps have a check of their own, and until it answers nobody knows whether all is up to date.
+  if data.apps and data.apps.isChecking then
+    return noctalia.tr("updates.checking")
+  elseif hasCheckFailed or (data.apps ~= nil and not data.apps.hasChecked) then
+    return noctalia.tr("updates.title")
+  end
+
+  return noctalia.tr(RESTING[phase] or "updates.title")
 end
 
 -- Checks all, or none when all are.
 local function all(ids: { string }, choices: selection.Choices, choose: ({ string }, boolean) -> ()): UiNode
   local isAll = #selection.checked(ids, choices) == #ids
 
-  return ui.row({
+  local node = ui.row({
     key = "all",
+    paddingH = style.GAP.icon,
+    radius = style.softened(LINK_RADIUS),
     onClick = function()
       choose(ids, not isAll)
     end,
@@ -52,6 +63,8 @@ local function all(ids: { string }, choices: selection.Choices, choose: ({ strin
       color = style.color("primary"),
     }),
   })
+
+  return lit.on("all", node)
 end
 
 -- What went wrong with the apps, which have no line of their own to say it.

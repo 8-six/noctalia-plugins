@@ -34,6 +34,7 @@ local HOUR_MS = 3600000
 local RETRY_MS = 900000
 local SECOND_MS = 1000
 local COMMAND_TIMEOUT_MS = 60000
+local DISMISSED = 126 -- of pkexec
 local UPDATE, ROLLBACK, SCHEDULE = "update", "rollback", "schedule"
 
 local M = {}
@@ -176,6 +177,13 @@ function M.check(app: App)
   M.publish(app)
 end
 
+-- Whoever closed the question about the password knows why nothing happened.
+local function tellFailure(key: string, exitCode: number, output: string)
+  if exitCode ~= DISMISSED then
+    noctalia.notifyError(noctalia.tr(key), abroot.failure(output))
+  end
+end
+
 -- `--unblock` lifts the block that an earlier `--cancel` leaves.
 function M.update(app: App)
   if not can(app, "update") then
@@ -197,10 +205,11 @@ function M.cancel(app: App)
   noctalia.runAsync(abrootCommand("upgrade", "--cancel"), function(result)
     if result.exitCode ~= 0 then
       noctalia.log(`vanilla-os: cannot cancel: {abroot.failure(result.stdout) or result.exitCode}`)
+      tellFailure("notify.cancel_failed", result.exitCode, result.stdout)
     end
 
     M.tick(app)
-  end)
+  end, COMMAND_TIMEOUT_MS)
 end
 
 function M.keep(app: App)
@@ -276,7 +285,7 @@ local function takeResults(app: App)
 
     if rollback.exitCode ~= 0 then
       noctalia.log(`vanilla-os: the rollback failed: {abroot.failure(rollback.output)}`)
-      noctalia.notifyError(noctalia.tr("notify.keep_failed"), abroot.failure(rollback.output))
+      tellFailure("notify.keep_failed", rollback.exitCode, rollback.output)
     end
 
     readPrevious(app)
@@ -284,6 +293,11 @@ local function takeResults(app: App)
 
   if schedule then
     app.savingSchedule = nil
+
+    if schedule.exitCode ~= 0 then
+      noctalia.log(`vanilla-os: the schedule was not saved ({schedule.exitCode})`)
+      tellFailure("notify.schedule_failed", schedule.exitCode, schedule.output)
+    end
   end
 end
 
