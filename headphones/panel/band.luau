@@ -3,58 +3,38 @@
 
 local battery = require("../lib/battery.luau")
 local headset = require("../lib/headset.luau")
+local label = require("../ui/label.luau")
+local meter = require("../ui/meter.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 
-local SPACE, TYPE = style.SPACE, style.TYPE
-local TRACK = SPACE.xs
+local GAP = style.GAP
+local BLOCK_PITCH, BLOCK_HEIGHT = 9, 10
+local CHARGING = 14
 local FULL = 100
 
 local M = {}
 
 local function cell(side: string, current: headset.Battery, width: number, limit: number): UiNode
-  local color = if battery.isLow(current, limit) then "error" else "primary"
-  local name = {
-    ui.label({
-      key = "name",
-      text = noctalia.tr(`battery.{side}`),
-      fontSize = TYPE.caption,
-      color = "on_surface_variant",
-      maxLines = 1,
+  local color = if battery.isLow(current, limit) then "error" else style.color(side)
+  local words = {
+    label.value(noctalia.tr(`battery.{side}`), { key = "name", fontWeight = "medium" }),
+    ui.spacer({ key = "room", flexGrow = 1 }),
+    label.value(text.percent(current.level), {
+      key = "level",
+      fontWeight = "semibold",
+      color = if color == "error" then color else nil,
     }),
-    ui.box({ key = "room", flexGrow = 1 }),
   }
-  local level = ui.label({
-    key = "level",
-    text = text.percent(current.level),
-    fontSize = TYPE.title,
-    fontWeight = "semibold",
-    color = if color == "error" then color else nil,
-  })
 
   if current.charging then
-    table.insert(name, 2, ui.glyph({ key = "charging", name = "bolt", size = TYPE.caption, color = "primary" }))
+    table.insert(words, 2, ui.glyph({ key = "charging", name = "bolt", size = CHARGING, color = color }))
   end
 
-  local children = {
-    ui.row({ key = "words", gap = SPACE.xs, align = "center" }, name),
-    ui.progress({
-      key = "bar",
-      progress = current.level / FULL,
-      height = TRACK,
-      radius = style.round(TRACK),
-      fill = color,
-      track = `{color}/0.2`,
-    }),
-  }
-
-  if style.isTextLarge() then
-    table.insert(children, 2, level)
-  else
-    table.insert(name, level)
-  end
-
-  return ui.column({ key = side, width = width, gap = SPACE.xs, align = "stretch" }, children)
+  return ui.column({ key = side, width = width, gap = GAP.icon, align = "stretch" }, {
+    ui.row({ key = "words", gap = GAP.icon, align = "center" }, words),
+    meter.level(current.level / FULL, color, width // BLOCK_PITCH, width, BLOCK_HEIGHT),
+  })
 end
 
 -- nil while no side is known.
@@ -72,14 +52,21 @@ function M.draw(batteries: { [string]: headset.Battery? }, width: number): UiNod
     return nil
   end
 
-  local room = (width - 2 * SPACE.lg - (#sides - 1) * SPACE.lg) / #sides
+  -- The numbers no longer fit side by side when the text is large.
+  local isStacked = style.isTextLarge()
+  local inside, gap = style.inside(width), style.SPACE.lg
+  local room = if isStacked then inside else (inside - (#sides - 1) * gap) / #sides
   local cells: { UiNode } = {}
 
   for i, side in sides do
     cells[i] = cell(side, batteries[side] :: headset.Battery, room, limit)
   end
 
-  return style.card("band", { ui.row({ key = "sides", gap = SPACE.lg }, cells) })
+  return style.card({ key = "band" }, {
+    if isStacked
+      then ui.column({ key = "sides", gap = style.SPACE.md }, cells)
+      else ui.row({ key = "sides", gap = gap }, cells),
+  })
 end
 
 return table.freeze(M)

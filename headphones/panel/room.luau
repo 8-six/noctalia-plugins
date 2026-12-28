@@ -9,9 +9,10 @@ local views = require("./view.luau")
 
 local OUTSIDE = 80 -- the bar, the margin at the other end and the panel's padding
 local TALLEST = 1000 - 2 * tokens.PANEL_PADDING -- of the manifest
-local LINE = 48
-local HEIGHTS: { [views.Page]: number } = { main = 290, equalizer = 450, keys = 80, more = 470 }
-local SCENES = 130 -- what they add to the main page
+local LINE = 49
+local HEIGHTS: { [views.Page]: number } = { main = 325, equalizer = 475, keys = 85, more = 545 }
+local SCENES = 105 -- what they add to the main page
+local STACKED = 100 -- what they and the modes add to it, one per row, when the text is large
 local NOTICE = 150
 
 local M = {}
@@ -26,6 +27,10 @@ function M.scrollHeight(page: views.Page, current: headset.Headset, hasNotice: b
 
   if page == "main" then
     height += 5 * LINE + (if next(current.features.scenes) then SCENES else 0)
+
+    if style.isTextLarge() then
+      height += STACKED
+    end
   elseif page == "keys" then
     height += (#current.features.keys + 1) * LINE
   end

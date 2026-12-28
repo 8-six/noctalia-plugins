@@ -9,6 +9,32 @@
     "show_battery": {
       "label": "Mostrar a bateria",
       "description": "A carga do lado mais vazio, junto do ícone."
+    },
+    "meter": {
+      "label": "Medidores",
+      "description": "Como o painel e a barra mostram a carga.",
+      "blocks": "Blocos",
+      "bars": "Barras",
+      "ticks": "Traços"
+    },
+    "colors": {
+      "label": "Cores",
+      "description": "Bateria baixa fica vermelha em todas.",
+      "single": "Só a cor principal",
+      "sides": "Uma por lado",
+      "neutral": "Neutras"
+    },
+    "design": {
+      "label": "Visual",
+      "description": "Como a barra mostra a carga.",
+      "blocks": "Medidor",
+      "tubes": "Tubo",
+      "underline": "Ícone e barra",
+      "number": "Só o número"
+    },
+    "show_number": {
+      "label": "Mostrar o número",
+      "description": "A carga em porcentagem, depois do desenho."
     }
   },
   "status": {
@@ -110,7 +136,8 @@
     "wind": "Vento"
   },
   "noise": {
-    "strength": "Intensidade"
+    "strength": "Intensidade",
+    "title": "Controle de ruído"
   },
   "level": {
     "low": "Baixa",
@@ -147,7 +174,8 @@
   },
   "equalizer": {
     "presets": "Predefinições",
-    "hint": "Mova uma barra para criar a sua curva."
+    "hint": "Mova uma barra para criar a sua curva.",
+    "curve": "Curva"
   },
   "preset": {
     "unknown": "Curva de outro aplicativo",
@@ -232,5 +260,10 @@
     "middle": "Centro",
     "left": "Esquerda +{percent}%",
     "right": "Direita +{percent}%"
+  },
+  "connection": "Conexão",
+  "more": {
+    "sound": "Som",
+    "power": "Energia"
   }
 }

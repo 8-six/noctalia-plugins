@@ -2,13 +2,15 @@
 -- The page with the settings that are rarely changed, and what to say about a problem.
 
 local header = require("./header.luau")
+local label = require("../ui/label.luau")
 local line = require("./line.luau")
 local picker = require("./picker.luau")
 local report = require("../lib/report.luau")
 local style = require("../ui/style.luau")
+local title = require("./title.luau")
 local views = require("./view.luau")
 
-local SPACE, TYPE = style.SPACE, style.TYPE
+local SPACE = style.SPACE
 local TIMERS = { 0, 15, 30, 60, 90, 120, 240 }
 local BALANCE_LIMIT, BALANCE_STEP = 100, 5
 local MIDDLE = 50
@@ -27,7 +29,7 @@ local function numberPicker(
   view: views.View,
   key: string,
   numbers: { number },
-  label: (number) -> string,
+  labelOf: (number) -> string,
   detail: string?,
   width: number
 ): UiNode?
@@ -48,7 +50,7 @@ local function numberPicker(
   local labels: { string } = {}
 
   for i, number in options do
-    labels[i] = label(number)
+    labels[i] = labelOf(number)
   end
 
   return picker.draw(
@@ -83,18 +85,13 @@ local function balance(view: views.View, width: number): UiNode?
   end
 
   local function side(key: string): UiNode
-    return ui.label({
-      key = key,
-      text = noctalia.tr(`battery.{key}`),
-      fontSize = TYPE.mini,
-      color = "on_surface_variant",
-    })
+    return label.quiet(noctalia.tr(`battery.{key}`), { key = key })
   end
 
   return ui.column({ key = "balance", gap = SPACE.xs, align = "stretch" }, {
     ui.row({ key = "words", justify = "space_between", align = "center" }, {
-      ui.label({ key = "title", text = noctalia.tr("setting.balance"), maxLines = 1 }),
-      ui.label({ key = "value", text = lean(value), fontSize = TYPE.caption, color = "on_surface_variant" }),
+      label.value(noctalia.tr("setting.balance"), { key = "title" }),
+      label.quiet(lean(value), { key = "value" }),
     }),
     ui.row({ key = "row", width = width, gap = SPACE.sm, align = "center" }, {
       side("left"),
@@ -217,13 +214,10 @@ local function diagnostics(view: views.View, width: number): UiNode
   local current = view.current
 
   return ui.row({ key = "diagnostics", gap = SPACE.md, align = "center" }, {
-    ui.column({ key = "words", flexGrow = 1, align = "start" }, {
-      ui.label({ key = "title", text = noctalia.tr("diagnostics.firmware"), maxLines = 1 }),
-      ui.label({
+    ui.column({ key = "words", flexGrow = 1, gap = style.GAP.mark, align = "start" }, {
+      label.value(noctalia.tr("diagnostics.firmware"), { key = "title" }),
+      label.quiet(current.state.firmware or noctalia.tr("unknown"), {
         key = "firmware",
-        text = current.state.firmware or noctalia.tr("unknown"),
-        fontSize = TYPE.mini,
-        color = "on_surface_variant",
         maxWidth = width / 2,
         maxLines = 2,
       }),
@@ -232,7 +226,8 @@ local function diagnostics(view: views.View, width: number): UiNode
       key = "copy",
       text = noctalia.tr(if view.hasCopied then "diagnostics.copied" else "diagnostics.copy"),
       glyph = if view.hasCopied then "check" else "copy",
-      variant = "secondary",
+      fontSize = style.TYPE.caption,
+      variant = "outline",
       controlSize = "sm",
       tooltip = noctalia.tr("diagnostics.detail"),
       onClick = function()
@@ -243,20 +238,23 @@ local function diagnostics(view: views.View, width: number): UiNode
 end
 
 function M.draw(view: views.View): { UiNode }
-  local room = view.width - 2 * SPACE.lg
+  local room = style.inside(view.width)
   local cards = {
     header.page(noctalia.tr("page.more"), function()
       view.show("main")
-    end),
+    end, {}),
   }
 
-  for i, children in { sound(view, room), power(view, room) } do
-    if #children > 0 then
-      table.insert(cards, style.card(`settings{i}`, children))
+  local groups = { { name = "sound", lines = sound(view, room) }, { name = "power", lines = power(view, room) } }
+
+  for _, group in groups do
+    if #group.lines > 0 then
+      local words = title.draw(noctalia.tr(`more.{group.name}`))
+      table.insert(cards, style.card({ key = group.name }, { words, line.list(group.lines) }))
     end
   end
 
-  table.insert(cards, style.card("diagnostics", { diagnostics(view, room) }))
+  table.insert(cards, style.card({ key = "diagnostics" }, { diagnostics(view, room) }))
 
   return cards
 end

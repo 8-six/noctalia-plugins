@@ -2,7 +2,7 @@
 # it to act.
 id = "8-six/headphones"
 name = "Headphones"
-version = "0.3.0"
+version = "0.4.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -19,6 +19,30 @@ description_key = "settings.low_battery.description"
 default = 20
 min = 0
 max = 50
+
+[[setting]]
+key = "meter"
+type = "select"
+label_key = "settings.meter.label"
+description_key = "settings.meter.description"
+default = "blocks"
+options = [
+  { value = "blocks", label_key = "settings.meter.blocks" },
+  { value = "bars", label_key = "settings.meter.bars" },
+  { value = "ticks", label_key = "settings.meter.ticks" },
+]
+
+[[setting]]
+key = "colors"
+type = "select"
+label_key = "settings.colors.label"
+description_key = "settings.colors.description"
+default = "single"
+options = [
+  { value = "single", label_key = "settings.colors.single" },
+  { value = "sides", label_key = "settings.colors.sides" },
+  { value = "neutral", label_key = "settings.colors.neutral" },
+]
 
 [[service]]
 id = "service"
@@ -37,6 +61,28 @@ entry = "widget.luau"
   label_key = "settings.show_battery.label"
   description_key = "settings.show_battery.description"
   default = true
+
+  [[widget.setting]]
+  key = "design"
+  type = "select"
+  label_key = "settings.design.label"
+  description_key = "settings.design.description"
+  default = "blocks"
+  options = [
+    { value = "blocks", label_key = "settings.design.blocks" },
+    { value = "tubes", label_key = "settings.design.tubes" },
+    { value = "underline", label_key = "settings.design.underline" },
+    { value = "number", label_key = "settings.design.number" },
+  ]
+  visible_when = { key = "show_battery", values = ["true"] }
+
+  [[widget.setting]]
+  key = "show_number"
+  type = "bool"
+  label_key = "settings.show_number.label"
+  description_key = "settings.show_number.description"
+  default = true
+  visible_when = { key = "show_battery", values = ["true"] }
 
 [[panel]]
 id = "panel"

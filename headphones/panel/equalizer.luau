@@ -4,27 +4,19 @@
 local equalizer = require("../lib/equalizer.luau")
 local header = require("./header.luau")
 local headset = require("../lib/headset.luau")
+local label = require("../ui/label.luau")
 local segments = require("../ui/segments.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
+local title = require("./title.luau")
 local views = require("./view.luau")
 
 local SPACE, TYPE = style.SPACE, style.TYPE
-local HEIGHT, TRACK, KNOB = 130, 6, 16
+local HEIGHT, TRACK, KNOB = 130, 6, 14
 local SLIDER_HEIGHT, SLIDER_PADDING = style.CONTROL.sm, 2 -- the host's own
 local RESTING = 0.45 -- the bars of a preset, whose gains the headphones do not say
 
 local M = {}
-
-local function label(key: string, content: string, isQuiet: boolean): UiNode
-  return ui.label({
-    key = key,
-    text = content,
-    fontSize = TYPE.mini,
-    color = if isQuiet then "on_surface_variant" else nil,
-    maxLines = 1,
-  })
-end
 
 -- The host's sliders lie down, so this one is turned a quarter around its middle. The bar below it is what one sees.
 local function grip(limit: number, gain: number, width: number, onChange: (number) -> (), onDrop: () -> ()): UiNode
@@ -82,7 +74,7 @@ local function bar(
       width = TRACK,
       height = HEIGHT,
       radius = style.round(TRACK),
-      fill = "surface_container_highest",
+      fill = style.TRACK,
       translateX = center - TRACK / 2,
     }),
     ui.box({
@@ -90,7 +82,7 @@ local function bar(
       opacity = opacity,
       width = TRACK,
       height = length,
-      fill = "primary",
+      fill = style.color("main"),
       translateX = center - 3 * TRACK / 2,
       translateY = top,
     }),
@@ -100,7 +92,7 @@ local function bar(
       width = KNOB,
       height = KNOB,
       radius = style.round(KNOB),
-      fill = "primary",
+      fill = style.color("main"),
       translateX = center - 2 * TRACK - KNOB / 2,
       translateY = middle - gain / limit * reach - KNOB / 2,
     }),
@@ -118,11 +110,15 @@ local function bands(view: views.View, curve: headset.Curve, room: number): UiNo
     local gain = gains[band]
 
     columns[band] = ui.column({ key = `band{band}`, width = width, gap = SPACE.xs, align = "center" }, {
-      label("gain", if curve.gains then equalizer.gain(gain) else " ", gain == 0),
+      label.value(if curve.gains then equalizer.gain(gain) else " ", {
+        key = "gain",
+        fontSize = TYPE.mini,
+        color = if gain == 0 then "on_surface_variant" else nil,
+      }),
       bar(features.equalizer.limit, gain, curve.gains ~= nil, width, function(wanted)
         view.drag("equalizer", equalizer.withGain(gains, band, wanted))
       end, view.drop),
-      label("frequency", equalizer.frequency(frequency), true),
+      label.quiet(equalizer.frequency(frequency), { key = "frequency", fontSize = TYPE.mini }),
     })
   end
 
@@ -131,7 +127,7 @@ end
 
 function M.draw(view: views.View): { UiNode }
   local curve: headset.Curve = views.value(view, "equalizer") or { preset = "" }
-  local room = view.width - 2 * SPACE.lg
+  local room = style.inside(view.width)
   local options: { segments.Option } = {}
 
   for i, preset in view.current.features.equalizer.presets do
@@ -141,35 +137,35 @@ function M.draw(view: views.View): { UiNode }
   local reset = ui.button({
     key = "reset",
     text = noctalia.tr("action.flatten"),
+    fontSize = TYPE.caption,
     variant = "ghost",
     controlSize = "sm",
     onClick = function()
       view.change("equalizer", equalizer.flat(view.current.features))
     end,
   })
-  local children = {
-    bands(view, curve, room),
-    -- Always there, so that the card below does not move under the pointer.
-    ui.label({
-      key = "hint",
-      text = if curve.gains then text.preset(curve) else noctalia.tr("equalizer.hint"),
-      fontSize = TYPE.mini,
-      color = "on_surface_variant",
-      maxWidth = room,
-      maxLines = 1,
-    }),
-  }
+  local said = if curve.gains then text.preset(curve) else noctalia.tr("equalizer.hint")
 
   return {
     header.page(noctalia.tr("page.equalizer"), function()
       view.show("main")
-    end, reset),
-    style.card("bands", children),
-    style.card("presets", {
-      ui.label({ key = "title", text = noctalia.tr("equalizer.presets"), fontWeight = "semibold", maxLines = 1 }),
-      segments.draw("options", options, curve.preset, if style.isTextLarge() then 2 else 3, room, function(preset)
-        view.change("equalizer", { preset = preset })
-      end),
+    end, { reset }),
+    style.card({ key = "bands" }, {
+      title.draw(noctalia.tr("equalizer.curve"), { label.quiet(said, { key = "said" }) }),
+      bands(view, curve, room),
+    }),
+    style.card({ key = "presets" }, {
+      title.draw(noctalia.tr("equalizer.presets")),
+      segments.draw({
+        key = "options",
+        options = options,
+        picked = curve.preset,
+        columns = if style.isTextLarge() then 2 else 3,
+        width = room,
+        onPick = function(preset)
+          view.change("equalizer", { preset = preset })
+        end,
+      }),
     }),
   }
 end

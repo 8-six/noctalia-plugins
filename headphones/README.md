@@ -47,7 +47,11 @@ What a model does not have is not in its panel.
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
 | `low_battery` | `int` | `20` | Charge, in percent, at which a side sends a notification and turns red. `0` turns it off. |
+| `meter` | `select` | `blocks` | How the panel and the bar show the charge: `blocks`, `bars` or `ticks`. |
+| `colors` | `select` | `single` | `single` uses the main color, `sides` has one per side, `neutral` has none. A low battery is red in all. |
 | `show_battery` | `bool` | `true` | Of the bar widget: shows the charge next to the icon. |
+| `design` | `select` | `blocks` | Of the bar widget: `blocks` follows `meter`, `tubes` is a tube, `underline` a bar under the icon, `number` only the number. |
+| `show_number` | `bool` | `true` | Of the bar widget: shows the charge in percent after the drawing. |
 
 ## IPC
 

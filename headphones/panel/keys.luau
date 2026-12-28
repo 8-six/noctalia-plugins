@@ -15,7 +15,7 @@ local M = {}
 
 function M.draw(view: views.View): { UiNode }
   local current = view.current
-  local room = view.width - 2 * style.SPACE.lg
+  local room = style.inside(view.width)
   local names: { string } = {}
   local labels: { string } = {}
 
@@ -45,14 +45,14 @@ function M.draw(view: views.View): { UiNode }
   local cards = {
     header.page(noctalia.tr(if text.isEarbuds(current) then "page.touches" else "page.buttons"), function()
       view.show("main")
-    end),
+    end, {}),
   }
   local hasTouch: boolean? = views.value(view, "touch")
 
   if hasTouch ~= nil then
     table.insert(
       cards,
-      style.card("touch", {
+      style.card({ key = "touch" }, {
         line.toggle(
           "touch",
           "hand-finger",
@@ -68,7 +68,7 @@ function M.draw(view: views.View): { UiNode }
     )
   end
 
-  table.insert(cards, style.card("keys", rows))
+  table.insert(cards, style.card({ key = "keys" }, { line.list(rows) }))
 
   return cards
 end

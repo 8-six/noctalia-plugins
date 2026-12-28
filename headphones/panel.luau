@@ -17,6 +17,7 @@ local rooms = require("./panel/room.luau")
 local segments = require("./ui/segments.luau")
 local settings = require("./panel/settings.luau")
 local style = require("./ui/style.luau")
+local text = require("./ui/text.luau")
 local tokens = require("./lib/tokens.luau")
 local views = require("./panel/view.luau")
 
@@ -86,8 +87,8 @@ local function viewOf(current: headset.Headset, width: number): views.View
     end,
     show = show,
     hasCopied = hasCopied,
-    copy = function(text)
-      hasCopied = noctalia.copyToClipboard(text, "text/plain")
+    copy = function(report)
+      hasCopied = noctalia.copyToClipboard(report, "text/plain")
       draw()
     end,
   }
@@ -143,10 +144,35 @@ local function switcher(list: { headset.Headset }, current: headset.Headset, wid
     options[i] = { value = other.address, label = model }
   end
 
-  return segments.draw("switcher", options, current.address, 2, width, function(address)
-    chosen = address
-    show("main")
-  end)
+  return segments.draw({
+    key = "switcher",
+    options = options,
+    picked = current.address,
+    columns = 2,
+    width = width,
+    onPick = function(address)
+      chosen = address
+      show("main")
+    end,
+  })
+end
+
+local function top(current: headset.Headset, width: number): UiNode
+  local brand, model = headset.brandAndModel(current.name)
+
+  if current.status ~= "ready" then
+    return header.home(model, `{brand} · {text.status(current)}`, width, {})
+  end
+
+  -- That it is connected goes without saying: its controls are below.
+  return header.home(model, brand, width, {
+    header.button("release", "device-mobile", noctalia.tr("action.release"), function()
+      client.release(current.address)
+    end),
+    header.button("more", "settings", noctalia.tr("page.more"), function()
+      show("more")
+    end),
+  })
 end
 
 local function mainPage(view: views.View, here: { headset.Headset }): { UiNode }
@@ -163,11 +189,7 @@ local function mainPage(view: views.View, here: { headset.Headset }): { UiNode }
     add(switcher(here, current, view.width))
   end
 
-  add(header.headphones(current, view.width, function()
-    client.release(current.address)
-  end, function()
-    show("more")
-  end))
+  add(top(current, view.width))
   add(band.draw(current.state.battery, view.width))
 
   if current.status ~= "ready" then
@@ -179,7 +201,8 @@ local function mainPage(view: views.View, here: { headset.Headset }): { UiNode }
   end
 
   add(noise.draw(view))
-  add(settings.draw(view))
+  add(settings.connection(view))
+  add(settings.pages(view))
 
   return cards
 end
@@ -213,7 +236,7 @@ local function content(current: headset.Headset, here: { headset.Headset }, refu
 
   if height == nil then
     return ui.column(
-      { key = page, gap = style.SPACE.md, align = "stretch" },
+      { key = page, gap = style.GAP.block, align = "stretch" },
       cards(viewOf(current, WIDTH), here, refused)
     )
   end
@@ -228,7 +251,7 @@ local function content(current: headset.Headset, here: { headset.Headset }, refu
     translateX = -inset,
   }, {
     ui.scroll(
-      { key = "page", flexGrow = 1, gap = style.SPACE.md, align = "stretch" },
+      { key = "page", flexGrow = 1, gap = style.GAP.block, align = "stretch" },
       cards(viewOf(current, WIDTH - tokens.SCROLL_GUTTER), here, refused)
     ),
   })
@@ -252,7 +275,7 @@ function draw()
     if current
       then content(current, headset.here(snapshot.headsets), snapshot.refused)
       else ui.column(
-        { key = "outside", gap = style.SPACE.md, align = "stretch" },
+        { key = "outside", gap = style.GAP.block, align = "stretch" },
         outside.page(snapshot, turn, WIDTH)
       )
   )

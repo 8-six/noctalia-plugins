@@ -1,7 +1,6 @@
 --!strict
 -- The words and the icons of what the headphones have.
 
-local battery = require("../lib/battery.luau")
 local headset = require("../lib/headset.luau")
 
 local MODE_GLYPHS: { [headset.Mode]: string } = { anc = "ear-off", transparency = "ear", off = "headphones" }
@@ -40,21 +39,6 @@ end
 
 function M.percent(level: number): string
   return `{level}%`
-end
-
--- "Left 80%, right 75%", in the order of the panel.
-function M.batteries(batteries: { [string]: headset.Battery? }): string
-  local parts: { string } = {}
-
-  for _, side in battery.SIDES do
-    local current = batteries[side]
-
-    if current then
-      table.insert(parts, `{noctalia.tr(`battery.{side}`)} {M.percent(current.level)}`)
-    end
-  end
-
-  return table.concat(parts, " · ")
 end
 
 return table.freeze(M)

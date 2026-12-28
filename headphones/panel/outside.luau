@@ -22,29 +22,19 @@ local GLYPHS: { [headset.Status]: string } = {
 local M = {}
 
 local function known(list: { headset.Headset }, width: number): UiNode
-  local room = width - 2 * style.SPACE.lg - line.BADGE - style.SPACE.md
-  local rows: { UiNode } = {}
+  local lines: { UiNode } = {}
 
   for i, current in list do
     local brand, model = headset.brandAndModel(current.name)
-
-    rows[i] = ui.row({ key = current.address, gap = style.SPACE.md, align = "center" }, {
-      line.badge(text.glyph(current), false),
-      ui.column({ key = "words", align = "start" }, {
-        ui.label({ key = "title", text = model, fontWeight = "medium", maxWidth = room, maxLines = 1 }),
-        ui.label({
-          key = "detail",
-          text = `{brand} · {text.status(current)}`,
-          fontSize = style.TYPE.mini,
-          color = "on_surface_variant",
-          maxWidth = room,
-          maxLines = 1,
-        }),
-      }),
-    })
+    lines[i] = line.draw({
+      key = current.address,
+      glyph = text.glyph(current),
+      title = model,
+      detail = `{brand} · {text.status(current)}`,
+    }, style.inside(width))
   end
 
-  return style.card("known", rows)
+  return style.card({ key = "known" }, { line.list(lines) })
 end
 
 local function missing(problem: client.Problem?, width: number): UiNode
@@ -91,7 +81,7 @@ end
 function M.page(snapshot: client.Snapshot, turn: number, width: number): { UiNode }
   if snapshot.program == "running" and #snapshot.headsets > 0 then
     return {
-      header.plain("headphones", noctalia.tr("title"), noctalia.tr("outside.away"), width),
+      header.home(noctalia.tr("title"), noctalia.tr("outside.away"), width, {}),
       known(snapshot.headsets, width),
     }
   end
@@ -99,7 +89,7 @@ function M.page(snapshot: client.Snapshot, turn: number, width: number): { UiNod
   local program = snapshot.program
 
   return {
-    header.plain("headphones", noctalia.tr("title"), nil, width),
+    header.home(noctalia.tr("title"), "", width, {}),
     if program == "missing"
       then missing(snapshot.problem, width)
       elseif program == "installing" then installing(turn, width)

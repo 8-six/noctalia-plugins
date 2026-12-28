@@ -1,9 +1,10 @@
 --!strict
 -- A name with a list to choose from at its side, or below it when the text is large.
 
+local label = require("../ui/label.luau")
 local style = require("../ui/style.luau")
 
-local SPACE, TYPE = style.SPACE, style.TYPE
+local SPACE = style.SPACE
 local WIDTH = 160
 
 local M = {}
@@ -20,17 +21,9 @@ function M.draw(
   local isStacked = style.isTextLarge()
   local room = if isStacked then width else width - WIDTH - SPACE.md
   local children = {
-    ui.column({ key = "words", width = room, align = "start" }, {
-      ui.label({ key = "title", text = title, maxWidth = room, maxLines = 2 }),
-      ui.label({
-        key = "detail",
-        text = detail or "",
-        fontSize = TYPE.mini,
-        color = "on_surface_variant",
-        maxWidth = room,
-        maxLines = 2,
-        visible = detail ~= nil,
-      }),
+    ui.column({ key = "words", width = room, gap = style.GAP.mark, align = "start" }, {
+      label.value(title, { key = "title", maxWidth = room, maxLines = 2 }),
+      label.quiet(detail or "", { key = "detail", maxWidth = room, maxLines = 2, visible = detail ~= nil }),
     }),
     ui.column({ key = "select", width = if isStacked then width else WIDTH, align = "stretch" }, {
       ui.select({
