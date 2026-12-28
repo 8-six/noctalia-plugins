@@ -8,7 +8,7 @@ local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 
 local LABEL = 90
-local ARROW, ARROW_GLYPH = 24, 14
+local ARROW, ARROW_GLYPH = 28, 14
 
 local M = {}
 

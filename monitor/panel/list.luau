@@ -39,7 +39,7 @@ local WIDTHS: { [string]: number } = { pid = 72, user = 88, threads = 84, memory
 local NAME_LEAST = 150
 local NAME_RESERVE = 70 -- for the icon and the count beside a name
 local EMPTY_HEIGHT = 120
-local TWIST, TWIST_GLYPH = 24, 14
+local TWIST, TWIST_GLYPH = 28, 14
 local CORNER = 3
 local FAINTEST, STRONGEST = 0.03, 0.36 -- of the tint
 local LEAST_CPU = 0.02 -- the tint compares the rows, and an idle computer keeps them faint
