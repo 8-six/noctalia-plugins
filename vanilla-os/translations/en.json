@@ -125,6 +125,24 @@
     "show_apps": {
       "label": "Show app updates",
       "description": "Show the icon when Flatpak apps have an update."
+    },
+    "meter": {
+      "label": "Meters",
+      "description": "How the panel shows that something is running.",
+      "blocks": "Blocks",
+      "bars": "Bars",
+      "ticks": "Ticks"
+    },
+    "colors": {
+      "label": "Colors",
+      "description": "A failure is red in all of them.",
+      "states": "One per state",
+      "single": "Only the main color",
+      "neutral": "Neutral"
+    },
+    "show_count": {
+      "label": "Show the number of updates",
+      "description": "Next to the icon, the system and each app count as one."
     }
   },
   "restarting": {

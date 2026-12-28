@@ -1,10 +1,11 @@
 --!strict
--- The band at the top: what is new or under way, or a question before something that restarts the
+-- The card at the top: what is new or under way, or a question before something that restarts the
 -- computer. With nothing to say it is not there.
 
 local actions = require("../lib/actions.luau")
 local flatpak = require("../lib/flatpak.luau")
-local line = require("./line.luau")
+local label = require("../ui/label.luau")
+local meter = require("../ui/meter.luau")
 local motion = require("./motion.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
@@ -12,7 +13,7 @@ local text = require("../ui/text.luau")
 
 export type Handlers = { run: (actions.Action) -> (), confirm: () -> (), dismiss: () -> () }
 
-type Variant = "primary" | "secondary"
+type Variant = "primary" | "outline"
 type Button = { key: string, label: string, glyph: string?, variant: Variant, isEnabled: boolean?, onClick: () -> () }
 type Content = {
   key: string,
@@ -25,13 +26,10 @@ type Content = {
   isRunning: boolean,
 }
 
-local SPACE, TYPE = style.SPACE, style.TYPE
-local ICON = SPACE.lg + SPACE.sm
+local SPACE, GAP = style.SPACE, style.GAP
+local GLYPH = 16
 local SLIDE = SPACE.sm
-local TRACK = SPACE.xs
-local SWEEP_PART = 0.35 -- of the track, for the piece that runs along it
-local LEAST_WORDS = 48 -- a title and one line
-local TINT = 0.14
+local RUNNING_WIDTH, RUNNING_HEIGHT = 88, 10
 local MAX_LINES = 5
 local MAX_NOTE_LINES = 3
 -- What to do about the version itself is here. The other actions are in the card of updates.
@@ -47,8 +45,9 @@ local function buttonRow(buttons: { Button }, state: motion.Motion): UiNode
       key = button.key,
       text = button.label,
       glyph = button.glyph,
+      fontSize = style.TYPE.caption,
       variant = button.variant,
-      controlSize = "md",
+      controlSize = "sm",
       contentAlign = "center",
       flexGrow = if style.isTextLarge() then 0 else 1,
       enabled = button.isEnabled ~= false,
@@ -67,27 +66,6 @@ local function buttonRow(buttons: { Button }, state: motion.Motion): UiNode
   return ui.row({ key = "buttons", gap = SPACE.sm }, children)
 end
 
-local function runningBar(state: motion.Motion, color: string, width: number): UiNode
-  local piece = width * SWEEP_PART
-
-  return ui.row({
-    key = "running",
-    width = width,
-    height = TRACK,
-    radius = style.round(TRACK),
-    fill = `{color}/0.2`,
-    clip = true,
-  }, {
-    ui.box({
-      width = piece,
-      height = TRACK,
-      radius = style.round(TRACK),
-      fill = color,
-      translateX = motion.sweep(state) * (width + piece) - piece,
-    }),
-  })
-end
-
 local function question(confirmation: actions.Confirmation, current: snapshot.Snapshot, handlers: Handlers): Content
   local other = if current.version then snapshot.otherRoot(current.version) else ""
   local look = text.look(if confirmation == "restart" then "ready" else "previous")
@@ -95,11 +73,11 @@ local function question(confirmation: actions.Confirmation, current: snapshot.Sn
   return {
     key = `confirm:{confirmation}`,
     glyph = text.actionGlyph(confirmation),
-    color = look.color,
+    color = style.color(look.color),
     title = noctalia.tr(`confirm.{confirmation}.title`, { root = other }),
     detail = noctalia.tr(`confirm.{confirmation}.detail`, { root = other }),
     buttons = {
-      { key = "dismiss", label = noctalia.tr("confirm.dismiss"), variant = "secondary", onClick = handlers.dismiss },
+      { key = "dismiss", label = noctalia.tr("confirm.dismiss"), variant = "outline", onClick = handlers.dismiss },
       {
         key = "confirm",
         label = noctalia.tr(`confirm.{confirmation}.accept`),
@@ -117,7 +95,7 @@ local function restarting(): Content
   return {
     key = "restarting",
     glyph = text.actionGlyph("restart"),
-    color = look.color,
+    color = style.color(look.color),
     title = noctalia.tr("restarting.title"),
     detail = noctalia.tr("restarting.detail"),
     buttons = {},
@@ -130,7 +108,7 @@ local function buttons(phase: snapshot.Phase, handlers: Handlers): { Button }
   local list: { Button } = {}
 
   for i, action in own do
-    local variant: Variant = if i == 1 then "primary" else "secondary"
+    local variant: Variant = if i == 1 then "primary" else "outline"
     list[i] = {
       key = action,
       label = text.action(action, phase),
@@ -156,7 +134,7 @@ local function ofApps(apps: flatpak.Apps?): Content?
   return {
     key = "apps",
     glyph = "apps",
-    color = "primary",
+    color = style.color("primary"),
     title = if isUpdating then noctalia.tr("band.updating_apps") else noctalia.trp("band.count", #apps.list),
     detail = noctalia.tr(if isUpdating then "detail.downloading" else "band.apps"),
     buttons = {},
@@ -182,7 +160,7 @@ local function status(current: snapshot.Snapshot, apps: flatpak.Apps?, handlers:
   return {
     key = phase,
     glyph = look.glyph,
-    color = look.color,
+    color = style.color(look.color),
     title = if isCancelled then noctalia.tr("band.cancelled") else title,
     detail = if hasBoth then noctalia.tr("band.both") else text.detail(current),
     note = if phase == "failed" and current.failure ~= "" then current.failure else nil,
@@ -191,41 +169,22 @@ local function status(current: snapshot.Snapshot, apps: flatpak.Apps?, handlers:
   }
 end
 
-local function words(content: Content, width: number): UiNode
+-- The meter that runs stands beside the title, so that the cards below stay where they are when an update starts.
+local function head(content: Content, state: motion.Motion, width: number): UiNode
+  -- Without motion it would be an empty track, which reads as no progress at all.
+  local isRunning = content.isRunning and style.motionSpeed() > 0
+  local room = width - GLYPH - SPACE.sm - (if isRunning then RUNNING_WIDTH + SPACE.md else 0)
   local children = {
-    ui.label({
-      key = "title",
-      text = content.title,
-      fontSize = TYPE.title,
-      fontWeight = "semibold",
-      maxWidth = width,
-      maxLines = 2,
-    }),
-    ui.label({
-      key = "detail",
-      text = content.detail,
-      fontSize = TYPE.caption,
-      color = "on_surface_variant",
-      maxWidth = width,
-      maxLines = MAX_LINES,
-    }),
+    ui.glyph({ key = "glyph", name = content.glyph, size = GLYPH, color = content.color }),
+    label.value(content.title, { key = "title", fontWeight = "semibold", maxWidth = room, maxLines = 2 }),
   }
 
-  if content.note then
-    table.insert(
-      children,
-      ui.label({
-        key = "note",
-        text = content.note,
-        fontSize = TYPE.mini,
-        color = "error",
-        maxWidth = width,
-        maxLines = MAX_NOTE_LINES,
-      })
-    )
+  if isRunning then
+    table.insert(children, ui.spacer({ key = "room", flexGrow = 1 }))
+    table.insert(children, meter.running(motion.sweep(state), content.color, RUNNING_WIDTH, RUNNING_HEIGHT))
   end
 
-  return ui.column({ key = "words", width = width, gap = SPACE.xs, align = "start" }, children)
+  return ui.row({ key = "head", gap = SPACE.sm, align = "center" }, children)
 end
 
 function M.isRunning(current: snapshot.Snapshot?): boolean
@@ -254,41 +213,31 @@ function M.draw(
     return nil
   end
 
-  local room = width - 2 * SPACE.lg
+  local inside = style.inside(width)
   local entrance = motion.entrance(state)
   local children = {
-    ui.row({ key = "head", gap = SPACE.md, align = "center" }, {
-      -- As wide as the badges below, so that all titles line up.
-      ui.row({ key = "icon", width = line.BADGE, justify = "center" }, {
-        ui.glyph({ key = "glyph", name = content.glyph, size = ICON, color = content.color }),
-      }),
-      words(content, room - line.BADGE - SPACE.md),
-    }),
+    head(content, state, inside),
+    label.quiet(content.detail, { key = "detail", maxWidth = inside, maxLines = MAX_LINES }),
   }
 
-  -- Without motion the bar would be an empty track, which reads as no progress at all.
-  if content.isRunning and style.motionSpeed() > 0 then
-    table.insert(children, runningBar(state, content.color, room))
+  if content.note then
+    table.insert(
+      children,
+      label.quiet(content.note, { key = "note", color = "error", maxWidth = inside, maxLines = MAX_NOTE_LINES })
+    )
   end
 
   if #content.buttons > 0 then
     table.insert(children, buttonRow(content.buttons, state))
   end
 
-  return ui.column({
-    key = "band",
-    padding = SPACE.lg,
-    radius = style.radius(style.RADIUS.xl),
-    fill = if content.color == "on_surface" then "surface_container_highest" else `{content.color}/{TINT}`,
-    align = "stretch",
-  }, {
+  local isQuiet = content.color == "on_surface_variant"
+
+  return style.card({ key = "band", accent = if isQuiet then nil else content.color }, {
     ui.column({
       key = content.key,
-      -- Room for the bar, so that the cards below stay where they are when an update starts.
-      minHeight = style.text(LEAST_WORDS) + SPACE.md + TRACK,
-      gap = SPACE.md,
+      gap = GAP.block,
       align = "stretch",
-      justify = "center",
       opacity = motion.opacity(entrance),
       translateY = (1 - entrance) * SLIDE,
     }, children),

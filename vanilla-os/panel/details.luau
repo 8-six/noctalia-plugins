@@ -2,25 +2,35 @@
 -- What this system runs and what was changed in it. It only shows: `abroot kargs` and `abroot pkg`
 -- change it.
 
+local header = require("./header.luau")
+local label = require("../ui/label.luau")
+local line = require("./line.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 
-local SPACE, TYPE = style.SPACE, style.TYPE
+local SPACE = style.SPACE
+local LETTERS = 46 -- of a name and a value on one line
 local MAX_LINES = 20
 
 local M = {}
 
+-- A short value stands at the end of the line of its name, and a long one below it, whole.
 local function entry(key: string, value: string, width: number): UiNode
-  return ui.column({ key = key, align = "start" }, {
-    ui.label({
-      key = "label",
-      text = noctalia.tr(`details.{key}`),
-      fontSize = TYPE.mini,
-      color = "on_surface_variant",
-      maxLines = 1,
-    }),
-    ui.label({ key = "value", text = value, fontSize = TYPE.caption, maxWidth = width, maxLines = MAX_LINES }),
+  local words = noctalia.tr(`details.{key}`)
+  local name = label.quiet(words, { key = "name" })
+
+  if #words + #value <= LETTERS and not style.isTextLarge() then
+    return ui.row({ key = key, gap = SPACE.md, align = "center" }, {
+      name,
+      ui.spacer({ key = "room", flexGrow = 1 }),
+      label.value(value, { key = "value" }),
+    })
+  end
+
+  return ui.column({ key = key, gap = style.GAP.mark, align = "start" }, {
+    name,
+    label.value(value, { key = "value", maxWidth = width, maxLines = MAX_LINES }),
   })
 end
 
@@ -49,23 +59,13 @@ local function facts(system: snapshot.System, version: snapshot.Version?, room: 
     table.insert(entries, 1, entry("image", text.digest(version), room))
   end
 
-  return style.card("entries", entries)
+  return style.card({ key = "entries" }, { line.list(entries) })
 end
 
 -- The page, which takes the place of the other cards: what is rarely looked at or changed.
 function M.page(current: snapshot.Snapshot, updates: UiNode?, width: number, onBack: () -> ()): { UiNode }
   local children = {
-    ui.row({ key = "head", gap = SPACE.sm, align = "center" }, {
-      ui.button({
-        key = "back",
-        glyph = "arrow-left",
-        variant = "ghost",
-        controlSize = "sm",
-        tooltip = noctalia.tr("details.back"),
-        onClick = onBack,
-      }),
-      ui.label({ text = noctalia.tr("details.title"), fontSize = TYPE.title, fontWeight = "bold", maxLines = 1 }),
-    }),
+    header.page(noctalia.tr("details.title"), onBack, {}),
   }
 
   if updates then
@@ -73,7 +73,7 @@ function M.page(current: snapshot.Snapshot, updates: UiNode?, width: number, onB
   end
 
   if current.system then
-    table.insert(children, facts(current.system, current.version, width - 2 * SPACE.lg))
+    table.insert(children, facts(current.system, current.version, style.inside(width)))
   end
 
   return children

@@ -2,10 +2,11 @@
 -- How often Vanilla OS updates by itself. The setting is VSO's own, and changing it asks for a password.
 
 local abroot = require("../lib/abroot.luau")
+local label = require("../ui/label.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
 
-local SPACE, TYPE = style.SPACE, style.TYPE
+local SPACE = style.SPACE
 local SELECT_WIDTH = 132
 
 local M = {}
@@ -24,16 +25,19 @@ function M.draw(current: snapshot.Snapshot, width: number, onPick: (string) -> (
   end
 
   local select = style.text(SELECT_WIDTH)
-  local room = width - 2 * SPACE.lg - select - SPACE.md
+  local room = style.inside(width) - select - SPACE.md
 
-  return style.card("schedule", {
+  return style.card({ key = "schedule" }, {
     ui.row({ key = "row", gap = SPACE.md, align = "center" }, {
-      ui.column({ key = "words", width = room, align = "start" }, {
-        ui.label({ text = noctalia.tr("schedule.title"), fontWeight = "medium", maxWidth = room, maxLines = 2 }),
-        ui.label({
-          text = noctalia.tr(if current.isSavingSchedule then "schedule.saving" else "schedule.detail"),
-          fontSize = TYPE.mini,
-          color = "on_surface_variant",
+      ui.column({ key = "words", width = room, gap = style.GAP.mark, align = "start" }, {
+        label.value(noctalia.tr("schedule.title"), {
+          key = "title",
+          fontWeight = "semibold",
+          maxWidth = room,
+          maxLines = 2,
+        }),
+        label.quiet(noctalia.tr(if current.isSavingSchedule then "schedule.saving" else "schedule.detail"), {
+          key = "detail",
           maxWidth = room,
           maxLines = 3,
         }),

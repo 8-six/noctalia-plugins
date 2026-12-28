@@ -21,7 +21,7 @@ Vanilla OS with ABRoot 2. Everything the plugin runs is part of it: `abroot`, `v
 
 ## Usage
 
-Add `status` in **Settings → Bar**. The icon is there while something needs you: an update is available, being
+Add `status` in **Settings → Bar**. The icon, with the number of updates, is there while something needs you: an update is available, being
 installed or ready, it failed, you are in the previous version, or an app has an update. Click it for the panel, or run:
 
 ```sh
@@ -48,7 +48,10 @@ In the launcher, `/vos` shows the state and the same actions.
 | --- | --- | --- | --- |
 | `check_hours` | `int` | `6` | Hours between two checks. `0` checks only when you ask. |
 | `notifications` | `bool` | `true` | One notification when the system is ready to restart and one when something fails. |
+| `meter` | `select` | `blocks` | How the panel shows that an update is running: `blocks`, `bars` or `ticks`. |
+| `colors` | `select` | `states` | `states` has one color per state, `single` uses the main color, `neutral` has none. A failure is red in all. |
 | `show_apps` | `bool` | `true` | Of the bar widget: shows the icon when only apps have an update. |
+| `show_count` | `bool` | `true` | Of the bar widget: shows the number of updates next to the icon. |
 | `always_show` | `bool` | `false` | Of the bar widget: keeps the icon when the system is up to date. |
 
 ## IPC

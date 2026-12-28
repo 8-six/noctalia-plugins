@@ -12,6 +12,7 @@ local snapshot = require("../lib/snapshot.luau")
 local spinner = require("./spinner.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
+local title = require("./title.luau")
 
 export type Data = { current: snapshot.Snapshot, apps: flatpak.Apps?, packages: container.Container? }
 export type Handlers = {
@@ -53,7 +54,8 @@ local function system(
 
   return line.draw({
     key = "system",
-    badge = line.glyph(look.glyph, look.fill, look.onFill),
+    glyph = look.glyph,
+    color = style.color(look.color),
     title = noctalia.tr("system.title"),
     detail = noctalia.tr(`system.{phase}`),
     isError = phase == "failed",
@@ -78,8 +80,9 @@ local function mainButton(
     text = text.action(action, phase),
     glyph = text.actionGlyph(action),
     -- In the previous version, the band has the button that matters.
-    variant = if action == "cancel" or phase == "previous" then "secondary" else "primary",
-    controlSize = "md",
+    fontSize = style.TYPE.caption,
+    variant = if action == "cancel" or phase == "previous" then "outline" else "primary",
+    controlSize = "sm",
     contentAlign = "center",
     enabled = canAct and isPossible and not isWaiting and not isSpent,
     onClick = function()
@@ -100,40 +103,43 @@ function M.draw(
   handlers: Handlers
 ): UiNode?
   local current, apps = data.current, data.apps
-  local room = width - 2 * style.SPACE.lg
+  local room = style.inside(width)
   local main = actions.main(current.phase, apps ~= nil and #apps.list > 0)
-  local children: { UiNode } = {
-    ui.label({ key = "title", text = noctalia.tr("updates.title"), fontWeight = "semibold", maxLines = 1 }),
-  }
+  local lines: { UiNode } = {}
 
   if current.phase ~= "unsupported" then
-    table.insert(children, system(current, main, state, room, handlers.run))
+    table.insert(lines, system(current, main, state, room, handlers.run))
   end
 
   if apps then
-    table.insert(children, appsList.line(apps, state, room, isListOpen, main ~= "update_all", handlers))
+    local node = appsList.line(apps, state, room, isListOpen, main ~= "update_all", handlers)
 
     if isListOpen and #apps.list > 0 then
-      table.insert(children, appsList.list(apps, state, room, maxRows, handlers.updateApp))
+      local list = appsList.list(apps, state, room, maxRows, handlers.updateApp)
+      node = ui.column({ key = "apps", gap = style.SPACE.sm, align = "stretch" }, { node, list })
     end
+
+    table.insert(lines, node)
   end
 
   local packages = containerLine.draw(data.packages, state, room, handlers.updatePackages)
 
   if packages then
-    table.insert(children, packages)
+    table.insert(lines, packages)
   end
 
-  if #children == 1 then
+  if #lines == 0 then
     return nil
   end
+
+  local children = { title.draw(noctalia.tr("updates.title")), line.list(lines) }
 
   -- A question has its own buttons, in the band.
   if main and not hasQuestion then
     table.insert(children, mainButton(main, data, not current.isRestarting, state, handlers.run))
   end
 
-  return style.card("updates", children)
+  return style.card({ key = "updates" }, children)
 end
 
 return table.freeze(M)

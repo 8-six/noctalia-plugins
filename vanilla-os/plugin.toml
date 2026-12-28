@@ -2,7 +2,7 @@
 # what it publishes and ask it to act.
 id = "8-six/vanilla-os"
 name = "Vanilla OS"
-version = "0.4.0"
+version = "0.5.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -27,6 +27,30 @@ label_key = "settings.notifications.label"
 description_key = "settings.notifications.description"
 default = true
 
+[[setting]]
+key = "meter"
+type = "select"
+label_key = "settings.meter.label"
+description_key = "settings.meter.description"
+default = "blocks"
+options = [
+  { value = "blocks", label_key = "settings.meter.blocks" },
+  { value = "bars", label_key = "settings.meter.bars" },
+  { value = "ticks", label_key = "settings.meter.ticks" },
+]
+
+[[setting]]
+key = "colors"
+type = "select"
+label_key = "settings.colors.label"
+description_key = "settings.colors.description"
+default = "states"
+options = [
+  { value = "states", label_key = "settings.colors.states" },
+  { value = "single", label_key = "settings.colors.single" },
+  { value = "neutral", label_key = "settings.colors.neutral" },
+]
+
 [[service]]
 id = "service"
 entry = "service.luau"
@@ -47,6 +71,13 @@ entry = "widget.luau"
   type = "bool"
   label_key = "settings.show_apps.label"
   description_key = "settings.show_apps.description"
+  default = true
+
+  [[widget.setting]]
+  key = "show_count"
+  type = "bool"
+  label_key = "settings.show_count.label"
+  description_key = "settings.show_count.description"
   default = true
 
 [[panel]]

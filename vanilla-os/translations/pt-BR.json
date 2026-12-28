@@ -125,6 +125,24 @@
     "show_apps": {
       "label": "Mostrar atualizações de aplicativos",
       "description": "Mostra o ícone quando há atualização de aplicativos Flatpak."
+    },
+    "meter": {
+      "label": "Medidores",
+      "description": "Como o painel mostra que algo está em andamento.",
+      "blocks": "Blocos",
+      "bars": "Barras",
+      "ticks": "Traços"
+    },
+    "colors": {
+      "label": "Cores",
+      "description": "Uma falha fica vermelha em todas.",
+      "states": "Uma por estado",
+      "single": "Só a cor principal",
+      "neutral": "Neutras"
+    },
+    "show_count": {
+      "label": "Mostrar o número de atualizações",
+      "description": "Ao lado do ícone, o sistema e cada aplicativo contam como uma."
     }
   },
   "restarting": {

@@ -1,70 +1,56 @@
 --!strict
--- One line of a card: a badge, a title over a detail, and what can be done with it at the end.
+-- One line of a card: an icon, a title over a detail, and what can be done with it at the end.
 
+local label = require("../ui/label.luau")
 local style = require("../ui/style.luau")
 
 export type Line = {
   key: string,
-  badge: UiNode,
+  glyph: string?,
+  color: string?, -- of the icon
   title: string,
-  detail: string,
+  detail: string?,
   isError: boolean?,
   trailing: UiNode?,
-  trailingWidth: number?,
+  trailingWidth: number?, -- a small button's, when it is missing
   onClick: (() -> ())?,
 }
 
-local SPACE, TYPE = style.SPACE, style.TYPE
-local BADGE = 36
+local SPACE, GAP = style.SPACE, style.GAP
+local ICON, GLYPH = 20, 16
 
-local M = { BADGE = BADGE }
-
-function M.badge(fill: string, child: UiNode): UiNode
-  return ui.column({
-    key = "badge",
-    width = BADGE,
-    height = BADGE,
-    radius = style.radius(style.RADIUS.xl),
-    fill = fill,
-    align = "center",
-    justify = "center",
-  }, { child })
-end
-
-function M.glyph(name: string, fill: string?, color: string?): UiNode
-  return M.badge(
-    fill or "surface_container_highest",
-    ui.glyph({ name = name, size = TYPE.header, color = color or "on_surface_variant" })
-  )
-end
-
--- Nothing to do here, in the place of a small button.
-function M.done(): UiNode
-  local size = style.CONTROL.sm
-
-  return ui.column({ key = "done", width = size, height = size, align = "center", justify = "center" }, {
-    ui.glyph({ name = "check", size = TYPE.title, color = "on_surface_variant" }),
-  })
-end
+local M = { ICON = ICON }
 
 function M.draw(line: Line, width: number): UiNode
+  local icon = if line.glyph then ICON + GAP.block else 0
   local taken = if line.trailing then (line.trailingWidth or style.CONTROL.sm) + SPACE.md else 0
-  local room = width - BADGE - SPACE.md - taken
+  local room = width - icon - taken
   local lines = if style.isTextLarge() then 2 else 1
-  local children = {
-    line.badge,
-    ui.column({ key = "words", flexGrow = 1, align = "start" }, {
-      ui.label({ key = "title", text = line.title, fontWeight = "medium", maxWidth = room, maxLines = lines }),
-      ui.label({
+  local words = { label.value(line.title, { key = "title", maxWidth = room, maxLines = lines }) }
+  local children: { UiNode } = {}
+
+  if line.detail then
+    table.insert(
+      words,
+      label.quiet(line.detail, {
         key = "detail",
-        text = line.detail,
-        fontSize = TYPE.mini,
-        color = if line.isError then "error" else "on_surface_variant",
+        color = if line.isError then "error" else nil,
         maxWidth = room,
         maxLines = lines,
-      }),
-    }),
-  }
+      })
+    )
+  end
+
+  if line.glyph then
+    table.insert(
+      children,
+      ui.row({ key = "icon", width = ICON, justify = "center" }, {
+        ui.glyph({ key = "glyph", name = line.glyph, size = GLYPH, color = line.color or "on_surface_variant" }),
+      })
+    )
+  end
+
+  table.insert(children, ui.column({ key = "words", flexGrow = 1, gap = GAP.mark, align = "start" }, words))
 
   if line.trailing then
     table.insert(children, line.trailing)
@@ -72,11 +58,35 @@ function M.draw(line: Line, width: number): UiNode
 
   return ui.row({
     key = line.key,
-    minHeight = BADGE,
-    gap = SPACE.md,
+    minHeight = style.CONTROL.sm,
+    gap = GAP.block,
     align = "center",
     onClick = line.onClick,
   }, children)
+end
+
+-- The lines of a card, with a rule between them.
+function M.list(lines: { UiNode }): UiNode
+  local children: { UiNode } = {}
+
+  for i, node in lines do
+    if i > 1 then
+      table.insert(children, ui.box({ key = `rule{i}`, height = 1, fill = style.TRACK }))
+    end
+
+    table.insert(children, node)
+  end
+
+  return ui.column({ key = "lines", gap = SPACE.sm, align = "stretch" }, children)
+end
+
+-- Nothing to do here, in the place of a small button.
+function M.done(): UiNode
+  local size = style.CONTROL.sm
+
+  return ui.column({ key = "done", width = size, height = size, align = "center", justify = "center" }, {
+    ui.glyph({ name = "check", size = GLYPH, color = "on_surface_variant" }),
+  })
 end
 
 return table.freeze(M)

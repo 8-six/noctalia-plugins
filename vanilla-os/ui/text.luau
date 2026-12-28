@@ -6,32 +6,24 @@ local container = require("../lib/container.luau")
 local flatpak = require("../lib/flatpak.luau")
 local snapshot = require("../lib/snapshot.luau")
 
-export type Look = { glyph: string, color: string, fill: string, onFill: string }
+export type Look = { glyph: string, color: string } -- the color goes through `style.color`
 
 local MINUTE_MS, HOUR_MS, DAY_MS = 60000, 3600000, 86400000
 local SHORT_DIGEST = 12
 local NAMED_APPS = 2
 
-local function accent(glyph: string): Look
-  return { glyph = glyph, color = "primary", fill = "primary_container", onFill = "on_primary_container" }
-end
-
-local function quiet(glyph: string): Look
-  return { glyph = glyph, color = "on_surface", fill = "surface_container_highest", onFill = "on_surface_variant" }
-end
-
 local LOOKS: { [snapshot.Phase]: Look } = {
-  unsupported = quiet("plug-connected-x"),
-  unknown = quiet("versions"),
-  current = quiet("circle-check"),
-  available = accent("package-import"),
-  downloading = accent("cloud-download"),
-  installing = accent("package"),
-  stopping = quiet("x"),
-  switching = { glyph = "pin", color = "tertiary", fill = "tertiary_container", onFill = "on_tertiary_container" },
-  ready = { glyph = "refresh-dot", color = "tertiary", fill = "tertiary_container", onFill = "on_tertiary_container" },
-  failed = { glyph = "alert-triangle", color = "error", fill = "error_container", onFill = "on_error_container" },
-  previous = { glyph = "history", color = "tertiary", fill = "tertiary_container", onFill = "on_tertiary_container" },
+  unsupported = { glyph = "plug-connected-x", color = "on_surface_variant" },
+  unknown = { glyph = "versions", color = "on_surface_variant" },
+  current = { glyph = "circle-check", color = "on_surface_variant" },
+  available = { glyph = "package-import", color = "primary" },
+  downloading = { glyph = "cloud-download", color = "primary" },
+  installing = { glyph = "package", color = "primary" },
+  stopping = { glyph = "x", color = "on_surface_variant" },
+  switching = { glyph = "pin", color = "tertiary" },
+  ready = { glyph = "refresh-dot", color = "tertiary" },
+  failed = { glyph = "alert-triangle", color = "error" },
+  previous = { glyph = "history", color = "tertiary" },
 }
 
 local ACTION_GLYPHS: { [actions.Action]: string } = {

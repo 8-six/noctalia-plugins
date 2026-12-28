@@ -79,25 +79,29 @@ local updateHandlers: updates.Handlers = {
 }
 
 local function top(current: snapshot.Snapshot, width: number): UiNode
-  local check = {
-    isEnabled = actions.has(current.phase, "check") and not current.isChecking,
-    onClick = function()
-      run("check")
-    end,
-  }
-  local page = {
-    isEnabled = confirmation == nil and not current.isRestarting,
-    onClick = function()
-      showDetails(true)
-    end,
-  }
+  local buttons: { UiNode } = {}
 
-  return header.draw(
-    lastCheck,
-    width,
-    if current.phase ~= "unsupported" then check else nil,
-    if details.has(current) then page else nil
-  )
+  if current.phase ~= "unsupported" then
+    local canCheck = actions.has(current.phase, "check") and not current.isChecking
+    table.insert(
+      buttons,
+      header.button("check", "refresh", noctalia.tr("action.check"), function()
+        run("check")
+      end, canCheck)
+    )
+  end
+
+  if details.has(current) then
+    local canOpen = confirmation == nil and not current.isRestarting
+    table.insert(
+      buttons,
+      header.button("details", "settings", noctalia.tr("details.title"), function()
+        showDetails(true)
+      end, canOpen)
+    )
+  end
+
+  return header.home(noctalia.tr("title"), lastCheck, width, buttons)
 end
 
 local function cards(current: snapshot.Snapshot, width: number, appRows: number): { UiNode }
@@ -132,7 +136,7 @@ local function cards(current: snapshot.Snapshot, width: number, appRows: number)
       updateHandlers
     )
   )
-  add(versions.draw(current, width, canAct, function()
+  add(versions.draw(current, style.inside(width), canAct, function()
     run("back")
   end))
 
@@ -157,7 +161,7 @@ local function content(current: snapshot.Snapshot): UiNode
 
   if height == nil then
     return ui.column(
-      { key = page, gap = style.SPACE.md, align = "stretch", opacity = opacity },
+      { key = page, gap = style.GAP.block, align = "stretch", opacity = opacity },
       cards(current, WIDTH, room.appRows)
     )
   end
@@ -173,7 +177,7 @@ local function content(current: snapshot.Snapshot): UiNode
     translateX = -inset,
   }, {
     ui.scroll(
-      { key = "page", flexGrow = 1, gap = style.SPACE.md, align = "stretch" },
+      { key = "page", flexGrow = 1, gap = style.GAP.block, align = "stretch" },
       cards(current, WIDTH - tokens.SCROLL_GUTTER, room.appRows)
     ),
   })
@@ -200,7 +204,7 @@ function draw()
   end
 
   lastCheck = if current then text.lastCheck(current) else noctalia.tr("starting")
-  panel.render(if current then content(current) else header.draw(lastCheck, WIDTH))
+  panel.render(if current then content(current) else header.home(noctalia.tr("title"), lastCheck, WIDTH, {}))
   panel.setNeedsFrameTick(style.motionSpeed() > 0 and isMoving(current))
 end
 

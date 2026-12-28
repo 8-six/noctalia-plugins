@@ -13,10 +13,10 @@ export type Room = { appRows: number, scrollHeight: number? }
 local ROWS, LEAST_ROWS = 6, 3
 local ROW = style.CONTROL.sm + style.SPACE.xs
 local OUTSIDE = 80 -- the bar, the margin at the other end and the panel's padding
-local HEADER, BAND, UPDATES, VERSIONS = 40, 94, 166, 68 -- the card of updates with its line for the system
-local LINE_OF_CARD = 48
+local HEADER, BAND, UPDATES, VERSIONS = 32, 77, 140, 95 -- the card of updates with its line for the system
+local LINE_OF_CARD = 57
 local QUESTION, FAILURE = 58, 48 -- what they add to the band
-local PAGE, LINE, LETTERS = 458, 18, 40 -- the page with one line for each value, and a line of it
+local PAGE, LINE, LETTERS = 420, 18, 40 -- the page with one line for each value, and a line of it
 local GROWTH = 0.85 -- of the words' share, for each 1 of text scale over 1
 
 local M = {}
@@ -26,7 +26,7 @@ local function listHeight(count: number, rows: number): number
     return 0
   end
 
-  return style.SPACE.md + ROW * (if count > rows then rows + 0.5 else count)
+  return style.SPACE.sm + ROW * (if count > rows then rows + 0.5 else count)
 end
 
 local function fixedHeight(phase: snapshot.Phase, lines: number, hasQuestion: boolean): number
@@ -40,7 +40,7 @@ local function fixedHeight(phase: snapshot.Phase, lines: number, hasQuestion: bo
     total += QUESTION
   end
 
-  return total * (1 + GROWTH * (style.textScale() - 1)) + 3 * style.SPACE.md
+  return total * (1 + GROWTH * (style.textScale() - 1)) + 3 * style.GAP.block
 end
 
 function M.of(

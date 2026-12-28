@@ -2,6 +2,7 @@
 -- The Flatpak apps with an update: one line for all of them, and the list that opens below it.
 
 local flatpak = require("../lib/flatpak.luau")
+local label = require("../ui/label.luau")
 local line = require("./line.luau")
 local motion = require("./motion.luau")
 local spinner = require("./spinner.luau")
@@ -11,19 +12,19 @@ local tokens = require("../lib/tokens.luau")
 
 export type Handlers = { updateApp: (string) -> (), toggleList: () -> () }
 
-local SPACE, TYPE = style.SPACE, style.TYPE
+local SPACE, GAP = style.SPACE, style.GAP
+local SIZE_WIDTH = 60 -- of "148.0 MB"
 local ROW = style.CONTROL.sm
-local ICON_ROOM = line.BADGE -- so the names line up with the titles
-local ICON = TYPE.header + SPACE.xs
+local ICON = line.ICON -- so the names line up with the titles
 
 local M = {}
 
 local function icon(path: string?): UiNode
-  local picture = if path
-    then ui.image({ key = "image", path = path, width = ICON, height = ICON, fit = "contain" })
-    else ui.glyph({ key = "glyph", name = "package", size = ICON, color = "on_surface_variant" })
+  if path then
+    return ui.image({ key = "icon", path = path, width = ICON, height = ICON, fit = "contain" })
+  end
 
-  return ui.row({ key = "icon", width = ICON_ROOM, justify = "center" }, { picture })
+  return ui.glyph({ key = "icon", name = "package", size = ICON, color = "on_surface_variant" })
 end
 
 local function row(
@@ -33,7 +34,7 @@ local function row(
   width: number,
   onUpdate: (string) -> ()
 ): UiNode
-  local size = style.text(TYPE.mini * 5)
+  local size = style.text(SIZE_WIDTH)
   local trailing = if apps.updating == app.ref
     then spinner.draw(state)
     else ui.button({
@@ -51,16 +52,10 @@ local function row(
       end,
     })
 
-  return ui.row({ key = app.ref, width = width, height = ROW, gap = SPACE.md, align = "center" }, {
+  return ui.row({ key = app.ref, width = width, height = ROW, gap = GAP.block, align = "center" }, {
     icon(if app.icon ~= "" then app.icon else nil),
-    ui.label({
-      key = "name",
-      text = app.name,
-      flexGrow = 1,
-      maxWidth = width - ICON_ROOM - size - ROW - 3 * SPACE.md,
-      maxLines = 1,
-    }),
-    ui.label({ key = "size", text = app.size, fontSize = TYPE.mini, color = "on_surface_variant", maxLines = 1 }),
+    label.value(app.name, { key = "name", flexGrow = 1, maxWidth = width - ICON - size - ROW - 3 * GAP.block }),
+    label.quiet(app.size, { key = "size" }),
     trailing,
   })
 end
@@ -161,11 +156,12 @@ function M.line(
   motion.showRows(state, count)
 
   local hasFailed = apps.updating == nil and flatpak.hasFailed(apps)
-  local role = if hasFailed then "error_container" elseif count > 0 then "primary_container" else nil
+  local color = if hasFailed then "error" elseif count > 0 then style.color("primary") else nil
 
   return line.draw({
     key = "apps",
-    badge = if role then line.glyph("apps", role, `on_{role}`) else line.glyph("apps"),
+    glyph = "apps",
+    color = color,
     title = if count > 0 then noctalia.trp("apps.count", count) else noctalia.tr("apps.title"),
     detail = text.apps(apps),
     isError = hasFailed,

@@ -18,9 +18,8 @@ function M.draw(current: container.Container?, state: motion.Motion, width: numb
 
   return line.draw({
     key = "container",
-    badge = if hasFailed
-      then line.glyph("terminal-2", "error_container", "on_error_container")
-      else line.glyph("terminal-2"),
+    glyph = "terminal-2",
+    color = if hasFailed then "error" else nil,
     title = noctalia.tr("container.title"),
     detail = text.packages(current),
     isError = hasFailed,
