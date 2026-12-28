@@ -150,6 +150,10 @@
       "label": "Main disk",
       "description": "Where it is mounted. The card of the disks shows its details."
     },
+    "panel_max_height": {
+      "label": "Height limit",
+      "description": "In pixels. Past it, the panel scrolls."
+    },
     "card_open": {
       "label": "Details of a card",
       "description": "What opens them. The processes have their own settings.",
@@ -172,7 +176,6 @@
   "arrange": {
     "add": "Add a card",
     "hint": "Arrange the cards: drag them, or resize them by the corner",
-    "full": "No more room on the screen.",
     "grow": "Release the card and the panel grows.",
     "reset": "Back to the usual layout",
     "done": "Done",
@@ -199,6 +202,8 @@
     "disk_card": "Design"
   },
   "list": {
+    "reading": "Reading the processes…",
+    "clear": "Clear the filter",
     "details": "Details",
     "expand": "Expand",
     "collapse": "Collapse",

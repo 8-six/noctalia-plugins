@@ -68,7 +68,7 @@ The panel opens with the keyboard in the filter:
 
 ### The details of a card
 
-Double click a resource for its graph in large, with what the card has no room for: the cores and the busiest apps, the use of
+Click a resource for its graph in large, with what the card has no room for: the cores and the busiest apps, the use of
 the swap, the address and the traffic of the network, or the model and the peaks of the disk.
 
 ### Arranging the cards
@@ -105,7 +105,8 @@ Each panel has its own layout, and its own columns.
 | `interval_seconds` | `int` | `2` | Seconds between samples, from 1 to 10. The graphs keep 120 samples. |
 | `gpu_history` | `bool` | `true` | Samples the GPU with the panel closed too, which the widget needs. Turn it off on a laptop with a second GPU that should sleep. |
 | `layout` | `select` | `focus` | The panel that a click on the bar opens. |
-| `card_open` | `select` | `double` | What opens the details of a card: `double`, `single` or `none`, which leaves it to the keyboard. |
+| `panel_max_height` | `int` | `800` | In pixels, from 400 to 4000. Past it, the panel scrolls. |
+| `card_open` | `select` | `single` | What opens the details of a card: `single`, `double` or `none`, which leaves it to the keyboard. |
 | `list` | `select` | `heat` | The design of the list: `heat`, `plain` or `tree`. |
 | `list_tab` | `select` | `auto` | What the list opens with: `processes`, `apps`, or `auto` for apps only in the tree. |
 | `click`, `double_click`, `right_click` | `select` | `select`, `details`, `menu` | What they do on a row: `select`, `details`, `expand`, `finish`, `force` or `none`, and `menu` only for the right click. |
@@ -128,8 +129,8 @@ Each panel has its own layout, and its own columns.
 - The shell gives a plugin no middle click, and a heading that can be dragged gets no right click.
 - With the panel closed, the service lists the processes at every fifth sample, so that the panel opens with real numbers.
 - A process of another user does not end, and a notification says so.
-- The list needs a fraction of the 25 ms the shell gives a script: 9 ms for 300 processes and 22 ms for 800, on a server at
-  2.3 GHz. Past that, the list stops and the rest goes on.
+- The shell gives a script 25 ms at a time, so the service reads the processes a few at a time. Tested with 800, which the
+  panel then draws in 11 ms on a server at 2.3 GHz.
 - The temperature of a disk is read only with the panel open, and never from one that turns, since that can keep it awake.
 - When a disk other than the main one passes 90%, the card of the disks says so beside its title.
 - The plugin reads `/proc`, `/sys/block` and `/sys/class/net`. It writes only the layout and the columns of each panel, and

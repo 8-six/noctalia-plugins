@@ -2,6 +2,7 @@
 -- What the shell scales for its own controls and leaves to a plugin: corners, see-through cards and room for text. Call
 -- `follow` before drawing and when the configuration changes.
 
+local lit = require("../shared/lit.luau")
 local tokens = require("../lib/tokens.luau")
 
 -- Without a size, it follows its content. `isFilling` takes the room that is left in a column.
@@ -67,6 +68,7 @@ local own: Look = {}
 local cornerScale, textScale, uiScale = 1, 1, 1
 local hasCardBorders = true
 local cardFill = "surface_container"
+local cardLit: lit.Look = {}
 
 local function numberSetting(path: string, low: number, high: number): number
   return math.clamp(tonumber(noctalia.getSetting(path)) or 1, low, high)
@@ -83,7 +85,9 @@ function M.follow()
   uiScale = numberSetting("accessibility.ui_scale", 0.25, 4)
   hasCardBorders = noctalia.getSetting("shell.card_borders") ~= false
   local opacities: { [string]: number? } = tokens.CARD_OPACITY :: any
-  cardFill = `surface_container/{opacities[tostring(noctalia.getSetting("shell.panel.transparency_mode"))] or 1}`
+  local opacity = opacities[tostring(noctalia.getSetting("shell.panel.transparency_mode"))] or 1
+  cardFill = `surface_container/{opacity}`
+  cardLit = { fill = `surface_container_high/{opacity}`, border = if hasCardBorders then "primary/0.6" else nil }
 end
 
 -- Draws with the choices of one card.
@@ -147,6 +151,11 @@ end
 -- The list has no room for all its columns then.
 function M.isTextLarge(): boolean
   return textScale > LARGE_TEXT
+end
+
+-- A card under the pointer that opens with a click.
+function M.cardLit(): lit.Look
+  return cardLit
 end
 
 function M.card(card: Card, children: { UiNode }): UiNode

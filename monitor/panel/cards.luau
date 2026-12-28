@@ -25,6 +25,7 @@ export type Design = {
   width: number,
   ids: { string }, -- of the cards, in order
   meters: { string }, -- the cards with a meter in the style of the settings
+  height: (view: views.View) -> number, -- of `usual`
   usual: (view: views.View, paint: Paint) -> UiNode, -- until the user moves something
   start: (view: views.View) -> bento.Places, -- the nearest that the grid has to it
   draw: (id: string, view: views.View, size: Size) -> UiNode,

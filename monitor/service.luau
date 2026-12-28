@@ -9,15 +9,15 @@ local keys = require("./lib/keys.luau")
 local maindisk = require("./lib/maindisk.luau")
 local process = require("./lib/process.luau")
 local sample = require("./lib/sample.luau")
+local turns = require("./shared/turns.luau")
 
 local SECOND = 1000
 local DEFAULT_INTERVAL = 2
 -- Samples between two lists of processes with the panel closed. Its first list then has something to compare with.
 local IDLE_EVERY = 5
--- With more processes than fit in one callback, the host ends the reading and `onDone` never comes. The numbers go on, and
--- the list tries again: the host stops a service that fails five times in a minute.
-local LISTING_MS = 15000
+local LISTING_MS = 15000 -- a list that takes longer is not coming, and the next sample asks again
 
+local queue = turns.new(DEFAULT_INTERVAL * SECOND)
 local machine = computer.new(maindisk.path())
 local history = client.history() -- outlives a restart of the service
 local found = icons.new()
@@ -52,9 +52,15 @@ local function take()
 
   if current and isDue and noctalia.nowMs() >= listingUntil then
     -- The numbers wait for the list, so that both change together.
-    local isStarted = computer.listProcesses(machine, #current.processor.cores, function(list, threads)
+    local isStarted = computer.listProcesses(machine, queue, #current.processor.cores, function(list, threads)
+      -- Copying hundreds of processes to the panel takes a turn of its own.
+      turns.add(queue, function()
+        listingUntil = 0
+        onProcesses(list, threads)
+        publish(current)
+      end)
+    end, function()
       listingUntil = 0
-      onProcesses(list, threads)
       publish(current)
     end)
 
@@ -69,7 +75,7 @@ end
 
 local function follow()
   local interval = tonumber(noctalia.getConfig("interval_seconds")) or DEFAULT_INTERVAL
-  noctalia.setUpdateInterval(interval * SECOND)
+  turns.rest(queue, interval * SECOND)
   -- Asking a sleeping GPU for its use keeps it awake.
   noctalia.setGpuMonitoring(isPanelOpen or noctalia.getConfig("gpu_history") ~= false)
 end
@@ -94,8 +100,10 @@ local function onCommand(command: client.Command)
 end
 
 function update()
-  icons.find(found, processes)
-  take()
+  if not turns.run(queue) then
+    icons.find(found, processes)
+    take()
+  end
 end
 
 -- What another disk did is not the history of this one.

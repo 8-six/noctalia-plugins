@@ -8,6 +8,7 @@ local memory = require("../lib/memory.luau")
 local networks = require("./network.luau")
 local process = require("../lib/process.luau")
 local sample = require("../lib/sample.luau")
+local turns = require("../shared/turns.luau")
 
 -- What two readings need to be compared.
 export type Computer = {
@@ -162,13 +163,30 @@ function M.sample(self: Computer, isPanelOpen: boolean): sample.Sample?
   }
 end
 
--- Returns whether the reading started. Without that, `onDone` does not run.
-function M.listProcesses(self: Computer, coreCount: number, onDone: OnProcesses): boolean
+-- Returns whether the reading started. Without that, neither of the two runs.
+function M.listProcesses(
+  self: Computer,
+  queue: turns.Turns,
+  coreCount: number,
+  onDone: OnProcesses,
+  onError: turns.OnError
+): boolean
   return noctalia.runAsync(process.COMMAND, function(result)
     local now = noctalia.nowMs()
-    local reading = process.parse(result.stdout, self.clock, self.ticks, (now - self.ticksAt) / SECOND, coreCount)
-    self.ticks, self.ticksAt = reading.ticks, now
-    onDone(reading.processes, reading.threadCount)
+    local step = process.reader(result.stdout, self.clock, self.ticks, (now - self.ticksAt) / SECOND, coreCount)
+
+    turns.add(queue, function()
+      local reading = step()
+
+      if reading == nil then
+        return true
+      end
+
+      self.ticks, self.ticksAt = reading.ticks, now
+      onDone(reading.processes, reading.threadCount)
+
+      return false
+    end, onError)
   end)
 end
 

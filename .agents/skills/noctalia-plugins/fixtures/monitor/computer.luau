@@ -222,7 +222,12 @@ function M.new(wanted: string): Computer
   return self
 end
 
-function M.listProcesses(self: Computer, _coreCount: number, onDone: (processes: { any }, threadCount: number) -> ())
+function M.listProcesses(
+  self: Computer,
+  _queue: any,
+  _coreCount: number,
+  onDone: (processes: { any }, threadCount: number) -> ()
+)
   local processes: { any } = {}
   local threadCount = 0
 

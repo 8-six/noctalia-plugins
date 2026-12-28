@@ -29,6 +29,10 @@ function M.draw(view: views.View, by: "cpu" | "memory", count: number, width: nu
   local busiest = rows.sorted(rows.byApp(client.processes()), by, true)
   local list: { UiNode } = {}
 
+  if #busiest == 0 then
+    list[1] = text.quiet(noctalia.tr("list.reading"))
+  end
+
   for i = 1, math.min(#busiest, count) do
     list[i] = line(busiest[i], view.icons[busiest[i].app], width)
   end

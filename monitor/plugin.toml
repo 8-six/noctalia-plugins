@@ -2,7 +2,7 @@
 # end processes.
 id = "8-six/monitor"
 name = "Monitor"
-version = "0.7.0"
+version = "0.8.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -41,11 +41,21 @@ options = [
 ]
 
 [[setting]]
+key = "panel_max_height"
+type = "int"
+label_key = "settings.panel_max_height.label"
+description_key = "settings.panel_max_height.description"
+default = 800
+min = 400
+max = 4000
+step = 20
+
+[[setting]]
 key = "card_open"
 type = "select"
 label_key = "settings.card_open.label"
 description_key = "settings.card_open.description"
-default = "double"
+default = "single"
 options = [
   { value = "double", label_key = "settings.card_open.double" },
   { value = "single", label_key = "settings.card_open.single" },

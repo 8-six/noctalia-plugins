@@ -2,6 +2,7 @@
 -- The headings of the list: a click orders by one, and a drag moves its column.
 
 local columns = require("../lib/columns.luau")
+local lit = require("../shared/lit.luau")
 local motion = require("../shared/motion.luau")
 local planedrag = require("../shared/planedrag.luau")
 local rows = require("../lib/rows.luau")
@@ -172,6 +173,8 @@ function M.layers(self: selections.Selection, shape: Table, height: number): { U
   name.props.onClick = function()
     selections.sortBy(self, "name")
   end
+  name.props.radius = style.radius(style.RADIUS.md)
+  lit.on("heading:name", name)
   table.insert(layers, stack.at(shape.name.x, 0, name))
 
   if held then

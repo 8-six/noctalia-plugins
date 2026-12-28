@@ -38,7 +38,7 @@ local DESIGNS: { [string]: Design } = {
 local WIDTHS: { [string]: number } = { pid = 72, user = 88, threads = 84, memory = 96, cpu = 108 }
 local NAME_LEAST = 150
 local NAME_RESERVE = 70 -- for the icon and the count beside a name
-local EMPTY_HEIGHT = 60
+local EMPTY_HEIGHT = 120
 local TWIST, TWIST_GLYPH = 24, 14
 local CORNER = 3
 local FAINTEST, STRONGEST = 0.03, 0.36 -- of the tint
@@ -259,13 +259,33 @@ local function section(key: string, look: Look): UiNode
   }, { text.value(noctalia.tr(key), { fontWeight = "bold" }) })
 end
 
+-- A computer always has processes, so without a filter the list is on its way.
+local function empty(self: selections.Selection): UiNode
+  local isFiltered = self.query ~= ""
+  local children = { text.quiet(noctalia.tr(if isFiltered then "none" else "list.reading")) }
+
+  if isFiltered then
+    children[2] = ui.button({
+      key = "clear",
+      text = noctalia.tr("list.clear"),
+      variant = "outline",
+      controlSize = "sm",
+      onClick = function()
+        self.query = ""
+        selections.focusFilter(self)
+      end,
+    })
+  end
+
+  return ui.column(
+    { key = "none", gap = SPACE.sm, height = style.text(EMPTY_HEIGHT), align = "center", justify = "center" },
+    children
+  )
+end
+
 local function lines(self: selections.Selection, look: Look): { UiNode }
   if #self.shown == 0 then
-    return {
-      ui.row({ key = "none", height = style.text(EMPTY_HEIGHT), align = "center", justify = "center" }, {
-        text.quiet(noctalia.tr("none")),
-      }),
-    }
+    return { empty(self) }
   end
 
   local nodes: { UiNode } = {}

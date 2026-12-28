@@ -58,6 +58,11 @@ function M.design(): cards.Design
     width = WIDTH,
     ids = RESOURCES,
     meters = { "disks" },
+    height = function(view)
+      local lines = math.ceil(#cards.present(view, RESOURCES) / COLUMNS)
+
+      return lines * (plot.chrome() + HEIGHT + layout.GAP) - layout.GAP
+    end,
     usual = usual,
     start = start,
     draw = function(id, view, size)

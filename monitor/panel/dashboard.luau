@@ -12,6 +12,7 @@ local format = require("../lib/format.luau")
 local headings = require("./heading.luau")
 local keyboard = require("./keyboard.luau")
 local layout = require("./layout.luau")
+local lit = require("../shared/lit.luau")
 local maindisk = require("../lib/maindisk.luau")
 local menu = require("./menu.luau")
 local motion = require("../shared/motion.luau")
@@ -49,6 +50,7 @@ export type Dashboard = {
 }
 
 local NOTICE_MS = 10000
+local DEFAULT_GESTURE = "single"
 local LIST = "processes" -- the card that `selection` belongs to
 local BACK: { [string]: boolean? } = { ["alt+Left"] = true, ["ctrl+i"] = true, ["ctrl+k"] = true }
 local PADDING = 2 * tokens.PANEL_PADDING -- the host's own, above and below
@@ -145,13 +147,14 @@ local function go(self: Dashboard, to: "home" | "card" | "details", id: string?)
   invalidate(self)
 end
 
+local function gesture(): string
+  return tostring(noctalia.getConfig("card_open") or DEFAULT_GESTURE)
+end
+
 local function click(self: Dashboard, id: string)
-  local gesture = noctalia.getConfig("card_open") or "double"
   local isDouble = clicks.isDouble(self.clicks, id, noctalia.nowMs())
 
-  if self.board.isArranging or gesture == "none" then
-    return
-  elseif isDouble or gesture == "single" then
+  if isDouble or gesture() == "single" then
     go(self, "details", id)
   end
 end
@@ -163,14 +166,15 @@ local function paint(self: Dashboard, id: string, draw: () -> UiNode): UiNode
     return node
   end
 
-  if self.cursor == id then
-    node.props.border = "primary"
-  end
-
-  if id ~= LIST then
+  if id ~= LIST and not self.board.isArranging and gesture() ~= "none" then
     node.props.onClick = function()
       click(self, id)
     end
+    lit.on(id, node, style.cardLit())
+  end
+
+  if self.cursor == id then
+    node.props.border = "primary"
   end
 
   return node
@@ -178,7 +182,8 @@ end
 
 -- It keeps the node of a card until something in it changes, so that a drag stays cheap.
 local function drawCard(self: Dashboard, view: views.View, id: string, size: cards.Size): UiNode
-  local signature = `{self.revision}:{size.width}:{size.height}`
+  local isLit, isArranging = lit.isOn(id), self.board.isArranging
+  local signature = `{self.revision}:{size.width}:{size.height}:{isLit}:{isArranging}`
   local memo = self.memos[id]
 
   if memo and memo.signature == signature then
@@ -232,6 +237,11 @@ local function lookOf(): board.Look
   }
 end
 
+-- What the header leaves for the cards.
+local function roomOf(): number
+  return screen.room(style.uiScale()).height - PADDING - layout.HEADER - layout.GAP
+end
+
 local function drawBoard(self: Dashboard, view: views.View, shown: { string }): UiNode
   local items: { board.Item } = {}
 
@@ -241,13 +251,12 @@ local function drawBoard(self: Dashboard, view: views.View, shown: { string }): 
 
   local look = lookOf()
   local start = self.arrangement.places or self.design.start(view)
-  local room = screen.room(style.uiScale()).height - PADDING - layout.HEADER - layout.GAP
-  local plan = board.plan(self.board, items, start, look, { width = self.design.width, room = room })
+  local room = roomOf()
+  local plan = board.plan(self.board, items, start, look, self.design.width)
   local isScrolling = plan.height > room
 
   if isScrolling then
-    local width = self.design.width - tokens.SCROLL_GUTTER
-    plan = board.plan(self.board, items, start, look, { width = width, room = room })
+    plan = board.plan(self.board, items, start, look, self.design.width - tokens.SCROLL_GUTTER)
   end
 
   local node = board.draw(self.board, plan)
@@ -388,7 +397,8 @@ local function content(self: Dashboard, view: views.View): (UiNode, UiNode, bool
 
   self.screen = "home"
 
-  if self.board.isArranging or self.arrangement.places then
+  -- Only the board scrolls.
+  if self.board.isArranging or self.arrangement.places or self.design.height(view) > roomOf() then
     return brand(view), drawBoard(self, view, shown), #hidden > 0
   end
 
@@ -472,6 +482,9 @@ function M.new(id: string, designOf: (selection: selections.Selection) -> cards.
     memos = {},
   }
   self = created
+  lit.start(function()
+    apps.invalidate(self.app)
+  end)
 
   return created
 end
@@ -481,6 +494,7 @@ function M.open(self: Dashboard)
   self.board.isArranging, self.board.holding = false, nil
   motion.readShell(self.animator)
   motion.forget(self.animator, "")
+  lit.clear()
   selections.reset(self.selection)
   apps.open(self.app)
 end

@@ -27,10 +27,11 @@ local SCRIPT = `cat /proc/[0-9]*/stat 2>/dev/null; echo {SEPARATOR}; exec ps -ww
 local KERNEL_THREAD = 0x00200000
 local NAME_LIMIT = 15 -- letters the kernel keeps of a name
 local COMMAND_LIMIT = 160
+local LINES = 20 -- of one call of a reader
 local DEFAULT_CLOCK: Clock = { ticksPerSecond = 100, pageBytes = 4096 }
 
 -- proc_pid_stat(5): pid, name, then flags, user and system ticks, threads, start and resident pages. Backtracking is slow
--- in the host, and 300 processes have to fit in one callback. So the name grows from its start, though it can have
+-- in the host. So the name grows from its start, though it can have
 -- parentheses, and the match goes to the end of the line, or the next one is tried at each number that is left.
 local SKIP = "%S+ "
 local STAT = "(%d+) %(([^\n]-)%) %a "
@@ -98,36 +99,39 @@ local function fullName(name: string, app: string): string
   return if isCut or string.find(name, "-wrap", 1, true) then app else name
 end
 
-local function owners(listing: string): { [string]: Owner? }
-  local ownerByPid: { [string]: Owner? } = {}
-
-  for pid, user, command in string.gmatch(`\n{listing}`, "\n%s*(%d+)%s+(%S+)%s+([^\n]*)") do
-    if user and command then
-      ownerByPid[pid] = { user = user, command = command }
-    end
-  end
-
-  return ownerByPid
-end
-
 local function count(digits: string?): number
   return tonumber(digits or "") or 0
 end
 
--- Reads what COMMAND printed. `before` has the ticks of the last reading, `seconds` ago: a process that is not in it
--- starts at zero.
-function M.parse(output: string, clock: Clock, before: TicksById, seconds: number, coreCount: number): Reading
+-- Reads what COMMAND printed, a few lines per call, and answers once all of it is read: hundreds of processes do not fit
+-- in one callback. `before` has the ticks of the last reading, `seconds` ago: a process that is not in it starts at zero.
+function M.reader(output: string, clock: Clock, before: TicksById, seconds: number, coreCount: number): () -> Reading?
   local parts = string.split(output, `\n{SEPARATOR}\n`)
-  local ownerByPid = owners(parts[2] or "")
+  local nextOwner = string.gmatch(`\n{parts[2] or ""}`, "\n%s*(%d+)%s+(%S+)%s+([^\n]*)")
+  local nextStat = string.gmatch(parts[1], STAT)
+  local ownerByPid: { [string]: Owner? } = {}
   local reading: Reading = { processes = {}, threadCount = 0, ticks = {} }
   local available = clock.ticksPerSecond * seconds * math.max(coreCount, 1)
+  local hasOwners = false
 
-  for pid, name, flags, userTicks, systemTicks, threadDigits, start, pages in string.gmatch(parts[1], STAT) do
-    local owner = ownerByPid[pid]
+  -- Both say whether there was a line.
+  local function readOwner(): boolean
+    local pid, user, command = nextOwner()
+
+    if pid and user and command then
+      ownerByPid[pid] = { user = user, command = command }
+    end
+
+    return pid ~= nil
+  end
+
+  local function readStat(): boolean
+    local pid, name, flags, userTicks, systemTicks, threadDigits, start, pages = nextStat()
+    local owner = if pid then ownerByPid[pid] else nil
 
     -- A process that ended before `ps` ran has no owner.
-    if owner == nil or name == nil or start == nil or bit32.btest(count(flags), KERNEL_THREAD) then
-      continue
+    if pid == nil or owner == nil or name == nil or start == nil or bit32.btest(count(flags), KERNEL_THREAD) then
+      return pid ~= nil
     end
 
     local id = `{pid}:{start}`
@@ -149,9 +153,21 @@ function M.parse(output: string, clock: Clock, before: TicksById, seconds: numbe
       memory = count(pages) * clock.pageBytes,
       cpu = if last and available > 0 then math.max(spent - last, 0) / available else 0,
     })
+
+    return true
   end
 
-  return reading
+  return function()
+    for _ = 1, LINES do
+      if not hasOwners then
+        hasOwners = not readOwner()
+      elseif not readStat() then
+        return reading
+      end
+    end
+
+    return nil
+  end
 end
 
 -- The start of the process that has the pid now, from its stat file.

@@ -6,6 +6,7 @@ local details = require("./details.luau")
 local keyboard = require("./keyboard.luau")
 local layout = require("./layout.luau")
 local list = require("./list.luau")
+local lit = require("../shared/lit.luau")
 local selections = require("./selection.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
@@ -34,7 +35,7 @@ local function button(self: selections.Selection, key: "ask" | "force", signal: 
       local current = selections.current(self)
 
       if current then
-        selections.finish(self, current, signal)
+        selections.confirmOrFinish(self, current, signal)
       end
     end,
   })
@@ -72,7 +73,7 @@ local function tab(self: selections.Selection, key: "apps" | "processes"): UiNod
   local isApps = key == "apps"
   local isChosen = selections.isByApp(self) == isApps
 
-  return ui.row({
+  local node = ui.row({
     key = key,
     height = style.text(TAB_HEIGHT),
     paddingH = SPACE.md,
@@ -88,6 +89,8 @@ local function tab(self: selections.Selection, key: "apps" | "processes"): UiNod
       color = if isChosen then "on_surface" else "on_surface_variant",
     }),
   })
+
+  return if isChosen then node else lit.on(`tab:{key}`, node)
 end
 
 local function toolbar(self: selections.Selection, width: number): UiNode

@@ -150,6 +150,10 @@
       "label": "Disco principal",
       "description": "Onde ele está montado. O cartão dos discos mostra os detalhes dele."
     },
+    "panel_max_height": {
+      "label": "Limite de altura",
+      "description": "Em pixels. Além dele, o painel rola."
+    },
     "card_open": {
       "label": "Detalhes de um cartão",
       "description": "O que os abre. Os processos têm as próprias configurações.",
@@ -172,7 +176,6 @@
   "arrange": {
     "add": "Adicionar cartão",
     "hint": "Organizar os cartões: arraste para mover, ou o canto para mudar o tamanho",
-    "full": "Não há mais espaço na tela.",
     "grow": "Solte o cartão e o painel cresce.",
     "reset": "Voltar à disposição padrão",
     "done": "Concluir",
@@ -199,6 +202,8 @@
     "disk_card": "Visual"
   },
   "list": {
+    "reading": "Lendo os processos…",
+    "clear": "Limpar o filtro",
     "details": "Detalhes",
     "expand": "Expandir",
     "collapse": "Recolher",
