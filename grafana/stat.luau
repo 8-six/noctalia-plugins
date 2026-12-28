@@ -1,6 +1,6 @@
 --!strict
 -- [[widget]] One or two card values in the bar, in the style of the shell's own system monitor.
--- Click opens the card, middle click refreshes it and right click edits it.
+-- Click opens the card, middle click refreshes it and right click opens it in full.
 
 local cardlib = require("./lib/card.luau")
 local chart = require("./ui/chart.luau")

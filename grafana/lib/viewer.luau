@@ -130,15 +130,15 @@ function M.tick(self: Viewer): number
   return if isIncomplete then RETRY_MS + math.random(0, RETRY_JITTER_MS) else BEAT_MS
 end
 
--- Opens the panel at the widget's first card.
-function M.openPanel(self: Viewer, isEditing: boolean)
+-- Opens the panel at the widget's first card, or with that card in full.
+function M.openPanel(self: Viewer, isDetail: boolean)
   local card = self.cards[1]
 
   if card then
-    noctalia.state.set(keys.FOCUS, { id = card.id, edit = isEditing, t = noctalia.nowMs() })
+    noctalia.state.set(keys.FOCUS, { id = card.id, detail = isDetail, t = noctalia.nowMs() })
   end
 
-  local isCompact = M.setting("layout", "summary") == "compact" and not isEditing
+  local isCompact = M.setting("layout", "summary") == "compact" and not isDetail
   noctalia.togglePanel(if isCompact then keys.COMPACT_ID else keys.PANEL_ID)
 end
 

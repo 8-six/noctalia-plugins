@@ -24,7 +24,7 @@
     "action": {
       "click": "abrir",
       "middle": "atualizar",
-      "right": "editar"
+      "right": "detalhes"
     }
   },
   "launcher": {

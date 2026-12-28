@@ -22,8 +22,8 @@ launcher.
 
 ## Usage
 
-Add the bar widget `stat` in **Settings → Bar**. A click opens the panel at its card, a right click edits the card and a
-middle click refreshes it. The panel also opens with:
+Add the bar widget `stat` in **Settings → Bar**. A click opens the panel at its card, a right click opens the card in full and
+a middle click refreshes it. The panel also opens with:
 
 ```sh
 noctalia msg panel-toggle 8-six/grafana:dashboard

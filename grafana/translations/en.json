@@ -24,7 +24,7 @@
     "action": {
       "click": "open",
       "middle": "refresh",
-      "right": "edit"
+      "right": "details"
     }
   },
   "launcher": {
