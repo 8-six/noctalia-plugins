@@ -4,8 +4,8 @@
 local arrangements = require("../lib/arrangement.luau")
 local cards = require("./cards.luau")
 local columns = require("../lib/columns.luau")
+local label = require("../shared/label.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 
 local LABEL = 90
 local ARROW, ARROW_GLYPH = 28, 14
@@ -27,7 +27,7 @@ local function segments(
   end
 
   return ui.row({ key = name, gap = style.SPACE.md, align = "center" }, {
-    text.cell(style.text(LABEL), "start", text.value(noctalia.tr(`setup.{name}`))),
+    label.cell(style.text(LABEL), "start", label.value(noctalia.tr(`setup.{name}`))),
     ui.segmented({
       key = "options",
       options = options,
@@ -105,7 +105,7 @@ function M.columns(chosen: columns.Choice, isUsual: boolean, onChange: (choice: 
   )
 
   return ui.row({ key = "columns", gap = style.SPACE.md, align = "center" }, {
-    text.cell(style.text(LABEL), "start", text.value(noctalia.tr("list.columns"))),
+    label.cell(style.text(LABEL), "start", label.value(noctalia.tr("list.columns"))),
     ui.row({ key = "groups", gap = style.SPACE.xs, align = "center" }, groups),
   })
 end

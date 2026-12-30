@@ -2,8 +2,8 @@
 -- A speed with its direction, in the color it has in the graph.
 
 local format = require("../lib/format.luau")
+local label = require("../shared/label.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 
 local ARROW = 13
 
@@ -16,7 +16,7 @@ function M.draw(role: "received" | "sent", bytes: number): UiNode
       size = ARROW,
       color = style.color(role),
     }),
-    text.value(format.rate(bytes)),
+    label.value(format.rate(bytes)),
   })
 end
 

@@ -5,6 +5,7 @@ local client = require("./lib/client.luau")
 local designs = require("./widget/designs.luau")
 local format = require("./lib/format.luau")
 local keys = require("./lib/keys.luau")
+local mirror = require("./shared/mirror.luau")
 local sample = require("./lib/sample.luau")
 local style = require("./ui/style.luau")
 
@@ -36,10 +37,15 @@ local function draw()
   barWidget.setTooltip(tooltip(current))
 end
 
+function onConfigChanged()
+  style.follow()
+  draw()
+end
+
 function onClick()
   noctalia.togglePanel(keys.PANEL_PREFIX .. tostring(noctalia.getConfig("layout") or "focus"))
 end
 
 style.follow()
-noctalia.state.watch(keys.SNAPSHOT, draw)
+mirror.watch(keys.SNAPSHOT, draw)
 draw()

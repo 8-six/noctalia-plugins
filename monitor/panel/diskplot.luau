@@ -7,12 +7,12 @@ local chart = require("../ui/chart.luau")
 local disks = require("./disks.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
+local label = require("../shared/label.luau")
 local memory = require("../lib/memory.luau")
 local meter = require("../ui/meter.luau")
 local sample = require("../lib/sample.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 local views = require("./view.luau")
 
 type Draw = (view: views.View, room: number) -> cards.Plot
@@ -50,10 +50,10 @@ local function lines(current: sample.Disks, first: number, width: number, height
 end
 
 local function identity(current: sample.Disks): { UiNode }
-  local numbers = { text.quiet(current.model or current.mounts[1].path, { maxWidth = MODEL }) }
+  local numbers = { label.quiet(current.model or current.mounts[1].path, { maxWidth = MODEL }) }
 
   if current.celsius then
-    table.insert(numbers, text.quiet(format.degrees(current.celsius)))
+    table.insert(numbers, label.quiet(format.degrees(current.celsius)))
   end
 
   return numbers
@@ -68,9 +68,9 @@ local function volume(mount: sample.Mount, width: number, isShort: boolean): UiN
 
   return ui.column({ key = mount.path, gap = style.SPACE.xs }, {
     ui.row({ key = "words", width = width, height = disks.lineHeight(), align = "center", gap = style.SPACE.sm }, {
-      text.value(mount.path, { fontSize = style.DENSE, fontWeight = "medium", maxWidth = width / 2 }),
+      label.value(mount.path, { fontSize = style.TYPE.dense, fontWeight = "medium", maxWidth = width / 2 }),
       ui.spacer({ flexGrow = 1 }),
-      text.quiet(amount),
+      label.quiet(amount),
     }),
     meter.bar(use, meter.color(use, style.color("disks")), width, BAR),
   })
@@ -95,8 +95,8 @@ end
 
 local function stat(name: string, value: string, width: number): UiNode
   return ui.column({ key = name, width = width, gap = 0 }, {
-    text.quiet(noctalia.tr(name)),
-    text.value(value, { fontWeight = "semibold" }),
+    label.quiet(noctalia.tr(name)),
+    label.value(value, { fontWeight = "semibold" }),
   })
 end
 
@@ -126,10 +126,10 @@ local function headline(main: sample.Mount): UiNode
   local free, total = format.bytes(main.totalBytes - main.usedBytes), format.bytes(main.totalBytes)
 
   return ui.row({ key = "headline", height = style.text(BIG), align = "center", gap = style.SPACE.sm }, {
-    text.value(free, { fontSize = tokens.TYPE.header, fontWeight = "bold" }),
-    text.quiet(noctalia.tr("free_of", { total = total })),
+    label.value(free, { fontSize = tokens.TYPE.header, fontWeight = "bold" }),
+    label.quiet(noctalia.tr("free_of", { total = total })),
     ui.spacer({ flexGrow = 1 }),
-    text.quiet(main.path, { maxWidth = PATH }),
+    label.quiet(main.path, { maxWidth = PATH }),
   })
 end
 

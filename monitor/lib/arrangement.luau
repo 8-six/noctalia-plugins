@@ -3,6 +3,8 @@
 
 local bento = require("../shared/bento.luau")
 local columns = require("./columns.luau")
+local log = require("./log.luau")
+local storage = require("../shared/storage.luau")
 
 export type Look = { list: string?, meter: string?, chart: string?, color: string?, disk_card: string? }
 export type Arrangement = {
@@ -56,28 +58,22 @@ function M.normalize(raw: any): Arrangement
 end
 
 -- A file per panel, so that two of them never write over each other.
-local function pathOf(panelId: string): string?
-  local dir = noctalia.pluginDataDir()
-  return if dir then `{dir}/layout-{panelId}.json` else nil
+local function fileOf(panelId: string): string
+  return `layout-{panelId}.json`
 end
 
 function M.load(panelId: string): Arrangement
-  local path = pathOf(panelId)
-  local content = if path then noctalia.readFile(path) else nil
-
-  return M.normalize(if content then noctalia.json.decode(content) else nil)
+  return M.normalize(storage.read(fileOf(panelId)))
 end
 
 function M.save(panelId: string, arrangement: Arrangement): boolean
-  local path, content = pathOf(panelId), noctalia.json.encode(arrangement, true)
+  local isSaved, err = storage.write(fileOf(panelId), arrangement)
 
-  if path == nil or content == nil then
-    return false
+  if not isSaved then
+    log.warn(`cannot save the arrangement of {panelId}: {err}`)
   end
 
-  local temporary = `{path}.tmp`
-
-  return noctalia.writeFile(temporary, `{content}\n`) and noctalia.renameFile(temporary, path)
+  return isSaved
 end
 
 return table.freeze(M)

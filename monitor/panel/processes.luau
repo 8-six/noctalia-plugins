@@ -4,12 +4,12 @@
 local client = require("../lib/client.luau")
 local details = require("./details.luau")
 local keyboard = require("./keyboard.luau")
+local label = require("../shared/label.luau")
 local layout = require("./layout.luau")
 local list = require("./list.luau")
 local lit = require("../shared/lit.luau")
 local selections = require("./selection.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local views = require("./view.luau")
 
 local SPACE, CONTROL = style.SPACE, style.CONTROL
@@ -84,7 +84,7 @@ local function tab(self: selections.Selection, key: "apps" | "processes"): UiNod
       selections.showApps(self, isApps)
     end,
   }, {
-    text.value(noctalia.tr(key), {
+    label.value(noctalia.tr(key), {
       fontWeight = if isChosen then "semibold" else "normal",
       color = if isChosen then "on_surface" else "on_surface_variant",
     }),

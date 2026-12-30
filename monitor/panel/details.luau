@@ -6,10 +6,10 @@ local chart = require("../ui/chart.luau")
 local facts = require("./facts.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
+local label = require("../shared/label.luau")
 local rows = require("../lib/rows.luau")
 local selections = require("./selection.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local title = require("./title.luau")
 local toolbar = require("../shared/toolbar.luau")
 local trails = require("../lib/trail.luau")
@@ -38,7 +38,7 @@ function M.toolbar(
       selections.details(self, nil)
     end),
     appicon.draw(icons[row.app], ICON),
-    text.value(row.name, {
+    label.value(row.name, {
       key = "name",
       fontSize = style.TYPE.title,
       fontWeight = "bold",
@@ -66,7 +66,7 @@ local function graph(
   end
 
   return ui.column({ key = role, width = width, gap = SPACE.sm }, {
-    title.draw(noctalia.tr(role), { text.value(value, { fontWeight = "bold" }) }, width),
+    title.draw(noctalia.tr(role), { label.value(value, { fontWeight = "bold" }) }, width),
     chart.draw({
       width = width,
       height = height,

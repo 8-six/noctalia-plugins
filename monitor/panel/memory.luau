@@ -4,11 +4,11 @@
 local chart = require("../ui/chart.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
+local label = require("../shared/label.luau")
 local layout = require("./layout.luau")
 local memory = require("../lib/memory.luau")
 local meter = require("../ui/meter.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local title = require("./title.luau")
 
 local GAP = style.GAP
@@ -23,8 +23,8 @@ local M = {}
 local function legend(name: string, color: UiColor, value: string): UiNode
   return ui.row({ key = name, gap = GAP.icon, align = "center" }, {
     ui.box({ width = SWATCH, height = SWATCH, radius = style.softened(SWATCH_RADIUS), fill = color }),
-    text.quiet(name),
-    text.value(value, { fontSize = style.DENSE, fontWeight = "medium" }),
+    label.quiet(name),
+    label.value(value, { fontSize = style.TYPE.dense, fontWeight = "medium" }),
   })
 end
 
@@ -51,13 +51,13 @@ function M.draw(current: memory.Memory, history: histories.History, width: numbe
 
   if inner >= SWAP_LEAST then
     local value = if hasSwap then format.percent(swap) else format.UNKNOWN
-    table.insert(parts, text.quiet(noctalia.tr("swap")))
-    table.insert(parts, text.value(value, { fontSize = style.DENSE, fontWeight = "medium" }))
+    table.insert(parts, label.quiet(noctalia.tr("swap")))
+    table.insert(parts, label.value(value, { fontSize = style.TYPE.dense, fontWeight = "medium" }))
   end
 
   local children = {
     title.draw(noctalia.tr("memory"), {
-      text.value(`{format.bytes(current.usedBytes)} / {format.bytes(total)}`, { fontWeight = "semibold" }),
+      label.value(`{format.bytes(current.usedBytes)} / {format.bytes(total)}`, { fontWeight = "semibold" }),
     }, inner),
     meter.level(inner // BLOCK_PITCH, inner, BLOCK_HEIGHT, {
       { share = used, color = meter.color(used, color) },

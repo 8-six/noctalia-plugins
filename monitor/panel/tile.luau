@@ -6,14 +6,14 @@ local chart = require("../ui/chart.luau")
 local disktile = require("./disktile.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
+local label = require("../shared/label.luau")
 local layout = require("./layout.luau")
 local memory = require("../lib/memory.luau")
 local meter = require("../ui/meter.luau")
 local rate = require("./rate.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local title = require("./title.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 local views = require("./view.luau")
 
 local VALUE, FOOT = 26, 34
@@ -25,7 +25,7 @@ local function share(value: number, beside: string, role: style.Role, points: { 
   local color = meter.color(value, style.color(role))
 
   return {
-    detail = text.quiet(beside),
+    detail = label.quiet(beside),
     value = format.percent(value),
     color = if color == "error" then color else nil,
     foot = function(width: number, height: number)
@@ -96,9 +96,9 @@ function M.draw(id: string, view: views.View, width: number, height: number): Ui
 
   if value then
     local line = ui.row({ key = "value", height = style.text(VALUE), align = "center" }, {
-      text.value(value, { fontSize = tokens.TYPE.header, fontWeight = "bold", color = tile.color }),
+      label.value(value, { fontSize = tokens.TYPE.header, fontWeight = "bold", color = tile.color }),
       ui.spacer({ flexGrow = 1 }),
-      text.quiet(if hasDetail then tile.beside or "" else ""),
+      label.quiet(if hasDetail then tile.beside or "" else ""),
     })
     table.insert(children, line)
   else

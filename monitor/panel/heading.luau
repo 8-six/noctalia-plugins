@@ -2,6 +2,7 @@
 -- The headings of the list: a click orders by one, and a drag moves its column.
 
 local columns = require("../lib/columns.luau")
+local label = require("../shared/label.luau")
 local lit = require("../shared/lit.luau")
 local motion = require("../shared/motion.luau")
 local planedrag = require("../shared/planedrag.luau")
@@ -9,7 +10,6 @@ local rows = require("../lib/rows.luau")
 local selections = require("./selection.luau")
 local stack = require("../shared/stack.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 
 export type Column = { id: rows.Column, x: number, width: number } -- on the plane of the list
 export type Table = {
@@ -35,10 +35,10 @@ function M.height(): number
   return style.text(HEIGHT)
 end
 
-local function label(self: selections.Selection, column: Column, isAtEnd: boolean): UiNode
+local function words(self: selections.Selection, column: Column, isAtEnd: boolean): UiNode
   local isActive = self.column == column.id
   local children = {
-    text.quiet(noctalia.tr(`column.{column.id}`), {
+    label.quiet(noctalia.tr(`column.{column.id}`), {
       key = "label",
       color = if isActive then "on_surface" else nil,
       fontWeight = if isActive then "semibold" else "normal",
@@ -169,7 +169,7 @@ function M.layers(self: selections.Selection, shape: Table, height: number): { U
   local held = if self.drag and self.drag.isMoving then self.drag else nil
   local animator = self.host.animator
 
-  local name = label(self, shape.name, false)
+  local name = words(self, shape.name, false)
   name.props.onClick = function()
     selections.sortBy(self, "name")
   end
@@ -182,7 +182,7 @@ function M.layers(self: selections.Selection, shape: Table, height: number): { U
   end
 
   for _, column in shape.columns do
-    local node, key = label(self, column, true), `{SPRING}{column.id}`
+    local node, key = words(self, column, true), `{SPRING}{column.id}`
     local x = motion.value(animator, key, column.x, motion.SPATIAL)
 
     if held and held.id == column.id then

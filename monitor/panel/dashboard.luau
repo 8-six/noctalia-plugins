@@ -11,6 +11,7 @@ local cursors = require("../shared/cursor.luau")
 local format = require("../lib/format.luau")
 local headings = require("./heading.luau")
 local keyboard = require("./keyboard.luau")
+local label = require("../shared/label.luau")
 local layout = require("./layout.luau")
 local lit = require("../shared/lit.luau")
 local maindisk = require("../lib/maindisk.luau")
@@ -22,9 +23,8 @@ local screen = require("../shared/screen.luau")
 local selections = require("./selection.luau")
 local setup = require("./setup.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local tile = require("./tile.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 local toolbar = require("../shared/toolbar.luau")
 local views = require("./view.luau")
 
@@ -283,8 +283,8 @@ local function brand(view: views.View): UiNode
   local uptime = format.duration(view.current.uptimeSeconds)
 
   return ui.row({ key = "brand", gap = style.SPACE.sm, align = "center", paddingH = style.SPACE.xs }, {
-    text.value(noctalia.tr("title"), { fontWeight = "semibold" }),
-    text.quiet(noctalia.tr("uptime", { time = uptime })),
+    label.value(noctalia.tr("title"), { fontWeight = "semibold" }),
+    label.quiet(noctalia.tr("uptime", { time = uptime })),
   })
 end
 
@@ -293,7 +293,7 @@ local function heading(self: Dashboard, words: string): UiNode
     toolbar.button("back", "arrow-left", noctalia.tr("setup.back"), function()
       go(self, "home")
     end),
-    text.value(words, { fontSize = style.TYPE.title, fontWeight = "bold" }),
+    label.value(words, { fontSize = style.TYPE.title, fontWeight = "bold" }),
   })
 end
 
@@ -307,7 +307,7 @@ local function header(self: Dashboard, left: UiNode, canAdd: boolean): UiNode
       board = self.board,
       notice = noticeOf(self),
       width = self.design.width,
-      fontSize = style.DENSE,
+      fontSize = style.TYPE.dense,
       gap = style.SPACE.sm,
       buttons = if isHome then { toolbar.arrangeButton(self.board) } else {},
       arrange = if isHome

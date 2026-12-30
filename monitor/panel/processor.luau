@@ -4,11 +4,11 @@
 local chart = require("../ui/chart.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
+local label = require("../shared/label.luau")
 local layout = require("./layout.luau")
 local meter = require("../ui/meter.luau")
 local sample = require("../lib/sample.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local title = require("./title.luau")
 
 local SPACE, GAP = style.SPACE, style.GAP
@@ -35,14 +35,14 @@ local function core(index: number, use: number, width: number): UiNode
   local room = width - number - percent - 2 * SPACE.sm
 
   return ui.row({ key = tostring(index), height = style.text(CORE_HEIGHT), gap = SPACE.sm, align = "center" }, {
-    text.cell(number, "end", text.quiet(tostring(index - 1), { fontSize = style.TYPE.mini })),
+    label.cell(number, "end", label.quiet(tostring(index - 1), { fontSize = style.TYPE.mini })),
     meter.level(
       room // BLOCK_PITCH,
       room,
       BLOCK_HEIGHT,
       { { share = use, color = meter.color(use, style.color("processor")) } }
     ),
-    text.cell(percent, "end", text.value(format.percent(use), { fontSize = style.DENSE })),
+    label.cell(percent, "end", label.value(format.percent(use), { fontSize = style.TYPE.dense })),
   })
 end
 
@@ -84,10 +84,10 @@ function M.draw(processor: sample.Processor, history: histories.History, width: 
 
   return style.card({ key = "processor", width = width, height = height }, {
     title.draw(noctalia.tr("processor"), {
-      text.quiet(processor.model, { maxWidth = MODEL }),
-      text.quiet(if megahertz then `{format.number(megahertz / GIGA, 1)} GHz` else ""),
-      text.quiet(format.degrees(processor.celsius)),
-      text.value(format.percent(processor.use), {
+      label.quiet(processor.model, { maxWidth = MODEL }),
+      label.quiet(if megahertz then `{format.number(megahertz / GIGA, 1)} GHz` else ""),
+      label.quiet(format.degrees(processor.celsius)),
+      label.value(format.percent(processor.use), {
         fontSize = style.TYPE.title,
         fontWeight = "bold",
         color = meter.color(processor.use, style.color("processor")),

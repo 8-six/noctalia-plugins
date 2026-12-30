@@ -45,7 +45,7 @@ end
 
 -- The values as parts of `scale`. A short history starts at the right, after zeros.
 function M.points(values: { number }, scale: number): { number }
-  local points: { number } = {}
+  local points: { number } = table.create(POINTS, 0)
   local missing = POINTS - #values
 
   for i = 1, POINTS do
@@ -57,10 +57,11 @@ end
 
 -- For a graph that is turned upside down.
 function M.reversed(points: { number }): { number }
-  local reversed: { number } = {}
+  local count = #points
+  local reversed: { number } = table.create(count, 0)
 
-  for i = #points, 1, -1 do
-    table.insert(reversed, points[i])
+  for i, point in points do
+    reversed[count - i + 1] = point
   end
 
   return reversed

@@ -1,8 +1,8 @@
 --!strict
 -- Names and values, one per line.
 
+local label = require("../shared/label.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 
 export type Fact = { name: string, value: string }
 
@@ -30,9 +30,9 @@ function M.draw(facts: { Fact }, width: number, height: number): { UiNode }
         align = "center",
         tooltip = if #fact.value > SHORT then fact.value else nil,
       }, {
-        text.quiet(fact.name, { key = "name" }),
+        label.quiet(fact.name, { key = "name" }),
         ui.spacer({ flexGrow = 1 }),
-        text.value(fact.value, { key = "value", maxWidth = room }),
+        label.value(fact.value, { key = "value", maxWidth = room }),
       })
     )
   end

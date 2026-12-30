@@ -2,11 +2,11 @@
 -- The designs of the bar widget. Each draws the same resources, side by side.
 
 local format = require("../lib/format.luau")
+local label = require("../shared/label.luau")
 local memory = require("../lib/memory.luau")
 local meter = require("../ui/meter.luau")
 local sample = require("../lib/sample.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 
 export type Design = "blocks" | "tubes" | "underline"
 
@@ -69,7 +69,7 @@ end
 local function percent(resource: Resource): UiNode
   return ui.column({ key = resource.key, gap = GAP.mark, align = "center" }, {
     icon(resource, ICON),
-    text.value(format.percent(resource.share), {
+    label.value(format.percent(resource.share), {
       fontSize = style.TYPE.mini,
       color = meter.color(resource.share, "on_surface"),
     }),

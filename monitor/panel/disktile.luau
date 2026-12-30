@@ -6,11 +6,11 @@ local chart = require("../ui/chart.luau")
 local disks = require("./disks.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
+local label = require("../shared/label.luau")
 local memory = require("../lib/memory.luau")
 local meter = require("../ui/meter.luau")
 local sample = require("../lib/sample.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local views = require("./view.luau")
 
 type Draw = (view: views.View) -> cards.Tile
@@ -45,7 +45,7 @@ local function detail(current: sample.Disks, usual: string?): UiNode
   local path = current.mounts[1].path
 
   return disks.warning(current, PATH)
-    or text.quiet(usual or (if current.celsius then format.degrees(current.celsius) else path), { maxWidth = PATH })
+    or label.quiet(usual or (if current.celsius then format.degrees(current.celsius) else path), { maxWidth = PATH })
 end
 
 local function graph(history: histories.History, width: number, height: number): UiNode
@@ -69,9 +69,13 @@ local function volume(mount: sample.Mount, width: number, height: number): UiNod
   local name, share = style.text(NAME), style.text(SHARE)
 
   return ui.row({ key = mount.path, height = height, gap = style.SPACE.sm, align = "center" }, {
-    text.cell(name, "start", text.quiet(mount.path)),
+    label.cell(name, "start", label.quiet(mount.path)),
     meter.bar(use(mount), color(mount), width - name - share - 2 * style.SPACE.sm, BAR),
-    text.cell(share, "end", text.value(format.percent(use(mount)), { fontSize = style.DENSE, color = alarm(mount) })),
+    label.cell(
+      share,
+      "end",
+      label.value(format.percent(use(mount)), { fontSize = style.TYPE.dense, color = alarm(mount) })
+    ),
   })
 end
 

@@ -2,12 +2,12 @@
 -- The parts that the cards of the disks share.
 
 local format = require("../lib/format.luau")
+local label = require("../shared/label.luau")
 local layout = require("./layout.luau")
 local memory = require("../lib/memory.luau")
 local meter = require("../ui/meter.luau")
 local sample = require("../lib/sample.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 
 local MOUNTS, MOUNTS_LEAST = 4, 3 -- lines of the card at the side; with fewer disks, its graph has the rest
 local ARROW = 12
@@ -32,7 +32,7 @@ function M.line(mount: sample.Mount, width: number): UiNode
   local use = memory.share(mount.usedBytes, mount.totalBytes)
 
   return ui.row({ key = mount.path, height = M.lineHeight(), gap = style.GAP.block, align = "center" }, {
-    text.cell(path, "start", text.value(mount.path, { fontSize = style.DENSE })),
+    label.cell(path, "start", label.value(mount.path, { fontSize = style.TYPE.dense })),
     meter.level(
       room // BLOCK_PITCH,
       room,
@@ -40,7 +40,7 @@ function M.line(mount: sample.Mount, width: number): UiNode
       { { share = use, color = meter.color(use, style.color("disks")) } }
     ),
     if hasSize
-      then text.cell(size, "end", text.quiet(`{format.bytes(mount.usedBytes)} / {format.bytes(mount.totalBytes)}`))
+      then label.cell(size, "end", label.quiet(`{format.bytes(mount.usedBytes)} / {format.bytes(mount.totalBytes)}`))
       else ui.spacer({}),
   })
 end
@@ -48,19 +48,19 @@ end
 -- The main disk: what it is at the start, and how it is at the end.
 function M.about(disks: sample.Disks, width: number): UiNode
   local main = disks.mounts[1]
-  local numbers = { text.quiet(noctalia.tr("active", { share = format.percent(disks.activity) })) }
+  local numbers = { label.quiet(noctalia.tr("active", { share = format.percent(disks.activity) })) }
 
   if width >= FILESYSTEM_LEAST then
-    table.insert(numbers, 1, text.quiet(main.filesystem))
+    table.insert(numbers, 1, label.quiet(main.filesystem))
   end
 
   if disks.celsius then
-    table.insert(numbers, text.quiet(format.degrees(disks.celsius)))
+    table.insert(numbers, label.quiet(format.degrees(disks.celsius)))
   end
 
   local room = width - #numbers * (style.text(NUMBER) + style.SPACE.md)
   local children = {
-    text.cell(room, "start", text.quiet(disks.model or "")),
+    label.cell(room, "start", label.quiet(disks.model or "")),
     ui.spacer({ flexGrow = 1 }),
   }
   table.move(numbers, 1, #numbers, #children + 1, children)
@@ -73,15 +73,15 @@ function M.rates(disks: sample.Disks, width: number): { UiNode }
   local isNarrow = width < WORDS_LEAST
 
   return {
-    text.quiet(noctalia.tr(if isNarrow then "reading_short" else "reading", { rate = format.rate(disks.read) })),
-    text.quiet(noctalia.tr(if isNarrow then "writing_short" else "writing", { rate = format.rate(disks.written) })),
+    label.quiet(noctalia.tr(if isNarrow then "reading_short" else "reading", { rate = format.rate(disks.read) })),
+    label.quiet(noctalia.tr(if isNarrow then "writing_short" else "writing", { rate = format.rate(disks.written) })),
   }
 end
 
 local function arrow(glyph: string, bytes: number, role: style.Role): UiNode
   return ui.row({ key = glyph, gap = style.GAP.mark, align = "center" }, {
     ui.glyph({ name = glyph, size = ARROW, color = style.color(role) }),
-    text.value(format.rate(bytes), { fontSize = style.DENSE }),
+    label.value(format.rate(bytes), { fontSize = style.TYPE.dense }),
   })
 end
 
@@ -107,7 +107,7 @@ function M.warning(disks: sample.Disks, width: number): UiNode?
     local use = memory.share(mount.usedBytes, mount.totalBytes)
 
     if meter.color(use, "") == "error" then
-      return text.quiet(`{format.percent(use)} {mount.path}`, { color = "error", maxWidth = width })
+      return label.quiet(`{format.percent(use)} {mount.path}`, { color = "error", maxWidth = width })
     end
   end
 

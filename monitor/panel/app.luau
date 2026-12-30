@@ -3,8 +3,9 @@
 
 local client = require("../lib/client.luau")
 local keys = require("../lib/keys.luau")
+local label = require("../shared/label.luau")
+local mirror = require("../shared/mirror.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local views = require("./view.luau")
 
 export type App = {
@@ -18,7 +19,7 @@ export type App = {
 local M = {}
 
 local function message(key: string): UiNode
-  return ui.column({ key = key, padding = style.GAP.group, align = "center" }, { text.quiet(noctalia.tr(key)) })
+  return ui.column({ key = key, padding = style.GAP.group, align = "center" }, { label.quiet(noctalia.tr(key)) })
 end
 
 function M.draw(self: App)
@@ -65,7 +66,7 @@ end
 function M.new(id: string, layout: (view: views.View) -> UiNode): App
   local self: App = { id = id, isOpen = false, isDirty = false, layout = layout }
 
-  noctalia.state.watch(keys.SNAPSHOT, function()
+  mirror.watch(keys.SNAPSHOT, function()
     M.renew(self)
   end)
 
@@ -81,8 +82,9 @@ function M.open(self: App)
 end
 
 function M.close(self: App)
-  self.isOpen = false
+  self.isOpen, self.isDirty = false, false
   client.setPanelOpen(self.id, false)
+  panel.setNeedsFrameTick(false)
 end
 
 function M.follow(self: App)

@@ -6,13 +6,13 @@ local chart = require("../ui/chart.luau")
 local diskplot = require("./diskplot.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
+local label = require("../shared/label.luau")
 local layout = require("./layout.luau")
 local memory = require("../lib/memory.luau")
 local meter = require("../ui/meter.luau")
 local rate = require("./rate.luau")
 local sample = require("../lib/sample.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local title = require("./title.luau")
 local views = require("./view.luau")
 
@@ -35,7 +35,7 @@ local function mirrored(up: { number }, down: { number }): (width: number, heigh
 end
 
 local function big(share: number, role: style.Role): UiNode
-  return text.value(format.percent(share), {
+  return label.value(format.percent(share), {
     fontSize = style.TYPE.title,
     fontWeight = "bold",
     color = meter.color(share, style.color(role)),
@@ -48,7 +48,7 @@ local function cores(processor: sample.Processor, width: number, height: number)
   for i, use in processor.cores do
     nodes[i] = ui.column({ key = tostring(i), gap = style.SPACE.xs, align = "center", flexGrow = 1 }, {
       meter.tube(use, meter.color(use, style.color("processor")), CORE_WIDTH, height - CORE_HEIGHT),
-      text.quiet(tostring(i - 1), { fontSize = style.TYPE.mini }),
+      label.quiet(tostring(i - 1), { fontSize = style.TYPE.mini }),
     })
   end
 
@@ -60,7 +60,7 @@ local PLOTS: { [string]: ((view: views.View, room: number) -> cards.Plot)? } = {
     local processor = view.current.processor
 
     return {
-      numbers = { text.quiet(format.degrees(processor.celsius)), big(processor.use, "processor") },
+      numbers = { label.quiet(format.degrees(processor.celsius)), big(processor.use, "processor") },
       body = history("processor", view.history.processor),
     }
   end,
@@ -69,8 +69,8 @@ local PLOTS: { [string]: ((view: views.View, room: number) -> cards.Plot)? } = {
 
     return {
       numbers = {
-        text.quiet(processor.model, { maxWidth = MODEL }),
-        text.quiet(noctalia.tr("load", { value = format.number(processor.load, 2) })),
+        label.quiet(processor.model, { maxWidth = MODEL }),
+        label.quiet(noctalia.tr("load", { value = format.number(processor.load, 2) })),
       },
       body = function(width: number, height: number)
         return cores(processor, width, height)
@@ -82,7 +82,7 @@ local PLOTS: { [string]: ((view: views.View, room: number) -> cards.Plot)? } = {
 
     return {
       numbers = {
-        text.quiet(`{format.bytes(current.usedBytes)} / {format.bytes(current.totalBytes)}`),
+        label.quiet(`{format.bytes(current.usedBytes)} / {format.bytes(current.totalBytes)}`),
         big(memory.share(current.usedBytes, current.totalBytes), "memory"),
       },
       body = history("memory", view.history.memory),
@@ -94,7 +94,7 @@ local PLOTS: { [string]: ((view: views.View, room: number) -> cards.Plot)? } = {
     local celsius = if graphics then graphics.celsius else nil
 
     return {
-      numbers = { text.quiet(format.degrees(celsius)), big(use, "graphics") },
+      numbers = { label.quiet(format.degrees(celsius)), big(use, "graphics") },
       body = history("graphics", view.history.graphics),
     }
   end,

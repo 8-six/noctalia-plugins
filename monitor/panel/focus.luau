@@ -9,7 +9,7 @@ local processes = require("./processes.luau")
 local selections = require("./selection.luau")
 local style = require("../ui/style.luau")
 local tile = require("./tile.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 local views = require("./view.luau")
 
 local WIDTH = 960 - 2 * tokens.PANEL_PADDING -- of the manifest

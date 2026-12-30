@@ -2,7 +2,7 @@
 -- The sizes of the panel's columns, whose cards end on the same line.
 
 local style = require("../ui/style.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 
 local WIDTH = 1268 - 2 * tokens.PANEL_PADDING -- of the manifest
 local GAP = style.GAP.block

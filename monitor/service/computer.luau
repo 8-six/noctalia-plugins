@@ -14,7 +14,7 @@ local turns = require("../shared/turns.luau")
 export type Computer = {
   clock: process.Clock,
   model: string,
-  disks: { string },
+  disks: { string }, -- in /sys/block
   wanted: string, -- where the main disk is mounted
   main: disk.Disk?,
   moved: diskstats.MovedByDisk,
@@ -39,7 +39,7 @@ function M.new(wanted: string): Computer
   local self: Computer = {
     clock = process.DEFAULT_CLOCK,
     model = string.match(read("/proc/cpuinfo"), "model name%s*:%s*([^\n]+)") or "CPU",
-    disks = noctalia.listDir("/sys/block") or {},
+    disks = {},
     wanted = wanted,
     moved = {},
     movedAt = 0,
@@ -86,6 +86,7 @@ local function disks(self: Computer, isPanelOpen: boolean): sample.Disks
     self.main = disk.find(source)
   end
 
+  self.disks = noctalia.listDir("/sys/block") or {} -- each time, since a disk can be plugged in
   local main = self.main
   local now = noctalia.nowMs()
   local moved = diskstats.parse(read("/proc/diskstats"), self.disks)

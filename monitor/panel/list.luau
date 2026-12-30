@@ -6,12 +6,12 @@ local columns = require("../lib/columns.luau")
 local format = require("../lib/format.luau")
 local gestures = require("./gesture.luau")
 local headings = require("./heading.luau")
+local label = require("../shared/label.luau")
 local rows = require("../lib/rows.luau")
 local selections = require("./selection.luau")
 local stack = require("../shared/stack.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 local views = require("./view.luau")
 
 type Row = rows.Row
@@ -43,7 +43,7 @@ local TWIST, TWIST_GLYPH = 28, 14
 local CORNER = 3
 local FAINTEST, STRONGEST = 0.03, 0.36 -- of the tint
 local LEAST_CPU = 0.02 -- the tint compares the rows, and an idle computer keeps them faint
-local SCROLL_MARGIN = 4 -- the host's own, at each side
+local SCROLL_MARGIN = tokens.SCROLL_INSET.x
 local HOVER = 0.12 -- what is seen of the button over a row, which is all that its hover and its focus show
 
 local memos: { [any]: Memo } = setmetatable({}, { __mode = "k" }) :: any -- by selection
@@ -126,10 +126,10 @@ local function nameCell(self: selections.Selection, row: Row, look: Look): UiNod
 
   local weight: "medium" | "normal" = if row.isChild then "normal" else "medium"
   local most = width - NAME_RESERVE - (if look.design.isTree then TWIST else 0)
-  table.insert(children, text.value(row.name, { key = "name", fontWeight = weight, maxWidth = most }))
+  table.insert(children, label.value(row.name, { key = "name", fontWeight = weight, maxWidth = most }))
 
   if #row.processes > 1 then
-    table.insert(children, text.quiet(tostring(#row.processes), { key = "count" }))
+    table.insert(children, label.quiet(tostring(#row.processes), { key = "count" }))
   end
 
   return ui.row({
@@ -181,7 +181,7 @@ local function cell(row: Row, column: Column, look: Look): UiNode
     justify = "end",
     radius = style.softened(CORNER),
     fill = tintOf(row, column.id, look),
-  }, { if isMain then text.value(value, options) else text.quiet(value, options) })
+  }, { if isMain then label.value(value, options) else label.quiet(value, options) })
 end
 
 -- Only a button hears the right click, and it has no children. So it lies over the row, almost invisible.
@@ -256,13 +256,13 @@ local function section(key: string, look: Look): UiNode
     height = look.height,
     paddingH = SPACE.md,
     align = "center",
-  }, { text.value(noctalia.tr(key), { fontWeight = "bold" }) })
+  }, { label.value(noctalia.tr(key), { fontWeight = "bold" }) })
 end
 
 -- A computer always has processes, so without a filter the list is on its way.
 local function empty(self: selections.Selection): UiNode
   local isFiltered = self.query ~= ""
-  local children = { text.quiet(noctalia.tr(if isFiltered then "none" else "list.reading")) }
+  local children = { label.quiet(noctalia.tr(if isFiltered then "none" else "list.reading")) }
 
   if isFiltered then
     children[2] = ui.button({
@@ -303,7 +303,7 @@ local function lines(self: selections.Selection, look: Look): { UiNode }
   local hidden = #self.all - #self.shown
 
   if hidden > 0 then
-    local more = text.quiet(noctalia.trp("list.more", hidden))
+    local more = label.quiet(noctalia.trp("list.more", hidden))
     table.insert(
       nodes,
       ui.row(

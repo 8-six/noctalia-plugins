@@ -7,14 +7,14 @@ local disks = require("./disks.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
 local keys = require("../lib/keys.luau")
+local label = require("../shared/label.luau")
 local layout = require("./layout.luau")
 local memory = require("../lib/memory.luau")
 local meter = require("../ui/meter.luau")
 local rate = require("./rate.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local title = require("./title.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 local views = require("./view.luau")
 
 local WIDTH = 400 - 2 * tokens.PANEL_PADDING -- of the manifest
@@ -30,10 +30,10 @@ local function resource(key: string, name: string, detail: string, share: number
 
   return ui.column({ key = key, gap = style.GAP.icon }, {
     ui.row({ key = "words", gap = style.SPACE.sm, align = "center" }, {
-      text.value(name, { fontWeight = "medium" }),
+      label.value(name, { fontWeight = "medium" }),
       ui.spacer({ flexGrow = 1 }),
-      text.quiet(detail),
-      text.cell(style.text(SHARE_CELL), "end", text.value(format.percent(share), { fontWeight = "semibold" })),
+      label.quiet(detail),
+      label.cell(style.text(SHARE_CELL), "end", label.value(format.percent(share), { fontWeight = "semibold" })),
     }),
     meter.level(INSIDE // BLOCK_PITCH, INSIDE, BLOCK_HEIGHT, { { share = share, color = color } }),
   })
@@ -82,7 +82,7 @@ local function apps(view: views.View): UiNode
       text = noctalia.tr("all_processes"),
       variant = "outline",
       controlSize = "sm",
-      fontSize = style.DENSE,
+      fontSize = style.TYPE.dense,
       onClick = function()
         noctalia.togglePanel(keys.PANEL_PREFIX .. "focus")
       end,
@@ -96,8 +96,8 @@ function M.draw(view: views.View): UiNode
   local cards = {
     style.card({ key = "processor", width = WIDTH }, {
       title.draw(noctalia.tr("processor"), {
-        text.quiet(format.degrees(processor.celsius)),
-        text.value(format.percent(processor.use), {
+        label.quiet(format.degrees(processor.celsius)),
+        label.value(format.percent(processor.use), {
           fontSize = style.TYPE.title,
           fontWeight = "bold",
           color = meter.color(processor.use, style.color("processor")),

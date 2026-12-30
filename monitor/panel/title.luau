@@ -1,8 +1,8 @@
 --!strict
 -- The first line of a card: what it is about, and its numbers at the end.
 
+local label = require("../shared/label.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 
 local HEIGHT = 18
 local TITLE, NUMBER = 72, 80 -- room for the words and for one number, on average
@@ -23,7 +23,7 @@ function M.draw(title: string, numbers: { UiNode }, room: number?): UiNode
   end
 
   local children = {
-    text.value(title, { fontWeight = "semibold", maxWidth = most }),
+    label.value(title, { fontWeight = "semibold", maxWidth = most }),
     ui.spacer({ flexGrow = 1 }),
   }
   table.move(numbers, first, #numbers, #children + 1, children)

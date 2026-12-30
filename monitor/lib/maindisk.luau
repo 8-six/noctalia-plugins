@@ -2,20 +2,16 @@
 -- Which disk the panels show the details of: the one chosen in a panel, or else the one of the settings.
 
 local keys = require("./keys.luau")
+local log = require("./log.luau")
+local storage = require("../shared/storage.luau")
+
+local FILE = "disk.json"
 
 local M = {}
 
-local function file(): string?
-  local dir = noctalia.pluginDataDir()
-  return if dir then `{dir}/disk.json` else nil
-end
-
 -- Where the chosen one is mounted, or nil.
 function M.chosen(): string?
-  local path = file()
-  local content = if path then noctalia.readFile(path) else nil
-  local saved: any = if content then noctalia.json.decode(content) else nil
-
+  local saved: any = storage.read(FILE)
   return if type(saved) == "table" and type(saved.path) == "string" then saved.path else nil
 end
 
@@ -25,11 +21,12 @@ end
 
 -- nil goes back to the one of the settings. The service hears of it at once.
 function M.choose(mount: string?)
-  local path, content = file(), noctalia.json.encode({ path = mount }, true)
+  local isSaved, err = storage.write(FILE, { path = mount })
 
-  if path and content then
-    noctalia.writeFile(path, `{content}\n`)
+  if isSaved then
     noctalia.state.set(keys.DISK, noctalia.nowMs())
+  else
+    log.warn(`cannot save the chosen disk: {err}`)
   end
 end
 

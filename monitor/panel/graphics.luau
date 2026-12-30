@@ -4,11 +4,11 @@
 local chart = require("../ui/chart.luau")
 local format = require("../lib/format.luau")
 local histories = require("../lib/history.luau")
+local label = require("../shared/label.luau")
 local layout = require("./layout.luau")
 local meter = require("../ui/meter.luau")
 local sample = require("../lib/sample.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 local title = require("./title.luau")
 
 local BLOCK_PITCH, BLOCK_HEIGHT = 9, 10
@@ -30,9 +30,9 @@ function M.draw(graphics: sample.Graphics, history: histories.History, width: nu
 
   local children = {
     title.draw(noctalia.tr("graphics"), {
-      text.quiet(format.degrees(graphics.celsius)),
-      text.quiet(used),
-      text.value(format.percent(use), { fontWeight = "semibold" }),
+      label.quiet(format.degrees(graphics.celsius)),
+      label.quiet(used),
+      label.value(format.percent(use), { fontWeight = "semibold" }),
     }, inner),
     meter.level(inner // BLOCK_PITCH, inner, BLOCK_HEIGHT, {
       { share = use, color = meter.color(use, style.color("graphics")) },

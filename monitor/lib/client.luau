@@ -3,6 +3,7 @@
 
 local histories = require("./history.luau")
 local keys = require("./keys.luau")
+local mirror = require("../shared/mirror.luau")
 local process = require("./process.luau")
 local rows = require("./rows.luau")
 local sample = require("./sample.luau")
@@ -15,7 +16,7 @@ local M = {}
 
 -- nil until the service has published for the first time.
 function M.snapshot(): sample.Snapshot?
-  return noctalia.state.get(keys.SNAPSHOT)
+  return mirror.get(keys.SNAPSHOT)
 end
 
 function M.history(): histories.History
