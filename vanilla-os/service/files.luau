@@ -19,6 +19,9 @@ local CONFIG = "/etc/vso/config.json"
 
 local M = {}
 
+local readAt: number? = nil -- the time of the file that `schedule` is of
+local schedule: string? = nil
+
 -- `abroot rollback` can leave its lock behind, so a lock counts only while its process lives.
 local function isLocked(): boolean
   if not noctalia.fileExists(LOCK) then
@@ -48,10 +51,18 @@ function M.kernel(): string
   return noctalia.string.trim(noctalia.readFile("/proc/sys/kernel/osrelease") or "")
 end
 
+-- Asked every second, so the file is read only after a change.
 function M.schedule(): string?
-  local content = if noctalia.fileExists(CONFIG) then noctalia.readFile(CONFIG) else nil
+  local info = if noctalia.fileExists(CONFIG) then noctalia.fileInfo(CONFIG) else nil
+  local changedAt = if info then info.mtime else nil
 
-  return if content then abroot.schedule(noctalia.json.decode(content)) else nil
+  if changedAt ~= readAt then
+    local content = if info then noctalia.readFile(CONFIG) else nil
+    schedule = if content then abroot.schedule(noctalia.json.decode(content)) else nil
+    readAt = changedAt
+  end
+
+  return schedule
 end
 
 return table.freeze(M)

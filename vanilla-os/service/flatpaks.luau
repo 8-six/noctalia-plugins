@@ -5,13 +5,21 @@
 local flatpak = require("../lib/flatpak.luau")
 local jobs = require("./jobs.luau")
 local keys = require("../lib/keys.luau")
+local log = require("../lib/log.luau")
 local notices = require("./notices.luau")
 
-export type State = { apps: flatpak.Apps?, checkedAt: number?, published: string, icons: { [string]: string? } }
+export type State = {
+  apps: flatpak.Apps?,
+  checkedAt: number, -- the last one with an answer
+  nextCheckAt: number, -- not before, so that a check that fails is not repeated every minute
+  published: string,
+  icons: { [string]: string? }, -- by app, empty for one without
+}
 
 local JOB = "flatpak"
 local ICON_SIZE = 48 -- twice what the panel draws
 local HOUR_MS = 3600000
+local RETRY_MS = 900000
 local CHECK_TIMEOUT_MS = 60000
 local FLATPAK = table.freeze({ "env", "LC_ALL=C", "flatpak" })
 
@@ -32,7 +40,8 @@ function M.new(): State
         hasUpdateFailed = false,
       }
       else nil,
-    checkedAt = nil,
+    checkedAt = 0,
+    nextCheckAt = 0,
     published = "",
     icons = {},
   }
@@ -57,6 +66,12 @@ local function command(...: string): { string }
   return argv
 end
 
+local function setIcons(state: State, apps: flatpak.Apps)
+  for _, app in apps.list do
+    app.icon = state.icons[app.id]
+  end
+end
+
 function M.check(state: State)
   local apps = state.apps
 
@@ -65,18 +80,19 @@ function M.check(state: State)
   end
 
   local listing = command("remote-ls", "--updates", "--app", "--json", "--columns=application,name,ref,download-size")
-  state.checkedAt = noctalia.nowMs()
+  state.nextCheckAt = noctalia.nowMs() + RETRY_MS
   apps.hasUpdateFailed = false
   apps.isChecking = noctalia.runAsync(listing, function(result)
     apps.isChecking = false
     apps.hasCheckFailed = result.exitCode ~= 0 or result.timedOut
 
     if apps.hasCheckFailed then
-      noctalia.log(`vanilla-os: cannot list the updates of apps: {noctalia.string.trim(result.stderr)}`)
+      log.warn(`cannot list the updates of apps: {noctalia.string.trim(result.stderr)}`)
     else
+      state.checkedAt, apps.hasChecked = noctalia.nowMs(), true
       -- Without any remote the answer is empty instead of an empty list.
-      apps.hasChecked = true
       apps.list = flatpak.updates(noctalia.json.decode(result.stdout))
+      setIcons(state, apps)
     end
 
     M.publish(state)
@@ -110,11 +126,14 @@ end
 -- The first look reads the whole icon theme, which can take longer than a callback may. So it has a tick
 -- to itself, and is marked before in case it is cut short.
 local function findIcons(state: State, apps: flatpak.Apps)
+  local hasNew = false
+
   for _, app in apps.list do
     if state.icons[app.id] == nil then
       local isFirst = next(state.icons) == nil
       state.icons[app.id] = ""
       state.icons[app.id] = noctalia.appIconPath(app.id, ICON_SIZE) or ""
+      hasNew = true
 
       if isFirst then
         break
@@ -122,11 +141,10 @@ local function findIcons(state: State, apps: flatpak.Apps)
     end
   end
 
-  for _, app in apps.list do
-    app.icon = state.icons[app.id]
+  if hasNew then
+    setIcons(state, apps)
+    M.publish(state)
   end
-
-  M.publish(state)
 end
 
 function M.tick(state: State)
@@ -150,7 +168,7 @@ function M.tick(state: State)
   apps.updating = nil
 
   if hasFailed then
-    noctalia.log(`vanilla-os: flatpak update ended with {result.exitCode}: {noctalia.string.trim(result.output)}`)
+    log.warn(`flatpak update ended with {result.exitCode}: {noctalia.string.trim(result.output)}`)
     notices.other("apps")
   end
 
@@ -162,7 +180,9 @@ end
 function M.checkWhenDue(state: State)
   local hours = tonumber(noctalia.getConfig("check_hours")) or 0
 
-  if hours > 0 and noctalia.nowMs() - (state.checkedAt or 0) >= hours * HOUR_MS then
+  local now = noctalia.nowMs()
+
+  if hours > 0 and now - state.checkedAt >= hours * HOUR_MS and now >= state.nextCheckAt then
     M.check(state)
   end
 end

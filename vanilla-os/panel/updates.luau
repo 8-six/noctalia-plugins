@@ -3,7 +3,7 @@
 
 local checklist = require("./checklist.luau")
 local flatpak = require("../lib/flatpak.luau")
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local lit = require("../shared/lit.luau")
 local motion = require("./motion.luau")
 local selection = require("../lib/selection.luau")

@@ -2,6 +2,8 @@
 -- Commands that may take longer than the host waits for. They run without a callback, so they go on
 -- when the shell restarts, and leave their output and exit code in files of the plugin's data.
 
+local log = require("../lib/log.luau")
+
 export type Result = { exitCode: number, output: string }
 
 local OUTPUT, EXIT = ".out", ".exit"
@@ -11,15 +13,21 @@ local SCRIPT = [["$@" >"$0.out" 2>&1; echo $? >"$0.tmp"; mv "$0.tmp" "$0.exit"]]
 
 local M = {}
 
-local function base(name: string): string?
-  local dir, err = noctalia.pluginDataDir()
+local folder: string? = nil
 
-  if dir == nil then
-    noctalia.log(`vanilla-os: no data directory: {err}`)
-    return nil
+local function base(name: string): string?
+  if folder == nil then
+    local dir, err = noctalia.pluginDataDir()
+
+    if dir == nil then
+      log.warn(`no data directory: {err}`)
+      return nil
+    end
+
+    folder = dir
   end
 
-  return `{dir}/{name}`
+  return `{folder}/{name}`
 end
 
 function M.start(name: string, command: { string }): boolean

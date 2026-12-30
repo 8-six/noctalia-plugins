@@ -3,7 +3,7 @@
 -- goes with the step.
 
 local actions = require("../lib/actions.luau")
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local meter = require("../ui/meter.luau")
 local motion = require("./motion.luau")
 local snapshot = require("../lib/snapshot.luau")

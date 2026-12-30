@@ -3,6 +3,7 @@
 -- what the panel took at two text scales, rounded up.
 
 local checklist = require("./checklist.luau")
+local screen = require("../shared/screen.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
 
@@ -33,7 +34,7 @@ local function fixedHeight(phase: snapshot.Phase, hasSteps: boolean, hasQuestion
 end
 
 function M.of(data: checklist.Data, hasSteps: boolean, hasQuestion: boolean): Room
-  local room = style.screenHeight() - OUTSIDE
+  local room = screen.size(style.uiScale()).height - OUTSIDE
   local fixed = fixedHeight(data.current.phase, hasSteps, hasQuestion)
   local count = checklist.count(data)
 
@@ -48,7 +49,7 @@ end
 
 -- The same for the page of details, whose values can take many lines.
 function M.ofPage(system: snapshot.System?): Room
-  local room = style.screenHeight() - OUTSIDE
+  local room = screen.size(style.uiScale()).height - OUTSIDE
   local scale = style.textScale()
   local height = PAGE * (1 + GROWTH * (scale - 1))
 

@@ -3,7 +3,7 @@
 
 local actions = require("../lib/actions.luau")
 local header = require("./header.luau")
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")

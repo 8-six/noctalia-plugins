@@ -8,6 +8,7 @@ local containers = require("./service/containers.luau")
 local flatpak = require("./lib/flatpak.luau")
 local flatpaks = require("./service/flatpaks.luau")
 local keys = require("./lib/keys.luau")
+local log = require("./lib/log.luau")
 local selection = require("./lib/selection.luau")
 
 local TICK_MS = 1000
@@ -103,7 +104,7 @@ function onIpc(event: string)
   if run then
     run()
   else
-    noctalia.log(`vanilla-os: unknown event {event}`)
+    log.warn(`unknown event {event}`)
   end
 end
 

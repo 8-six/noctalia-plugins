@@ -2,7 +2,7 @@
 -- How often Vanilla OS updates by itself. The setting is VSO's own, and changing it asks for a password.
 
 local abroot = require("../lib/abroot.luau")
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
 

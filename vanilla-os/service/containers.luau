@@ -4,6 +4,7 @@
 local container = require("../lib/container.luau")
 local jobs = require("./jobs.luau")
 local keys = require("../lib/keys.luau")
+local log = require("../lib/log.luau")
 local notices = require("./notices.luau")
 
 export type State = { container: container.Container? }
@@ -55,7 +56,7 @@ function M.tick(state: State)
   current.endedAt = noctalia.nowMs()
 
   if current.result == "failed" then
-    noctalia.log(`vanilla-os: the container update ended with {result.exitCode}: {noctalia.string.trim(result.output)}`)
+    log.warn(`the container update ended with {result.exitCode}: {noctalia.string.trim(result.output)}`)
     notices.other("container")
   end
 

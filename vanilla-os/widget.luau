@@ -1,11 +1,12 @@
 --!strict
--- [[widget]] An icon, with the number of updates or a dot, while the system wants something, and nothing in the bar otherwise. A
--- click opens the panel.
+-- [[widget]] An icon, with the number of updates or a dot, while the system wants something, and nothing in the bar
+-- otherwise. A click opens the panel.
 
 local client = require("./lib/client.luau")
 local flatpak = require("./lib/flatpak.luau")
 local keys = require("./lib/keys.luau")
-local label = require("./ui/label.luau")
+local label = require("./shared/label.luau")
+local mirror = require("./shared/mirror.luau")
 local snapshot = require("./lib/snapshot.luau")
 local style = require("./ui/style.luau")
 local text = require("./ui/text.luau")
@@ -23,6 +24,7 @@ local FRAME_MS, RESTING_MS = 33, 1000
 type Content = { phase: snapshot.Phase, glyph: string, color: string, count: number, isRunning: boolean }
 
 local isAnimating = false
+local shown: Content? = nil -- what the bar has, drawn again while its track runs
 
 -- nil when there is nothing to say about them.
 local function appsToShow(): flatpak.Apps?
@@ -149,6 +151,7 @@ local function draw()
   barWidget.setVisible(isShown)
 
   if not isShown then
+    shown = nil
     animate(false)
     return
   end
@@ -160,17 +163,21 @@ local function draw()
   end
 
   local content = describe(phase, apps)
+  shown = content
   animate(content.isRunning and style.motionSpeed() > 0)
   render(content)
   barWidget.setTooltip(rows)
 end
 
 function update()
-  local current = client.snapshot()
-
-  if isAnimating and current then
-    render(describe(current.phase, appsToShow()))
+  if isAnimating and shown then
+    render(shown)
   end
+end
+
+function onConfigChanged()
+  style.follow()
+  draw()
 end
 
 function onClick()
@@ -179,6 +186,6 @@ end
 
 noctalia.setUpdateInterval(RESTING_MS)
 style.follow()
-noctalia.state.watch(keys.SNAPSHOT, draw)
-noctalia.state.watch(keys.APPS, draw)
+mirror.watch(keys.SNAPSHOT, draw)
+mirror.watch(keys.APPS, draw)
 draw()

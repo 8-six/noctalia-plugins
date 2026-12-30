@@ -1,6 +1,9 @@
 --!strict
 -- What the plugin remembers between two starts of the shell, in state.json of its data directory.
 
+local log = require("../lib/log.luau")
+local storage = require("../shared/storage.luau")
+
 export type Memory = {
   digest: string?, -- the version the last check was about
   hasUpdate: boolean?,
@@ -13,16 +16,8 @@ local FILE = "state.json"
 
 local M = {}
 
-local function path(): string?
-  local dir = noctalia.pluginDataDir()
-
-  return if dir then `{dir}/{FILE}` else nil
-end
-
 function M.load(): Memory
-  local file = path()
-  local content = if file and noctalia.fileExists(file) then noctalia.readFile(file) else nil
-  local saved = if content then noctalia.json.decode(content) else nil
+  local saved = storage.read(FILE)
 
   if type(saved) ~= "table" then
     return {}
@@ -38,20 +33,10 @@ function M.load(): Memory
 end
 
 function M.save(memory: Memory)
-  local file, content = path(), noctalia.json.encode(memory)
+  local isSaved, err = storage.write(FILE, memory)
 
-  if file == nil or content == nil then
-    return
-  end
-
-  local isWritten, err = noctalia.writeFile(`{file}.tmp`, content)
-
-  if isWritten then
-    isWritten, err = noctalia.renameFile(`{file}.tmp`, file)
-  end
-
-  if not isWritten then
-    noctalia.log(`vanilla-os: cannot save its state: {err}`)
+  if not isSaved then
+    log.warn(`cannot save its state: {err}`)
   end
 end
 

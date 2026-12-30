@@ -3,7 +3,7 @@
 
 local container = require("../lib/container.luau")
 local flatpak = require("../lib/flatpak.luau")
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local lit = require("../shared/lit.luau")
 local motion = require("./motion.luau")
 local selection = require("../lib/selection.luau")
@@ -11,7 +11,7 @@ local snapshot = require("../lib/snapshot.luau")
 local spinner = require("./spinner.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 
 export type Data = { current: snapshot.Snapshot, apps: flatpak.Apps?, packages: container.Container? }
 
@@ -172,7 +172,10 @@ local function draw(
 end
 
 function M.count(data: Data): number
-  return #rows(data)
+  local system = if selection.hasSystem(data.current.phase) then 1 else 0
+  local packages = if data.packages then 1 else 0
+
+  return system + (if data.apps then #data.apps.list else 0) + packages
 end
 
 function M.draw(
@@ -198,7 +201,7 @@ function M.draw(
 
   -- Half a row more shows that there is something below. The scroll keeps a margin of its own, so it starts further left
   -- and higher to line up with the title and with a list that does not scroll.
-  local inset, insetTop = tokens.SCROLL_INSET, tokens.SCROLL_INSET_TOP
+  local inset, insetTop = tokens.SCROLL_INSET.x, tokens.SCROLL_INSET.y
   local height = M.PITCH * maxRows + ROW / 2
 
   return ui.column({

@@ -1,7 +1,7 @@
 --!strict
 -- The top of the panel: a name with a detail beside it, or the name of a page, and the buttons at the end.
 
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local style = require("../ui/style.luau")
 
 local SPACE = style.SPACE

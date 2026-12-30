@@ -3,7 +3,7 @@
 -- change it.
 
 local header = require("./header.luau")
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local line = require("./line.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")

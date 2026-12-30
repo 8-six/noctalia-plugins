@@ -7,6 +7,7 @@ local actions = require("../lib/actions.luau")
 local files = require("./files.luau")
 local jobs = require("./jobs.luau")
 local keys = require("../lib/keys.luau")
+local log = require("../lib/log.luau")
 local notices = require("./notices.luau")
 local snapshot = require("../lib/snapshot.luau")
 local store = require("./store.luau")
@@ -129,7 +130,7 @@ local function readVersion(app: App)
     local version = abroot.version(status)
 
     if version == nil then
-      noctalia.log(`vanilla-os: no answer from abroot status ({result.exitCode}): {result.stderr}`)
+      log.warn(`no answer from abroot status ({result.exitCode}): {result.stderr}`)
       return
     end
 
@@ -165,7 +166,7 @@ function M.check(app: App)
 
     if answer == nil then
       app.nextCheckAt = noctalia.nowMs() + RETRY_MS
-      noctalia.log(`vanilla-os: the check failed: {abroot.failure(result.stdout) or `exit {result.exitCode}`}`)
+      log.warn(`the check failed: {abroot.failure(result.stdout) or `exit {result.exitCode}`}`)
     else
       app.failure = nil
       app.memory.hasUpdate, app.memory.checkedAt = answer, noctalia.nowMs()
@@ -204,7 +205,7 @@ function M.cancel(app: App)
 
   noctalia.runAsync(abrootCommand("upgrade", "--cancel"), function(result)
     if result.exitCode ~= 0 then
-      noctalia.log(`vanilla-os: cannot cancel: {abroot.failure(result.stdout) or result.exitCode}`)
+      log.warn(`cannot cancel: {abroot.failure(result.stdout) or result.exitCode}`)
       tellFailure("notify.cancel_failed", result.exitCode, result.stdout)
     end
 
@@ -267,7 +268,7 @@ local function endUpdate(app: App, result: jobs.Result)
   end
 
   local message = abroot.failure(result.output)
-  noctalia.log(`vanilla-os: the update failed ({result.exitCode}): {message}`)
+  log.warn(`the update failed ({result.exitCode}): {message}`)
   fail(app, message)
 end
 
@@ -284,7 +285,7 @@ local function takeResults(app: App)
     app.isSwitching = false
 
     if rollback.exitCode ~= 0 then
-      noctalia.log(`vanilla-os: the rollback failed: {abroot.failure(rollback.output)}`)
+      log.warn(`the rollback failed: {abroot.failure(rollback.output)}`)
       tellFailure("notify.keep_failed", rollback.exitCode, rollback.output)
     end
 
@@ -295,7 +296,7 @@ local function takeResults(app: App)
     app.savingSchedule = nil
 
     if schedule.exitCode ~= 0 then
-      noctalia.log(`vanilla-os: the schedule was not saved ({schedule.exitCode})`)
+      log.warn(`the schedule was not saved ({schedule.exitCode})`)
       tellFailure("notify.schedule_failed", schedule.exitCode, schedule.output)
     end
   end

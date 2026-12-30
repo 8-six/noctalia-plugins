@@ -8,7 +8,7 @@ local store = require("./store.luau")
 local FAILED = "failed"
 local ACTION = "open"
 
-local M = { ACTION = ACTION }
+local M = {}
 
 -- The panel already shows what a notification would say.
 local function isWanted(): boolean

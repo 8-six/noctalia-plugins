@@ -5,6 +5,7 @@ local actions = require("./actions.luau")
 local container = require("./container.luau")
 local flatpak = require("./flatpak.luau")
 local keys = require("./keys.luau")
+local mirror = require("../shared/mirror.luau")
 local snapshot = require("./snapshot.luau")
 
 export type Command = { op: string, value: string?, ids: { string }?, t: number }
@@ -14,15 +15,15 @@ local M = {}
 
 -- nil until the service has published for the first time.
 function M.snapshot(): snapshot.Snapshot?
-  return noctalia.state.get(keys.SNAPSHOT)
+  return mirror.get(keys.SNAPSHOT)
 end
 
 function M.apps(): flatpak.Apps?
-  return noctalia.state.get(keys.APPS)
+  return mirror.get(keys.APPS)
 end
 
 function M.container(): container.Container?
-  return noctalia.state.get(keys.CONTAINER)
+  return mirror.get(keys.CONTAINER)
 end
 
 function M.send(op: string, value: string?)

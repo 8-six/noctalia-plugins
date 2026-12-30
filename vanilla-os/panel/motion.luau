@@ -3,7 +3,7 @@
 -- progress to show.
 
 local style = require("../ui/style.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 
 export type Motion = {
   shown: string?,

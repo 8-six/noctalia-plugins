@@ -1,5 +1,6 @@
 --!strict
--- [[panel]] What needs the user or is under way, the updates to choose from, the version in use, and a page with the rest.
+-- [[panel]] What needs the user or is under way, the updates to choose from, the version in use, and a page with
+-- the rest.
 
 local actions = require("./lib/actions.luau")
 local band = require("./panel/band.luau")
@@ -9,6 +10,7 @@ local details = require("./panel/details.luau")
 local header = require("./panel/header.luau")
 local keys = require("./lib/keys.luau")
 local lit = require("./shared/lit.luau")
+local mirror = require("./shared/mirror.luau")
 local motion = require("./panel/motion.luau")
 local rooms = require("./panel/room.luau")
 local schedule = require("./panel/schedule.luau")
@@ -17,7 +19,7 @@ local snapshot = require("./lib/snapshot.luau")
 local steps = require("./panel/steps.luau")
 local style = require("./ui/style.luau")
 local text = require("./ui/text.luau")
-local tokens = require("./lib/tokens.luau")
+local tokens = require("./shared/tokens.luau")
 local updates = require("./panel/updates.luau")
 local versions = require("./panel/versions.luau")
 
@@ -171,7 +173,7 @@ local function content(current: snapshot.Snapshot): UiNode
     )
   end
 
-  local inset = tokens.SCROLL_INSET
+  local inset = tokens.SCROLL_INSET.x
 
   return ui.column({
     key = `{page}:scrolling`,
@@ -260,15 +262,15 @@ end
 
 -- Only the age of the last check and the time of an update change by themselves.
 function update()
-  local current = client.snapshot()
+  local current = if isOpen then client.snapshot() else nil
 
-  if isOpen and current and (text.lastCheck(current) ~= lastCheck or text.time(current) ~= lastTime) then
+  if current and (text.lastCheck(current) ~= lastCheck or text.time(current) ~= lastTime) then
     draw()
   end
 end
 
 lit.start(draw)
-noctalia.state.watch(keys.SNAPSHOT, draw)
-noctalia.state.watch(keys.APPS, draw)
-noctalia.state.watch(keys.CONTAINER, draw)
+mirror.watch(keys.SNAPSHOT, draw)
+mirror.watch(keys.APPS, draw)
+mirror.watch(keys.CONTAINER, draw)
 noctalia.state.watch(keys.PANEL_VIEW, takeRequest)

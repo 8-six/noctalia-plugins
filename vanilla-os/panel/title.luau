@@ -1,7 +1,7 @@
 --!strict
 -- The first line of a card: what it is about, and what goes with it at the end.
 
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local style = require("../ui/style.luau")
 
 local HEIGHT = 18
