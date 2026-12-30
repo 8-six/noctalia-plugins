@@ -57,13 +57,20 @@ check("series name ds", parsed.series[2].name, "B!")
 check("tables", #parsed.tables, 3)
 check("table row", parsed.tables[3]().rows[2], { "South", "17" })
 check("errors", parsed.errors, { "E: boom" })
-check("reduce last", frames.reduce({ 1, 2, nil }, "lastNotNull"), 2)
-check("reduce mean", frames.reduce({ 1, 2, 3 }, "mean"), 2)
-check("reduce max", frames.reduce({ 1, 5, 3 }, "max"), 5)
-check("reduce delta", frames.reduce({ 1, 5, 3, 4 }, "delta"), 5)
-check("reduce median", frames.reduce({ 4, 1, 3, 2 }, "median"), 2.5)
-check("reduce count empty", frames.reduce({}, "count"), 0)
-check("reduce empty", frames.reduce({}, "mean"), nil)
+check("reduce last", frames.reduce({ 1, 2, nil }, 3, "lastNotNull"), 2)
+check("reduce mean", frames.reduce({ 1, 2, 3 }, 3, "mean"), 2)
+check("reduce max", frames.reduce({ 1, 5, 3 }, 3, "max"), 5)
+check("reduce delta", frames.reduce({ 1, 5, 3, 4 }, 4, "delta"), 5)
+check("reduce median", frames.reduce({ 4, 1, 3, 2 }, 4, "median"), 2.5)
+check("reduce count empty", frames.reduce({}, 0, "count"), 0)
+check("reduce empty", frames.reduce({}, 0, "mean"), nil)
+-- The length of a list with holes can stop at any of them.
+local holey = table.create(8) :: { number? }
+holey[1], holey[6], holey[7] = 10, 60, 70
+check("the last value after a hole and before one", frames.reduce(holey, 8, "lastNotNull"), 70)
+check("all the values around holes", frames.reduce(holey, 8, "mean"), 140 / 3)
+check("the median around holes", frames.reduce(holey, 8, "median"), 60)
+check("the last sample is a hole", frames.reduce(holey, 8, "last"), nil)
 
 local function series(times: { number }, values: { number? }): frames.Series
   return { name = "s", refId = "A", times = times, values = values }

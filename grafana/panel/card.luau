@@ -13,7 +13,7 @@ local resize = require("./resize.luau")
 local stack = require("../shared/stack.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 local types = require("../lib/types.luau")
 
 type Panel = context.Panel
@@ -439,6 +439,7 @@ local function signatureOf(self: Panel, card: Card, slot: Slot, hover: number, g
   return {
     card,
     state or false,
+    state ~= nil and state.isLoading,
     slot.width,
     slot.height,
     self.board.isArranging,

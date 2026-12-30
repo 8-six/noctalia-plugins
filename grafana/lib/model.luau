@@ -62,7 +62,7 @@ local function buildSeries(
   for i = 1, math.min(#parsed.series, MAX_SERIES) do
     local series = parsed.series[i]
     local override: types.FieldOverride = spec.overrides[series.name] or {}
-    local summary = frames.summarize(series.values)
+    local summary = frames.summarize(series.values, #series.times)
     table.insert(list, {
       name = override.displayName or series.name,
       color = override.color,
@@ -72,7 +72,7 @@ local function buildSeries(
       last = if summary then summary.last else nil,
       min = if summary then summary.min else nil,
       max = if summary then summary.max else nil,
-      reduced = frames.reduce(series.values, spec.reduceCalc),
+      reduced = frames.reduce(series.values, #series.times, spec.reduceCalc),
     })
   end
 

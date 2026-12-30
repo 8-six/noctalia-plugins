@@ -106,6 +106,15 @@ local function buildRequest(
   return request, if request then kind else reason or "unsupported_query"
 end
 
+-- Each choice of the variables before it makes another list, and the service runs for days.
+local function forgetOld(app: App)
+  for key, cached in app.variableOptions do
+    if cached and noctalia.nowMs() - cached.at >= TTL_MS then
+      app.variableOptions[key] = nil
+    end
+  end
+end
+
 local function fetchOptions(
   app: App,
   job: Job,
@@ -141,6 +150,7 @@ local function fetchOptions(
     end
 
     local found = varresolve.options(kind, response.data)
+    forgetOld(app)
     app.variableOptions[key] = { at = noctalia.nowMs(), data = found }
     onOptions(found, nil)
   end)

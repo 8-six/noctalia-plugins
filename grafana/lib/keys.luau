@@ -10,6 +10,7 @@ return table.freeze({
   STATUS = "service.status",
   CONFIG = "service.config",
   CARD_PREFIX = "card.",
+  LOADING = "service.loading", -- { [card id] = true }
   ACK_PREFIX = "service.ack.",
 
   CMD_PREFIX = "cmd.",

@@ -179,6 +179,12 @@ local function parseRelative(text: string, isEnd: boolean, nowMs: number, offset
   return ms
 end
 
+-- How far the clock of this place is from UTC, from one moment read in both. Luau takes any table as UTC, so the
+-- difference is all in the fields.
+function M.offsetBetween(here: any, utc: any): number
+  return (os.time(here) - os.time(utc)) * SECOND
+end
+
 -- The clock and the local offset come from the caller, so results are reproducible.
 function M.parse(expression: any, isEnd: boolean, nowMs: number, offsetMs: number?): number?
   if type(expression) == "number" then

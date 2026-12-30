@@ -21,11 +21,17 @@ local function directory(): string?
   return if dir then `{dir}/cache` else nil
 end
 
+-- Card ids come from config.json, which a person can edit: keep them inside the folder.
+local function pathOf(id: string): string?
+  local dir = directory()
+  return if dir and string.match(id, "^[%w%-_]+$") then `{dir}/{id}{EXTENSION}` else nil
+end
+
 function M.write(app: App, id: string)
   local runtime = app.runtime[id]
-  local dir = directory()
+  local dir, path = directory(), pathOf(id)
 
-  if dir == nil or runtime == nil or runtime.model == nil then
+  if dir == nil or path == nil or runtime == nil or runtime.model == nil then
     return
   end
 
@@ -36,7 +42,7 @@ function M.write(app: App, id: string)
   end
 
   noctalia.mkdirAll(dir)
-  local ok, err = noctalia.writeFile(`{dir}/{id}{EXTENSION}`, text)
+  local ok, err = noctalia.writeFile(path, text)
 
   if not ok then
     log.warn(`could not write the cache: {err}`)
@@ -52,27 +58,20 @@ local function remove(path: string)
 end
 
 function M.remove(id: string)
-  local dir = directory()
-  local path = `{dir}/{id}{EXTENSION}`
+  local path = pathOf(id)
 
-  if dir and noctalia.fileExists(path) then
+  if path and noctalia.fileExists(path) then
     remove(path)
   end
 end
 
 -- Gives every card without data its cached model, marked as stale.
 function M.load(app: App)
-  local dir = directory()
-
-  if dir == nil then
-    return
-  end
-
   for _, card in app.config.cards do
     local runtime = apps.runtimeOf(app, card.id)
-    local path = `{dir}/{card.id}{EXTENSION}`
+    local path = pathOf(card.id)
 
-    if runtime.model or not noctalia.fileExists(path) then
+    if path == nil or runtime.model or not noctalia.fileExists(path) then
       continue
     end
 

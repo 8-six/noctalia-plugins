@@ -15,11 +15,11 @@ local BLOCK_PITCH, TICK_PITCH = 9, 5
 local BAR = 6
 local LIMIT_ALPHA = 0.28
 
-local M = { TRACK = "outline_variant/0.55" }
+local M = {}
 
 local function trackAt(level: Level, place: number): string
   local limit = level.limit
-  return if limit and place > limit.from then palette.alpha(limit.color, LIMIT_ALPHA) else M.TRACK
+  return if limit and place > limit.from then palette.alpha(limit.color, LIMIT_ALPHA) else style.TRACK
 end
 
 local function blocks(level: Level, count: number): UiNode
@@ -45,7 +45,7 @@ function M.bar(share: number, color: string, width: number, height: number): UiN
     key = "bar",
     progress = math.clamp(share, 0, 1),
     fill = color,
-    track = M.TRACK,
+    track = style.TRACK,
     width = width,
     height = height,
     radius = style.round(height),
@@ -56,7 +56,7 @@ end
 function M.tube(share: number, color: string, width: number, height: number): UiNode
   local radius = style.round(width)
 
-  return ui.column({ width = width, height = height, radius = radius, fill = M.TRACK, justify = "end" }, {
+  return ui.column({ width = width, height = height, radius = radius, fill = style.TRACK, justify = "end" }, {
     ui.box({
       width = width,
       height = math.max(math.round(height * math.clamp(share, 0, 1)), width),

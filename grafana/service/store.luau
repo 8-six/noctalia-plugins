@@ -1,8 +1,8 @@
 --!strict
 -- config.json: connections, cards and layout, in noctalia.pluginDataDir(). Secrets never go here.
--- Writes are atomic: config.json.tmp, then a rename.
 
 local bento = require("../shared/bento.luau")
+local storage = require("../shared/storage.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
@@ -31,32 +31,7 @@ local function path(): string?
 end
 
 function M.save(config: Config): (boolean, string?)
-  local target = path()
-
-  if target == nil then
-    return false, NO_DATA_DIR
-  end
-
-  local text, encodeErr = noctalia.json.encode(config, true)
-
-  if text == nil then
-    return false, encodeErr
-  end
-
-  local temporary = `{target}.tmp`
-  local written, writeErr = noctalia.writeFile(temporary, `{text}\n`)
-
-  if not written then
-    return false, writeErr
-  end
-
-  local renamed, renameErr = noctalia.renameFile(temporary, target)
-
-  if not renamed then
-    noctalia.removeFile(temporary)
-  end
-
-  return renamed, renameErr
+  return storage.write(FILE, config)
 end
 
 -- Items that are tables with a unique text id.

@@ -3,6 +3,7 @@
 
 local bento = require("../shared/bento.luau")
 local board = require("../shared/board.luau")
+local cardstates = require("../lib/cardstates.luau")
 local clicks = require("../shared/clicks.luau")
 local cmd = require("../lib/cmd.luau")
 local interaction = require("../lib/interaction.luau")
@@ -13,7 +14,7 @@ local motion = require("../shared/motion.luau")
 local screen = require("../shared/screen.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 local types = require("../lib/types.luau")
 
 export type Source = "panel" | "expanded" | "compact"
@@ -45,8 +46,8 @@ export type Panel = {
   shownView: string?,
   config: types.PublishedConfig?,
   status: types.Status?,
-  states: { [string]: types.CardState? },
-  watched: { [string]: boolean? },
+  followed: cardstates.CardStates,
+  states: { [string]: types.CardState? }, -- of `followed`
   queue: cmd.Queue,
   animator: motion.Animator,
   cards: { [string]: CardUi? },
@@ -339,6 +340,10 @@ function M.new(source: Source, isExpanded: boolean, width: number): Panel
     savePlaces(self, places, onSaved)
   end)
 
+  local followed = cardstates.new(function()
+    M.invalidate(self)
+  end)
+
   self = {
     board = arranged,
     clicks = clicks.new(),
@@ -352,8 +357,8 @@ function M.new(source: Source, isExpanded: boolean, width: number): Panel
     view = "grid",
     config = noctalia.state.get(keys.CONFIG),
     status = noctalia.state.get(keys.STATUS),
-    states = {},
-    watched = {},
+    followed = followed,
+    states = followed.byId,
     queue = cmd.new(source),
     animator = animator,
     cards = {},

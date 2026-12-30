@@ -4,6 +4,7 @@
 local add = require("./add.luau")
 local cardView = require("./card.luau")
 local cardlib = require("../lib/card.luau")
+local cardstates = require("../lib/cardstates.luau")
 local chrome = require("./chrome.luau")
 local clicks = require("../shared/clicks.luau")
 local connections = require("./connections.luau")
@@ -23,7 +24,7 @@ local options = require("./options.luau")
 local resize = require("./resize.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 local types = require("../lib/types.luau")
 local urlparse = require("../lib/urlparse.luau")
 
@@ -450,21 +451,9 @@ local function heartbeat(self: Panel)
   noctalia.state.set(keys.HEARTBEAT, beat)
 end
 
-local function watchCards(self: Panel)
+local function followCards(self: Panel)
   for _, card in if self.config then self.config.cards else {} do
-    local id = card.id
-
-    if self.watched[id] then
-      continue
-    end
-
-    self.watched[id] = true
-    self.states[id] = noctalia.state.get(`{keys.CARD_PREFIX}{id}`)
-
-    noctalia.state.watch(`{keys.CARD_PREFIX}{id}`, function(state)
-      self.states[id] = state
-      context.invalidate(self)
-    end)
+    cardstates.follow(self.followed, card.id)
   end
 end
 
@@ -510,7 +499,7 @@ local function openCallback(self: Panel, known: { [string]: Screen? }): (any) ->
       interaction.leave(cardUi.chart)
     end
 
-    watchCards(self)
+    followCards(self)
     local asked = if type(argument) == "string" and argument ~= "" then { id = argument, t = noctalia.nowMs() } else nil
     takeFocus(self, asked or noctalia.state.get(keys.FOCUS))
     panel.setWantsSecondTicks(true)
@@ -570,7 +559,7 @@ end
 local function watchService(self: Panel)
   noctalia.state.watch(keys.CONFIG, function(config)
     self.config = config
-    watchCards(self)
+    followCards(self)
     context.invalidate(self)
   end)
 

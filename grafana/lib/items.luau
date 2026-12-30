@@ -67,7 +67,7 @@ local function fromColumns(spec: Spec, source: frames.Table): { ItemModel }
     table.insert(items, {
       name = override.displayName or name,
       color = override.color,
-      value = frames.reduce(values, spec.reduceCalc),
+      value = frames.reduce(values, #source.raw, spec.reduceCalc),
     })
   end
 

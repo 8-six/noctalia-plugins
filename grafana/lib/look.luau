@@ -2,7 +2,7 @@
 -- Every choice about appearance: read from the plugin's settings once, checked, and passed down to
 -- whatever draws. A card can replace the choices about its own chart.
 
-local tokens = require("./tokens.luau")
+local tokens = require("../shared/tokens.luau")
 
 export type Meter = "blocks" | "bars" | "ticks"
 export type Chart = "line" | "columns"

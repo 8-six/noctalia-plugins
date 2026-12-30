@@ -56,10 +56,7 @@ local M = {}
 
 local function localOffsetMs(): number
   local now = os.time()
-  local utc: any = os.date("!*t", now)
-  utc.isdst = false
-
-  return (now - os.time(utc)) * 1000
+  return timerange.offsetBetween(os.date("*t", now), os.date("!*t", now))
 end
 
 local function resolveRange(effective: card.Effective): timerange.Span?

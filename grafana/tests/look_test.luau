@@ -4,7 +4,7 @@
 local testing = require("../../.tools/testing.luau")
 
 local looks = require("../lib/look.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 
 local check = testing.check
 

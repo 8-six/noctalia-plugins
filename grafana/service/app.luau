@@ -206,6 +206,18 @@ function M.publishCard(app: App, id: string)
   noctalia.state.set(`{keys.CARD_PREFIX}{id}`, state)
 end
 
+function M.publishLoading(app: App)
+  local loading: { [string]: boolean } = {}
+
+  for id, runtime in app.runtime do
+    if runtime.isFetching then
+      loading[id] = true
+    end
+  end
+
+  noctalia.state.set(keys.LOADING, loading)
+end
+
 -- Writes config.json and tells everyone. A failure stays visible as the panel's warning.
 function M.save(app: App): boolean
   if app.isReadOnly then

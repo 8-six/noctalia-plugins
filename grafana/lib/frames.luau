@@ -157,7 +157,7 @@ local function buildTable(frame: Frame): Table
     result.columns[i] = displayName(frame.name, field, 1)
     result.numeric[i] = field.type == "number"
     result.isTime[i] = field.type == "time"
-    count = math.max(count, #util.asTable(frame.columns[i]))
+    count = math.max(count, table.maxn(util.asTable(frame.columns[i])))
   end
 
   for r = 1, math.min(count, MAX_ROWS) do
@@ -291,11 +291,12 @@ function M.seriesFromTable(source: Table): { Series }
   return list
 end
 
--- One pass over the samples that exist; nil when there are none.
-function M.summarize(values: { number? }): Summary?
+-- One pass over the samples that exist; nil when there are none. `count` tells how many places `values` has: with holes,
+-- its own length can stop at any of them.
+function M.summarize(values: { number? }, count: number): Summary?
   local summary: Summary? = nil
 
-  for i = 1, #values do
+  for i = 1, count do
     local value = values[i]
 
     if value == nil then
@@ -321,12 +322,8 @@ end
 local function median(values: { number? }): number
   local sorted: { number } = {}
 
-  for i = 1, #values do
-    local value = values[i]
-
-    if value then
-      table.insert(sorted, value)
-    end
+  for _, value in values :: { number } do
+    table.insert(sorted, value)
   end
 
   table.sort(sorted)
@@ -366,16 +363,16 @@ local REDUCERS: { [string]: ((Summary) -> number)? } = {
 }
 
 -- A Grafana calculation over the samples; unknown names fall back to the last value.
-function M.reduce(values: { number? }, calculation: string?): number?
+function M.reduce(values: { number? }, count: number, calculation: string?): number?
   if calculation == "last" then
-    return values[#values]
+    return values[count]
   end
 
   if calculation == "first" then
     return values[1]
   end
 
-  local summary = M.summarize(values)
+  local summary = M.summarize(values, count)
 
   if summary == nil then
     return if calculation == "count" then 0 else nil

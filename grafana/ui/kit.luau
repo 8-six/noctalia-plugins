@@ -3,7 +3,7 @@
 -- message never moves what is below it more than one line.
 
 local style = require("./style.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 
 export type Option = { value: string, label: string, glyph: string? }
 

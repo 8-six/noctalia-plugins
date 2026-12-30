@@ -74,7 +74,7 @@ local function fetch(app: App, card: Card)
   end
 
   runtime.isFetching = true
-  apps.publishCard(app, card.id)
+  apps.publishLoading(app)
 
   pipeline.load(app, card, { maxAgeMs = 0 }, function(result)
     -- The card was deleted in the meantime.
@@ -83,6 +83,7 @@ local function fetch(app: App, card: Card)
     end
 
     runtime.isFetching = false
+    apps.publishLoading(app)
 
     if result.model then
       recordSuccess(runtime, result)
@@ -109,6 +110,7 @@ local function queue(app: App, card: Card)
   end, function(message)
     local runtime = apps.runtimeOf(app, card.id)
     runtime.isFetching = false
+    apps.publishLoading(app)
     recordFailure(app, card, runtime, { error = "internal", message = message })
     apps.publishCard(app, card.id)
   end)

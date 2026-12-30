@@ -14,7 +14,7 @@ local readouts = require("./readouts.luau")
 local stack = require("../shared/stack.luau")
 local style = require("./style.luau")
 local text = require("./text.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 local types = require("../lib/types.luau")
 
 type Model = types.Model

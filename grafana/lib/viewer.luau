@@ -3,6 +3,7 @@
 -- makes the service fetch it.
 
 local cardlib = require("./card.luau")
+local cardstates = require("./cardstates.luau")
 local keys = require("./keys.luau")
 local types = require("./types.luau")
 
@@ -11,8 +12,7 @@ export type Viewer = {
   references: { string }, -- card ids or titles, as in the settings
   cards: { types.Card }, -- cards[i] is references[i]; a missing card leaves false
   config: types.PublishedConfig?,
-  states: { [string]: types.CardState? },
-  watched: { [string]: boolean? },
+  states: cardstates.CardStates,
   lastBeat: number,
   onChange: () -> (),
 }
@@ -41,20 +41,6 @@ function M.beat(self: Viewer, isRefresh: boolean?)
   noctalia.state.set(keys.HEARTBEAT, { id = self.id, cards = ids, refresh = isRefresh, t = self.lastBeat })
 end
 
-local function watch(self: Viewer, id: string)
-  if self.watched[id] then
-    return
-  end
-
-  self.watched[id] = true
-  self.states[id] = noctalia.state.get(`{keys.CARD_PREFIX}{id}`)
-
-  noctalia.state.watch(`{keys.CARD_PREFIX}{id}`, function(state)
-    self.states[id] = state
-    self.onChange()
-  end)
-end
-
 local function resolve(self: Viewer)
   local before = {}
 
@@ -70,7 +56,7 @@ local function resolve(self: Viewer)
     self.cards[i] = card or (false :: any)
 
     if card then
-      watch(self, card.id)
+      cardstates.follow(self.states, card.id)
     end
   end
 
@@ -85,8 +71,7 @@ function M.new(kind: string, references: { string }, onChange: () -> ()): Viewer
     references = references,
     cards = {},
     config = noctalia.state.get(keys.CONFIG),
-    states = {},
-    watched = {},
+    states = cardstates.new(onChange),
     lastBeat = 0,
     onChange = onChange,
   }
@@ -103,13 +88,13 @@ end
 
 function M.state(self: Viewer, index: number): types.CardState?
   local card = self.cards[index]
-  return if card then self.states[card.id] else nil
+  return if card then self.states.byId[card.id] else nil
 end
 
 -- Heartbeats share one key, so one can overwrite another; a card still without data asks again soon.
 local function isMissing(self: Viewer): boolean
   for _, card in self.cards do
-    local state = if card then self.states[card.id] else nil
+    local state = if card then self.states.byId[card.id] else nil
 
     if card and (state == nil or (state.model == nil and not state.isLoading and state.status ~= "error")) then
       return true
