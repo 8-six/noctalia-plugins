@@ -59,7 +59,7 @@ loads again if it has none. The bar has its own `scale` and `font_scale`, which 
 
 `gap`, `padding`, `radius` and font sizes are numbers, and no function returns the shell's: `ui_prelude.h` only builds
 tables, and nothing in `luau_host.cpp` or `plugin_bindings.cpp` reads `Style::`. They are constants in `style.h`, so no
-setting changes them and a copy goes stale only with a new version of the shell. `grafana/lib/tokens.luau` is that copy.
+setting changes them and a copy goes stale only with a new version of the shell. `shared/tokens.luau` is that copy.
 
 ## The shared file
 

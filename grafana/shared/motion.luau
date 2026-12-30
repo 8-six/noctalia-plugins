@@ -12,7 +12,6 @@ type Spring = {
   span: number, -- length of the current move, for the rest tolerance
   delayMs: number,
   spec: Spec,
-  isUsed: boolean,
 }
 
 local STEP_SECONDS = 1 / 240 -- fixed step, so the curve does not depend on the frame rate
@@ -70,8 +69,6 @@ function M.value(animator: Animator, key: string, target: number, spec: Spec): n
     aim(animator, spring, target, spec, 0)
   end
 
-  spring.isUsed = true
-
   return spring.value
 end
 
@@ -84,7 +81,6 @@ function M.enter(animator: Animator, key: string, start: number, target: number,
     span = 0,
     delayMs = 0,
     spec = spec,
-    isUsed = true,
   }
   animator.springs[key] = spring
   aim(animator, spring, target, spec, delayMs or 0)

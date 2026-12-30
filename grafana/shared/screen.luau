@@ -8,19 +8,26 @@ local SETTING, HEIGHT = "panel_max_height", 800 -- of the plugin, and its defaul
 
 local M = {}
 
--- What the focused screen leaves, up to the height of the settings. Past that a panel scrolls.
-function M.room(uiScale: number): { width: number, height: number }
-  local screen = FALLBACK
+-- Of the focused screen, or of the first one while none has the focus.
+function M.size(uiScale: number): { width: number, height: number }
+  local outputs = noctalia.outputs()
+  local chosen: { width: number, height: number } = outputs[1] or FALLBACK
 
-  for _, output in noctalia.outputs() do
+  for _, output in outputs do
     if output.focused then
-      screen = { width = output.width, height = output.height }
+      chosen = output
     end
   end
 
+  return { width = chosen.width / uiScale, height = chosen.height / uiScale }
+end
+
+-- What that screen leaves, up to the height of the settings. Past that a panel scrolls.
+function M.room(uiScale: number): { width: number, height: number }
+  local screen = M.size(uiScale)
   local most = tonumber(noctalia.getConfig(SETTING)) or HEIGHT
 
-  return { width = (screen.width - BESIDE) / uiScale, height = math.min((screen.height - ABOVE) / uiScale, most) }
+  return { width = screen.width - BESIDE / uiScale, height = math.min(screen.height - ABOVE / uiScale, most) }
 end
 
 return table.freeze(M)
