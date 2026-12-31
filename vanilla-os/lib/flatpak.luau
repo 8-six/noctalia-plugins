@@ -13,6 +13,8 @@ export type Apps = {
   hasUpdateFailed: boolean,
 }
 
+local UNITS: { [string]: number } = { bytes = 1, kb = 1e3, mb = 1e6, gb = 1e9 }
+
 local M = { ALL = "all" } -- in the place of a ref
 
 local function application(entry: any): Application?
@@ -54,6 +56,26 @@ end
 -- A failure is over when nothing is left to update.
 function M.hasFailed(apps: Apps): boolean
   return apps.hasUpdateFailed and #apps.list > 0
+end
+
+-- The sizes added up, in the units Flatpak writes. nil when one of them cannot be read.
+function M.total(list: { Application }): string?
+  local bytes = 0
+
+  for _, app in list do
+    local amount, unit = string.match(app.size, "^([%d.]+)%s*(%a+)$")
+    local scale = if unit then UNITS[string.lower(unit)] else nil
+
+    if amount == nil or scale == nil then
+      return nil
+    end
+
+    bytes += (tonumber(amount) or 0) * scale
+  end
+
+  return if bytes >= UNITS.gb
+    then string.format("%.1f GB", bytes / UNITS.gb)
+    else string.format("%.1f MB", bytes / UNITS.mb)
 end
 
 -- The list without what has just been updated, until the next check confirms it.

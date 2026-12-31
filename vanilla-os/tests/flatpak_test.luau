@@ -28,4 +28,18 @@ check("only an app of the list can be updated", flatpak.known(list, { C, "app/d/
 check("all of them", flatpak.known(list, { flatpak.ALL }), { A, B, C })
 check("the list without the ones that are done", flatpak.without(list, { A, C }), { list[2] })
 
+local function sized(...: string): { flatpak.Application }
+  local apps: { flatpak.Application } = {}
+
+  for i, size in { ... } do
+    apps[i] = { ref = "", id = "", name = "", size = size }
+  end
+
+  return apps
+end
+
+check("sizes in several units", flatpak.total(sized("900.5 MB", "1.2 GB", "500 kB")), "2.1 GB")
+check("small ones", flatpak.total(sized("1.5 MB", "12 bytes")), "1.5 MB")
+check("a size nobody can read", flatpak.total(sized("1.5 MB", "")), nil)
+
 testing.finish()

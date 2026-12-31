@@ -15,6 +15,10 @@ local OUTSIDE = 80 -- the bar, the margin at the other end and the panel's paddi
 local HEADER, STEPS, BAND, UPDATES, VERSION = 32, 134, 77, 98, 32 -- the card of updates without its lines
 local QUESTION, FAILURE = 58, 48 -- what they add to the band
 local PAGE, LINE, LETTERS = 420, 18, 40 -- the page with one line for each value, and a line of it
+-- The three designs of areas, closed: a base, and for each row of tiles or of an area that is open.
+local DESIGN: { [style.Layout]: number? } = { layers = 390, slots = 410, mosaic = 390 }
+local TILES, OPEN, OPEN_ROWS, MOSAIC_ROWS = 60, 38, 5.5, 4.5
+local DESIGN_BAND = 150 -- of a failure or a question
 local GROWTH = 0.85 -- of the words' share, for each 1 of text scale over 1
 
 local M = {}
@@ -45,6 +49,27 @@ function M.of(data: checklist.Data, hasSteps: boolean, hasQuestion: boolean): Ro
   end
 
   return { rows = math.huge, scrollHeight = room }
+end
+
+-- The same for a design of areas, which limits its lists by itself. `openRows` are in the area that is open.
+function M.ofDesign(data: checklist.Data, openRows: number, hasQuestion: boolean): Room
+  local room = screen.size(style.uiScale()).height - OUTSIDE
+  local height = DESIGN[style.layout()] or 0
+  local phase = data.current.phase
+
+  if style.layout() == "mosaic" then
+    height += TILES * math.min(math.ceil(#data.containers / 2), MOSAIC_ROWS)
+  else
+    height += OPEN * math.min(openRows, OPEN_ROWS)
+  end
+
+  if hasQuestion or phase == "failed" or phase == "previous" then
+    height += DESIGN_BAND
+  end
+
+  height *= 1 + GROWTH * (style.textScale() - 1)
+
+  return { rows = ROWS, scrollHeight = if height > room then room else nil }
 end
 
 -- The same for the page of details, whose values can take many lines.

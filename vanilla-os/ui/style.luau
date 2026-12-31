@@ -10,6 +10,7 @@ export type Card = { key: string, gap: number?, accent: string? }
 
 export type Meter = "blocks" | "bars" | "ticks"
 export type Colors = "states" | "single" | "neutral"
+export type Layout = "list" | "layers" | "slots" | "mosaic"
 
 local ACCENT = 0.5 -- of the color, on a border
 
@@ -34,11 +35,17 @@ local M = {
 
 local meter: Meter = "blocks"
 local colors: Colors = "states"
+local layout: Layout = "list"
 
 function M.follow()
   shell.follow()
   meter = noctalia.getConfig("meter") or "blocks"
   colors = noctalia.getConfig("colors") or "states"
+  layout = noctalia.getConfig("layout") or "list"
+end
+
+function M.layout(): Layout
+  return layout
 end
 
 function M.meter(): Meter

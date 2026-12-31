@@ -111,6 +111,14 @@
       "label": "Notifications",
       "description": "One when the system is ready to restart and one when an update fails."
     },
+    "layout": {
+      "label": "Updates",
+      "description": "How the panel shows what can be updated.",
+      "list": "List",
+      "layers": "Layers",
+      "slots": "Partitions A and B",
+      "mosaic": "Mosaic"
+    },
     "always_show": {
       "label": "Always show the icon",
       "description": "Keep the icon in the bar when the system is up to date."
@@ -222,5 +230,28 @@
     "minutes": "{minutes} min {seconds} s",
     "hours": "{hours} h {minutes} min",
     "took": "Took {time}"
+  },
+  "areas": {
+    "apps": "Apps",
+    "containers": "Subsystems",
+    "more": "{names} and {count} more",
+    "total": "{count} · {size}",
+    "slot": {
+      "used": "In use",
+      "available": "Gets the new version",
+      "unknown": "Previous version",
+      "current": "Previous version",
+      "downloading": "Downloading",
+      "installing": "Installing",
+      "stopping": "Stopping",
+      "ready": "Starts at the restart",
+      "failed": "Was not updated",
+      "previous": "Newer version",
+      "switching": "Newer version"
+    },
+    "tile": {
+      "updated": "Updated",
+      "failed": "Failed"
+    }
   }
 }

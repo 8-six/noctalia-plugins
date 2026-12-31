@@ -28,6 +28,19 @@ description_key = "settings.notifications.description"
 default = true
 
 [[setting]]
+key = "layout"
+type = "select"
+label_key = "settings.layout.label"
+description_key = "settings.layout.description"
+default = "list"
+options = [
+  { value = "list", label_key = "settings.layout.list" },
+  { value = "layers", label_key = "settings.layout.layers" },
+  { value = "slots", label_key = "settings.layout.slots" },
+  { value = "mosaic", label_key = "settings.layout.mosaic" },
+]
+
+[[setting]]
 key = "meter"
 type = "select"
 label_key = "settings.meter.label"

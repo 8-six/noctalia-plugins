@@ -15,7 +15,7 @@ local tokens = require("../shared/tokens.luau")
 
 export type Data = { current: snapshot.Snapshot, apps: flatpak.Apps?, containers: { container.Container } }
 
-type Row = {
+export type Row = {
   id: string,
   icon: UiNode,
   name: string,
@@ -92,29 +92,43 @@ local function containerRow(current: container.Container): Row
   }
 end
 
-local function rows(data: Data): { Row }
+function M.apps(apps: flatpak.Apps?): { Row }
   local list: { Row } = {}
 
-  if selection.hasSystem(data.current.phase) then
-    table.insert(list, systemRow(data.current))
-  end
-
-  if data.apps then
-    for _, app in data.apps.list do
-      table.insert(list, appRow(app, data.apps.updating))
+  if apps then
+    for i, app in apps.list do
+      list[i] = appRow(app, apps.updating)
     end
-  end
-
-  for _, current in data.containers do
-    table.insert(list, containerRow(current))
   end
 
   return list
 end
 
-local function box(isChecked: boolean, canCheck: boolean): UiNode
+function M.containers(containers: { container.Container }): { Row }
+  local list: { Row } = {}
+
+  for i, current in containers do
+    list[i] = containerRow(current)
+  end
+
+  return list
+end
+
+function M.rows(data: Data): { Row }
+  local list = if selection.hasSystem(data.current.phase) then { systemRow(data.current) } else {}
+  local apps, containers = M.apps(data.apps), M.containers(data.containers)
+  table.move(apps, 1, #apps, #list + 1, list)
+  table.move(containers, 1, #containers, #list + 1, list)
+
+  return list
+end
+
+-- `isPartial` when only some of what it stands for is checked.
+function M.box(isChecked: boolean, canCheck: boolean, isPartial: boolean?): UiNode
   local color = style.color("primary")
-  local children = if isChecked then { ui.glyph({ name = "check", size = CHECK, color = style.on(color) }) } else {}
+  local children = if isChecked
+    then { ui.glyph({ name = if isPartial then "minus" else "check", size = CHECK, color = style.on(color) }) }
+    else {}
 
   return ui.column({
     key = "box",
@@ -141,7 +155,7 @@ local function draw(
   local hasValue = row.value ~= "" and not (row.valueWidth == STATE_WIDTH and style.isTextLarge())
   local taken = if hasValue then style.text(row.valueWidth) + GAP.block else 0
   local children = {
-    if row.isUpdating then spinner.draw(state, BOX) else box(isChecked, row.canCheck),
+    if row.isUpdating then spinner.draw(state, BOX) else M.box(isChecked, row.canCheck),
     row.icon,
     label.value(row.name, {
       key = "name",
@@ -178,31 +192,21 @@ function M.count(data: Data): number
   return system + (if data.apps then #data.apps.list else 0) + #data.containers
 end
 
-function M.draw(
-  data: Data,
-  choices: selection.Choices,
-  state: motion.Motion,
-  width: number,
-  maxRows: number,
-  onCheck: (string, boolean) -> ()
-): UiNode
-  local list = rows(data)
-  local isScrolling = #list > maxRows
-  local room = if isScrolling then width - tokens.SCROLL_GUTTER else width
-  local children: { UiNode } = {}
+-- What a list as wide as `width` has for its rows while it scrolls.
+function M.insideScroll(width: number): number
+  return width - tokens.SCROLL_GUTTER
+end
 
-  for i, row in list do
-    children[i] = draw(row, choices, state, room, onCheck)
-  end
-
-  if not isScrolling then
+-- Rows of one height, which scroll when there are more than `maxRows`.
+function M.scrolling(children: { UiNode }, width: number, rowHeight: number, maxRows: number): UiNode
+  if #children <= maxRows then
     return ui.column({ key = "rows", gap = GAP.icon, align = "start" }, children)
   end
 
   -- Half a row more shows that there is something below. The scroll keeps a margin of its own, so it starts further left
   -- and higher to line up with the title and with a list that does not scroll.
   local inset, insetTop = tokens.SCROLL_INSET.x, tokens.SCROLL_INSET.y
-  local height = M.PITCH * maxRows + ROW / 2
+  local height = (rowHeight + GAP.icon) * maxRows + rowHeight / 2
 
   return ui.column({
     key = "view",
@@ -215,6 +219,25 @@ function M.draw(
       ui.scroll({ key = "scroll", flexGrow = 1, gap = GAP.icon }, children),
     }),
   })
+end
+
+function M.draw(
+  list: { Row },
+  choices: selection.Choices,
+  state: motion.Motion,
+  width: number,
+  maxRows: number,
+  onCheck: (string, boolean) -> ()
+): UiNode
+  local isScrolling = #list > maxRows
+  local room = if isScrolling then M.insideScroll(width) else width
+  local children: { UiNode } = {}
+
+  for i, row in list do
+    children[i] = draw(row, choices, state, room, onCheck)
+  end
+
+  return M.scrolling(children, width, ROW, maxRows)
 end
 
 return table.freeze(M)

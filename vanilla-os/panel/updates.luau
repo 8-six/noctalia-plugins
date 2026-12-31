@@ -24,7 +24,7 @@ local LINK_RADIUS = 5
 
 local M = {}
 
-local function heading(data: checklist.Data): string
+function M.heading(data: checklist.Data): string
   local phase = data.current.phase
   local count = if data.apps then #data.apps.list else 0
 
@@ -47,7 +47,7 @@ local function heading(data: checklist.Data): string
 end
 
 -- Checks all, or none when all are.
-local function all(ids: { string }, choices: selection.Choices, choose: ({ string }, boolean) -> ()): UiNode
+function M.all(ids: { string }, choices: selection.Choices, choose: ({ string }, boolean) -> ()): UiNode
   local isAll = #selection.checked(ids, choices) == #ids
 
   local node = ui.row({
@@ -144,7 +144,7 @@ function M.draw(
   local room = style.inside(width)
   local ids = selection.ids(data.current.phase, data.apps, data.containers)
   local children = {
-    title.draw(heading(data), if #ids > 1 then { all(ids, choices, handlers.choose) } else nil),
+    title.draw(M.heading(data), if #ids > 1 then { M.all(ids, choices, handlers.choose) } else nil),
   }
   local trouble = problem(data.apps, room)
 
@@ -157,7 +157,7 @@ function M.draw(
       handlers.choose({ id }, isChecked)
     end
 
-    table.insert(children, checklist.draw(data, choices, state, room, maxRows, onCheck))
+    table.insert(children, checklist.draw(checklist.rows(data), choices, state, room, maxRows, onCheck))
   end
 
   -- A question has its own buttons, in the band.

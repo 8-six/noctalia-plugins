@@ -111,6 +111,14 @@
       "label": "Notificações",
       "description": "Uma quando o sistema está pronto para reiniciar e uma quando a atualização falha."
     },
+    "layout": {
+      "label": "Atualizações",
+      "description": "Como o painel mostra o que pode ser atualizado.",
+      "list": "Lista",
+      "layers": "Camadas",
+      "slots": "Partições A e B",
+      "mosaic": "Mosaico"
+    },
     "always_show": {
       "label": "Sempre mostrar o ícone",
       "description": "Mantém o ícone na barra quando o sistema está atualizado."
@@ -222,5 +230,28 @@
     "minutes": "{minutes} min {seconds} s",
     "hours": "{hours} h {minutes} min",
     "took": "Levou {time}"
+  },
+  "areas": {
+    "apps": "Aplicativos",
+    "containers": "Subsistemas",
+    "more": "{names} e mais {count}",
+    "total": "{count} · {size}",
+    "slot": {
+      "used": "Em uso",
+      "available": "Recebe a nova versão",
+      "unknown": "Versão anterior",
+      "current": "Versão anterior",
+      "downloading": "Baixando",
+      "installing": "Instalando",
+      "stopping": "Parando",
+      "ready": "Entra ao reiniciar",
+      "failed": "Não foi atualizada",
+      "previous": "Versão mais nova",
+      "switching": "Versão mais nova"
+    },
+    "tile": {
+      "updated": "Atualizado",
+      "failed": "Falhou"
+    }
   }
 }
