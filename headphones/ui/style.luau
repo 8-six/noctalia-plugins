@@ -9,9 +9,6 @@ local tokens = require("../shared/tokens.luau")
 -- The colors of a block that is on.
 export type Block = { fill: string, border: string?, ink: string, mark: string }
 
-export type Meter = "blocks" | "bars" | "ticks"
-type Palette = { [string]: string } -- by side, with `main` for the whole
-
 local M = {
   SPACE = tokens.SPACE,
   TYPE = tokens.TYPE,
@@ -35,29 +32,11 @@ local M = {
   cardLit = shell.cardLit,
 }
 
-local PALETTES: { [string]: Palette? } = {
-  single = { main = "primary", left = "primary", right = "primary", case = "primary" },
-  sides = { main = "primary", left = "primary", right = "tertiary", case = "secondary" },
-  neutral = { main = "on_surface", left = "on_surface", right = "on_surface", case = "on_surface" },
-}
-
-local meter: Meter = "blocks"
 local isQuiet = false
-local palette: Palette = PALETTES.single :: Palette
 
 function M.follow()
   shell.follow()
   isQuiet = noctalia.getConfig("main_block") == "quiet"
-  meter = noctalia.getConfig("meter") or "blocks"
-  palette = PALETTES[tostring(noctalia.getConfig("colors"))] or PALETTES.single :: Palette
-end
-
-function M.meter(): Meter
-  return meter
-end
-
-function M.color(side: string): string
-  return palette[side]
 end
 
 -- Whether the user wants the block that is on with an outline only.

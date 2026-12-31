@@ -1,14 +1,15 @@
-# The service talks to the headphones through BlueZ, with the programs in `dependencies`. The widget and the panel draw
-# what it publishes and ask it to act. With `socat` a QCY H3 Pro is reached over the connection that carries the sound.
+# The service talks to the headphones through BlueZ, with the programs in `dependencies`. The widget, the panel and the
+# launcher draw what it publishes and ask it to act. With `socat` a QCY H3 Pro is reached over the connection that
+# carries the sound.
 id = "8-six/headphones"
 name = "Headphones"
-version = "0.9.1"
+version = "0.10.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
 icon = "headphones"
 description = "Noise cancelling, equalizer, buttons and battery of the QCY H3 Pro and the SOUNDPEATS Capsule3 Pro+."
-tags = ["audio", "bar", "hardware", "panel", "service"]
+tags = ["audio", "bar", "hardware", "launcher", "panel", "service"]
 dependencies = ["bluetoothctl", "env", "gdbus", "grep", "mkfifo", "mktemp", "sh"]
 
 [[setting]]
@@ -29,30 +30,6 @@ default = "filled"
 options = [
   { value = "filled", label_key = "settings.main_block.filled" },
   { value = "quiet", label_key = "settings.main_block.quiet" },
-]
-
-[[setting]]
-key = "meter"
-type = "select"
-label_key = "settings.meter.label"
-description_key = "settings.meter.description"
-default = "blocks"
-options = [
-  { value = "blocks", label_key = "settings.meter.blocks" },
-  { value = "bars", label_key = "settings.meter.bars" },
-  { value = "ticks", label_key = "settings.meter.ticks" },
-]
-
-[[setting]]
-key = "colors"
-type = "select"
-label_key = "settings.colors.label"
-description_key = "settings.colors.description"
-default = "single"
-options = [
-  { value = "single", label_key = "settings.colors.single" },
-  { value = "sides", label_key = "settings.colors.sides" },
-  { value = "neutral", label_key = "settings.colors.neutral" },
 ]
 
 [[service]]
@@ -81,19 +58,8 @@ entry = "widget.luau"
   default = "cell"
   options = [
     { value = "cell", label_key = "settings.design.cell" },
-    { value = "blocks", label_key = "settings.design.blocks" },
-    { value = "tubes", label_key = "settings.design.tubes" },
-    { value = "underline", label_key = "settings.design.underline" },
     { value = "number", label_key = "settings.design.number" },
   ]
-  visible_when = { key = "show_battery", values = ["true"] }
-
-  [[widget.setting]]
-  key = "show_number"
-  type = "bool"
-  label_key = "settings.show_number.label"
-  description_key = "settings.show_number.description"
-  default = true
   visible_when = { key = "show_battery", values = ["true"] }
 
 [[panel]]
@@ -106,3 +72,10 @@ placement = "attached"
 position = "auto"
 open_near_click = true
 capture_keys = ["alt+Left"]
+
+[[launcher_provider]]
+id = "launcher"
+entry = "launcher.luau"
+prefix = "hp"
+glyph = "headphones"
+include_in_global_search = false

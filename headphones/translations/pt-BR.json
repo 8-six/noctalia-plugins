@@ -11,32 +11,11 @@
       "label": "Mostrar a bateria",
       "description": "A carga do lado mais vazio, junto do ícone."
     },
-    "meter": {
-      "label": "Medidores",
-      "description": "Como o painel e a barra mostram a carga.",
-      "blocks": "Blocos",
-      "bars": "Barras",
-      "ticks": "Traços"
-    },
-    "colors": {
-      "label": "Cores",
-      "description": "Bateria baixa fica vermelha em todas.",
-      "single": "Só a cor principal",
-      "sides": "Uma por lado",
-      "neutral": "Neutras"
-    },
     "design": {
       "label": "Visual",
       "description": "Como a barra mostra a carga.",
       "cell": "Pilha",
-      "blocks": "Medidor",
-      "tubes": "Tubo",
-      "underline": "Ícone e barra",
       "number": "Só o número"
-    },
-    "show_number": {
-      "label": "Mostrar o número",
-      "description": "A carga em porcentagem, dentro da pilha ou depois do desenho."
     },
     "main_block": {
       "label": "Bloco principal",
@@ -274,5 +253,9 @@
     "3": "Baixo",
     "5": "Médio",
     "8": "Alto"
+  },
+  "launcher": {
+    "noise": "Ruído: {mode}",
+    "equalizer": "Equalizador: {preset}"
   }
 }

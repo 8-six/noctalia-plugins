@@ -11,32 +11,11 @@
       "label": "Show the battery",
       "description": "The charge of the emptiest side, next to the icon."
     },
-    "meter": {
-      "label": "Meters",
-      "description": "How the panel and the bar show the charge.",
-      "blocks": "Blocks",
-      "bars": "Bars",
-      "ticks": "Ticks"
-    },
-    "colors": {
-      "label": "Colors",
-      "description": "A low battery is red in all of them.",
-      "single": "Only the main color",
-      "sides": "One per side",
-      "neutral": "Neutral"
-    },
     "design": {
       "label": "Design",
       "description": "How the bar shows the charge.",
       "cell": "Battery",
-      "blocks": "Meter",
-      "tubes": "Tube",
-      "underline": "Icon and bar",
       "number": "Only the number"
-    },
-    "show_number": {
-      "label": "Show the number",
-      "description": "The charge in percent, in the battery or after the drawing."
     },
     "main_block": {
       "label": "Main block",
@@ -274,5 +253,9 @@
     "3": "Low",
     "5": "Medium",
     "8": "High"
+  },
+  "launcher": {
+    "noise": "Noise control: {mode}",
+    "equalizer": "Equalizer: {preset}"
   }
 }

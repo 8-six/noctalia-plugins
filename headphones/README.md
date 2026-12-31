@@ -10,7 +10,8 @@ battery, without the app on the phone.
 | Field | Value |
 | --- | --- |
 | ID | `8-six/headphones` |
-| Entries | Bar widget: `status`; panel: `panel`; service: `service` |
+| Entries | Bar widget: `status`; panel: `panel`; service: `service`; launcher: `launcher` |
+| Launcher Prefix | `/hp` |
 
 ## Requirements
 
@@ -42,6 +43,8 @@ noctalia msg panel-toggle 8-six/headphones:panel
 
 A change shows at once. If the headphones do not take it, the panel says so and shows what they have. Alt+Left goes back from a page.
 
+`/hp` in the launcher changes the noise control and the equalizer, and releases the controls or takes them back.
+
 What a model does not have is not in its panel.
 
 ## Settings
@@ -50,11 +53,8 @@ What a model does not have is not in its panel.
 | --- | --- | --- | --- |
 | `low_battery` | `int` | `20` | Charge, in percent, at which a side sends a notification and turns red. `0` turns it off. |
 | `main_block` | `select` | `filled` | How the noise control stands out while it is on: `filled` with the main color, or `quiet`, with an outline. |
-| `meter` | `select` | `blocks` | How the panel and the bar show the charge: `blocks`, `bars` or `ticks`. |
-| `colors` | `select` | `single` | `single` uses the main color, `sides` has one per side, `neutral` has none. A low battery is red in all. |
 | `show_battery` | `bool` | `true` | Of the bar widget: shows the charge next to the icon. |
-| `design` | `select` | `cell` | Of the bar widget: `cell` is a battery with the number inside, `blocks` follows `meter`, `tubes` is a tube, `underline` a bar under the icon, `number` only the number. |
-| `show_number` | `bool` | `true` | Of the bar widget: shows the charge in percent, in the battery or after the drawing. |
+| `design` | `select` | `cell` | Of the bar widget: `cell` is a battery with the number inside, `number` only the number. |
 
 ## IPC
 

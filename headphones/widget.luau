@@ -39,7 +39,6 @@ local function lookOf(current: headset.Headset): designs.Look
     isOn = control ~= nil and control.mode ~= "off",
     level = if lowest then lowest.level else nil,
     isLow = lowest ~= nil and battery.isLow(lowest, limit),
-    hasNumber = noctalia.getConfig("show_number") ~= false,
   }
 end
 

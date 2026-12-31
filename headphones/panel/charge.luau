@@ -16,7 +16,7 @@ local FULL = 100
 local M = {}
 
 local function cell(side: string, current: headset.Battery, width: number, limit: number): UiNode
-  local color = if battery.isLow(current, limit) then "error" else style.color(side)
+  local color = if battery.isLow(current, limit) then "error" else "primary"
   local words = {
     label.quiet(noctalia.tr(`battery.{side}`), { key = "name" }),
     ui.spacer({ key = "room", flexGrow = 1 }),
@@ -33,7 +33,7 @@ local function cell(side: string, current: headset.Battery, width: number, limit
 
   return ui.column({ key = side, width = width, gap = GAP.icon, align = "stretch" }, {
     ui.row({ key = "words", gap = GAP.mark, align = "center" }, words),
-    meter.level(current.level / FULL, color, width // BLOCK_PITCH, width, BLOCK_HEIGHT),
+    meter.draw(current.level / FULL, color, width // BLOCK_PITCH, width, BLOCK_HEIGHT),
   })
 end
 
