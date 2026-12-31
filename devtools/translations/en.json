@@ -19,7 +19,9 @@
     "host": "Host",
     "host_detail": "DNS, certificate, ports and path",
     "proxies": "Proxies",
-    "proxies_detail": "Saved for the browsers and the requests"
+    "proxies_detail": "Saved for the browsers and the requests",
+    "containers": "Containers",
+    "containers_detail": "of Podman and Docker"
   },
   "header": {
     "clear": "Clear the list",
@@ -522,6 +524,10 @@
     "service": {
       "title": "The address service is missing",
       "advice": "It tells the tries where they come out. Give one in the settings of the plugin."
+    },
+    "container": {
+      "title": "The container did not obey",
+      "advice": "This is what Podman or Docker answered."
     }
   },
   "time": {
@@ -665,7 +671,8 @@
     "open": "Open",
     "copy": "Copy address",
     "end": "End",
-    "sure": "Really end it?"
+    "sure": "Really end it?",
+    "container": "container"
   },
   "host": {
     "look": "Look",
@@ -760,5 +767,27 @@
       "name": "Give it a name",
       "address": "The host or the port is missing"
     }
+  },
+  "containers": {
+    "all": "All",
+    "running": "Running",
+    "stopped": "Stopped",
+    "filter": "Filter",
+    "failed": "ended with {code}",
+    "paused": "paused",
+    "stopped_one": "stopped",
+    "terminal": "Terminal",
+    "restart": "Restart",
+    "stop": "Stop",
+    "start": "Start",
+    "acting": "waiting…",
+    "no_log": "Nothing in the log",
+    "none": "None like this",
+    "looking": "Looking…",
+    "refused": "Podman or Docker does not answer",
+    "no_engine": "Podman or Docker is missing",
+    "no_engine_detail": "Install one of them from your system. The plugin needs no administrator to use Podman.",
+    "empty": "No containers",
+    "empty_detail": "Those that you create in a terminal show up here."
   }
 }

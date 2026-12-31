@@ -37,6 +37,10 @@ export type Op =
   | "resolve" -- asks other servers for the name of that host
   | "proxies" -- those in files.PROXIES changed
   | "try" -- the proxy with this id, or all of them
+  | "containers" -- looks at them
+  | "log" -- of the container with this id, or none
+  | "act" -- "start id", "stop id" or "restart id"
+  | "enter" -- a terminal in the container with this id
   | "computer" -- looks at what it has open
   | "finish" -- "pid program"
   | "dismiss" -- the last problem

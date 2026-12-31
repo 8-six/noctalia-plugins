@@ -3,6 +3,7 @@
 
 local browsers = require("../lib/browsers.luau")
 local commands = require("./commands.luau")
+local containers = require("../lib/containers.luau")
 local files = require("../lib/files.luau")
 local flow = require("../shared/flow.luau")
 local plan = require("../lib/plan.luau")
@@ -82,7 +83,7 @@ local READERS: { [string]: (string, { string }) -> () } = {
     engine = { name = rest, user = machine.user, group = machine.group }
   end,
   image = function(rest)
-    found.images[tools.shortImage(rest)] = true
+    found.images[containers.shortImage(rest)] = true
   end,
   flatpak = function(rest)
     local id, version = string.match(rest, "^(%S+)%s*(%S*)")

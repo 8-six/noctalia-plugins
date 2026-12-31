@@ -2,6 +2,7 @@
 -- The page of this computer: its addresses, the ports that are open, and who talks to whom.
 
 local computers = require("../lib/computer.luau")
+local containers = require("../lib/containers.luau")
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
 local lit = require("../shared/lit.luau")
@@ -12,7 +13,7 @@ local views = require("./view.luau")
 local TILES, LEFT = 3, 0.58
 local GLYPH = 20
 local ROW, PADDING, RADIUS = 28, 6, 6
-local NUMBER, REACH = 46, 62
+local NUMBER, REACH = 46, 86
 local GIGABIT = 1000
 local CHOSEN = "primary/0.14"
 
@@ -126,12 +127,16 @@ local function actions(view: views.View, port: computers.Port): UiNode
   return ui.row({ key = "actions", paddingH = PADDING, gap = style.GAP.icon, align = "center" }, buttons)
 end
 
-local function portRow(view: views.View, port: computers.Port, width: number): UiNode
+-- `holders` has the names of the containers by their ports.
+local function portRow(view: views.View, port: computers.Port, width: number, holders: { [number]: string }): UiNode
   local id = idOf(port)
   local isChosen = view.state.port == id
   local reach, number = style.text(REACH), style.text(NUMBER)
   local words = width - 2 * PADDING - number - reach - 2 * style.GAP.icon
-  local name = if port.detail == "" then programName(port) else `{programName(port)} · {port.detail}`
+  local container = if port.protocol == "tcp" then holders[port.number] else nil
+  local detail = container or port.detail
+  local program = if container and port.program == "" then noctalia.tr("computer.container") else programName(port)
+  local name = if detail == "" then program else `{program} · {detail}`
 
   return lit.on(
     `port:{id}`,
@@ -176,8 +181,10 @@ local function ports(view: views.View, computer: computers.Computer, width: numb
   local inner = kit.scrolled(room)
   local rows: { UiNode } = {}
 
+  local holders = containers.byPort(view.session.containers)
+
   for _, port in computer.ports do
-    table.insert(rows, portRow(view, port, inner))
+    table.insert(rows, portRow(view, port, inner, holders))
 
     if view.state.port == idOf(port) then
       table.insert(rows, actions(view, port))

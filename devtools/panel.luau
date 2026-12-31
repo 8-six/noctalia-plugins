@@ -6,6 +6,7 @@ local browsers = require("./panel/browsers.luau")
 local capture = require("./panel/capture.luau")
 local client = require("./lib/client.luau")
 local computer = require("./panel/computer.luau")
+local containers = require("./panel/containers.luau")
 local converter = require("./panel/converter.luau")
 local cookies = require("./panel/cookies.luau")
 local detail = require("./panel/detail.luau")
@@ -42,7 +43,7 @@ local NOTICE = 84
 local NEEDED: { [views.Page]: string? } =
   { capture = "mitmproxy", requests = "curl", host = "python", proxies = "curl", computer = "iproute2" }
 -- What the service has to look at when a page is shown.
-local LOOKS: { [views.Page]: client.Op? } = { tools = "look", computer = "computer" }
+local LOOKS: { [views.Page]: client.Op? } = { tools = "look", computer = "computer", containers = "containers" }
 
 local isOpen = false
 local state = states.new()
@@ -68,6 +69,11 @@ end
 local function show(page: views.Page)
   state.page, state.tool, state.form, state.cookiesOf, state.rule = page, nil, nil, nil, nil
   state.discarding, state.isCopying, state.note, state.proxyForm = nil, false, nil, nil
+
+  if state.container then
+    state.container, state.log = nil, {}
+    client.send("log")
+  end
 
   local look = LOOKS[page]
 
@@ -218,6 +224,7 @@ local PLAIN: { [views.Page]: ((view: views.View) -> UiNode)? } = {
   host = host.draw,
   proxies = proxies.draw,
   computer = computer.draw,
+  containers = containers.draw,
   tools = toolsPage.draw,
 }
 
@@ -271,9 +278,11 @@ local function buttons(session: sessions.Session): { UiNode }
     end)
   end
 
-  if state.page == "computer" and state.tool == nil then
+  local look = LOOKS[state.page]
+
+  if look and state.page ~= "tools" and state.tool == nil then
     add("refresh", "refresh", true, function()
-      client.send("computer")
+      client.send(look)
     end)
   elseif state.page == "converter" and state.tool == nil then
     add("paste", "clipboard", true, function()
@@ -376,6 +385,7 @@ local PAGES: { [string]: views.Page? } = {
   converter = "converter",
   proxies = "proxies",
   computer = "computer",
+  containers = "containers",
   tools = "tools",
 }
 

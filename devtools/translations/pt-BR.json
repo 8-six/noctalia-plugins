@@ -19,7 +19,9 @@
     "host": "Host",
     "host_detail": "DNS, certificado, portas e caminho",
     "proxies": "Proxies",
-    "proxies_detail": "Salvos para os navegadores e as requisições"
+    "proxies_detail": "Salvos para os navegadores e as requisições",
+    "containers": "Containers",
+    "containers_detail": "de Podman e de Docker"
   },
   "header": {
     "clear": "Limpar a lista",
@@ -522,6 +524,10 @@
     "service": {
       "title": "Falta o serviço de endereço",
       "advice": "É a ele que os testes perguntam de onde saem. Ponha um nas configurações do plugin."
+    },
+    "container": {
+      "title": "O contêiner não obedeceu",
+      "advice": "É o que o Podman ou o Docker respondeu."
     }
   },
   "time": {
@@ -665,7 +671,8 @@
     "open": "Abrir",
     "copy": "Copiar endereço",
     "end": "Encerrar",
-    "sure": "Encerrar mesmo?"
+    "sure": "Encerrar mesmo?",
+    "container": "contêiner"
   },
   "host": {
     "look": "Ver",
@@ -760,5 +767,27 @@
       "name": "Dê um nome a ele",
       "address": "Falta o host, ou a porta"
     }
+  },
+  "containers": {
+    "all": "Todos",
+    "running": "Rodando",
+    "stopped": "Parados",
+    "filter": "Filtrar",
+    "failed": "saiu com {code}",
+    "paused": "pausado",
+    "stopped_one": "parado",
+    "terminal": "Terminal",
+    "restart": "Reiniciar",
+    "stop": "Parar",
+    "start": "Iniciar",
+    "acting": "esperando…",
+    "no_log": "Nada no log",
+    "none": "Nenhum assim",
+    "looking": "Procurando…",
+    "refused": "O Podman ou o Docker não responde",
+    "no_engine": "Falta o Podman ou o Docker",
+    "no_engine_detail": "Instale um deles pelo sistema. O plugin não precisa de administrador para usar o Podman.",
+    "empty": "Nenhum contêiner",
+    "empty_detail": "Os que você criar no terminal aparecem aqui."
   }
 }

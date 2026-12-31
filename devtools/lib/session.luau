@@ -2,6 +2,7 @@
 -- What the service publishes for the others to draw. It has no secret: a proxy shows without its password.
 
 local computers = require("./computer.luau")
+local containers = require("./containers.luau")
 local hosts = require("./hosts.luau")
 local proxies = require("./proxies.luau")
 
@@ -34,6 +35,7 @@ export type Cause =
   | "finish"
   | "host"
   | "service"
+  | "container"
   | "unknown"
 export type Problem = { cause: Cause, line: string, tool: string? }
 export type ProfileState = "open" | "asking" | "interrupted" | "closed"
@@ -93,6 +95,9 @@ export type Session = {
   host: hosts.Host?,
   proxies: { [string]: proxies.Result }, -- what the last try of each told, by its id
   triedAt: number?,
+  containers: containers.Containers?,
+  acting: string?, -- the id of the container that starts or stops
+  log: { id: string, t: number }?,
 }
 
 local M = {}

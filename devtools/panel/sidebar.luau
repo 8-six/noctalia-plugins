@@ -18,6 +18,7 @@ local TOP: { Entry } = {
 local BOTTOM: { Entry } = {
   { page = "proxies", glyph = "route" },
   { page = "computer", glyph = "device-desktop" },
+  { page = "containers", glyph = "box" },
   { page = "tools", glyph = "download" },
 }
 

@@ -22,6 +22,7 @@ See what a browser asks for, from your shell. It opens clean browsers whose traf
 | [curl-impersonate](https://github.com/lexiforest/curl-impersonate) | Sending as a browser | yes | yes | yes |
 | `python3` | Looking at a host, and the country of a proxy | yes | yes | no |
 | `ss` and `ip`, of iproute2 | Seeing the ports of this computer | yes | no | no |
+| Podman or Docker | Seeing your containers, and running the tools above in one | yes | no | no |
 | `certutil`, of NSS | Capturing Firefox and its relatives | yes | yes | no |
 | [Camoufox](https://github.com/daijro/camoufox) | A Firefox against fingerprinting | yes | no | yes, some hundreds of megabytes |
 | Chromium, Chrome, Firefox and others | Browsing | yes, or Flatpak | no | no |
@@ -34,7 +35,7 @@ the plugin, and has a button that removes it.
 
 Add `status` in **Settings → Bar**. The icon has the color of the theme while something is captured or open. A click opens
 the panel, as does the command, which also takes the name of a page: `capture`, `browsers`, `requests`, `host`,
-`converter`, `proxies`, `computer` or `tools`.
+`converter`, `proxies`, `computer`, `containers` or `tools`.
 
 ```sh
 noctalia msg panel-toggle 8-six/devtools:panel browsers
@@ -64,6 +65,8 @@ noctalia msg panel-toggle 8-six/devtools:panel browsers
   names in the DNS, its certificate, and whose network it is. A button asks other DNS servers for the same name.
 - **Proxies** keeps yours, one by one or from a pasted list, and tries them all at once: which answer, how fast, and where
   they come out. A profile and a request of the HTTP client can pick one of them.
+- **Containers** lists those of Podman and Docker, with their ports and what they use. A click follows the log of one, and
+  has buttons to open a terminal in it, start it, stop it and start it again. It does not remove any.
 - **Convert** recognizes what you paste and decodes it: Base64, a JWT, an encoded address, a time, a schedule of cron, a
   network, a color, a curl command. The steps can be changed and kept, `.items[].sku` picks from JSON, and the result shows
   as a QR code too. It needs no program, and nothing that you paste leaves the panel. Only the first 30 000 letters count.

@@ -3,6 +3,7 @@
 
 local client = require("../lib/client.luau")
 local compare = require("./compare.luau")
+local containers = require("./containers.luau")
 local converter = require("./converter.luau")
 local cookies = require("./cookies.luau")
 local detail = require("./detail.luau")
@@ -50,6 +51,9 @@ function M.new(): views.State
     path = "",
     converter = converter.new(),
     host = "",
+    containerGroup = "all",
+    containerFilter = "",
+    log = {},
     proxies = {},
     proxyUsers = {},
     isEnding = false,
@@ -134,12 +138,17 @@ local function readCompared(state: views.State, draw: () -> ())
   end)
 end
 
-local detailAt, answerAt, foundAt, comparedAt = 0, 0, 0, 0
+local function readLog(state: views.State, draw: () -> ())
+  read(files.LOG, function(content)
+    state.log = containers.lines(content)
+    draw()
+  end)
+end
 
--- Reads what is newer than what is shown.
-function M.follow(state: views.State, draw: () -> ())
-  local session = client.session()
-  local shown, own = session.detail, session.sending.answer
+local detailAt, answerAt, foundAt, comparedAt, logAt = 0, 0, 0, 0, 0
+
+local function followCapture(state: views.State, session: sessions.Session, draw: () -> ())
+  local shown = session.detail
 
   if shown == nil then
     state.detail = nil
@@ -162,6 +171,18 @@ function M.follow(state: views.State, draw: () -> ())
   elseif not compared.isGone and compared.t ~= comparedAt then
     comparedAt = compared.t
     readCompared(state, draw)
+  end
+end
+
+-- Reads what is newer than what is shown.
+function M.follow(state: views.State, draw: () -> ())
+  local session = client.session()
+  local own, log = session.sending.answer, session.log
+  followCapture(state, session, draw)
+
+  if log and log.id == state.container and log.t ~= logAt then
+    logAt = log.t
+    readLog(state, draw)
   end
 
   if own and own.t ~= answerAt then

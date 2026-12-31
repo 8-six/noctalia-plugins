@@ -3,6 +3,7 @@
 
 local client = require("../lib/client.luau")
 local comparison = require("../lib/comparison.luau")
+local containers = require("../lib/containers.luau")
 local convert = require("../lib/convert.luau")
 local flows = require("../lib/flows.luau")
 local pretty = require("../lib/pretty.luau")
@@ -12,7 +13,16 @@ local requests = require("../lib/requests.luau")
 local rules = require("../lib/rules.luau")
 local sessions = require("../lib/session.luau")
 
-export type Page = "capture" | "browsers" | "requests" | "host" | "converter" | "proxies" | "computer" | "tools"
+export type Page =
+  "capture"
+  | "browsers"
+  | "requests"
+  | "host"
+  | "converter"
+  | "proxies"
+  | "computer"
+  | "containers"
+  | "tools"
 export type Section = "requests" | "find" | "compare" | "rules" -- of the capture
 export type Hand = "left" | "right"
 export type Header = { string } -- its name and its value
@@ -117,6 +127,11 @@ export type State = {
   proxy: string?, -- the id of the one that is open
   proxyForm: proxies.Proxy?,
   proxyMistake: proxies.Mistake?,
+  -- Containers
+  container: string?, -- the id of the one that is open
+  containerGroup: containers.Group,
+  containerFilter: string,
+  log: { pretty.Line },
   -- This computer
   port: string?, -- the one that is open, as "protocol number pid"
   talker: string?, -- whose addresses are shown

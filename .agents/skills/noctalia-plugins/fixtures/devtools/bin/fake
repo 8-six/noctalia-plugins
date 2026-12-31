@@ -268,8 +268,45 @@ def browser(arguments):
         time.sleep(60)
 
 
+# Name, image, state, status, ports and use.
+CONTAINERS = [
+    ("db", "docker.io/library/postgres:17", "running", "Up 3 days", "0.0.0.0:5432->5432/tcp", "0.41%\t182MB / 16GB"),
+    ("fila", "docker.io/library/redis:7", "running", "Up 3 days", "0.0.0.0:6379->6379/tcp", "0.12%\t14MB / 16GB"),
+    ("coletor", "localhost/coletor:dev", "running", "Up 12 minutes", "", "38.20%\t214MB / 16GB"),
+    ("grafana", "docker.io/grafana/grafana:12", "running", "Up 2 weeks", "0.0.0.0:3001->3000/tcp", "0.63%\t96MB / 16GB"),
+    ("api", "localhost/api:dev", "exited", "Exited (1) 2 hours ago", "0.0.0.0:8000->8000/tcp", ""),
+    ("minio", "docker.io/minio/minio:latest", "exited", "Exited (0) 5 days ago", "", ""),
+]
+
+
+def containers(arguments, state):
+    """`ps`, `stats`, `logs` and what changes one. The id of a container is its place in the list."""
+    moved = state.get("moved", {})
+    now = [(*one[:2], *moved.get(str(i), one[2:4]), *one[4:]) for i, one in enumerate(CONTAINERS)]
+    if arguments[0] == "ps":
+        for number, one in enumerate(now):
+            print("\t".join((f"c{number}", *one[:5])))
+    elif arguments[0] == "stats":
+        time.sleep(0.5)
+        for one in now:
+            if one[2] == "running":
+                print(f"{one[0]}\t{one[5]}")
+    elif arguments[0] == "logs":
+        for page in range(1, 60 + int(time.time()) % 1000 // 4):
+            print(f"\x1b[32mINFO\x1b[0m página {page} de 400, 24 itens")
+            if page % 5 == 0:
+                print("\x1b[33mWARN\x1b[0m 429, espera 2 s")
+    else:
+        time.sleep(1)
+        own = ("exited", "Exited (0) 1 second ago") if arguments[0] == "stop" else ("running", "Up 1 second")
+        STATE.write_text(json.dumps(state | {"moved": moved | {arguments[1][1:]: own}}))
+
+
 def podman(arguments):
     state = json.loads(STATE.read_text())
+    if arguments[0] in ("ps", "stats", "logs", "start", "stop", "restart"):
+        containers(arguments, state)
+        return
     if arguments[0] == "images":
         print("\n".join(state["images"]))
     elif arguments[0] == "pull":

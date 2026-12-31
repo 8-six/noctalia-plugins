@@ -8,6 +8,8 @@ local client = require("./lib/client.luau")
 local clock = require("./shared/clock.luau")
 local commands = require("./service/commands.luau")
 local computer = require("./service/computer.luau")
+local containers = require("./lib/containers.luau")
+local docks = require("./service/docks.luau")
 local files = require("./lib/files.luau")
 local flow = require("./shared/flow.luau")
 local flows = require("./lib/flows.luau")
@@ -586,6 +588,58 @@ local function tryProxies(id: string?)
   nameExits(wanted)
 end
 
+local function lookAtContainers()
+  local found = docks.look()
+  local before = session.containers
+  session.containers = found
+
+  -- What they used a moment ago, until there is news.
+  for _, own in found.list do
+    local old = containers.find(before, own.id)
+
+    if old and own.state == "running" then
+      own.cpu, own.memory = old.cpu, old.memory
+    end
+  end
+
+  publishSoon()
+  docks.addUse(found)
+end
+
+local function followLog(id: string?)
+  local own = containers.find(session.containers, id)
+
+  if own == nil then
+    session.log = nil
+    docks.leave()
+    return
+  end
+
+  docks.follow(own, function()
+    session.log = { id = own.id, t = noctalia.nowMs() }
+    publishSoon()
+  end)
+end
+
+local function act(value: string?)
+  local action, id = string.match(value or "", "^(%l+) (%w+)$")
+  local own = containers.find(session.containers, id)
+
+  if own == nil or session.acting or not (action == "start" or action == "stop" or action == "restart") then
+    return
+  end
+
+  session.acting = id
+  publishSoon()
+  local isDone, raised = pcall(docks.act, own, action)
+  session.acting = nil
+  lookAtContainers()
+
+  if not isDone then
+    error(raised, 0)
+  end
+end
+
 local function lookAtComputer()
   -- The page shows how to get it, which says more than a problem.
   if not sessions.has(session, "iproute2") then
@@ -593,6 +647,8 @@ local function lookAtComputer()
   end
 
   session.computer = computer.look(toolbox.runner(session, "iproute2"))
+  publishSoon()
+  session.containers = docks.look() -- the names of the ports that they hold
 end
 
 local COMMANDS: { [client.Op]: (value: string?) -> () } = {
@@ -732,6 +788,16 @@ local COMMANDS: { [client.Op]: (value: string?) -> () } = {
   end,
   proxies = followProxies,
   try = tryProxies,
+  containers = lookAtContainers,
+  log = followLog,
+  act = act,
+  enter = function(value)
+    local own = containers.find(session.containers, value)
+
+    if own then
+      docks.terminal(own)
+    end
+  end,
   computer = lookAtComputer,
   finish = function(value)
     local pid, program = string.match(value or "", "^(%d+) (.+)$")
@@ -842,6 +908,9 @@ noctalia.state.watch(keys.PANEL_OPEN, function(isOpen)
     askAddress()
     publishFlowsSoon()
     run("look", look)
+  else
+    session.log = nil
+    docks.leave()
   end
 end)
 

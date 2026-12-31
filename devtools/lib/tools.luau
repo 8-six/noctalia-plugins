@@ -2,6 +2,7 @@
 -- The programs that the plugin runs, and the ways to have each: on the system, in a container, or downloaded into the
 -- plugin's own folder.
 
+local containers = require("./containers.luau")
 local sessions = require("./session.luau")
 
 export type File = { url: string, digest: string, size: number }
@@ -119,17 +120,13 @@ function M.canDownload(tool: Tool): boolean
 end
 
 -- Docker leaves out the names that Podman wants in full.
-function M.shortImage(image: string): string
-  return (string.gsub(string.gsub(image, "^docker%.io/", ""), "^library/", ""))
-end
-
 local function isReady(tool: Tool, way: sessions.Way, found: Found, path: string?): boolean
   if way == "path" then
     return path ~= nil and path ~= ""
   elseif way == "system" then
     return found.commands[tool.command] ~= nil
   elseif way == "container" then
-    return tool.image ~= nil and found.images[M.shortImage(tool.image)] == true
+    return tool.image ~= nil and found.images[containers.shortImage(tool.image)] == true
   end
 
   return found.downloads[tool.id] ~= nil

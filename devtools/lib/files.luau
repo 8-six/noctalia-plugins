@@ -11,6 +11,7 @@ local M = {
   FOUND = `{PRIVATE}/found.json`, -- where it is, from bridge/bridge.py
   COMPARED = `{PRIVATE}/compared.json`, -- two requests, from there too
   RULES = `{PRIVATE}/rules.json`,
+  LOG = `{PRIVATE}/log.txt`, -- the last lines of the container that is open
   PROXIES = `{PRIVATE}/proxies.json`,
   PROFILES = `{PRIVATE}/profiles.json`,
   FORM = `{PRIVATE}/form.json`, -- a profile on its way from the panel to the service

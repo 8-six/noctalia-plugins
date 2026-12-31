@@ -40,7 +40,6 @@ check(
   "system"
 )
 check("with nothing there is no way", tools.state(mitmproxy, found({}), nil, nil).way, nil)
-check("Docker leaves out names", tools.shortImage("docker.io/library/alpine:3"), "alpine:3")
 
 local releases = {
   {
