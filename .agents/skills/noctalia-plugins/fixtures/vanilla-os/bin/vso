@@ -4,8 +4,14 @@
 case "$1 $2" in
 "config set") sed -i "s/\"schedule\":\"[a-z]*\"/\"schedule\":\"$4\"/" /etc/vso/config.json ;;
 "native run")
-  sleep 2
-  [[ ! -e /run/fake/broken-packages ]]
+  [[ "$*" == "native run --no-reset sudo sh" ]] || {
+    echo "unknown flag: $4" >&2
+    exit 1
+  }
+  script=$(cat)
+  sleep 4
+  [[ ! -e /run/fake/broken-packages ]] || exit 1
+  grep -o 'noctalia: [a-z ]*' <<<"$script"
   ;;
 *) exit 1 ;;
 esac

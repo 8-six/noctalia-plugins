@@ -80,7 +80,7 @@ local function problem(apps: flatpak.Apps?, width: number): UiNode?
     else nil
 end
 
--- Whether there is an update to check, other than the packages, of which nobody knows.
+-- Whether there is an update to check, other than the containers, of which nobody knows.
 local function canChoose(data: checklist.Data): boolean
   local apps = data.apps
 
@@ -142,7 +142,7 @@ function M.draw(
   end
 
   local room = style.inside(width)
-  local ids = selection.ids(data.current.phase, data.apps, data.packages)
+  local ids = selection.ids(data.current.phase, data.apps, data.containers)
   local children = {
     title.draw(heading(data), if #ids > 1 then { all(ids, choices, handlers.choose) } else nil),
   }

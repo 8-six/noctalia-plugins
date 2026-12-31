@@ -171,6 +171,13 @@
     "updated_now": "Updated just now",
     "updated_ago": "Updated {time} ago"
   },
+  "subsystem": {
+    "detail": "apx subsystem, {stack}",
+    "failed": "{name} was not updated",
+    "failed_detail": "Open the panel to try again.",
+    "updated_now": "Updated just now",
+    "updated_ago": "Updated {time} ago"
+  },
   "details": {
     "title": "Settings and details",
     "back": "Back",

@@ -2,7 +2,7 @@
 
 System updates of [Vanilla OS](https://vanillaos.org) in your shell. It says when a new system image is there, installs
 it in the background, and restarts into it or goes back to the previous version when you ask. It updates your Flatpak
-apps and apt packages too.
+apps, your apt packages and your apx subsystems too.
 
 ![An update that is available, being downloaded, and ready for the restart](docs/panel.webp)
 
@@ -16,8 +16,8 @@ apps and apt packages too.
 
 ## Requirements
 
-Vanilla OS with ABRoot 2. Everything the plugin runs is part of it: `abroot`, `vso`, `flatpak`, `podman`, `pkexec`,
-`systemctl`, `env` and `sh`. The image does not have to be an official one.
+Vanilla OS with ABRoot 2. Everything the plugin runs is part of it: `abroot`, `vso`, `apx`, `flatpak`, `podman`,
+`pkexec`, `systemctl`, `env` and `sh`. The image does not have to be an official one.
 
 ## Usage
 
@@ -29,8 +29,8 @@ for the panel, or run:
 noctalia msg panel-toggle 8-six/vanilla-os:panel
 ```
 
-- The panel lists the system, the Flatpak apps and the apt packages. The button updates the ones that are checked. The
-  apt packages start unchecked, since nothing says whether they have an update.
+- The panel lists the system, the Flatpak apps, the apt packages and each apx subsystem. The button updates the ones
+  that are checked. The packages and the subsystems start unchecked, since nothing says whether they have an update.
 - An update of the system downloads the new image and writes it to the partition that is not in use. You can cancel
   until the writing starts. The panel shows the step and for how long it has run, and a line runs under the icon in the
   bar.
@@ -40,6 +40,8 @@ noctalia msg panel-toggle 8-six/vanilla-os:panel
   version.
 - **apt packages** updates what you installed with `vso` or in its terminal. A configuration file you changed stays as
   it is.
+- An **apx subsystem** is updated as a whole, without a question, by its `apt`, `dnf`, `pacman`, `zypper` or `apk`. One
+  with another package manager says that it could not be updated.
 - The gear has the automatic updates, a setting of Vanilla OS itself, so changing it asks for your password. It also
   shows the kernel, its parameters and the packages added to or removed from the system.
 
@@ -69,11 +71,14 @@ noctalia msg plugin 8-six/vanilla-os:service all update_all
 noctalia msg plugin 8-six/vanilla-os:service all cancel
 noctalia msg plugin 8-six/vanilla-os:service all update_apps
 noctalia msg plugin 8-six/vanilla-os:service all update_packages
+noctalia msg plugin 8-six/vanilla-os:service all update_subsystems
 ```
 
 ## Notes
 
 - A cancelled update blocks the automatic ones until you update or restart. That is how `abroot upgrade --cancel` works.
+- The subsystems are listed again when the panel opens. Those that run as root are not, as in `apx`.
+- An update starts the subsystem, which keeps running after it, as with `apx`.
 - An update goes on when the shell restarts.
 - The plugin reads `/run/abroot` and `/etc/vso/config.json`, and keeps the last check and the output of its commands in
   its data directory. ABRoot's own log is `/var/log/abroot.log.1`.

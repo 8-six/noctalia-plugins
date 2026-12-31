@@ -171,6 +171,13 @@
     "updated_now": "Atualizados agora",
     "updated_ago": "Atualizados há {time}"
   },
+  "subsystem": {
+    "detail": "Subsistema do apx, {stack}",
+    "failed": "{name} não foi atualizado",
+    "failed_detail": "Abra o painel para tentar de novo.",
+    "updated_now": "Atualizado agora",
+    "updated_ago": "Atualizado há {time}"
+  },
   "details": {
     "title": "Ajustes e detalhes",
     "back": "Voltar",

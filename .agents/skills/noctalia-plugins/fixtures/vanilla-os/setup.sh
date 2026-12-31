@@ -17,3 +17,9 @@ fake "${NOX_SCENARIO:-available}"
   printf 'org.videolan.VLC\tVLC\t38.9 MB\n'
   printf 'org.example.Broken\tBroken\t2.0 MB\n'
 } >/run/fake/apps
+{
+  printf 'Alpine Dev\tapk\n'
+  printf 'arch\tpacman\n'
+  printf 'fedora\tdnf\n'
+  printf 'Broken\tnix\n'
+} >/run/fake/subsystems

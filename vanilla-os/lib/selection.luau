@@ -1,23 +1,23 @@
 --!strict
--- Which updates the user wants. The system and the apps are in from the start. The packages are not, since nobody knows
--- whether they have something new.
+-- Which updates the user wants. The system and the apps are in from the start. The containers are not, since nobody
+-- knows whether they have something new.
 
 local actions = require("./actions.luau")
 local container = require("./container.luau")
 local flatpak = require("./flatpak.luau")
 local snapshot = require("./snapshot.luau")
 
--- By id: SYSTEM, PACKAGES or the ref of an app. What the user has not touched is not there.
+-- By id: SYSTEM, the ref of an app or the id of a container. What the user has not touched is not there.
 export type Choices = { [string]: boolean? }
 
-local M = { SYSTEM = "system", PACKAGES = "packages" }
+local M = { SYSTEM = "system" }
 
 function M.hasSystem(phase: snapshot.Phase): boolean
   return actions.has(phase, "update")
 end
 
 -- What can start now, by id.
-function M.ids(phase: snapshot.Phase, apps: flatpak.Apps?, packages: container.Container?): { string }
+function M.ids(phase: snapshot.Phase, apps: flatpak.Apps?, containers: { container.Container }): { string }
   local ids: { string } = {}
 
   if M.hasSystem(phase) then
@@ -30,8 +30,10 @@ function M.ids(phase: snapshot.Phase, apps: flatpak.Apps?, packages: container.C
     end
   end
 
-  if packages and not packages.isUpdating then
-    table.insert(ids, M.PACKAGES)
+  for _, current in containers do
+    if not current.isUpdating then
+      table.insert(ids, current.id)
+    end
   end
 
   return ids
@@ -40,7 +42,7 @@ end
 function M.isChecked(choices: Choices, id: string): boolean
   local choice = choices[id]
 
-  return if choice == nil then id ~= M.PACKAGES else choice
+  return if choice == nil then not container.isContainer(id) else choice
 end
 
 function M.checked(ids: { string }, choices: Choices): { string }

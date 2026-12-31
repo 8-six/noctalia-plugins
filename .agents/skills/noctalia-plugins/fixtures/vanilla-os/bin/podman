@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
-# Pretends that VSO's container exists.
-[[ "$*" == "container exists apx-vso-native" ]]
+# Pretends that VSO's container exists, unless /run/fake/no-container does.
+[[ "$*" == "container exists apx-vso-native" && ! -e /run/fake/no-container ]]

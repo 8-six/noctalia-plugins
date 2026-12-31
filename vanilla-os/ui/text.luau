@@ -130,21 +130,28 @@ function M.version(version: snapshot.Version): string
     else noctalia.tr("versions.undated", { root = version.root })
 end
 
+function M.containerDetail(current: container.Container): string
+  return if current.subsystem
+    then noctalia.tr("subsystem.detail", { stack = current.subsystem.stack })
+    else noctalia.tr("container.detail")
+end
+
 -- What became of the last update. Nobody knows whether there is something new.
-function M.packages(packages: container.Container): string
-  if packages.isUpdating then
+function M.container(current: container.Container): string
+  if current.isUpdating then
     return noctalia.tr("apps.updating")
-  elseif packages.result == "failed" then
+  elseif current.result == "failed" then
     return noctalia.tr("apps.not_updated")
-  elseif packages.endedAt == nil then
+  elseif current.endedAt == nil then
     return ""
   end
 
-  local age = noctalia.nowMs() - packages.endedAt
+  local age = noctalia.nowMs() - current.endedAt
+  local what = if current.subsystem then "subsystem" else "container" -- one is singular, the other is not
 
   return if age < MINUTE_MS
-    then noctalia.tr("container.updated_now")
-    else noctalia.tr("container.updated_ago", { time = M.duration(age) })
+    then noctalia.tr(`{what}.updated_now`)
+    else noctalia.tr(`{what}.updated_ago`, { time = M.duration(age) })
 end
 
 -- The first apps by name.

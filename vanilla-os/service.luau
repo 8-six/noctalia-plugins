@@ -1,9 +1,10 @@
 --!strict
--- [[service]] The only entry that talks to ABRoot, Flatpak and VSO. It watches ABRoot's files, runs
+-- [[service]] The only entry that talks to ABRoot, Flatpak, VSO and apx. It watches ABRoot's files, runs
 -- the commands and publishes what the other entries show.
 
 local apps = require("./service/app.luau")
 local client = require("./lib/client.luau")
+local container = require("./lib/container.luau")
 local containers = require("./service/containers.luau")
 local flatpak = require("./lib/flatpak.luau")
 local flatpaks = require("./service/flatpaks.luau")
@@ -25,6 +26,7 @@ local COMMANDS: { [string]: (() -> ())? } = {
   check = function()
     apps.check(app)
     flatpaks.check(flatpakState)
+    containers.find(containerState)
   end,
   update = function()
     apps.update(app)
@@ -40,7 +42,10 @@ local COMMANDS: { [string]: (() -> ())? } = {
     flatpaks.update(flatpakState, { flatpak.ALL })
   end,
   update_packages = function()
-    containers.update(containerState)
+    containers.update(containerState, { container.VSO })
+  end,
+  update_subsystems = function()
+    containers.updateSubsystems(containerState)
   end,
 }
 
@@ -49,11 +54,8 @@ local function updateSelected(ids: { string })
     apps.update(app)
   end
 
-  if table.find(ids, selection.PACKAGES) then
-    containers.update(containerState)
-  end
-
   flatpaks.update(flatpakState, ids)
+  containers.update(containerState, ids)
 end
 
 local function onCommand(command: client.Command)
@@ -71,6 +73,12 @@ local function onCommand(command: client.Command)
     flatpaks.update(flatpakState, { command.value or "" })
   elseif command.op == "schedule" then
     apps.setSchedule(app, command.value or "")
+  end
+end
+
+local function onPanel(isOpen: boolean?)
+  if isOpen then
+    containers.find(containerState)
   end
 end
 
@@ -110,6 +118,7 @@ end
 
 noctalia.setUpdateInterval(TICK_MS)
 noctalia.state.watch(keys.COMMAND, onCommand)
+noctalia.state.watch(keys.PANEL_OPEN, onPanel)
 apps.publish(app)
 flatpaks.publish(flatpakState)
 apps.readSystem(app)

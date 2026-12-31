@@ -16,18 +16,22 @@ local APPS: flatpak.Apps = {
   updating = nil,
   hasUpdateFailed = false,
 }
-local PACKAGES: container.Container = { isUpdating = false }
+local CONTAINERS = {
+  container.new(container.VSO),
+  container.new("apx-dev", { name = "Dev", stack = "arch", manager = "pacman" }),
+}
 
-local ids = selection.ids("available", APPS, PACKAGES)
-check("the system, the apps and the packages", ids, { "system", "app/a", "app/b", "packages" })
-check("a system without an update is not there", selection.ids("current", APPS, nil), { "app/a", "app/b" })
-check("one that failed can be tried again", selection.ids("failed", nil, nil), { "system" })
+local ids = selection.ids("available", APPS, CONTAINERS)
+check("all there is", ids, { "system", "app/a", "app/b", "apx-vso-native", "apx-dev" })
+check("a system without an update is not there", selection.ids("current", APPS, {}), { "app/a", "app/b" })
+check("one that failed can be tried again", selection.ids("failed", nil, {}), { "system" })
 
 local updating = table.clone(APPS)
 updating.updating = { "app/a" }
-check("the apps wait for the ones under way", selection.ids("ready", updating, PACKAGES), { "packages" })
+CONTAINERS[1].isUpdating = true
+check("what is under way has to end first", selection.ids("ready", updating, CONTAINERS), { "apx-dev" })
 
-check("all but the packages from the start", selection.checked(ids, {}), { "system", "app/a", "app/b" })
+check("all but the containers from the start", selection.checked(ids, {}), { "system", "app/a", "app/b" })
 check("one less", selection.checked(ids, selection.with({}, { "app/a" }, false)), { "system", "app/b" })
 check("all of them", selection.checked(ids, selection.with({}, ids, true)), ids)
 check("none", selection.checked(ids, selection.with({}, ids, false)), {})

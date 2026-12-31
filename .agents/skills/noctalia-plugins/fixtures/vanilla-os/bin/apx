@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Pretends to be apx 3 with the subsystems of /run/fake/subsystems, one "name manager" per line. One named Broken cannot
+# be updated, and the real one succeeds too when it does not know the subsystem.
+set -uo pipefail
+
+subsystems=/run/fake/subsystems
+
+list() {
+  local name manager id separator=
+  echo '['
+  while IFS=$'\t' read -r name manager; do
+    id=${name,,}
+    printf '%s{"InternalName":"apx-%s","Name":"%s","Stack":{"Name":"%s","PkgManager":"%s"},"AdditionalArgs":null}\n' \
+      "$separator" "${id// /-}" "$name" "$manager-stack" "$manager"
+    separator=,
+  done <"$subsystems"
+  echo ']'
+}
+
+update() {
+  local script
+  script=$(cat)
+  sleep 4
+  [[ $1 != Broken ]] || {
+    echo "no known package manager"
+    exit 1
+  }
+  grep -o 'noctalia: [a-z ]*' <<<"$script"
+}
+
+if [[ "$*" == "subsystems list --json" ]]; then
+  list
+elif cut -f1 "$subsystems" | grep -qxF "$1" && [[ "${*:2}" == "run sudo sh" ]]; then
+  update "$1"
+else
+  echo "Usage: apx [command]"
+fi

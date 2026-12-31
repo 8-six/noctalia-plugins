@@ -1,5 +1,5 @@
 --!strict
--- A line with a box for each update: the system, the Flatpak apps and the apt packages.
+-- A line with a box for each update: the system, the Flatpak apps and the containers.
 
 local container = require("../lib/container.luau")
 local flatpak = require("../lib/flatpak.luau")
@@ -13,7 +13,7 @@ local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local tokens = require("../shared/tokens.luau")
 
-export type Data = { current: snapshot.Snapshot, apps: flatpak.Apps?, packages: container.Container? }
+export type Data = { current: snapshot.Snapshot, apps: flatpak.Apps?, containers: { container.Container } }
 
 type Row = {
   id: string,
@@ -30,7 +30,7 @@ type Row = {
 local GAP = style.GAP
 local ROW, BOX, BOX_RADIUS, CHECK = 30, 20, 5, 14
 local ICON, GLYPH = 20, 18
-local SIZE_WIDTH, STATE_WIDTH = 60, 150 -- of "148.0 MB" and of what became of the packages
+local SIZE_WIDTH, STATE_WIDTH = 60, 150 -- of "148.0 MB" and of what became of a container
 
 local WAITING = 0.45 -- the opacity of a box that has to wait for the updates under way
 
@@ -75,19 +75,20 @@ local function appRow(app: flatpak.Application, updating: { string }?): Row
   }
 end
 
-local function packagesRow(packages: container.Container): Row
-  local hasFailed = packages.result == "failed" and not packages.isUpdating
+local function containerRow(current: container.Container): Row
+  local hasFailed = current.result == "failed" and not current.isUpdating
+  local subsystem = current.subsystem
 
   return {
-    id = selection.PACKAGES,
-    icon = glyph("terminal-2", if hasFailed then "error" else nil),
-    name = noctalia.tr("container.title"),
-    value = text.packages(packages),
+    id = current.id,
+    icon = glyph(if subsystem then "stack-2" else "terminal-2", if hasFailed then "error" else nil),
+    name = if subsystem then subsystem.name else noctalia.tr("container.title"),
+    value = text.container(current),
     valueColor = if hasFailed then "error" else nil,
     valueWidth = STATE_WIDTH,
-    tooltip = noctalia.tr("container.detail"),
-    isUpdating = packages.isUpdating,
-    canCheck = not packages.isUpdating,
+    tooltip = text.containerDetail(current),
+    isUpdating = current.isUpdating,
+    canCheck = not current.isUpdating,
   }
 end
 
@@ -104,8 +105,8 @@ local function rows(data: Data): { Row }
     end
   end
 
-  if data.packages then
-    table.insert(list, packagesRow(data.packages))
+  for _, current in data.containers do
+    table.insert(list, containerRow(current))
   end
 
   return list
@@ -136,7 +137,7 @@ local function draw(
   onCheck: (string, boolean) -> ()
 ): UiNode
   local isChecked = selection.isChecked(choices, row.id)
-  -- With large text the state of the packages leaves no room for their name.
+  -- With large text the state of a container leaves no room for its name.
   local hasValue = row.value ~= "" and not (row.valueWidth == STATE_WIDTH and style.isTextLarge())
   local taken = if hasValue then style.text(row.valueWidth) + GAP.block else 0
   local children = {
@@ -173,9 +174,8 @@ end
 
 function M.count(data: Data): number
   local system = if selection.hasSystem(data.current.phase) then 1 else 0
-  local packages = if data.packages then 1 else 0
 
-  return system + (if data.apps then #data.apps.list else 0) + packages
+  return system + (if data.apps then #data.apps.list else 0) + #data.containers
 end
 
 function M.draw(

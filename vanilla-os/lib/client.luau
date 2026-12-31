@@ -22,8 +22,8 @@ function M.apps(): flatpak.Apps?
   return mirror.get(keys.APPS)
 end
 
-function M.container(): container.Container?
-  return mirror.get(keys.CONTAINER)
+function M.containers(): { container.Container }
+  return mirror.get(keys.CONTAINERS) or {}
 end
 
 function M.send(op: string, value: string?)

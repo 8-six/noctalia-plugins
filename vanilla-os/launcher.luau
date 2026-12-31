@@ -3,6 +3,7 @@
 
 local actions = require("./lib/actions.luau")
 local client = require("./lib/client.luau")
+local container = require("./lib/container.luau")
 local flatpak = require("./lib/flatpak.luau")
 local snapshot = require("./lib/snapshot.luau")
 local text = require("./ui/text.luau")
@@ -11,8 +12,7 @@ local STATUS = "status"
 local STATUS_SCORE = 100
 local APP_PREFIX = "app:"
 local APP_SCORE = 50
-local PACKAGES_ID = "packages"
-local PACKAGES_SCORE = 10
+local CONTAINER_SCORE = 10
 local ORDER_WEIGHT = 0.01
 
 local function statusResult(current: snapshot.Snapshot): LauncherResult
@@ -58,23 +58,29 @@ local function appResults(wanted: string): { LauncherResult }
   return list
 end
 
--- VSO's container has one action, and nobody checks whether it has something to do.
-local function packagesResult(wanted: string): LauncherResult?
-  local packages = client.container()
-  local title = noctalia.tr("container.update_all")
-  local score = if wanted == "" then PACKAGES_SCORE else noctalia.fuzzyScore(wanted, title)
+-- Nobody checks whether a container has something to do, so they come last.
+local function containerResults(wanted: string): { LauncherResult }
+  local list: { LauncherResult } = {}
 
-  return if packages
-      and not packages.isUpdating
-      and score
-    then {
-      id = PACKAGES_ID,
-      title = title,
-      subtitle = noctalia.tr("container.detail"),
-      glyph = "terminal-2",
-      score = score,
-    }
-    else nil
+  for _, current in client.containers() do
+    local subsystem = current.subsystem
+    local title = if subsystem
+      then noctalia.tr("apps.update_one", { name = subsystem.name })
+      else noctalia.tr("container.update_all")
+    local score = if wanted == "" then CONTAINER_SCORE - #list * ORDER_WEIGHT else noctalia.fuzzyScore(wanted, title)
+
+    if score and not current.isUpdating then
+      table.insert(list, {
+        id = current.id,
+        title = title,
+        subtitle = text.containerDetail(current),
+        glyph = if subsystem then "stack-2" else "terminal-2",
+        score = score,
+      })
+    end
+  end
+
+  return list
 end
 
 local function results(typed: string): { LauncherResult }
@@ -104,7 +110,9 @@ local function results(typed: string): { LauncherResult }
 
   local apps = appResults(wanted)
   table.move(apps, 1, #apps, #list + 1, list)
-  table.insert(list, packagesResult(wanted) :: any)
+
+  local containers = containerResults(wanted)
+  table.move(containers, 1, #containers, #list + 1, list)
 
   return list
 end
@@ -119,8 +127,8 @@ function onActivate(id: string)
     return
   end
 
-  if id == PACKAGES_ID then
-    client.send("update_packages")
+  if container.isContainer(id) then
+    client.update({ id })
     return
   end
 

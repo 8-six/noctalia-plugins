@@ -54,10 +54,10 @@ function M.failed(memory: store.Memory)
   end
 end
 
--- `what` is apps or container.
-function M.other(what: string)
+-- `what` is apps, container or subsystem, the only one with a name.
+function M.other(what: string, name: string?)
   if isWanted() then
-    noctalia.notifyError(noctalia.tr(`{what}.failed`), noctalia.tr(`{what}.failed_detail`))
+    noctalia.notifyError(noctalia.tr(`{what}.failed`, { name = name or "" }), noctalia.tr(`{what}.failed_detail`))
   end
 end
 

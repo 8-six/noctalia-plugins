@@ -6,6 +6,7 @@ local actions = require("./lib/actions.luau")
 local band = require("./panel/band.luau")
 local checklist = require("./panel/checklist.luau")
 local client = require("./lib/client.luau")
+local container = require("./lib/container.luau")
 local details = require("./panel/details.luau")
 local header = require("./panel/header.luau")
 local keys = require("./lib/keys.luau")
@@ -78,7 +79,16 @@ local updateHandlers: updates.Handlers = {
     choices = selection.with(choices, ids, isChecked)
     draw()
   end,
-  update = client.update,
+  update = function(ids)
+    client.update(ids)
+
+    -- An app leaves the list once it is updated. A container stays, and would be updated again with the next app.
+    for _, id in ids do
+      if container.isContainer(id) then
+        choices = selection.with(choices, { id }, false)
+      end
+    end
+  end,
 }
 
 local function top(current: snapshot.Snapshot, width: number): UiNode
@@ -127,7 +137,7 @@ local function cards(current: snapshot.Snapshot, width: number, rows: number): {
     end
   end
 
-  local data: checklist.Data = { current = current, apps = client.apps(), packages = client.container() }
+  local data: checklist.Data = { current = current, apps = client.apps(), containers = client.containers() }
   local hasSteps = steps.has(current) and confirmation == nil
 
   if hasSteps then
@@ -152,7 +162,7 @@ local function content(current: snapshot.Snapshot): UiNode
   local room = if isPage
     then rooms.ofPage(current.system)
     else rooms.of(
-      { current = current, apps = client.apps(), packages = client.container() },
+      { current = current, apps = client.apps(), containers = client.containers() },
       steps.has(current),
       confirmation ~= nil
     )
@@ -192,8 +202,12 @@ end
 
 -- Whether something in the panel moves by itself.
 local function isMoving(current: snapshot.Snapshot?): boolean
-  local apps, packages = client.apps(), client.container()
-  local isUpdating = (apps ~= nil and apps.updating ~= nil) or (packages ~= nil and packages.isUpdating)
+  local apps = client.apps()
+  local isUpdating = apps ~= nil and apps.updating ~= nil
+
+  for _, box in client.containers() do
+    isUpdating = isUpdating or box.isUpdating
+  end
 
   return isUpdating or band.isRunning(current) or motion.isSliding(state)
 end
@@ -272,5 +286,5 @@ end
 lit.start(draw)
 mirror.watch(keys.SNAPSHOT, draw)
 mirror.watch(keys.APPS, draw)
-mirror.watch(keys.CONTAINER, draw)
+mirror.watch(keys.CONTAINERS, draw)
 noctalia.state.watch(keys.PANEL_VIEW, takeRequest)
