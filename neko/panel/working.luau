@@ -66,31 +66,34 @@ function M.draw(view: views.View): { UiNode }
     else text.state(current)
   local step = if current.work == "down" then "closing" elseif isPulling(current) then "pulling" else "waiting"
 
-  return {
-    style.card("working", {
-      ui.row({ key = "now", gap = style.SPACE.md, align = "center" }, {
-        ui.column({
-          key = "mark",
-          width = MARK,
-          height = MARK,
-          radius = style.round(MARK),
-          fill = "primary/0.14",
-          align = "center",
-          justify = "center",
-        }, { ui.glyph({ name = "loader-2", size = GLYPH, color = "primary", rotation = view.angle }) }),
-        ui.column({ key = "words", width = words, gap = style.GAP.mark, align = "start" }, {
-          label.value(title, {
-            key = "title",
-            fontSize = style.TYPE.title,
-            fontWeight = "bold",
-            maxWidth = words,
-          }),
-          label.quiet(`{clock} · {noctalia.tr(`step.{step}`)}`, { key = "step", maxWidth = words, maxLines = 2 }),
+  local children: { UiNode } = {
+    ui.row({ key = "now", gap = style.SPACE.md, align = "center" }, {
+      ui.column({
+        key = "mark",
+        width = MARK,
+        height = MARK,
+        radius = style.round(MARK),
+        fill = "primary/0.14",
+        align = "center",
+        justify = "center",
+      }, { ui.glyph({ name = "loader-2", size = GLYPH, color = "primary", rotation = view.angle }) }),
+      ui.column({ key = "words", width = words, gap = style.GAP.mark, align = "start" }, {
+        label.value(title, {
+          key = "title",
+          fontSize = style.TYPE.title,
+          fontWeight = "bold",
+          maxWidth = words,
         }),
+        label.quiet(`{clock} · {noctalia.tr(`step.{step}`)}`, { key = "step", maxWidth = words, maxLines = 2 }),
       }),
-      M.console(current.lines, width, ROWS),
     }),
   }
+
+  if #current.lines > 0 then
+    table.insert(children, M.console(current.lines, width, ROWS))
+  end
+
+  return { style.card("working", children) }
 end
 
 return table.freeze(M)
