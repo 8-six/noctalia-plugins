@@ -1,6 +1,8 @@
 --!strict
 -- The Flatpak apps with an update, from the JSON of `flatpak remote-ls --updates`.
 
+local problem = require("./problem.luau")
+
 -- `icon` is a path, "" when there is none and nil before the service has looked.
 export type Application = { ref: string, id: string, name: string, size: string, icon: string? }
 
@@ -8,9 +10,10 @@ export type Apps = {
   list: { Application },
   isChecking: boolean,
   hasChecked: boolean,
-  hasCheckFailed: boolean,
+  checkProblem: problem.Problem?,
   updating: { string }?, -- refs
-  hasUpdateFailed: boolean,
+  problem: problem.Problem?, -- of the last update
+  failed: { string }, -- ids of the apps that it names
 }
 
 local UNITS: { [string]: number } = { bytes = 1, kb = 1e3, mb = 1e6, gb = 1e9 }
@@ -55,7 +58,7 @@ end
 
 -- A failure is over when nothing is left to update.
 function M.hasFailed(apps: Apps): boolean
-  return apps.hasUpdateFailed and #apps.list > 0
+  return apps.problem ~= nil and #apps.list > 0
 end
 
 -- The sizes added up, in the units Flatpak writes. nil when one of them cannot be read.
@@ -89,6 +92,19 @@ function M.without(list: { Application }, refs: { string }): { Application }
   end
 
   return rest
+end
+
+-- The apps that an update could not bring up to date, by id.
+function M.failed(output: string): { string }
+  local ids: { string } = {}
+
+  for id in string.gmatch(output, "Failed to update ([%w%._%-]+)") do
+    if not table.find(ids, id) then
+      table.insert(ids, id)
+    end
+  end
+
+  return ids
 end
 
 -- The refs that are in the list, in its order, so that nothing else can be updated.

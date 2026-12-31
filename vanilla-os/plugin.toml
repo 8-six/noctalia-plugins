@@ -28,18 +28,6 @@ description_key = "settings.notifications.description"
 default = true
 
 [[setting]]
-key = "progress"
-type = "select"
-label_key = "settings.progress.label"
-description_key = "settings.progress.description"
-default = "steps"
-options = [
-  { value = "steps", label_key = "settings.progress.steps" },
-  { value = "console", label_key = "settings.progress.console" },
-  { value = "gauges", label_key = "settings.progress.gauges" },
-]
-
-[[setting]]
 key = "meter"
 type = "select"
 label_key = "settings.meter.label"

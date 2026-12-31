@@ -15,6 +15,20 @@ status() {
 J
 }
 
+# As ABRoot lists them: "name 'before' -> 'after'", with its bullets.
+packages() {
+  local name i
+  printf '\e[1;34mUpgraded:\e[0m\n'
+  for name in base-files bash curl firmware-linux gnome-shell gnome-control-center libc6 libssl3 linux-image-amd64 mesa-vulkan-drivers mutter systemd; do
+    printf ' \e[90m•\e[0m \e[39m%-24s \x271.%s-1\x27 -> \x271.%s-2\x27\e[0m\n' "$name" $((${#name})) $((${#name} + 3))
+  done
+  for i in {1..60}; do printf " • %-24s '2.%s' -> '2.%s.1'\n" "lib-extra-$i" "$i" "$i"; done
+  printf '\e[1;32mAdded:\e[0m\n'
+  printf " • linux-image-6.18.9-amd64 '' -> '6.18.9-1'\n"
+  printf '\e[1;33mDowngraded:\e[0m\n\e[1;31mRemoved:\e[0m\n'
+  printf " • linux-image-6.18.4-amd64 '6.18.4-1' -> ''\n"
+}
+
 check() {
   info "Checking for system updates..."
   sleep 1.5
@@ -31,6 +45,7 @@ check() {
     ;;
   esac
   info "There is an update for your system."
+  packages
 }
 
 stop_if_asked() {
@@ -90,6 +105,11 @@ upgrade() {
   stage 1
   info "Checking for system updates..."
   sleep 2
+  [[ $scenario != offline ]] || {
+    log "ABSystem.CheckUpdate:err(1):Get https://ghcr.io/v2/: dial tcp: lookup ghcr.io: no such host"
+    error "Get https://ghcr.io/v2/: dial tcp: lookup ghcr.io: no such host"
+    exit 1
+  }
   stage 2
   log "ABRootManager.GetFuture:info:running..."
   stage 3

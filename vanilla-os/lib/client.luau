@@ -2,6 +2,7 @@
 -- How an entry reads the service's snapshot, asks it to act and brings up the panel.
 
 local actions = require("./actions.luau")
+local changes = require("./changes.luau")
 local container = require("./container.luau")
 local flatpak = require("./flatpak.luau")
 local keys = require("./keys.luau")
@@ -28,6 +29,10 @@ end
 
 function M.progress(): keys.Progress
   return mirror.get(keys.PROGRESS) or { system = nil, logs = {} }
+end
+
+function M.changes(): { changes.Change }
+  return mirror.get(keys.CHANGES) or {}
 end
 
 function M.send(op: string, value: string?)

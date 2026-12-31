@@ -2,11 +2,14 @@
 -- The containers with the packages that are not part of the system image: the one of `vso`, and the subsystems that the
 -- user makes with `apx`.
 
+local problem = require("./problem.luau")
+
 export type Container = {
   id: string, -- the name Podman has for it
   subsystem: Subsystem?, -- nil for VSO's
   isUpdating: boolean,
   result: ("updated" | "failed")?,
+  problem: problem.Problem?, -- of a failure
   endedAt: number?,
 }
 
@@ -140,9 +143,13 @@ function M.update(container: Container): { string }
   return argv
 end
 
--- `apx` succeeds too when the subsystem is gone, so the exit code alone does not tell.
-function M.hasUpdated(exitCode: number, output: string): boolean
-  return exitCode == 0 and string.find(output, DONE, 1, true) ~= nil
+-- nil when it went well. `apx` succeeds too when the subsystem is gone, so the exit code alone does not tell.
+function M.problem(exitCode: number, output: string): problem.Problem?
+  if exitCode ~= 0 then
+    return problem.of(output)
+  end
+
+  return if string.find(output, DONE, 1, true) then nil else problem.new("gone")
 end
 
 return table.freeze(M)

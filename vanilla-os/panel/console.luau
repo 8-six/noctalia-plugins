@@ -17,15 +17,15 @@ function M.height(rows: number): number
   return style.text(LINE) * rows + 2 * PADDING
 end
 
--- One line of a log without a box around it.
-function M.line(key: string, line: progress.Line, width: number, maxLines: number): UiNode
+-- One line of a log without a box around it. A calm one has no color for an error.
+function M.line(key: string, line: progress.Line, width: number, maxLines: number, isCalm: boolean?): UiNode
   local words = string.gsub(line.text, " %-+ ABSystemRunOperation$", "")
 
   return label.quiet(if line.time then `{line.time} {words}` else words, {
     key = key,
     fontFamily = FONT,
     fontSize = SIZE,
-    color = if progress.isError(line.text) then "error" else nil,
+    color = if progress.isError(line.text) and not isCalm then "error" else nil,
     maxWidth = width,
     maxLines = maxLines,
   })

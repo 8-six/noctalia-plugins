@@ -4,11 +4,14 @@
 
 local abroot = require("../lib/abroot.luau")
 local actions = require("../lib/actions.luau")
+local changes = require("../lib/changes.luau")
 local files = require("./files.luau")
 local jobs = require("./jobs.luau")
 local keys = require("../lib/keys.luau")
 local log = require("../lib/log.luau")
 local notices = require("./notices.luau")
+local problem = require("../lib/problem.luau")
+local progress = require("../lib/progress.luau")
 local snapshot = require("../lib/snapshot.luau")
 local store = require("./store.luau")
 
@@ -20,13 +23,13 @@ export type App = {
   system: snapshot.System?,
   isPrevious: boolean,
   isChecking: boolean,
-  hasCheckFailed: boolean,
+  checkProblem: problem.Problem?,
   nextCheckAt: number, -- not before, so that a check that fails is not repeated every minute
   isUpdating: boolean, -- an update asked for here
   isSwitching: boolean,
   isRestarting: boolean,
   savingSchedule: string?,
-  failure: string?,
+  problem: problem.Problem?,
   published: string, -- the last snapshot, to publish only changes
 }
 
@@ -49,13 +52,13 @@ function M.new(): App
     system = nil,
     isPrevious = false,
     isChecking = false,
-    hasCheckFailed = false,
+    checkProblem = nil,
     nextCheckAt = 0,
     isUpdating = false,
     isSwitching = false,
     isRestarting = false,
     savingSchedule = nil,
-    failure = nil,
+    problem = nil,
     published = "",
   }
 end
@@ -79,7 +82,7 @@ function M.phase(app: App): snapshot.Phase
     hasFinished = app.files.finishedAt ~= nil,
     isStopRequested = app.files.isStopRequested,
     isPrevious = app.isPrevious,
-    hasFailed = app.failure ~= nil,
+    hasFailed = app.problem ~= nil,
     hasUpdate = app.memory.hasUpdate,
   })
 end
@@ -94,13 +97,14 @@ function M.publish(app: App)
   local current: snapshot.Snapshot = {
     phase = M.phase(app),
     isChecking = app.isChecking,
-    hasCheckFailed = app.hasCheckFailed,
+    checkProblem = app.checkProblem,
     isRestarting = app.isRestarting,
     isBlocked = app.files.isStopRequested,
     checkedAt = app.memory.checkedAt,
     startedAt = if startedAt and finishedAt == nil then startedAt * SECOND_MS else nil,
     tookMs = if startedAt and finishedAt then math.max(0, finishedAt - startedAt) * SECOND_MS else nil,
-    failure = app.failure,
+    problem = app.problem,
+    last = app.memory.failure,
     version = app.version,
     system = app.system,
     schedule = app.savingSchedule or schedule,
@@ -114,13 +118,20 @@ function M.publish(app: App)
   end
 end
 
+-- On its own, since it is long and the snapshot is compared every second.
+local function publishChanges(app: App)
+  noctalia.state.set(keys.CHANGES, app.memory.changes or {})
+end
+
 -- An answer about another version says nothing about this one.
 local function forgetOldCheck(app: App)
   local version = app.version
 
   if version and version.digest ~= app.memory.digest then
     app.memory.digest, app.memory.hasUpdate, app.memory.checkedAt = version.digest, nil, nil
+    app.memory.changes = nil
     store.save(app.memory)
+    publishChanges(app)
   end
 end
 
@@ -149,6 +160,8 @@ local function readPrevious(app: App)
 end
 
 function M.readSystem(app: App)
+  publishChanges(app)
+
   if app.isSupported then
     readVersion(app)
     readPrevious(app)
@@ -162,15 +175,18 @@ function M.check(app: App)
 
   app.isChecking = noctalia.runAsync(abrootCommand("upgrade", "--check-only"), function(result)
     local answer = if result.timedOut then nil else abroot.hasUpdate(result.exitCode, result.stdout)
-    app.isChecking, app.hasCheckFailed = false, answer == nil
+    app.isChecking, app.checkProblem = false, nil
 
     if answer == nil then
+      app.checkProblem = if result.timedOut then problem.new("network") else problem.of(result.stdout)
       app.nextCheckAt = noctalia.nowMs() + RETRY_MS
       log.warn(`the check failed: {abroot.failure(result.stdout) or `exit {result.exitCode}`}`)
     else
-      app.failure = nil
+      app.problem = nil
       app.memory.hasUpdate, app.memory.checkedAt = answer, noctalia.nowMs()
+      app.memory.changes = changes.of(progress.clean(result.stdout))
       store.save(app.memory)
+      publishChanges(app)
     end
 
     M.publish(app)
@@ -192,7 +208,7 @@ function M.update(app: App)
   end
 
   if jobs.start(UPDATE, abrootCommand("upgrade", "--unblock")) then
-    app.isUpdating, app.failure, app.memory.notified = true, nil, nil
+    app.isUpdating, app.problem, app.memory.notified = true, nil, nil
   end
 
   M.publish(app)
@@ -249,15 +265,18 @@ function M.setSchedule(app: App, schedule: string)
   M.publish(app)
 end
 
-local function fail(app: App, message: string?)
-  app.failure = message or ""
-  notices.failed(app.memory)
+local function fail(app: App, found: problem.Problem)
+  app.problem = found
+  app.memory.failure = { problem = found, at = noctalia.nowMs() }
+  store.save(app.memory)
+  notices.failed(app.memory, found)
 end
 
 local function endUpdate(app: App, result: jobs.Result)
   app.isUpdating = false
 
-  if result.exitCode == 0 or app.files.isStopRequested then
+  -- Closing the question about the password is a change of mind.
+  if result.exitCode == 0 or result.exitCode == DISMISSED or app.files.isStopRequested then
     return
   end
 
@@ -267,9 +286,9 @@ local function endUpdate(app: App, result: jobs.Result)
     return
   end
 
-  local message = abroot.failure(result.output)
-  log.warn(`the update failed ({result.exitCode}): {message}`)
-  fail(app, message)
+  local found = problem.of(result.output)
+  log.warn(`the update failed ({result.exitCode}): {found.line}`)
+  fail(app, found)
 end
 
 local function takeResults(app: App)
@@ -302,13 +321,26 @@ local function takeResults(app: App)
   end
 end
 
+-- What ABRoot's log says about an update that has no output here.
+local function toldByLog(): problem.Problem
+  for _, path in files.logs() do
+    local content = noctalia.readFile(path) or ""
+
+    if progress.hasStages(content) then
+      return problem.of(content)
+    end
+  end
+
+  return problem.new("unknown")
+end
+
 -- An update that VSO started leaves no result here. One that was installing and is gone without
 -- having finished has failed.
 local function noticeLostUpdate(app: App, before: files.Files)
   local hasEnded = before.isRunning and not app.files.isRunning
 
   if hasEnded and before.isFinalizing and app.files.finishedAt == nil and not app.isUpdating then
-    fail(app, nil)
+    fail(app, toldByLog())
   end
 end
 
@@ -334,7 +366,7 @@ function M.tick(app: App)
   takeResults(app)
 
   if app.files.finishedAt then
-    app.failure = nil
+    app.problem = nil
     notices.ready(app.memory, app.files.finishedAt)
   end
 

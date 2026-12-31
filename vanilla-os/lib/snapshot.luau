@@ -1,6 +1,8 @@
 --!strict
 -- What the service publishes about the system, and how ABRoot's files add up to one phase.
 
+local problem = require("./problem.luau")
+
 export type Phase =
   "unsupported"
   | "unknown" -- not checked yet
@@ -27,18 +29,21 @@ export type System = {
 export type Snapshot = {
   phase: Phase,
   isChecking: boolean,
-  hasCheckFailed: boolean,
   isRestarting: boolean, -- asked for, and the session is about to end
   isBlocked: boolean, -- a cancelled update blocks every other one until a restart or `--unblock`
   checkedAt: number?, -- milliseconds
   startedAt: number?, -- milliseconds; only while an update runs
   tookMs: number?, -- only when it is installed
-  failure: string?, -- ABRoot's own words
+  problem: problem.Problem?, -- of the last update
+  checkProblem: problem.Problem?, -- of the last check
+  last: Failure?, -- also after a check that went well
   version: Version?,
   system: System?,
   schedule: string?,
   isSavingSchedule: boolean,
 }
+
+export type Failure = { problem: problem.Problem, at: number } -- milliseconds
 
 export type Signals = {
   isSupported: boolean,

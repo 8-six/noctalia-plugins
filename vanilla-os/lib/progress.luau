@@ -22,6 +22,20 @@ export type System = {
 local DAY = 86400
 local MAX_LINES = 80
 local LOG_LINE = "^%d+%-%d+%-%d+ %d+ (%d%d:%d%d:%d%d): (.*)$"
+local ERRORS = {
+  "^%s*[Ee]rror%f[%W]",
+  "^%s*ERR",
+  "^E: ",
+  "^Err:",
+  "^W: Failed",
+  "^Problem",
+  "^>>> ",
+  "^no known ",
+  ":err%(",
+  "[Cc]ould not ",
+  "[Uu]nable to ",
+  "[Ff]ailed to ",
+}
 local HEADING = "==> ([^\n]-) <==\n"
 local LAYER = "^(%x+) %[([%d.]+) ?(%a*)/([%d.]+) ?(%a+)%]"
 local SYNC = "^Syncing <?(%S+)%s+(%d+)/(%d+)"
@@ -67,6 +81,11 @@ function M.clean(output: string): { string }
   end
 
   return lines
+end
+
+-- Whether a log of ABRoot is of an update, and not of a check.
+function M.hasStages(log: string): boolean
+  return string.find(log, "%[Stage %d+%]") ~= nil
 end
 
 function M.last(lines: { string }, count: number): { string }
@@ -243,11 +262,15 @@ function M.app(lines: { string }): (string?, number)
   return id, count
 end
 
+-- The marks of ABRoot, Flatpak and the package managers.
 function M.isError(line: string): boolean
-  return string.find(line, "^[Ee]rror") ~= nil
-    or string.find(line, "^E: ") ~= nil
-    or string.find(line, "^ERR") ~= nil
-    or string.find(line, ":err%(") ~= nil
+  for _, mark in ERRORS do
+    if string.find(line, mark) then
+      return true
+    end
+  end
+
+  return false
 end
 
 return table.freeze(M)

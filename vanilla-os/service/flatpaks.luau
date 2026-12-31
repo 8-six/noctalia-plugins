@@ -7,6 +7,7 @@ local jobs = require("./jobs.luau")
 local keys = require("../lib/keys.luau")
 local log = require("../lib/log.luau")
 local notices = require("./notices.luau")
+local problem = require("../lib/problem.luau")
 
 export type State = {
   apps: flatpak.Apps?,
@@ -35,9 +36,10 @@ function M.new(): State
         list = {},
         isChecking = false,
         hasChecked = false,
-        hasCheckFailed = false,
+        checkProblem = nil,
         updating = nil,
-        hasUpdateFailed = false,
+        problem = nil,
+        failed = {},
       }
       else nil,
     checkedAt = 0,
@@ -81,12 +83,14 @@ function M.check(state: State)
 
   local listing = command("remote-ls", "--updates", "--app", "--json", "--columns=application,name,ref,download-size")
   state.nextCheckAt = noctalia.nowMs() + RETRY_MS
-  apps.hasUpdateFailed = false
+  apps.problem, apps.failed = nil, {}
   apps.isChecking = noctalia.runAsync(listing, function(result)
     apps.isChecking = false
-    apps.hasCheckFailed = result.exitCode ~= 0 or result.timedOut
+    local hasFailed = result.exitCode ~= 0 or result.timedOut
+    apps.checkProblem = nil
 
-    if apps.hasCheckFailed then
+    if hasFailed then
+      apps.checkProblem = if result.timedOut then problem.new("network") else problem.of(result.stderr)
       log.warn(`cannot list the updates of apps: {noctalia.string.trim(result.stderr)}`)
     else
       state.checkedAt, apps.hasChecked = noctalia.nowMs(), true
@@ -117,7 +121,7 @@ function M.update(state: State, refs: { string })
   end
 
   if jobs.start(JOB, argv) then
-    apps.updating, apps.hasUpdateFailed = known, false
+    apps.updating, apps.problem, apps.failed = known, nil, {}
   end
 
   M.publish(state)
@@ -164,16 +168,16 @@ function M.tick(state: State)
     apps.list = flatpak.without(apps.list, apps.updating)
   end
 
-  local hasFailed = result.exitCode ~= 0
+  local found = if result.exitCode == 0 then nil else problem.of(result.output)
   apps.updating = nil
 
-  if hasFailed then
+  if found then
     log.warn(`flatpak update ended with {result.exitCode}: {noctalia.string.trim(result.output)}`)
-    notices.other("apps")
+    notices.other("apps", found)
   end
 
   M.check(state)
-  apps.hasUpdateFailed = hasFailed -- until the next check that is not about this update
+  apps.problem, apps.failed = found, flatpak.failed(result.output) -- until the next check that is not about this update
   M.publish(state)
 end
 

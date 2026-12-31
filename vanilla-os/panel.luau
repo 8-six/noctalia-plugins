@@ -5,9 +5,12 @@
 local actions = require("./lib/actions.luau")
 local areas = require("./panel/areas.luau")
 local band = require("./panel/band.luau")
+local changes = require("./panel/changes.luau")
+local checklist = require("./panel/checklist.luau")
 local client = require("./lib/client.luau")
 local container = require("./lib/container.luau")
 local details = require("./panel/details.luau")
+local diagnosis = require("./panel/diagnosis.luau")
 local header = require("./panel/header.luau")
 local keys = require("./lib/keys.luau")
 local lit = require("./shared/lit.luau")
@@ -15,6 +18,7 @@ local log = require("./panel/log.luau")
 local mirror = require("./shared/mirror.luau")
 local motion = require("./panel/motion.luau")
 local others = require("./panel/others.luau")
+local report = require("./lib/report.luau")
 local rooms = require("./panel/room.luau")
 local schedule = require("./panel/schedule.luau")
 local selection = require("./lib/selection.luau")
@@ -25,7 +29,7 @@ local text = require("./ui/text.luau")
 local tokens = require("./shared/tokens.luau")
 local versions = require("./panel/versions.luau")
 
-type Page = "details" | "log"
+type Page = "details" | "log" | "changes"
 
 local WIDTH = 400 - 2 * tokens.PANEL_PADDING -- of the manifest
 local FRESH_REQUEST_MS = 3000
@@ -34,7 +38,8 @@ local isOpen = false
 local opened: areas.Id? = nil
 local page: Page? = nil
 local shownLog = log.SYSTEM
-local isLogOpen = false -- in the card of the system
+local freeBytes: number? = nil
+local hasCopied = false -- the report, since the page is open
 local choices: selection.Choices = {}
 local confirmation: actions.Confirmation? = nil
 local state = motion.new()
@@ -49,7 +54,7 @@ local function ask(view: actions.Confirmation?)
 end
 
 local function show(shown: Page?)
-  page = shown
+  page, hasCopied = shown, false
   draw()
 end
 
@@ -98,13 +103,11 @@ local areaHandlers: areas.Handlers = {
     draw()
   end,
   log = function(id)
-    if id == log.SYSTEM and style.progress() == "steps" then
-      isLogOpen = not isLogOpen
-      draw()
-    else
-      shownLog = id
-      show("log")
-    end
+    shownLog = id
+    show("log")
+  end,
+  changes = function()
+    show("changes")
   end,
 }
 
@@ -134,25 +137,75 @@ local function top(current: snapshot.Snapshot, width: number): UiNode
   return header.home(noctalia.tr("title"), lastCheck, width, buttons)
 end
 
+local function dataOf(current: snapshot.Snapshot): checklist.Data
+  return { current = current, apps = client.apps(), containers = client.containers() }
+end
+
+local function copyReport(current: snapshot.Snapshot)
+  local words = report.of({
+    current = current,
+    apps = client.apps(),
+    containers = client.containers(),
+    told = client.progress(),
+    freeBytes = freeBytes,
+  })
+
+  hasCopied = noctalia.copyToClipboard(words, "text/plain;charset=utf-8")
+  draw()
+end
+
+local function retry(id: string)
+  show(nil)
+
+  if id == log.SYSTEM then
+    run("update")
+  elseif id == log.APPS then
+    local refs: { string } = {}
+    local apps = client.apps()
+
+    for i, app in if apps then apps.list else {} do
+      refs[i] = app.ref
+    end
+
+    client.update(refs)
+  else
+    client.update({ id })
+  end
+end
+
 local function detailsPage(current: snapshot.Snapshot, width: number): { UiNode }
   local automatic = schedule.draw(current, width, function(picked)
     client.send("schedule", picked)
   end)
 
-  return details.page(current, automatic, width, function()
+  local health = diagnosis.draw(current, freeBytes, width, hasCopied, function()
+    copyReport(current)
+  end)
+
+  return details.page(current, automatic, health, width, function()
     show(nil)
   end)
 end
 
-local function logPage(width: number): { UiNode }
-  local sources = log.sources(client.progress(), client.containers())
+local function logPage(current: snapshot.Snapshot, width: number): { UiNode }
+  local sources = log.sources(dataOf(current), client.progress())
+  local root = if current.version then snapshot.otherRoot(current.version) else ""
 
-  return log.page(sources, shownLog, width, rooms.height(), function(id)
-    shownLog = id
-    draw()
-  end, function()
-    show(nil)
-  end)
+  return log.page(
+    sources,
+    shownLog,
+    width,
+    rooms.height(),
+    root,
+    function(id)
+      shownLog = id
+      draw()
+    end,
+    retry,
+    function()
+      show(nil)
+    end
+  )
 end
 
 local function cards(view: areas.View): { UiNode }
@@ -173,11 +226,12 @@ end
 
 local function viewOf(current: snapshot.Snapshot, width: number): areas.View
   return {
-    data = { current = current, apps = client.apps(), containers = client.containers() },
+    data = dataOf(current),
     choices = choices,
     opened = opened,
     told = client.progress(),
-    isLogOpen = isLogOpen,
+    changes = client.changes(),
+    freeBytes = freeBytes,
     canAct = confirmation == nil and not current.isRestarting,
     state = state,
     width = width,
@@ -198,8 +252,14 @@ local function content(current: snapshot.Snapshot): UiNode
     opacity = motion.opacity(motion.entrance(state))
   end
 
-  if shown == "log" then
-    return ui.column({ key = "log", gap = style.GAP.block, align = "stretch", opacity = opacity }, logPage(WIDTH))
+  if shown == "log" or shown == "changes" then
+    local children = if shown == "log"
+      then logPage(current, WIDTH)
+      else changes.page(client.changes(), WIDTH, rooms.height(), function()
+        show(nil)
+      end)
+
+    return ui.column({ key = shown, gap = style.GAP.block, align = "stretch", opacity = opacity }, children)
   elseif shown == "details" then
     height = rooms.ofPage(current.system)
   else
@@ -236,8 +296,8 @@ end
 
 -- Whether something in the panel moves by itself.
 local function isMoving(current: snapshot.Snapshot?): boolean
-  -- The page of a log only changes with the log.
-  if page == "log" then
+  -- These only change with what they show.
+  if page == "log" or page == "changes" then
     return motion.isSliding(state)
   end
 
@@ -279,7 +339,9 @@ end
 
 function onOpen()
   isOpen, page, choices, confirmation, state = true, nil, {}, nil, motion.new()
-  opened, isLogOpen = nil, false
+  opened = nil
+  local disk = noctalia.diskStats("/var")
+  freeBytes = if disk then disk.availableBytes else nil
   noctalia.state.set(keys.PANEL_OPEN, true)
   style.follow()
   lit.clear()
@@ -328,4 +390,5 @@ mirror.watch(keys.SNAPSHOT, draw)
 mirror.watch(keys.APPS, draw)
 mirror.watch(keys.CONTAINERS, draw)
 mirror.watch(keys.PROGRESS, draw)
+mirror.watch(keys.CHANGES, draw)
 noctalia.state.watch(keys.PANEL_VIEW, takeRequest)

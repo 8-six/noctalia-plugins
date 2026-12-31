@@ -63,7 +63,13 @@ local function facts(system: snapshot.System, version: snapshot.Version?, room: 
 end
 
 -- The page, which takes the place of the other cards: what is rarely looked at or changed.
-function M.page(current: snapshot.Snapshot, updates: UiNode?, width: number, onBack: () -> ()): { UiNode }
+function M.page(
+  current: snapshot.Snapshot,
+  updates: UiNode?,
+  diagnosis: UiNode,
+  width: number,
+  onBack: () -> ()
+): { UiNode }
   local children = {
     header.page(noctalia.tr("details.title"), onBack, {}),
   }
@@ -71,6 +77,8 @@ function M.page(current: snapshot.Snapshot, updates: UiNode?, width: number, onB
   if updates then
     table.insert(children, updates)
   end
+
+  table.insert(children, diagnosis)
 
   if current.system then
     table.insert(children, facts(current.system, current.version, style.inside(width)))

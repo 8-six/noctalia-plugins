@@ -1,5 +1,5 @@
 --!strict
--- Design "console": the step under way in one line with its numbers, and the log always in sight below.
+-- How an update goes: the step under way in one line with its numbers, and the log always in sight below.
 
 local console = require("./console.luau")
 local label = require("../shared/label.luau")

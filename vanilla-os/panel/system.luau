@@ -3,14 +3,16 @@
 
 local actions = require("../lib/actions.luau")
 local areas = require("./areas.luau")
-local gauges = require("./gauges.luau")
+local changes = require("./changes.luau")
+local diagnosis = require("./diagnosis.luau")
+local header = require("./header.luau")
 local label = require("../shared/label.luau")
+local link = require("./link.luau")
 local live = require("./live.luau")
 local meter = require("../ui/meter.luau")
 local motion = require("./motion.luau")
+local notice = require("./notice.luau")
 local snapshot = require("../lib/snapshot.luau")
-local stages = require("./stages.luau")
-local steps = require("./steps.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 
@@ -18,13 +20,7 @@ type Button = { action: actions.Action, variant: "primary" | "outline" }
 
 local BAR = 6
 local ENDING_WIDTH = 100 -- of "levou 2 min 14 s"
-local MAX_LINES = 5
-
-local DESIGNS: { [style.Progress]: (stages.View) -> { UiNode } } = {
-  steps = steps.draw,
-  console = live.draw,
-  gauges = gauges.draw,
-}
+local LINK_WIDTH = 110
 
 local BUTTONS: { [snapshot.Phase]: Button? } = {
   unknown = { action = "check", variant = "outline" },
@@ -65,14 +61,18 @@ local function button(view: areas.View): UiNode?
   })
 end
 
-local function heading(current: snapshot.Snapshot, width: number): UiNode
+local function heading(view: areas.View, width: number): UiNode
+  local current = view.data.current
   local version = current.version
   local color = style.color(text.look(current.phase).color)
+  local hasLog = view.told.system ~= nil and TOLD[current.phase] == true
   local ending = if version and current.phase == "available"
     then `{version.root} → {snapshot.otherRoot(version)}`
     else text.time(current)
   local endingWidth = if ending then style.text(ENDING_WIDTH) else 0
-  local room = width - endingWidth
+  local room = width
+    - (if ending then endingWidth + style.GAP.icon else 0)
+    - (if hasLog then style.CONTROL.sm + style.GAP.icon else 0)
   local children = {
     ui.column({ key = "words", width = room, gap = style.GAP.mark }, {
       label.value(noctalia.tr("system.title"), { key = "name", fontWeight = "semibold", maxWidth = room }),
@@ -84,17 +84,41 @@ local function heading(current: snapshot.Snapshot, width: number): UiNode
     table.insert(children, label.cell(endingWidth, "end", label.quiet(ending, { key = "ending" })))
   end
 
-  return ui.row({ key = "heading", align = "center" }, children)
+  if hasLog then
+    table.insert(
+      children,
+      header.button("log", "file-text", noctalia.tr("log.show"), function()
+        view.handlers.log("system")
+      end)
+    )
+  end
+
+  return ui.row({ key = "heading", gap = style.GAP.icon, align = "center" }, children)
 end
 
-local function failure(current: snapshot.Snapshot, width: number): { UiNode }
-  local nodes: { UiNode } =
-    { label.quiet(text.detail(current) or "", { key = "detail", maxWidth = width, maxLines = MAX_LINES }) }
+-- What is known of an update before it starts.
+local function ahead(view: areas.View, width: number): { UiNode }
+  local nodes: { UiNode } = {}
 
-  if current.failure and current.failure ~= "" then
+  if #view.changes > 0 then
+    local room = width - style.text(LINK_WIDTH)
     table.insert(
       nodes,
-      label.quiet(current.failure, { key = "failure", color = "error", maxWidth = width, maxLines = MAX_LINES })
+      ui.row({ key = "changes", align = "center" }, {
+        label.quiet(changes.summary(view.changes), { key = "summary", flexGrow = 1, maxWidth = room, maxLines = 2 }),
+        link.draw("changes", noctalia.tr("changes.show"), view.handlers.changes),
+      })
+    )
+  end
+
+  if view.freeBytes and diagnosis.isLittle(view.freeBytes) then
+    table.insert(
+      nodes,
+      notice.draw({
+        key = "space",
+        title = noctalia.tr("diagnosis.little"),
+        detail = noctalia.tr("diagnosis.little_detail", { size = text.bytes(view.freeBytes) }),
+      }, width)
     )
   end
 
@@ -110,25 +134,24 @@ function M.draw(view: areas.View): UiNode?
   end
 
   local width = style.inside(view.width)
-  local children = { heading(current, width) }
+  local root = if current.version then snapshot.otherRoot(current.version) else ""
+  local children = { heading(view, width) }
   local nodes: { UiNode } = {}
 
-  if current.phase == "failed" then
-    nodes = failure(current, width)
+  if current.phase == "failed" and current.problem then
+    table.insert(children, notice.problem(current.problem, width, root, told.system == nil))
+  elseif current.phase == "available" then
+    nodes = ahead(view, width)
     table.move(nodes, 1, #nodes, #children + 1, children)
   end
 
   if told.system and TOLD[current.phase] then
-    nodes = DESIGNS[style.progress()]({
+    nodes = live.draw({
       system = told.system,
       phase = current.phase,
-      root = if current.version then snapshot.otherRoot(current.version) else "",
+      root = root,
       state = view.state,
       width = width,
-      isLogOpen = view.isLogOpen,
-      onLog = function()
-        view.handlers.log("system")
-      end,
     })
     table.move(nodes, 1, #nodes, #children + 1, children)
   elseif snapshot.isBusy(current.phase) and style.motionSpeed() > 0 then

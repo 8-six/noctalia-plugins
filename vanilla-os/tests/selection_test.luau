@@ -12,9 +12,10 @@ local APPS: flatpak.Apps = {
   list = { { ref = "app/a", id = "a", name = "A", size = "" }, { ref = "app/b", id = "b", name = "B", size = "" } },
   isChecking = false,
   hasChecked = true,
-  hasCheckFailed = false,
+  checkProblem = nil,
   updating = nil,
-  hasUpdateFailed = false,
+  problem = nil,
+  failed = {},
 }
 local CONTAINERS = {
   container.new(container.VSO),

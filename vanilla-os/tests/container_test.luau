@@ -37,8 +37,12 @@ check("an unknown manager stays out of the script", string.find(other[5], "$(id)
 local vso = container.update(container.new(container.VSO))
 check("VSO's", { table.unpack(vso, 6) }, { "vso", "native", "run", "--no-reset", "sudo", "sh" })
 
-check("it reached the end", container.hasUpdated(0, "…\nnoctalia: up to date\n"), true)
-check("a subsystem that is gone", container.hasUpdated(0, "Usage: apx"), false)
-check("a failure", container.hasUpdated(1, "noctalia: up to date"), false)
+check("it reached the end", container.problem(0, "…\nnoctalia: up to date\n"), nil)
+check("a subsystem that is gone", container.problem(0, "Usage: apx"), { cause = "gone", line = "" })
+check(
+  "a failure",
+  container.problem(1, "no known package manager"),
+  { cause = "manager", line = "no known package manager" }
+)
 
 testing.finish()

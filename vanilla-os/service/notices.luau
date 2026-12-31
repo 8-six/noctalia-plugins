@@ -3,7 +3,9 @@
 -- VSO repeats every hour does not send it again.
 
 local keys = require("../lib/keys.luau")
+local problem = require("../lib/problem.luau")
 local store = require("./store.luau")
+local text = require("../ui/text.luau")
 
 local FAILED = "failed"
 local ACTION = "open"
@@ -44,20 +46,16 @@ function M.ready(memory: store.Memory, finishedAt: number)
   end
 end
 
-function M.failed(memory: store.Memory)
+function M.failed(memory: store.Memory, found: problem.Problem)
   if once(memory, FAILED) then
-    noctalia.notifyError(
-      noctalia.tr("phase.failed"),
-      noctalia.tr("notify.failed_detail"),
-      options("action.details", "")
-    )
+    noctalia.notifyError(noctalia.tr("phase.failed"), text.problem(found), options("action.details", ""))
   end
 end
 
 -- `what` is apps, container or subsystem, the only one with a name.
-function M.other(what: string, name: string?)
+function M.other(what: string, found: problem.Problem, name: string?)
   if isWanted() then
-    noctalia.notifyError(noctalia.tr(`{what}.failed`, { name = name or "" }), noctalia.tr(`{what}.failed_detail`))
+    noctalia.notifyError(noctalia.tr(`{what}.failed`, { name = name or "" }), text.problem(found))
   end
 end
 

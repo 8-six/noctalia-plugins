@@ -14,6 +14,7 @@ return table.freeze({
   APPS = "service.apps", -- nil without Flatpak
   CONTAINERS = "service.containers",
   PROGRESS = "service.progress", -- a Progress, only while the panel is open
+  CHANGES = "service.changes", -- a list of lib/changes.luau
   COMMAND = "service.command", -- { op, value?, ids?, t }
   PANEL_OPEN = "panel.open",
   PANEL_VIEW = "panel.view", -- { view, t }: the confirmation the panel should show

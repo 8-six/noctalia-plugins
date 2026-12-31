@@ -1,16 +1,20 @@
 --!strict
 -- The page with the whole log of an update: of the system, the apps or one subsystem.
 
+local checklist = require("./checklist.luau")
 local console = require("./console.luau")
-local container = require("../lib/container.luau")
 local header = require("./header.luau")
 local keys = require("../lib/keys.luau")
+local notice = require("./notice.luau")
+local problem = require("../lib/problem.luau")
 local progress = require("../lib/progress.luau")
+local style = require("../ui/style.luau")
 
-export type Source = { id: string, name: string, lines: { progress.Line } }
+export type Source = { id: string, name: string, lines: { progress.Line }, problem: problem.Problem? }
 
 local ROWS, LEAST_ROWS = 28, 8
 local AROUND = 90 -- the header and the choice of a log
+local NOTICE = 180 -- a problem and its button
 
 local M = { SYSTEM = "system", APPS = "apps" }
 
@@ -24,25 +28,33 @@ local function plain(lines: { string }): { progress.Line }
   return list
 end
 
-function M.sources(told: keys.Progress, containers: { container.Container }): { Source }
+function M.sources(data: checklist.Data, told: keys.Progress): { Source }
   local sources: { Source } = {}
 
   if told.system then
-    table.insert(sources, { id = M.SYSTEM, name = noctalia.tr("system.title"), lines = told.system.lines })
+    table.insert(
+      sources,
+      { id = M.SYSTEM, name = noctalia.tr("system.title"), lines = told.system.lines, problem = data.current.problem }
+    )
   end
 
   local apps = told.logs[M.APPS]
 
   if apps then
-    table.insert(sources, { id = M.APPS, name = noctalia.tr("areas.apps"), lines = plain(apps) })
+    table.insert(sources, {
+      id = M.APPS,
+      name = noctalia.tr("areas.apps"),
+      lines = plain(apps),
+      problem = if data.apps then data.apps.problem else nil,
+    })
   end
 
-  for _, current in containers do
+  for _, current in data.containers do
     local lines = told.logs[current.id]
 
     if lines then
       local name = if current.subsystem then current.subsystem.name else noctalia.tr("container.title")
-      table.insert(sources, { id = current.id, name = name, lines = plain(lines) })
+      table.insert(sources, { id = current.id, name = name, lines = plain(lines), problem = current.problem })
     end
   end
 
@@ -65,7 +77,9 @@ function M.page(
   shown: string,
   width: number,
   room: number,
+  root: string,
   onShow: (string) -> (),
+  onRetry: (string) -> (),
   onBack: () -> ()
 ): { UiNode }
   local names: { string } = {}
@@ -104,13 +118,39 @@ function M.page(
     )
   end
 
+  local around = AROUND
+
+  if source and source.problem then
+    around += NOTICE
+    table.insert(children, notice.problem(source.problem, width, root, true))
+  end
+
   local rows = ROWS
 
-  while rows > LEAST_ROWS and console.height(rows) + AROUND > room do
+  while rows > LEAST_ROWS and console.height(rows) + around > room do
     rows -= 1
   end
 
   table.insert(children, console.draw(`log:{shown}`, if source then source.lines else {}, width, rows))
+
+  -- Nothing changes what an unknown package manager is.
+  if source and source.problem and source.problem.cause ~= "manager" then
+    table.insert(
+      children,
+      ui.button({
+        key = "retry",
+        text = noctalia.tr("action.retry"),
+        glyph = "download",
+        fontSize = style.TYPE.caption,
+        variant = "primary",
+        controlSize = "sm",
+        contentAlign = "center",
+        onClick = function()
+          onRetry(source.id)
+        end,
+      })
+    )
+  end
 
   return children
 end

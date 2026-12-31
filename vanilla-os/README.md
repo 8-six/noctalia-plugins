@@ -4,7 +4,7 @@ System updates of [Vanilla OS](https://vanillaos.org) in your shell. It says whe
 it in the background, and restarts into it or goes back to the previous version when you ask. It updates your Flatpak
 apps, your apt packages and your apx subsystems too.
 
-![An update that is available, being downloaded, and ready for the restart](docs/panel.webp)
+![An update that is available, being downloaded, and that failed for lack of a connection](docs/panel.webp)
 
 ## Plugin
 
@@ -29,12 +29,15 @@ for the panel, or run:
 noctalia msg panel-toggle 8-six/vanilla-os:panel
 ```
 
-- The system has a card of its own. An update downloads the new image and writes it to the partition that is not in use.
-  You can cancel until the writing starts. The panel shows the step, how much is downloaded or written and how fast, and
-  ABRoot's log. For an update that Vanilla OS started by itself, there are only the steps and the log.
+- The system has a card of its own. **What changes** lists the packages that the new image updates, adds and removes.
+  An update downloads the image and writes it to the partition that is not in use. You can cancel until the writing
+  starts. The panel shows the step, how much is downloaded or written and how fast, and ABRoot's log. For an update that
+  Vanilla OS started by itself, there are only the steps and the log.
 - The second card has the Flatpak apps, the apt packages and each apx subsystem, and its button updates the ones that
   are checked. The packages and the subsystems start unchecked, since nothing says whether they have an update. While
   one is updated, the panel shows what it works on, and the button beside it opens the whole log, also after a failure.
+- A failure says what it was, such as no connection, a full disk or a refused signature, and what to do about it. The
+  words of the command itself are in the log.
 - **Restart** appears when the update is installed, and asks first.
 - The clock at the bottom goes back to the version in the other partition, B or A, and restarts the computer. Choose
   *Previous State* in the boot menu, then **Keep this version** in the panel, or the next restart returns to the newer
@@ -43,10 +46,13 @@ noctalia msg panel-toggle 8-six/vanilla-os:panel
   it is.
 - An **apx subsystem** is updated as a whole, without a question, by its `apt`, `dnf`, `pacman`, `zypper` or `apk`. One
   with another package manager says that it could not be updated.
-- The gear has the automatic updates, a setting of Vanilla OS itself, so changing it asks for your password. It also
+- The gear has a short diagnosis: the last check, the free space in `/var`, where the new image goes first, and the
+  last failure. **Copy a report** puts it on the clipboard with the logs, in English, for a bug report. Read it before
+  you send it.
+- The gear also has the automatic updates, a setting of Vanilla OS itself, so changing it asks for your password. It
   shows the kernel, its parameters and the packages added to or removed from the system.
 
-Alt+Left goes back from the details and from a log.
+Alt+Left goes back from a page.
 
 In the launcher, `/vos` shows the state and the same actions.
 
@@ -56,7 +62,6 @@ In the launcher, `/vos` shows the state and the same actions.
 | --- | --- | --- | --- |
 | `check_hours` | `int` | `6` | Hours between two checks. `0` checks only when you ask. |
 | `notifications` | `bool` | `true` | One notification when the system is ready to restart and one when something fails. |
-| `progress` | `select` | `steps` | What the panel shows while the system is updated: `steps` with the time of each, `console` with the log always in sight, or `gauges` with the numbers. |
 | `meter` | `select` | `blocks` | How the panel shows that an update is running: `blocks`, `bars` or `ticks`. |
 | `colors` | `select` | `states` | `states` has one color per state, `single` uses the main color, `neutral` has none. A failure is red in all. |
 | `show_apps` | `bool` | `true` | Of the bar widget: shows the icon when only apps have an update. |

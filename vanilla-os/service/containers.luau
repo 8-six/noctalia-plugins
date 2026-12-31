@@ -75,7 +75,7 @@ function M.update(state: State, ids: { string })
       and not current.isUpdating
       and jobs.start(job(current.id), container.update(current))
     then
-      current.isUpdating, current.result = true, nil
+      current.isUpdating, current.result, current.problem = true, nil, nil
     end
   end
 
@@ -95,17 +95,17 @@ function M.updateSubsystems(state: State)
 end
 
 local function finish(current: container.Container, result: jobs.Result)
-  local isUpdated = container.hasUpdated(result.exitCode, result.output)
-  current.isUpdating, current.result = false, if isUpdated then "updated" else "failed"
+  local found = container.problem(result.exitCode, result.output)
+  current.isUpdating, current.problem, current.result = false, found, if found then "failed" else "updated"
   current.endedAt = noctalia.nowMs()
 
-  if not isUpdated then
+  if found then
     log.warn(`the update of {current.id} ended with {result.exitCode}: {noctalia.string.trim(result.output)}`)
 
     if current.subsystem then
-      notices.other("subsystem", current.subsystem.name)
+      notices.other("subsystem", found, current.subsystem.name)
     else
-      notices.other("container")
+      notices.other("container", found)
     end
   end
 end

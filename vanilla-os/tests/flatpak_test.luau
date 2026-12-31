@@ -42,4 +42,12 @@ check("sizes in several units", flatpak.total(sized("900.5 MB", "1.2 GB", "500 k
 check("small ones", flatpak.total(sized("1.5 MB", "12 bytes")), "1.5 MB")
 check("a size nobody can read", flatpak.total(sized("1.5 MB", "")), nil)
 
+check(
+  "the apps that failed",
+  flatpak.failed("Error: Failed to update org.a.A: x\nerror: Failed to update org.b-c.D: y"),
+  {
+    "org.a.A",
+    "org.b-c.D",
+  }
+)
 testing.finish()

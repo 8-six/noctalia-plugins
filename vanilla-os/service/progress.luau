@@ -16,7 +16,6 @@ export type State = { read: string, isReading: boolean }
 
 local BYTES = "--bytes=32768" -- all the bars of an image with many layers, drawn once
 local MAX_LINES = 60
-local STAGE = "%[Stage %d+%]"
 local TIMEOUT_MS = 5000
 
 local M = {}
@@ -32,7 +31,7 @@ local function publish(contents: { [string]: string? }, sources: { Source }, log
   for i = #logs, 1, -1 do
     local content = contents[logs[i]] or ""
 
-    if string.find(content, STAGE) then
+    if progress.hasStages(content) then
       log = content
     end
   end

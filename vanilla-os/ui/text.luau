@@ -4,6 +4,7 @@
 local actions = require("../lib/actions.luau")
 local container = require("../lib/container.luau")
 local flatpak = require("../lib/flatpak.luau")
+local problem = require("../lib/problem.luau")
 local snapshot = require("../lib/snapshot.luau")
 
 export type Look = { glyph: string, color: string } -- the color goes through `style.color`
@@ -117,13 +118,33 @@ function M.time(current: snapshot.Snapshot): string?
   return if current.startedAt then M.elapsed(noctalia.nowMs() - current.startedAt) else nil
 end
 
+-- The cause in two or three words.
+function M.cause(found: problem.Problem): string
+  return noctalia.tr(`problem.{found.cause}.title`)
+end
+
+-- What to do about it. `root` is the partition that was written.
+function M.advice(found: problem.Problem, root: string?): string
+  return noctalia.tr(`problem.{found.cause}.detail`, { root = root or "" })
+end
+
+function M.problem(found: problem.Problem): string
+  return `{M.cause(found)}. {M.advice(found)}`
+end
+
+function M.notChecked(found: problem.Problem): string
+  return if found.cause == "unknown"
+    then noctalia.tr("check.failed")
+    else noctalia.tr("check.failed_because", { cause = string.lower(M.cause(found)) })
+end
+
 function M.lastCheck(current: snapshot.Snapshot): string
   if current.phase == "unsupported" then
     return ""
   elseif current.isChecking then
     return noctalia.tr("check.running")
-  elseif current.hasCheckFailed then
-    return noctalia.tr("check.failed")
+  elseif current.checkProblem then
+    return M.notChecked(current.checkProblem)
   elseif current.checkedAt == nil then
     return noctalia.tr("check.never")
   end
@@ -163,7 +184,7 @@ function M.container(current: container.Container): string
   if current.isUpdating then
     return noctalia.tr("apps.updating")
   elseif current.result == "failed" then
-    return noctalia.tr("apps.not_updated")
+    return if current.problem then M.cause(current.problem) else noctalia.tr("apps.not_updated")
   elseif current.endedAt == nil then
     return ""
   end
@@ -198,8 +219,8 @@ function M.apps(apps: flatpak.Apps): string
     return noctalia.tr("check.running")
   end
 
-  if apps.hasCheckFailed then
-    return noctalia.tr("check.failed")
+  if apps.checkProblem then
+    return M.notChecked(apps.checkProblem)
   end
 
   return noctalia.tr(if apps.hasChecked then "apps.current" else "check.never")

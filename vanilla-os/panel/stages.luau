@@ -1,8 +1,7 @@
 --!strict
--- What the three designs of the progress have in common: the steps of an update and how far the one under way is.
+-- The steps of an update and how far the one under way is.
 
 local label = require("../shared/label.luau")
-local meter = require("../ui/meter.luau")
 local motion = require("./motion.luau")
 local progress = require("../lib/progress.luau")
 local snapshot = require("../lib/snapshot.luau")
@@ -15,15 +14,13 @@ export type View = {
   root: string, -- that is written
   state: motion.Motion,
   width: number,
-  isLogOpen: boolean,
-  onLog: () -> (), -- shows or hides the log, or opens its page
 }
 
-export type Mark = "done" | "running" | "failed" | "waiting"
+type Mark = "done" | "running" | "failed" | "waiting"
 
 local M = {}
 
-function M.mark(view: View, step: number): Mark
+local function markOf(view: View, step: number): Mark
   local current = view.system.step
 
   if step < current or view.phase == "ready" then
@@ -35,7 +32,7 @@ function M.mark(view: View, step: number): Mark
   return if view.phase == "failed" then "failed" else "running"
 end
 
-function M.color(view: View): string
+local function colorOf(view: View): string
   return style.color(text.look(view.phase).color)
 end
 
@@ -66,7 +63,7 @@ function M.percent(view: View): string?
   return if share and snapshot.isBusy(view.phase) then `{share * 100 // 1}%` else nil
 end
 
-function M.speed(view: View): string?
+local function speed(view: View): string?
   local download = view.system.download
   local elapsed = seconds(view, view.system.step)
 
@@ -86,7 +83,7 @@ local function numbers(view: View): string?
       noctalia.tr("progress.bytes", { done = text.bytes(download.bytes), total = text.bytes(download.total) }),
       noctalia.tr("progress.layers", { done = download.ended, total = download.layers }),
     }
-    table.insert(parts, M.speed(view) :: any)
+    table.insert(parts, speed(view) :: any)
 
     return table.concat(parts, " · ")
   elseif copy then
@@ -102,19 +99,6 @@ function M.numbersLine(view: View, width: number): UiNode?
   return if words then label.quiet(words, { key = "numbers", maxWidth = width }) else nil
 end
 
--- How far the step under way is, or that nobody knows.
-function M.meter(view: View, width: number, height: number): UiNode?
-  local share = progress.share(view.system)
-
-  if share then
-    return meter.level(share, M.color(view), width, height)
-  elseif style.motionSpeed() > 0 then
-    return meter.running(motion.sweep(view.state), M.color(view), width, height)
-  end
-
-  return nil
-end
-
 -- All the steps in one bar, a piece for each.
 function M.segments(view: View, width: number, height: number): UiNode
   local count = #progress.STEPS
@@ -123,8 +107,8 @@ function M.segments(view: View, width: number, height: number): UiNode
   local pieces: { UiNode } = {}
 
   for step = 1, count do
-    local mark = M.mark(view, step)
-    local color = if mark == "waiting" then style.TRACK else M.color(view)
+    local mark = markOf(view, step)
+    local color = if mark == "waiting" then style.TRACK else colorOf(view)
     local inner: { UiNode } = {}
 
     if mark == "done" and view.phase == "failed" then

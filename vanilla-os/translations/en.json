@@ -58,10 +58,11 @@
   },
   "check": {
     "running": "Checking for updates…",
-    "failed": "Not checked. Is the network on?",
+    "failed": "Not checked",
     "never": "Not checked yet",
     "now": "Checked just now",
-    "ago": "Checked {time} ago"
+    "ago": "Checked {time} ago",
+    "failed_because": "Not checked: {cause}"
   },
   "time": {
     "minutes": {
@@ -96,7 +97,6 @@
   "notify": {
     "ready": "Vanilla OS is ready to restart",
     "ready_detail": "The update is installed and starts with the next restart.",
-    "failed_detail": "This version was not changed. Open the panel to try again.",
     "restart_failed": "The computer could not restart",
     "cancel_failed": "The update could not be cancelled",
     "schedule_failed": "The automatic updates could not be changed",
@@ -118,13 +118,6 @@
     "show_apps": {
       "label": "Show app updates",
       "description": "Show the icon when Flatpak apps have an update."
-    },
-    "progress": {
-      "label": "Progress",
-      "description": "What the panel shows while the system is updated.",
-      "steps": "Steps",
-      "console": "Live log",
-      "gauges": "Numbers"
     },
     "meter": {
       "label": "Meters",
@@ -161,27 +154,24 @@
     "update_all_apps": "Update all apps",
     "update_one": "Update {name}",
     "failed": "Some apps were not updated",
-    "failed_detail": "Open the panel to try again.",
     "not_updated": "Could not update",
     "count": {
       "one": "{count} app",
       "other": "{count} apps"
     },
-    "not_checked": "Apps were not checked. Is the network on?"
+    "row_failed": "failed"
   },
   "container": {
     "title": "apt packages",
     "detail": "What you installed in the terminal",
     "update_all": "Update apt packages",
     "failed": "The apt packages were not updated",
-    "failed_detail": "Open the panel to try again.",
     "updated_now": "Updated just now",
     "updated_ago": "Updated {time} ago"
   },
   "subsystem": {
     "detail": "apx subsystem, {stack}",
     "failed": "{name} was not updated",
-    "failed_detail": "Open the panel to try again.",
     "updated_now": "Updated just now",
     "updated_ago": "Updated {time} ago"
   },
@@ -257,12 +247,90 @@
     "decimal": ".",
     "thousands": ","
   },
-  "fact": {
-    "downloaded": "Downloaded",
-    "average": "Average speed",
-    "layers": "Layers",
-    "files": "Files written",
-    "time": "Time in this step",
-    "of": "{done} of {total}"
+  "problem": {
+    "password": {
+      "title": "Not authorized",
+      "detail": "Your password was not accepted, or nothing could ask for it. Try again and confirm it."
+    },
+    "space": {
+      "title": "Disk is full",
+      "detail": "Free some space in /var, where images, apps and subsystems are, and try again."
+    },
+    "root_space": {
+      "title": "Partition is full",
+      "detail": "The new version does not fit next to the old one in {root}. “sudo abroot upgrade --delete-old-system” removes the old one first, and then there is no way back to it."
+    },
+    "restart": {
+      "title": "Restart needed",
+      "detail": "An earlier update is installed and waits for a restart. Restart, then try again."
+    },
+    "busy": {
+      "title": "Something else is updating",
+      "detail": "Another update or installation holds the lock. Wait until it ends and try again."
+    },
+    "manager": {
+      "title": "Unknown package manager",
+      "detail": "The plugin updates apt, dnf, pacman, zypper and apk. Update this one in its terminal."
+    },
+    "gone": {
+      "title": "Not found",
+      "detail": "apx no longer has this subsystem, or could not start it. Check it with “apx subsystems list”."
+    },
+    "trust": {
+      "title": "Not trusted",
+      "detail": "A signature or certificate was refused. Check the date and time of the computer, and whether the network has a login page or proxy."
+    },
+    "server": {
+      "title": "Server refused",
+      "detail": "The network works, but the server did not deliver. It is usually over in some minutes."
+    },
+    "packages": {
+      "title": "Package conflict",
+      "detail": "The packages do not fit together. The log names them, and it has to be solved in the terminal."
+    },
+    "network": {
+      "title": "No connection",
+      "detail": "The server could not be reached. Check the network and try again."
+    },
+    "unknown": {
+      "title": "Unknown error",
+      "detail": "The log has the details. The report in the settings and details helps whoever you ask."
+    }
+  },
+  "changes": {
+    "title": "What changes",
+    "show": "What changes",
+    "more": "and {count} more",
+    "upgraded": {
+      "one": "{count} updated",
+      "other": "{count} updated"
+    },
+    "added": {
+      "one": "{count} new",
+      "other": "{count} new"
+    },
+    "removed": {
+      "one": "{count} removed",
+      "other": "{count} removed"
+    },
+    "downgraded": {
+      "one": "{count} older",
+      "other": "{count} older"
+    }
+  },
+  "diagnosis": {
+    "title": "Diagnosis",
+    "check": "Last check",
+    "space": "Space in /var",
+    "failure": "Last failure of the system",
+    "blocked": "Automatic updates",
+    "none": "None",
+    "failed": "{cause}, {time} ago",
+    "free": "{size} free",
+    "little": "Little space in /var",
+    "little_detail": "{size} free. The new image is downloaded there first, and may not fit.",
+    "copy": "Copy a report",
+    "failed_now": "{cause}, just now",
+    "copied": "Copied"
   }
 }

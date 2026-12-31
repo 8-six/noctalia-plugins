@@ -58,10 +58,11 @@
   },
   "check": {
     "running": "Verificando atualizações…",
-    "failed": "Não verificado. A rede está ligada?",
+    "failed": "Não verificado",
     "never": "Ainda não verificado",
     "now": "Verificado agora",
-    "ago": "Verificado há {time}"
+    "ago": "Verificado há {time}",
+    "failed_because": "Não verificado: {cause}"
   },
   "time": {
     "minutes": {
@@ -96,7 +97,6 @@
   "notify": {
     "ready": "O Vanilla OS está pronto para reiniciar",
     "ready_detail": "A atualização está instalada e começa a valer ao reiniciar.",
-    "failed_detail": "Esta versão não foi alterada. Abra o painel para tentar de novo.",
     "restart_failed": "Não foi possível reiniciar o computador",
     "cancel_failed": "Não foi possível cancelar a atualização",
     "schedule_failed": "Não foi possível mudar as atualizações automáticas",
@@ -118,13 +118,6 @@
     "show_apps": {
       "label": "Mostrar atualizações de aplicativos",
       "description": "Mostra o ícone quando há atualização de aplicativos Flatpak."
-    },
-    "progress": {
-      "label": "Progresso",
-      "description": "O que o painel mostra enquanto o sistema é atualizado.",
-      "steps": "Etapas",
-      "console": "Registro ao vivo",
-      "gauges": "Números"
     },
     "meter": {
       "label": "Medidores",
@@ -161,27 +154,24 @@
     "update_all_apps": "Atualizar todos os aplicativos",
     "update_one": "Atualizar {name}",
     "failed": "Alguns aplicativos não foram atualizados",
-    "failed_detail": "Abra o painel para tentar de novo.",
     "not_updated": "Não foi possível atualizar",
     "count": {
       "one": "{count} aplicativo",
       "other": "{count} aplicativos"
     },
-    "not_checked": "Os aplicativos não foram verificados. A rede está ligada?"
+    "row_failed": "falhou"
   },
   "container": {
     "title": "Pacotes do apt",
     "detail": "O que você instalou no terminal",
     "update_all": "Atualizar pacotes do apt",
     "failed": "Os pacotes do apt não foram atualizados",
-    "failed_detail": "Abra o painel para tentar de novo.",
     "updated_now": "Atualizados agora",
     "updated_ago": "Atualizados há {time}"
   },
   "subsystem": {
     "detail": "Subsistema do apx, {stack}",
     "failed": "{name} não foi atualizado",
-    "failed_detail": "Abra o painel para tentar de novo.",
     "updated_now": "Atualizado agora",
     "updated_ago": "Atualizado há {time}"
   },
@@ -257,12 +247,90 @@
     "decimal": ",",
     "thousands": "."
   },
-  "fact": {
-    "downloaded": "Baixado",
-    "average": "Velocidade média",
-    "layers": "Camadas",
-    "files": "Arquivos gravados",
-    "time": "Tempo nesta etapa",
-    "of": "{done} de {total}"
+  "problem": {
+    "password": {
+      "title": "Não autorizado",
+      "detail": "A senha não foi aceita, ou nada pôde pedi-la. Tente de novo e confirme a senha."
+    },
+    "space": {
+      "title": "Disco cheio",
+      "detail": "Libere espaço em /var, onde ficam imagens, aplicativos e subsistemas, e tente de novo."
+    },
+    "root_space": {
+      "title": "Partição cheia",
+      "detail": "A nova versão não cabe junto da antiga em {root}. “sudo abroot upgrade --delete-old-system” apaga a antiga antes, e aí não há como voltar para ela."
+    },
+    "restart": {
+      "title": "Falta reiniciar",
+      "detail": "Uma atualização anterior está instalada e espera o reinício. Reinicie e tente de novo."
+    },
+    "busy": {
+      "title": "Outra atualização em curso",
+      "detail": "Outra atualização ou instalação está usando a trava. Espere terminar e tente de novo."
+    },
+    "manager": {
+      "title": "Gerenciador desconhecido",
+      "detail": "O plugin atualiza apt, dnf, pacman, zypper e apk. Atualize este no terminal dele."
+    },
+    "gone": {
+      "title": "Não encontrado",
+      "detail": "O apx não tem mais este subsistema, ou não conseguiu iniciá-lo. Confira com “apx subsystems list”."
+    },
+    "trust": {
+      "title": "Conexão não confiável",
+      "detail": "Uma assinatura ou certificado foi recusado. Confira a data e a hora do computador, e se a rede tem página de login ou proxy."
+    },
+    "server": {
+      "title": "O servidor recusou",
+      "detail": "A rede funciona, mas o servidor não entregou. Costuma passar em alguns minutos."
+    },
+    "packages": {
+      "title": "Conflito de pacotes",
+      "detail": "Os pacotes não combinam entre si. O registro diz quais são, e a solução é pelo terminal."
+    },
+    "network": {
+      "title": "Sem conexão",
+      "detail": "Não foi possível alcançar o servidor. Confira a rede e tente de novo."
+    },
+    "unknown": {
+      "title": "Erro desconhecido",
+      "detail": "O registro tem os detalhes. O relatório em Ajustes e detalhes ajuda quem for te apoiar."
+    }
+  },
+  "changes": {
+    "title": "O que muda",
+    "show": "O que muda",
+    "more": "e mais {count}",
+    "upgraded": {
+      "one": "{count} atualizado",
+      "other": "{count} atualizados"
+    },
+    "added": {
+      "one": "{count} novo",
+      "other": "{count} novos"
+    },
+    "removed": {
+      "one": "{count} removido",
+      "other": "{count} removidos"
+    },
+    "downgraded": {
+      "one": "{count} rebaixado",
+      "other": "{count} rebaixados"
+    }
+  },
+  "diagnosis": {
+    "title": "Diagnóstico",
+    "check": "Última verificação",
+    "space": "Espaço em /var",
+    "failure": "Última falha do sistema",
+    "blocked": "Atualizações automáticas",
+    "none": "Nenhuma",
+    "failed": "{cause}, há {time}",
+    "free": "{size} livres",
+    "little": "Pouco espaço em /var",
+    "little_detail": "{size} livres. A nova imagem é baixada ali primeiro, e pode não caber.",
+    "copy": "Copiar relatório",
+    "failed_now": "{cause}, agora há pouco",
+    "copied": "Copiado"
   }
 }

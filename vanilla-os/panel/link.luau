@@ -20,9 +20,4 @@ function M.draw(key: string, words: string, onClick: () -> ()): UiNode
   return lit.on(key, node)
 end
 
--- On a line of its own, with its words in line with what is above.
-function M.below(key: string, words: string, onClick: () -> ()): UiNode
-  return ui.row({ key = `{key}:line`, translateX = -style.GAP.icon }, { M.draw(key, words, onClick) })
-end
-
 return table.freeze(M)

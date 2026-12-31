@@ -48,12 +48,13 @@ local function appIcon(path: string?): UiNode
     else glyph("package")
 end
 
-local function appRow(app: flatpak.Application, updating: { string }?): Row
+local function appRow(app: flatpak.Application, updating: { string }?, hasFailed: boolean): Row
   return {
     id = app.ref,
     icon = appIcon(app.icon),
     name = app.name,
-    value = app.size,
+    value = if hasFailed then noctalia.tr("apps.row_failed") else app.size,
+    valueColor = if hasFailed then "error" else nil,
     valueWidth = SIZE_WIDTH,
     isUpdating = updating ~= nil and table.find(updating, app.ref) ~= nil,
     canCheck = updating == nil,
@@ -71,7 +72,7 @@ local function containerRow(current: container.Container): Row
     value = text.container(current),
     valueColor = if hasFailed then "error" else nil,
     valueWidth = STATE_WIDTH,
-    tooltip = text.containerDetail(current),
+    tooltip = if hasFailed and current.problem then text.advice(current.problem) else text.containerDetail(current),
     isUpdating = current.isUpdating,
     canCheck = not current.isUpdating,
   }
@@ -82,7 +83,7 @@ function M.apps(apps: flatpak.Apps?): { Row }
 
   if apps then
     for i, app in apps.list do
-      list[i] = appRow(app, apps.updating)
+      list[i] = appRow(app, apps.updating, table.find(apps.failed, app.id) ~= nil)
     end
   end
 

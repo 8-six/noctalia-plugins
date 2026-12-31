@@ -2,14 +2,17 @@
 -- The apps, which are updated at once, and the subsystems, of which nobody knows whether they have something new.
 
 local actions = require("../lib/actions.luau")
+local changes = require("../lib/changes.luau")
 local checklist = require("./checklist.luau")
 local flatpak = require("../lib/flatpak.luau")
 local keys = require("../lib/keys.luau")
 local motion = require("./motion.luau")
+local problem = require("../lib/problem.luau")
 local progress = require("../lib/progress.luau")
 local selection = require("../lib/selection.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
+local text = require("../ui/text.luau")
 
 export type Id = "apps" | "containers"
 export type Handlers = {
@@ -17,6 +20,7 @@ export type Handlers = {
   choose: (ids: { string }, isChecked: boolean) -> (),
   update: (ids: { string }) -> (),
   log: (id: string) -> (), -- "system", "apps" or a container
+  changes: () -> (), -- shows them
   open: (Id) -> (), -- or close, when it is open
 }
 
@@ -25,7 +29,8 @@ export type View = {
   choices: selection.Choices,
   opened: Id?,
   told: keys.Progress,
-  isLogOpen: boolean, -- of the system, in its card
+  changes: { changes.Change },
+  freeBytes: number?, -- in /var
   canAct: boolean, -- false while a question waits for its answer
   state: motion.Motion,
   width: number,
@@ -92,13 +97,28 @@ local function appUnderWay(apps: flatpak.Apps, lines: { string }): string
   return noctalia.tr("progress.app", { name = name, count = count, total = math.max(count, total) })
 end
 
+-- Which ones failed, when Flatpak names them, and why.
+local function appsFailure(apps: flatpak.Apps, found: problem.Problem): string
+  local failed: { checklist.Row } = {}
+
+  for i, row in checklist.apps(apps) do
+    if table.find(apps.failed, apps.list[i].id) then
+      table.insert(failed, row)
+    end
+  end
+
+  local cause = text.cause(found)
+
+  return if #failed > 0 then `{names(failed)}: {string.lower(cause)}` else cause
+end
+
 local function appsDetail(apps: flatpak.Apps, lines: { string }): string
   if apps.updating then
     return appUnderWay(apps, lines)
-  elseif apps.hasCheckFailed then
-    return noctalia.tr("apps.not_checked")
-  elseif flatpak.hasFailed(apps) then
-    return noctalia.tr("apps.failed")
+  elseif apps.checkProblem then
+    return text.notChecked(apps.checkProblem)
+  elseif apps.problem and flatpak.hasFailed(apps) then
+    return appsFailure(apps, apps.problem)
   elseif apps.isChecking or not apps.hasChecked then
     return noctalia.tr(if apps.isChecking then "updates.checking" else "phase.unknown")
   elseif #apps.list == 0 then
@@ -126,26 +146,32 @@ function M.apps(data: checklist.Data, told: keys.Progress): Area?
     id = "apps",
     name = noctalia.tr("areas.apps"),
     detail = appsDetail(apps, lines or {}),
-    hasFailed = apps.updating == nil and (apps.hasCheckFailed or flatpak.hasFailed(apps)),
+    hasFailed = apps.updating == nil and (apps.checkProblem ~= nil or flatpak.hasFailed(apps)),
     rows = rows,
     ids = idsOf(rows),
     log = if lines and #lines > 0 then "apps" else nil,
   }
 end
 
-local function containersDetail(
-  rows: { checklist.Row },
-  failed: { checklist.Row },
-  running: checklist.Row?,
-  last: string?
-)
-  if running then
-    return `{running.name}: {last or noctalia.tr("apps.updating")}`
-  elseif #failed > 0 then
-    return `{names(failed)}: {string.lower(noctalia.tr("apps.not_updated"))}`
+-- With failures, which ones. The cause is there when it is the same for all.
+local function restingDetail(rows: { checklist.Row }, failed: { checklist.Row }): string
+  if #failed == 0 then
+    return names(rows)
   end
 
-  return names(rows)
+  local cause = failed[1].value
+
+  for _, row in failed do
+    if row.value ~= cause then
+      cause = noctalia.tr("apps.not_updated")
+    end
+  end
+
+  return `{names(failed)}: {string.lower(cause)}`
+end
+
+local function underWay(row: checklist.Row, lines: { string }?): string
+  return `{row.name}: {if lines and #lines > 0 then lines[#lines] else noctalia.tr("apps.updating")}`
 end
 
 -- nil without any.
@@ -171,7 +197,7 @@ function M.containers(data: checklist.Data, told: keys.Progress): Area?
   return {
     id = "containers",
     name = noctalia.tr("areas.containers"),
-    detail = containersDetail(rows, failed, running, if lines then lines[#lines] else nil),
+    detail = if running then underWay(running, lines) else restingDetail(rows, failed),
     hasFailed = running == nil and #failed > 0,
     rows = rows,
     ids = idsOf(rows),
