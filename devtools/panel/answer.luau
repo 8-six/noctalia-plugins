@@ -3,6 +3,7 @@
 
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
+local needs = require("../lib/needs.luau")
 local sessions = require("../lib/session.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
@@ -107,27 +108,66 @@ local function measured(measure: sessions.Measure, width: number): UiNode
   })
 end
 
-local function editor(view: views.View, field: "headers" | "body", height: number): UiNode
-  local draft: any = view.state.book.draft
+-- What the request can do without, once that was tried for the one in the editor.
+local function trimmed(view: views.View, width: number, onDrop: ({ string }) -> ()): UiNode?
+  local state, sending = view.state, view.session.sending
+  local asked, trim = state.trimmed, sending.trim
 
-  return ui.input({
-    key = `{field}{view.state.revision}`,
-    value = draft[field],
-    placeholder = noctalia.tr(`client.{field}_example`),
-    multiline = true,
-    height = height,
-    fontSize = style.TYPE.dense,
-    onChange = function(typed)
-      draft[field] = typed
-    end,
+  if sending.state == "trimming" then
+    return label.quiet(noctalia.tr("client.trimming", { count = sending.tried or 0 }), { key = "trimming" })
+  elseif asked == nil or trim == nil or asked.revision ~= state.revision or trim.t < asked.t then
+    return nil
+  end
+
+  local removed = trim.removed
+
+  if removed == nil then
+    return label.quiet(noctalia.tr("client.refused", { count = trim.sent }), { key = "refused", maxWidth = width })
+  end
+
+  local needed: { string } = {}
+
+  for _, unit in needs.units(state.book.draft) do
+    if not table.find(removed, unit) then
+      table.insert(
+        needed,
+        if unit == "session" then noctalia.tr("client.cookies") else (string.gsub(unit, "^%l+ ", ""))
+      )
+    end
+  end
+
+  local words = if #needed == 0
+    then noctalia.tr("client.needs_nothing")
+    else noctalia.tr("client.needs", { names = table.concat(needed, ", ") })
+
+  return kit.row("trimmed", {
+    label.value(words, { key = "words", fontWeight = "semibold", maxWidth = width * 0.7, maxLines = 2 }),
+    kit.space(),
+    kit.button({
+      key = "drop",
+      text = noctalia.trp("client.drop", #removed),
+      isEnabled = #removed > 0,
+      onClick = function()
+        onDrop(removed)
+      end,
+    }),
   })
+end
+
+local function editor(view: views.View, field: "headers" | "body", width: number, height: number): UiNode
+  local draft: any = view.state.book.draft
+  local example = noctalia.tr(`client.{field}_example`)
+
+  return kit.editor(`{field}{view.state.revision}`, draft[field], example, width, height, function(typed)
+    draft[field] = typed
+  end)
 end
 
 local function content(view: views.View, width: number, height: number): UiNode
   local tab = view.state.tab
 
   if tab == "headers" or tab == "body" then
-    return editor(view, tab, height)
+    return editor(view, tab, width, height)
   end
 
   local own = view.session.sending.answer
@@ -140,7 +180,7 @@ local function content(view: views.View, width: number, height: number): UiNode
   return kit.code(`{tab}{own.t}`, lines, width, height)
 end
 
-function M.draw(view: views.View, width: number, height: number): UiNode
+function M.draw(view: views.View, width: number, height: number, onDrop: ({ string }) -> ()): UiNode
   local room = style.inside(width)
   local top = summary(view, room)
   local names = if style.isTextLarge() then "client.tab_short" else "client.tab"
@@ -167,6 +207,13 @@ function M.draw(view: views.View, width: number, height: number): UiNode
         then measured(measure, room)
         else label.quiet(noctalia.tr("client.measuring"), { key = "measuring" })
     )
+  end
+
+  local trim = trimmed(view, room, onDrop)
+
+  if trim then
+    taken += style.CONTROL.sm + style.GAP.icon
+    table.insert(children, trim)
   end
 
   table.insert(children, ui.row({ key = "tabs", align = "center" }, tabs))

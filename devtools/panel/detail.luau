@@ -1,6 +1,7 @@
 --!strict
 -- The captured request that was clicked: what was asked, what came back, and what to do with it.
 
+local comparison = require("../lib/comparison.luau")
 local flows = require("../lib/flows.luau")
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
@@ -11,8 +12,18 @@ local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local views = require("./view.luau")
 
+-- What can be done with a captured request, beyond looking at it.
+export type Actions = {
+  open: (detail: views.Detail, target: string?) -> (), -- in the HTTP client
+  trim: (detail: views.Detail) -> (), -- there too: finds what it needs
+  compare: (number: string) -> (),
+  rule: (detail: views.Detail) -> (),
+  chrome: string?, -- the target that looks like the newest Chrome
+}
+
 local NARROW = 500
 local METHOD = 60
+local TOOLS = 300 -- what the buttons of the title take
 local CHOICES = 200 -- what the two buttons of the foot take
 
 local M = {}
@@ -66,6 +77,10 @@ local function facts(value: any): string
     table.insert(parts, tostring(value.tls.version))
   end
 
+  if type(value.rules) == "table" and #value.rules > 0 then
+    table.insert(parts, noctalia.tr("detail.ruled"))
+  end
+
   for _, phase in { "connect", "tls", "wait", "receive" } do
     if tonumber(timings[phase]) then
       table.insert(parts, `{noctalia.tr(`phases.{phase}`)} {text.duration(timings[phase])}`)
@@ -73,6 +88,20 @@ local function facts(value: any): string
   end
 
   return if value.problem then tostring(value.problem) else table.concat(parts, " · ")
+end
+
+local function sideOf(value: any, headers: { views.Header }): comparison.Side
+  local answer: any = if type(value.response) == "table" then value.response else {}
+  local body: any = if type(answer.body) == "table" then answer.body else {}
+
+  return {
+    url = tostring(value.request.url),
+    status = tonumber(answer.status),
+    version = tostring(value.request.version),
+    ja4 = if value.ja4 then tostring(value.ja4) else nil,
+    headers = headers,
+    size = tonumber(body.size) or 0,
+  }
 end
 
 -- What the addon wrote about one request, ready to draw. nil when the file is of something else.
@@ -83,16 +112,18 @@ function M.read(value: any): views.Detail?
 
   local request: any = value.request
   local response: any = if type(value.response) == "table" then value.response else nil
+  local asked = message(request)
 
   return {
     number = tostring(value.number),
     method = tostring(request.method),
     url = tostring(request.url),
     body = if type(request.body) == "table" then tostring(request.body.text or "") else "",
-    request = message(request),
+    request = asked,
     response = if response then message(response) else nil,
     answered = if response and type(response.body) == "table" then tostring(response.body.text or "") else "",
     facts = facts(value),
+    side = sideOf(value, asked.headers),
   }
 end
 
@@ -161,25 +192,75 @@ local function copyButtons(view: views.View, detail: views.Detail): { UiNode }
   return children
 end
 
--- `onRepeat` opens the request in the client.
-local function buttons(view: views.View, detail: views.Detail, onRepeat: (() -> ())?, isNarrow: boolean): { UiNode }
+-- What finds and compares offer for a request, before `others`.
+function M.tools(detail: views.Detail?, actions: Actions, isEnabled: boolean, others: { UiNode }?): { UiNode }
+  local isShort = style.isTextLarge()
+  local chrome = actions.chrome
+
+  local function tool(key: string, glyph: string, hasText: boolean, canRun: boolean, run: (views.Detail) -> ()): UiNode
+    local words = noctalia.tr(`detail.{key}`)
+
+    return kit.button({
+      key = key,
+      glyph = glyph,
+      text = if hasText then words else nil,
+      tooltip = if hasText then noctalia.tr(`detail.{key}_detail`) else words,
+      isEnabled = isEnabled and canRun,
+      onClick = function()
+        if detail then
+          run(detail)
+        end
+      end,
+    })
+  end
+
+  local children = {
+    tool("open", "send", not isShort, true, function(own)
+      actions.open(own)
+    end),
+    tool("trim", "filter", not isShort, detail ~= nil and requests.isSafe(M.request(detail)), actions.trim),
+    tool("chrome", "fingerprint", false, chrome ~= nil, function(own)
+      actions.open(own, chrome)
+    end),
+  }
+
+  return if others then table.move(others, 1, #others, #children + 1, children) else children
+end
+
+local function buttons(view: views.View, detail: views.Detail, actions: Actions?, isNarrow: boolean): { UiNode }
   if view.state.isCopying then
     return copyButtons(view, detail)
   end
 
   local children: { UiNode } = {}
 
-  if onRepeat then
-    table.insert(
-      children,
+  if actions then
+    children = {
+      kit.button({
+        key = "rule",
+        glyph = "adjustments-plus",
+        tooltip = noctalia.tr("detail.rule"),
+        onClick = function()
+          actions.rule(detail)
+        end,
+      }),
+      kit.button({
+        key = "compare",
+        glyph = "git-compare",
+        tooltip = noctalia.tr("detail.compare"),
+        onClick = function()
+          actions.compare(detail.number)
+        end,
+      }),
       kit.button({
         key = "repeat",
         glyph = "send",
-        text = if isNarrow then nil else noctalia.tr("detail.repeat"),
-        tooltip = if isNarrow then noctalia.tr("detail.repeat") else nil,
-        onClick = onRepeat,
-      })
-    )
+        text = noctalia.tr("detail.repeat"),
+        onClick = function()
+          actions.open(detail)
+        end,
+      }),
+    }
   end
 
   table.insert(
@@ -235,17 +316,11 @@ local function nothing(reason: "none" | "gone", width: number, height: number): 
   })
 end
 
-local function drawn(
-  view: views.View,
-  detail: views.Detail,
-  width: number,
-  height: number,
-  onRepeat: (() -> ())?
-): UiNode
+local function drawn(view: views.View, detail: views.Detail, width: number, height: number, actions: Actions?): UiNode
   local isNarrow = width < NARROW
   local status, color = statusOf(view, detail.number)
-  local actions = buttons(view, detail, onRepeat, isNarrow)
-  local taken = if view.state.isCopying then width * 0.55 elseif isNarrow then 80 else 210
+  local tools = buttons(view, detail, actions, isNarrow)
+  local taken = if view.state.isCopying then width * 0.55 elseif isNarrow then 80 else TOOLS
   local answer = detail.response
   local lines = if answer == nil then {} elseif view.state.part == "headers" then answer.headerLines else answer.lines
   local note = if answer then answer.note else nil
@@ -273,7 +348,7 @@ local function drawn(
         maxWidth = math.max(METHOD, width - 2 * METHOD - taken),
       }),
       kit.space(),
-      table.unpack(actions),
+      table.unpack(tools),
     }),
     ui.row({ key = "panes", gap = style.GAP.block, align = "start" }, panes),
     ui.row({ key = "foot", height = foot, gap = style.GAP.icon, align = "center" }, {
@@ -289,7 +364,7 @@ local function drawn(
   })
 end
 
-function M.draw(view: views.View, width: number, height: number, onRepeat: (() -> ())?): UiNode
+function M.draw(view: views.View, width: number, height: number, actions: Actions?): UiNode
   local detail = view.state.detail
 
   -- What was asked for is with mitmproxy, and goes with it.
@@ -299,7 +374,7 @@ function M.draw(view: views.View, width: number, height: number, onRepeat: (() -
     return nothing("none", width, height)
   end
 
-  return drawn(view, detail, width, height, onRepeat)
+  return drawn(view, detail, width, height, actions)
 end
 
 return table.freeze(M)

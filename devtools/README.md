@@ -44,9 +44,19 @@ noctalia msg panel-toggle 8-six/devtools:panel browsers
 - **Capture** lists the requests as they happen. A click shows the headers, the body and where the time went. **Repeat**
   takes the request to the HTTP client, and **Copy** gives it as curl, Python or Go. The pin keeps the list open beside the
   browser, **mitmweb** opens the page of mitmproxy, and the disk saves a HAR file.
+- **Where it comes from** finds which answer brought something that a page shows. It looks for `199.90` as `199,90` and
+  as `19990` cents too, in JSON, in the data inside a page, in HTML, in text and in headers, and gives the way to it, such
+  as `items[0].price`.
+- **Compare** puts two captured requests beside each other, such as one of a browser and one of your script, and shows what
+  is different: the TLS fingerprint of the client as [JA4](https://github.com/FoxIO-LLC/ja4), the version of HTTP, the
+  order of the headers, their values and the answers.
+- **Rules** block a request, change a header of it, delay it, answer it with a file or a status, or send a host to another
+  address. A rule is for hosts, paths or whole addresses, with `*` for anything. The first button beside an open request
+  makes one for it.
 - **Requests** keeps requests in folders, with variables such as `{{base}}`. A request can go out as a browser, and with the
   cookies of a profile. It can go out up to 200 times to measure how long the answers take and when the limit comes. The
-  clipboard or a file brings in a curl command, a HAR file, or an OpenAPI document in JSON.
+  clipboard or a file brings in a curl command, a HAR file, or an OpenAPI document in JSON. The funnel finds which headers
+  and cookies a `GET`, `HEAD` or `OPTIONS` needs, by sending it without each of them, one request after the other.
 
 What it cannot do:
 
@@ -54,7 +64,11 @@ What it cannot do:
 - A captured site sees the TLS fingerprint of mitmproxy, not the one of the browser. Open the browser direct where that
   matters.
 - A proxy of the kind SOCKS works without a capture only.
-- It shows the last 2000 requests.
+- It lists the last 400 requests. **Where it comes from** looks into the last 2000, at the first 5 MB of each answer.
+- The JA4 of a request is what the browser or the script sent to mitmproxy, not what the site saw.
+- What a request needs is a guess: an answer counts as good when its status, its type and about its size stay the same.
+- A rule applies to new requests only. With mitmproxy in a container, the file of a rule is copied when the rules change
+  or the capture starts, not read at each request.
 
 ## Permissions
 
@@ -74,8 +88,9 @@ The plugin reaches the network for these:
 
 ## Files
 
-Everything is in the data folder of the plugin, closed to other users: the profiles, the certificate, the saved requests
-and the downloads. Cookies of captured profiles, the last answer and the HAR files are there too, and can have secrets. The
+Everything is in the data folder of the plugin, closed to other users: the profiles, the certificate, the saved requests,
+the rules and the downloads. Cookies of captured profiles, the last answer, the last search, the last
+comparison and the HAR files are there too, and can have secrets. The
 captured requests are only in memory. They go when the capture starts again, with the eraser, or when Noctalia closes.
 
 A proxy with a password is saved with its profile. When the browser is captured, mitmproxy gets the password through its

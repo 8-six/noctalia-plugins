@@ -65,7 +65,155 @@
     "binary": "Not text, {size}",
     "streamed": "Too large to keep, so it only passed through",
     "large": "{size}, too large to show",
-    "gone": "The capture stopped, and took the details with it"
+    "gone": "The capture stopped, and took the details with it",
+    "compare": "Compare with another request",
+    "rule": "Make a rule for it",
+    "ruled": "changed by a rule",
+    "open": "Open in the client",
+    "open_detail": "To send it again, changed or not",
+    "trim": "What it needs",
+    "trim_detail": "Sends it without each header and cookie, one request for each, to find those that the site needs",
+    "chrome": "Open in the client, to go out like Chrome"
+  },
+  "section": {
+    "requests": "Requests",
+    "find": "Where it comes from",
+    "compare": "Compare",
+    "rules": "Rules"
+  },
+  "find": {
+    "example": "What the page shows, such as 199.90",
+    "find": "Find",
+    "looking": "Looking…",
+    "tried": "also tried {forms}",
+    "empty": "Find where something comes from",
+    "empty_detail": "Type a price, a name or a code that the page shows. Every captured answer is searched, and the easiest one to read comes first.",
+    "none": "No answer has it",
+    "none_detail": "Open the page again while it records, or look for a shorter part of it.",
+    "count": {
+      "one": "In {count} answer",
+      "other": "In {count} answers"
+    },
+    "simplest": "simplest",
+    "kind": {
+      "json": "JSON",
+      "page": "data in the page",
+      "html": "HTML",
+      "header": "header",
+      "text": "text"
+    },
+    "way": {
+      "json": "Way in the JSON",
+      "page": "Way in the data of the page",
+      "html": "Element",
+      "header": "Header",
+      "text": "Line"
+    },
+    "page": "Page",
+    "type": "Asked by",
+    "asker": {
+      "script": "a script (fetch)",
+      "document": "the browser, as a page",
+      "file": "the page, as a file",
+      "unknown": "not known"
+    },
+    "cookies": {
+      "one": "with {count} cookie",
+      "other": "with {count} cookies"
+    },
+    "see": "See the request"
+  },
+  "compare": {
+    "left": "First request",
+    "right": "Second request",
+    "choose": "Choose another one",
+    "swap": "Swap the sides",
+    "pick_left": "Click the first request, such as the one of the browser.",
+    "pick_right": "Now click the second one, such as the one of your script.",
+    "gone": "One of them is not there anymore. Choose another one.",
+    "show": {
+      "one": "Show {count} that is the same",
+      "other": "Show {count} that are the same"
+    },
+    "hide": "Show only what is different",
+    "row": {
+      "status": "Status",
+      "ja4": "TLS (JA4)",
+      "version": "HTTP",
+      "url": "Address",
+      "order": "Header order",
+      "size": "Answer"
+    }
+  },
+  "rules": {
+    "add": "New rule",
+    "form": "Rule",
+    "edit": "Edit",
+    "remove": "Remove",
+    "off": "off",
+    "hits": {
+      "one": "{count} time",
+      "other": "{count} times"
+    },
+    "empty": "No rules yet",
+    "empty_detail": "A rule blocks, changes, delays or answers requests that go through the capture. The first button beside an open request makes one for it.",
+    "note": "They work while the capture is on. The counts start again with it.",
+    "kind": {
+      "block": "Block",
+      "header": "Header",
+      "file": "File",
+      "status": "Status",
+      "delay": "Delay",
+      "dns": "DNS"
+    },
+    "title": {
+      "block": "Block",
+      "header": "Change a header",
+      "file": "Answer with a file",
+      "status": "Answer with a status",
+      "delay": "Delay",
+      "dns": "Send a host elsewhere"
+    },
+    "match": {
+      "name": "Which requests",
+      "example": "*.png, ads.example.net, /api/*",
+      "hint": "Hosts, paths or whole addresses, with * for anything. Commas between several."
+    },
+    "value": {
+      "header": {
+        "name": "Header",
+        "example": "accept-language: pt-BR",
+        "hint": "Of the request. With nothing after the colon it is removed."
+      },
+      "file": {
+        "name": "File",
+        "example": "~/mocks/config.json",
+        "hint": "Its full path. It is read at each request."
+      },
+      "status": {
+        "name": "Status",
+        "example": "503",
+        "hint": "From 200 to 599, with an empty body. The site is not asked."
+      },
+      "delay": {
+        "name": "Milliseconds",
+        "example": "800",
+        "hint": "Up to 60000, before the request goes on."
+      },
+      "dns": {
+        "name": "Address",
+        "example": "127.0.0.1:8000",
+        "hint": "Where the host is reached. The site still gets its own name, and its certificate has to fit."
+      }
+    },
+    "mistake": {
+      "match": "Which requests is it for?",
+      "header": "Write it as name: value.",
+      "file": "It needs the full path, such as /home/you/config.json.",
+      "status": "A number from 200 to 599.",
+      "delay": "A number from 1 to 60000.",
+      "dns": "A host or an address, with :port if it has another one."
+    }
   },
   "copy": {
     "curl": "cURL",
@@ -215,6 +363,16 @@
       "received": "Its headers",
       "headers": "My headers",
       "body": "My body"
+    },
+    "trim": "Find which headers and cookies it needs. Sends one request for each.",
+    "trimming": "Trying without each header and cookie… {count} sent",
+    "refused": "The site began to refuse after {count} requests. Try again later.",
+    "needs": "Needs: {names}",
+    "needs_nothing": "It needs none of the headers and cookies",
+    "cookies": "cookies of the profile",
+    "drop": {
+      "one": "Remove the other {count}",
+      "other": "Remove the other {count}"
     }
   },
   "tools": {

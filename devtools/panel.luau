@@ -14,8 +14,11 @@ local http = require("./panel/client.luau")
 local keys = require("./lib/keys.luau")
 local lit = require("./shared/lit.luau")
 local mirror = require("./shared/mirror.luau")
+local needs = require("./lib/needs.luau")
 local notice = require("./panel/notice.luau")
 local profiles = require("./lib/profiles.luau")
+local rules = require("./lib/rules.luau")
+local rulesPart = require("./panel/rules.luau")
 local screen = require("./shared/screen.luau")
 local sessions = require("./lib/session.luau")
 local sidebar = require("./panel/sidebar.luau")
@@ -56,7 +59,7 @@ local function openTool(tool: string?)
 end
 
 local function show(page: views.Page)
-  state.page, state.tool, state.form, state.cookiesOf = page, nil, nil, nil
+  state.page, state.tool, state.form, state.cookiesOf, state.rule = page, nil, nil, nil, nil
   state.discarding, state.isCopying, state.note = nil, false, nil
 
   if page == "tools" then
@@ -90,19 +93,84 @@ local function saveProfile(opens: boolean)
   draw()
 end
 
--- The captured request that is open goes to the HTTP client.
-local function repeatRequest()
-  local shown = state.detail
-
-  if shown then
-    book.open(state, detail.request(shown))
-    show("requests")
-  end
+-- A captured request goes to the HTTP client, to look like the browser of `target`.
+local function openRequest(shown: views.Detail, target: string?)
+  local request = detail.request(shown)
+  request.target = target or ""
+  book.open(state, request)
+  show("requests")
 end
+
+local function editRule(rule: rules.Rule)
+  state.section, state.rule, state.ruleMistake = "rules", table.clone(rule), nil
+  draw()
+end
+
+local function keepRules()
+  storage.write(files.RULES, state.rules)
+  client.send("rules")
+  draw()
+end
+
+local ruleActions: rulesPart.Actions = {
+  edit = editRule,
+  save = function()
+    local rule = state.rule
+
+    if rule == nil then
+      return
+    end
+
+    state.ruleMistake = rules.mistake(rule)
+
+    if state.ruleMistake then
+      draw()
+    else
+      rules.save(state.rules, rule)
+      state.rule = nil
+      keepRules()
+    end
+  end,
+  keep = keepRules,
+}
+
+local function newestChrome(session: sessions.Session): string?
+  for _, target in session.targets do
+    if string.find(target, "^chrome%d+$") then
+      return target
+    end
+  end
+
+  return nil
+end
+
+local captured: detail.Actions = {
+  open = openRequest,
+  trim = function(shown)
+    openRequest(shown)
+    book.trim(state)
+    draw()
+  end,
+  compare = function(number)
+    state.section, state.left, state.right, state.picking = "compare", number, nil, nil
+    draw()
+  end,
+  rule = function(shown)
+    editRule(rules.new("block", (string.match(shown.url, "^%a+://([^?#]+)") or shown.url)))
+  end,
+}
 
 local actions: http.Actions = {
   send = function(times, together)
     book.send(state, times, together)
+    draw()
+  end,
+  trim = function()
+    book.trim(state)
+    draw()
+  end,
+  drop = function(units)
+    book.open(state, needs.without(state.book.draft, units))
     draw()
   end,
   save = function()
@@ -144,7 +212,8 @@ local function page(view: views.View): UiNode
   elseif state.tool then
     return toolsPage.ways(view, tools.find(state.tool) :: tools.Tool)
   elseif state.page == "capture" then
-    return capture.draw(view, repeatRequest)
+    captured.chrome = newestChrome(session)
+    return capture.draw(view, captured, ruleActions)
   elseif state.page == "tools" then
     return toolsPage.draw(view)
   elseif state.page == "requests" then
@@ -167,7 +236,7 @@ local function buttons(session: sessions.Session): { UiNode }
     table.insert(list, header.button(key, glyph, noctalia.tr(`header.{key}`), onClick, isEnabled))
   end
 
-  if state.page == "capture" and state.tool == nil and sessions.has(session, "mitmproxy") then
+  if state.page == "capture" and state.tool == nil and state.rule == nil and sessions.has(session, "mitmproxy") then
     add("clear", "eraser", isOn and session.capture.count > 0, function()
       client.send("clear")
     end)
@@ -192,6 +261,8 @@ end
 local function inner(session: sessions.Session): string?
   if state.tool then
     return state.tool
+  elseif state.page == "capture" and state.rule then
+    return noctalia.tr("rules.form")
   elseif state.page == "browsers" and state.form then
     return noctalia.tr("form.title")
   elseif state.page == "browsers" and state.cookiesOf then
@@ -203,7 +274,7 @@ local function inner(session: sessions.Session): string?
 end
 
 local function back()
-  state.tool, state.form, state.cookiesOf = nil, nil, nil
+  state.tool, state.form, state.cookiesOf, state.rule = nil, nil, nil, nil
   draw()
 end
 
@@ -276,6 +347,7 @@ function onOpen(context: string?)
   lit.clear()
   states.forget()
   book.load(state)
+  states.readRules(state)
   show(PAGES[context or ""] or state.page)
   states.follow(state, draw)
 end

@@ -18,12 +18,21 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from mitmproxy import ctx, http
 from mitmproxy.proxy.mode_specs import UpstreamMode
 
+sys.dont_write_bytecode = True  # the folder of the plugin is not ours to write in
+
+import fingerprint  # noqa: E402
+import rules  # noqa: E402
+import search  # noqa: E402
+
 MARK = "@devtools "
 FLUSH_SECONDS = 0.25  # the host keeps 64 lines waiting, so requests go together
 LINE_FLOWS = 40
 MOST_FLOWS = 2000
 MOST_PATH = 600
 MOST_BODY = 400_000  # characters that the panel gets to see
+MOST_COMPARED = 60_000  # of each of two
+MOST_FOUND = 40
+MOST_HELLOS = 500
 
 KINDS = [
     ("json", "json"),
@@ -63,7 +72,7 @@ def milliseconds(start, end):
     return round((end - start) * 1000) if start and end and end >= start else None
 
 
-def body_of(message):
+def body_of(message, most):
     """The body as text, or a word for why there is none."""
     if message.raw_content is None:
         return {"size": 0, "missing": "streamed"}
@@ -71,7 +80,13 @@ def body_of(message):
     if b"\0" in content[:1024]:
         return {"size": len(content), "missing": "binary"}
     text = message.get_text(strict=False) or ""
-    return {"size": len(content), "text": text[:MOST_BODY], "isCut": len(text) > MOST_BODY}
+    return {"size": len(content), "text": text[:most], "isCut": len(text) > most}
+
+
+def problem_of(flow):
+    if "block" in flow.metadata.get("devtools_rules", []):
+        return rules.BLOCKED
+    return flow.error.msg if flow.error else None
 
 
 def headers_of(message):
@@ -98,6 +113,8 @@ class Bridge:
         self.cookies = {}  # by profile, host and name
         self.changed = set()  # the profiles whose cookies are not in their file yet
         self.last = 0
+        self.rules = rules.Rules()
+        self.hellos = {}  # how each client said hello, by its connection
         self.is_recording = True
         self.tasks = []
 
@@ -135,6 +152,9 @@ class Bridge:
             "record": self.set_recording,
             "clear": self.clear,
             "detail": self.detail,
+            "find": self.find,
+            "compare": self.compare,
+            "rules": self.rules.set,
             "forget": self.forget,
             "har": self.save_har,
         }
@@ -176,37 +196,75 @@ class Bridge:
         os.replace(path + ".tmp", path)
 
     def detail(self, number):
+        """Says whether there is one: the oldest are let go."""
+        if number not in self.flows:
+            return False
+        self.write("detail.json", self.told(number, MOST_BODY))
+        return True
+
+    def compare(self, numbers):
+        if any(number not in self.flows for number in numbers):
+            return False
+        self.write("compared.json", [self.told(number, MOST_COMPARED) for number in numbers])
+        return True
+
+    async def find(self, typed):
+        """Looks into the newest answer first, in a thread, or nothing would pass meanwhile."""
+        wanted = search.Search(typed)
+        found = []
+        for number, flow in reversed(list(self.flows.items())):
+            if flow.response and len(found) < MOST_FOUND:
+                places = await asyncio.to_thread(wanted.in_answer, flow.response)
+                found += [{**self.asked(number, flow), **place} for place in places[:1]]
+        found.sort(key=lambda one: (search.RANK[one["kind"]], one["size"]))
+        self.write("found.json", {"tried": wanted.forms[1:], "found": found})
+        return len(found)
+
+    def asked(self, number, flow):
+        """Who asked for it, as far as the browser says."""
+        headers = flow.request.headers
+        return {
+            "number": number,
+            "method": flow.request.method,
+            "host": host_of(flow.request),
+            "path": flow.request.path[:MOST_PATH],
+            "size": len(flow.response.raw_content or b""),
+            "page": headers.get("referer", "")[:MOST_PATH],
+            "asker": headers.get("sec-fetch-dest", ""),
+            "cookies": len(flow.request.cookies),
+        }
+
+    def told(self, number, most):
         flow = self.flows[number]
         request, response, server = flow.request, flow.response, flow.server_conn
         is_new = (server.timestamp_start or 0) >= request.timestamp_start
-        self.write(
-            "detail.json",
-            {
-                "number": number,
-                "request": {
-                    "method": request.method,
-                    "url": request.pretty_url,
-                    "version": request.http_version,
-                    "headers": headers_of(request),
-                    "body": body_of(request),
-                },
-                "response": response
-                and {
-                    "status": response.status_code,
-                    "version": response.http_version,
-                    "headers": headers_of(response),
-                    "body": body_of(response),
-                },
-                "timings": {
-                    "connect": milliseconds(server.timestamp_start, server.timestamp_tcp_setup) if is_new else None,
-                    "tls": milliseconds(server.timestamp_tcp_setup, server.timestamp_tls_setup) if is_new else None,
-                    "wait": milliseconds(request.timestamp_end, response.timestamp_start) if response else None,
-                    "receive": milliseconds(response.timestamp_start, response.timestamp_end) if response else None,
-                },
-                "tls": {"version": server.tls_version, "cipher": server.cipher},
-                "problem": flow.error and flow.error.msg,
+        return {
+            "number": number,
+            "request": {
+                "method": request.method,
+                "url": request.pretty_url,
+                "version": request.http_version,
+                "headers": headers_of(request),
+                "body": body_of(request, most),
             },
-        )
+            "response": response
+            and {
+                "status": response.status_code,
+                "version": response.http_version,
+                "headers": headers_of(response),
+                "body": body_of(response, most),
+            },
+            "timings": {
+                "connect": milliseconds(server.timestamp_start, server.timestamp_tcp_setup) if is_new else None,
+                "tls": milliseconds(server.timestamp_tcp_setup, server.timestamp_tls_setup) if is_new else None,
+                "wait": milliseconds(request.timestamp_end, response.timestamp_start) if response else None,
+                "receive": milliseconds(response.timestamp_start, response.timestamp_end) if response else None,
+            },
+            "tls": {"version": server.tls_version, "cipher": server.cipher},
+            "problem": problem_of(flow),
+            "ja4": self.hellos.get(flow.client_conn.id),
+            "rules": flow.metadata.get("devtools_rules", []),
+        }
 
     def read_cookies(self, profile):
         try:
@@ -247,7 +305,7 @@ class Bridge:
             "size": len(response.raw_content or b"") if response else None,
             "startedAt": round(request.timestamp_start * 1000),
             "duration": milliseconds(request.timestamp_start, now),
-            "problem": flow.error.msg if flow.error else None,
+            "problem": problem_of(flow),
         }
 
     async def flush(self):
@@ -260,13 +318,34 @@ class Bridge:
             for profile in self.changed & self.cookies.keys():
                 self.write(f"cookies-{profile}.json", self.cookies[profile])
             self.changed = set()
+            if self.rules.has_news:
+                self.rules.has_news = False
+                say({"hits": self.rules.hits})
 
     # What mitmproxy calls
 
-    def request(self, flow: http.HTTPFlow):
+    def tls_clienthello(self, data):
+        hello = data.client_hello
+        self.hellos[data.context.client.id] = fingerprint.ja4(
+            hello.cipher_suites, hello.extensions, hello.alpn_protocols
+        )
+        if len(self.hellos) > MOST_HELLOS:
+            self.hellos.pop(next(iter(self.hellos)))
+
+    def server_connect(self, data):
+        address = data.server.address
+        other = address and self.rules.address_of(address[0])
+        if other:
+            host, _, port = other.rpartition(":") if other.count(":") == 1 else (other, "", "")
+            data.server.address = (host, int(port or address[1]))
+
+    async def request(self, flow: http.HTTPFlow):
         self.keep_cookies(flow)
-        if not self.is_recording:
-            return
+        if self.is_recording:
+            self.remember(flow)
+        flow.metadata["devtools_rules"] = await self.rules.request(flow)
+
+    def remember(self, flow):
         self.last += 1
         number = str(self.last)
         self.numbers[flow.id], self.flows[number] = number, flow

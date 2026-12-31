@@ -12,7 +12,9 @@ local flow = require("./shared/flow.luau")
 local flows = require("./lib/flows.luau")
 local keys = require("./lib/keys.luau")
 local log = require("./lib/log.luau")
+local plan = require("./lib/plan.luau")
 local profiles = require("./lib/profiles.luau")
+local rules = require("./lib/rules.luau")
 local sender = require("./service/sender.luau")
 local sessions = require("./lib/session.luau")
 local spawner = require("./service/spawner.luau")
@@ -23,6 +25,7 @@ local toolbox = require("./service/toolbox.luau")
 local PUBLISH_MS, FLOWS_MS = 30, 300 -- what comes at once is shown together
 local WATCH_MS = 2000 -- between two looks at the browsers that are open
 local OPENED_MS = 15000 -- the most that a browser takes to show up
+local FIND_MS = 60000 -- the most that a search in all answers takes
 local ADDRESS_MS = 10 * 60 * 1000 -- between two questions for the address
 local NOTIFICATION = "onNotification"
 
@@ -117,6 +120,10 @@ local hearer: capture.Hearer = {
     publishFlowsSoon()
     publishSoon()
   end,
+  onHits = function(hits)
+    session.hits = hits
+    publishSoon()
+  end,
   onEnd = function(line)
     session.capture.state, session.capture.startedAt = "off", nil
 
@@ -131,7 +138,38 @@ local hearer: capture.Hearer = {
 
 local function forgetFlows()
   list, session.capture.count, session.detail = {}, 0, nil
+  session.found, session.compared = nil, nil
   noctalia.state.set(keys.FLOWS, list)
+end
+
+-- Podman and Docker see only the folders of the plugin, so they get a copy of the file of a rule.
+local function reachable(rule: rules.Rule, isContained: boolean): string
+  if rule.kind ~= "file" or not isContained then
+    return rule.value
+  end
+
+  local copy = `{files.path(files.PRIVATE)}/rule-{rule.id}-{string.match(rule.value, "[^/]*$")}`
+  commands.run({ "cp", "--", noctalia.expandPath(rule.value), copy })
+
+  return copy
+end
+
+local function applyRules()
+  if not capture.isOn() then
+    return
+  end
+
+  local state = session.tools.mitmproxy
+  local isContained = state ~= nil and state.way == "container"
+  local own = {}
+
+  for _, rule in rules.list(storage.read(files.RULES)) do
+    if rule.isOn then
+      table.insert(own, { id = rule.id, kind = rule.kind, match = rule.match, value = reachable(rule, isContained) })
+    end
+  end
+
+  capture.ask("rules", own)
 end
 
 -- Waits until it captures. Two that ask at once share one start.
@@ -174,7 +212,8 @@ local function ensureCapture()
   end
 
   session.capture.state, session.capture.isRecording = "on", true
-  session.capture.startedAt = noctalia.nowMs()
+  session.capture.startedAt, session.hits = noctalia.nowMs(), {}
+  applyRules()
 end
 
 local function openIds(): { string }
@@ -358,11 +397,12 @@ local function saveForm()
   end
 end
 
-local function send()
+-- What to send and with which program. nil while another one is on its way.
+local function outgoing(): (sender.Order?, plan.Runner?)
   local order = sender.order()
 
   if order == nil or session.sending.state ~= "idle" then
-    return
+    return nil, nil
   end
 
   local request = order.request
@@ -373,22 +413,59 @@ local function send()
   end
 
   local runner = toolbox.runner(session, if request.target == "" then "curl" else "curl-impersonate")
+  session.sending.problem, session.sending.isPlain, session.sending.trim = nil, isPlain, nil
+
+  return order, runner
+end
+
+local function failSending(raised: any)
+  local problem = commands.problemOf(raised)
+  session.sending.problem = if problem then problem.line else nil
+end
+
+local function send()
+  local order, runner = outgoing()
+
+  if order == nil or runner == nil then
+    return
+  end
+
   local isMeasure = order.times > 1
   session.sending.state = if isMeasure then "measuring" else "sending"
-  session.sending.problem, session.sending.isPlain = nil, isPlain
   publishSoon()
 
   local isDone, result = pcall((if isMeasure then sender.measure else sender.send) :: any, order, runner)
   session.sending.state = "idle"
 
   if not isDone then
-    local problem = commands.problemOf(result)
-    session.sending.problem = if problem then problem.line else nil
+    failSending(result)
     session.sending.answer = if isMeasure then session.sending.answer else nil
   elseif isMeasure then
     session.sending.measure = result
   else
     session.sending.answer, session.sending.measure = result, nil
+  end
+end
+
+local function trim()
+  local order, runner = outgoing()
+
+  if order == nil or runner == nil then
+    return
+  end
+
+  session.sending.state = "trimming"
+
+  local isDone, result = pcall(sender.trim, order, runner, function(sent)
+    session.sending.tried = sent
+    publishSoon()
+  end)
+  session.sending.state = "idle"
+
+  if isDone then
+    session.sending.trim = { removed = result, sent = session.sending.tried or 0, t = noctalia.nowMs() }
+  else
+    failSending(result)
   end
 end
 
@@ -469,10 +546,33 @@ local COMMANDS: { [client.Op]: (value: string?) -> () } = {
   end,
   detail = function(value)
     if value and capture.isOn() then
-      capture.ask("detail", value)
-      session.detail = { number = value, t = noctalia.nowMs() }
+      local isThere = capture.ask("detail", value)
+      session.detail = if isThere then { number = value, t = noctalia.nowMs() } else nil
     end
   end,
+  find = function()
+    local wanted = storage.read(files.WANTED)
+
+    if type(wanted) == "table" and type(wanted.text) == "string" and capture.isOn() then
+      session.found = { t = noctalia.nowMs(), isLooking = true }
+      publishSoon()
+      local isDone, raised = pcall(capture.ask, "find", wanted.text, FIND_MS)
+      session.found = if isDone then { t = noctalia.nowMs(), isLooking = false } else nil
+
+      if not isDone then
+        error(raised, 0)
+      end
+    end
+  end,
+  compare = function(value)
+    local one, other = string.match(value or "", "^(%d+) (%d+)$")
+
+    if one and other and capture.isOn() then
+      local areThere = capture.ask("compare", { one, other })
+      session.compared = { t = noctalia.nowMs(), isGone = not areThere }
+    end
+  end,
+  rules = applyRules,
   har = function()
     local name = noctalia.formatTime("capture-%Y%m%d-%H%M%S.har")
     local path = capture.ask("har", name)
@@ -525,6 +625,7 @@ local COMMANDS: { [client.Op]: (value: string?) -> () } = {
   end,
   save = saveForm,
   send = send,
+  trim = trim,
   abort = function()
     sender.abort()
   end,

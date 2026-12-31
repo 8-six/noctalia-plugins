@@ -65,7 +65,155 @@
     "binary": "Não é texto, {size}",
     "streamed": "Grande demais para guardar, então só passou",
     "large": "{size}, grande demais para mostrar",
-    "gone": "A captura parou, e os detalhes foram com ela"
+    "gone": "A captura parou, e os detalhes foram com ela",
+    "compare": "Comparar com outro pedido",
+    "rule": "Criar uma regra para ele",
+    "ruled": "mudado por uma regra",
+    "open": "Abrir no cliente",
+    "open_detail": "Para enviar de novo, mudado ou não",
+    "trim": "O que é necessário",
+    "trim_detail": "Envia sem cada cabeçalho e cookie, um pedido para cada, para achar os que o site exige",
+    "chrome": "Abrir no cliente, para sair como o Chrome"
+  },
+  "section": {
+    "requests": "Pedidos",
+    "find": "De onde vem",
+    "compare": "Comparar",
+    "rules": "Regras"
+  },
+  "find": {
+    "example": "O que a página mostra, como 199,90",
+    "find": "Procurar",
+    "looking": "Procurando…",
+    "tried": "também tentou {forms}",
+    "empty": "Descubra de onde vem um dado",
+    "empty_detail": "Escreva um preço, um nome ou um código que a página mostra. Todas as respostas capturadas são olhadas, e a mais fácil de ler vem primeiro.",
+    "none": "Nenhuma resposta tem isso",
+    "none_detail": "Abra a página de novo com a gravação ligada, ou procure uma parte menor.",
+    "count": {
+      "one": "Aparece em {count} resposta",
+      "other": "Aparece em {count} respostas"
+    },
+    "simplest": "mais simples",
+    "kind": {
+      "json": "JSON",
+      "page": "dados na página",
+      "html": "HTML",
+      "header": "cabeçalho",
+      "text": "texto"
+    },
+    "way": {
+      "json": "Caminho no JSON",
+      "page": "Caminho nos dados da página",
+      "html": "Elemento",
+      "header": "Cabeçalho",
+      "text": "Linha"
+    },
+    "page": "Página",
+    "type": "Quem pediu",
+    "asker": {
+      "script": "um script (fetch)",
+      "document": "o navegador, como página",
+      "file": "a página, como arquivo",
+      "unknown": "não se sabe"
+    },
+    "cookies": {
+      "one": "com {count} cookie",
+      "other": "com {count} cookies"
+    },
+    "see": "Ver o pedido"
+  },
+  "compare": {
+    "left": "Primeiro pedido",
+    "right": "Segundo pedido",
+    "choose": "Escolher outro",
+    "swap": "Trocar os lados",
+    "pick_left": "Clique no primeiro pedido, como o do navegador.",
+    "pick_right": "Agora clique no segundo, como o do seu script.",
+    "gone": "Um deles não está mais lá. Escolha outro.",
+    "show": {
+      "one": "Mostrar {count} igual",
+      "other": "Mostrar {count} iguais"
+    },
+    "hide": "Mostrar só o que muda",
+    "row": {
+      "status": "Status",
+      "ja4": "TLS (JA4)",
+      "version": "HTTP",
+      "url": "Endereço",
+      "order": "Ordem",
+      "size": "Resposta"
+    }
+  },
+  "rules": {
+    "add": "Nova regra",
+    "form": "Regra",
+    "edit": "Editar",
+    "remove": "Remover",
+    "off": "desligada",
+    "hits": {
+      "one": "{count} vez",
+      "other": "{count} vezes"
+    },
+    "empty": "Nenhuma regra ainda",
+    "empty_detail": "Uma regra bloqueia, muda, atrasa ou responde pedidos que passam pela captura. O primeiro botão ao lado de um pedido aberto cria uma para ele.",
+    "note": "Valem enquanto a captura está ligada. As contagens recomeçam com ela.",
+    "kind": {
+      "block": "Bloquear",
+      "header": "Cabeçalho",
+      "file": "Arquivo",
+      "status": "Status",
+      "delay": "Atraso",
+      "dns": "DNS"
+    },
+    "title": {
+      "block": "Bloquear",
+      "header": "Trocar um cabeçalho",
+      "file": "Responder com um arquivo",
+      "status": "Responder com um status",
+      "delay": "Atrasar",
+      "dns": "Mandar um host para outro lugar"
+    },
+    "match": {
+      "name": "Quais pedidos",
+      "example": "*.png, ads.example.net, /api/*",
+      "hint": "Hosts, caminhos ou endereços inteiros, com * para qualquer coisa. Vírgula entre vários."
+    },
+    "value": {
+      "header": {
+        "name": "Cabeçalho",
+        "example": "accept-language: pt-BR",
+        "hint": "Do pedido. Sem nada depois dos dois-pontos, ele é removido."
+      },
+      "file": {
+        "name": "Arquivo",
+        "example": "~/mocks/config.json",
+        "hint": "O caminho completo. É lido a cada pedido."
+      },
+      "status": {
+        "name": "Status",
+        "example": "503",
+        "hint": "De 200 a 599, com o corpo vazio. O site não é consultado."
+      },
+      "delay": {
+        "name": "Milissegundos",
+        "example": "800",
+        "hint": "Até 60000, antes de o pedido seguir."
+      },
+      "dns": {
+        "name": "Endereço",
+        "example": "127.0.0.1:8000",
+        "hint": "Onde o host é alcançado. O site ainda recebe o próprio nome, e o certificado precisa bater."
+      }
+    },
+    "mistake": {
+      "match": "Para quais pedidos?",
+      "header": "Escreva como nome: valor.",
+      "file": "Falta o caminho completo, como /home/voce/config.json.",
+      "status": "Um número de 200 a 599.",
+      "delay": "Um número de 1 a 60000.",
+      "dns": "Um host ou endereço, com :porta se for outra."
+    }
   },
   "copy": {
     "curl": "cURL",
@@ -215,6 +363,16 @@
       "received": "Recebidos",
       "headers": "A enviar",
       "body": "Corpo"
+    },
+    "trim": "Achar quais cabeçalhos e cookies são necessários. Envia um pedido para cada.",
+    "trimming": "Tentando sem cada cabeçalho e cookie… {count} enviados",
+    "refused": "O site começou a recusar depois de {count} pedidos. Tente mais tarde.",
+    "needs": "Precisa de: {names}",
+    "needs_nothing": "Não precisa de nenhum cabeçalho nem cookie",
+    "cookies": "cookies do perfil",
+    "drop": {
+      "one": "Tirar o outro",
+      "other": "Tirar os outros {count}"
     }
   },
   "tools": {

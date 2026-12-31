@@ -18,6 +18,9 @@ export type Op =
   | "record" -- "on" or "off"
   | "clear"
   | "detail" -- with the number of a flow
+  | "find" -- the text in files.WANTED
+  | "compare" -- "number number"
+  | "rules" -- those in files.RULES changed
   | "har"
   | "web" -- the page of mitmproxy
   | "terminal"
@@ -28,6 +31,7 @@ export type Op =
   | "discard"
   | "save" -- the profile in files.FORM
   | "send" -- the request in files.SENDING
+  | "trim" -- the request in files.SENDING
   | "abort"
   | "dismiss" -- the last problem
 

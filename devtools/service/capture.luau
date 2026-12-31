@@ -10,7 +10,11 @@ local plan = require("../lib/plan.luau")
 local programs = require("../shared/program.luau")
 
 export type Listener = { profile: string, port: number, upstream: string?, login: string? }
-export type Hearer = { onFlows: ({ flows.Flow }) -> (), onEnd: (line: string) -> () }
+export type Hearer = {
+  onFlows: ({ flows.Flow }) -> (),
+  onHits: ({ [string]: number }) -> (),
+  onEnd: (line: string) -> (),
+}
 
 local READY_MS, ANSWER_MS = 40000, 10000 -- the first start of a container takes its time
 local MARK = "^@devtools (.+)$"
@@ -70,6 +74,8 @@ local function onMessage(message: any, hearer: Hearer)
     return
   elseif type(message.flows) == "table" then
     hearer.onFlows(message.flows)
+  elseif type(message.hits) == "table" then
+    hearer.onHits(message.hits)
   elseif message.ready then
     key = tostring(message.ready)
     flow.fire(event)
@@ -149,8 +155,8 @@ function M.key(): string?
   return key
 end
 
--- Waits for the answer of the addon.
-function M.ask(op: string, value: any): any
+-- Waits for the answer of the addon, `ms` at most.
+function M.ask(op: string, value: any, ms: number?): any
   if program == nil then
     commands.fail("capture", "")
   end
@@ -164,7 +170,7 @@ function M.ask(op: string, value: any): any
 
   flow.till(event, function()
     return answers[id] ~= nil or not own.isOpen
-  end, ANSWER_MS)
+  end, ms or ANSWER_MS)
 
   local answer = answers[id]
   answers[id] = nil

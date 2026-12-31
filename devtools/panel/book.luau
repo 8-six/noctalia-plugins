@@ -44,6 +44,21 @@ function M.send(state: views.State, times: number, together: number)
   client.send("send")
 end
 
+-- Finds what the request needs. The answer shows as long as this request does.
+function M.trim(state: views.State)
+  local request = M.filled(state)
+  state.confirming = nil
+  M.keep(state)
+
+  if state.note or not requests.isSafe(request) then
+    return
+  end
+
+  state.tab, state.trimmed = "headers", { t = noctalia.nowMs(), revision = state.revision }
+  storage.write(files.SENDING, { request = request, times = 1, together = 1 })
+  client.send("trim")
+end
+
 function M.open(state: views.State, request: requests.Request)
   state.book.draft = table.clone(request)
   state.revision += 1

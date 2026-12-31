@@ -2,7 +2,7 @@
 -- A body as lines to show. JSON gets line breaks and indents; anything else keeps its own lines.
 
 export type Kind = "text" | "string" | "number" | "mark"
-export type Line = { indent: number, name: string?, text: string, kind: Kind }
+export type Line = { indent: number, name: string?, text: string, kind: Kind, isLit: boolean? } -- lit when it is the one to look at
 
 local MOST_LINES = 400
 local MOST_TEXT = 60000 -- so that one body takes a few milliseconds

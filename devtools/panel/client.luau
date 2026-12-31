@@ -13,6 +13,8 @@ local views = require("./view.luau")
 
 export type Actions = {
   send: (times: number, together: number) -> (),
+  trim: () -> (),
+  drop: (units: { string }) -> (), -- from the draft
   save: () -> (),
   open: (request: requests.Request) -> (), -- in the editor
   remove: (id: string) -> (),
@@ -256,7 +258,7 @@ local function namingRow(view: views.View, actions: Actions): UiNode
   })
 end
 
-local function options(view: views.View): UiNode
+local function options(view: views.View, actions: Actions): UiNode
   local state = view.state
 
   local function action(key: string, glyph: string, isOn: boolean, onClick: () -> ()): UiNode
@@ -275,6 +277,13 @@ local function options(view: views.View): UiNode
     target(view),
     session(view),
     kit.space(),
+    kit.button({
+      key = "trim",
+      glyph = "filter",
+      tooltip = noctalia.tr("client.trim"),
+      isEnabled = requests.isSafe(state.book.draft) and view.session.sending.state == "idle",
+      onClick = actions.trim,
+    }),
     action("repeat", "repeat", state.isMeasuring, toggle(view, "isMeasuring")),
     action("copy", "copy", state.isCopying, toggle(view, "isCopying")),
     action("save", "device-floppy", state.isNaming, toggle(view, "isNaming")),
@@ -283,7 +292,7 @@ end
 
 function M.draw(view: views.View, actions: Actions): UiNode
   local width = view.width - LIST - style.GAP.block
-  local children = { url(view, actions), options(view) }
+  local children = { url(view, actions), options(view, actions) }
   local state = view.state
 
   if state.isMeasuring then
@@ -302,7 +311,7 @@ function M.draw(view: views.View, actions: Actions): UiNode
   end
 
   local taken = #children * (style.CONTROL.sm + style.GAP.block)
-  table.insert(children, answer.draw(view, width, view.height - taken))
+  table.insert(children, answer.draw(view, width, view.height - taken, actions.drop))
 
   return ui.row({ key = "client", gap = style.GAP.block, align = "start" }, {
     collection.draw(view, LIST, actions),

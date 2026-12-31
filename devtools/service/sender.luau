@@ -4,6 +4,7 @@
 local commands = require("./commands.luau")
 local curl = require("../lib/curl.luau")
 local files = require("../lib/files.luau")
+local needs = require("../lib/needs.luau")
 local plan = require("../lib/plan.luau")
 local requests = require("../lib/requests.luau")
 local sessions = require("../lib/session.luau")
@@ -102,6 +103,27 @@ function M.measure(order: Order, runner: plan.Runner): sessions.Measure
   commands.follow(job, table.move(program, 1, #program, #words + 1, words), function() end)
 
   return curl.measure(noctalia.readFile(output) or "", order.times, order.together)
+end
+
+-- Sends the request without one thing after the other. `onSent` gets how many went out.
+function M.trim(order: Order, runner: plan.Runner, onSent: (number) -> ()): { needs.Unit }?
+  local own = paths()
+  local sent = 0
+  noctalia.writeFile(own.sent, order.request.body)
+
+  return needs.find(order.request, function(request)
+    sent += 1
+    onSent(sent)
+    noctalia.writeFile(files.path(CONFIG) or "", curl.probeConfig(request, own, cookies(request.session, request.url)))
+    local code, line = commands.follow(job, command(runner, request.target ~= ""), function() end)
+    local sample = curl.sample(line)
+
+    if sent == 1 and sample.status == NO_ANSWER then
+      commands.fail("send", if code == TIMED_OUT then "timeout" else string.match(line, "|(.+)$") or line)
+    end
+
+    return sample
+  end)
 end
 
 function M.abort()

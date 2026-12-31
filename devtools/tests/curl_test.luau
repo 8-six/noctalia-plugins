@@ -75,4 +75,10 @@ check("text keeps its lines", shown("a\n\nb\n"), { "a", "", "b" })
 local _, isCut = pretty.lines(string.rep("a\n", 1000))
 check("a long body is cut, and says so", isCut, true)
 
+local sample = curl.sample("403 512 text/html; charset=utf-8|")
+check("a sample has the status", sample.status, 403)
+check("a sample has the size", sample.size, 512)
+check("a sample has the type without the rest", sample.kind, "text/html")
+check("a sample may have no type", curl.sample("204 0 |").kind, "")
+
 testing.finish()

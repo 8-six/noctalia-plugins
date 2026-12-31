@@ -1,12 +1,14 @@
 --!strict
 -- What curl is told, and what it answers. The options go through a file, since any user can read arguments.
 
+local needs = require("./needs.luau")
 local requests = require("./requests.luau")
 local sessions = require("./session.luau")
 
 export type Files = { headers: string, body: string, sent: string }
 
 local MOST_SECONDS = 50 -- under the minute that the host gives a command
+local PROBE_SECONDS = 15
 local LIMITED = 429
 local FIRST_ERROR = 400
 
@@ -76,6 +78,22 @@ function M.measureConfig(request: requests.Request, files: Files, cookies: strin
   table.insert(lines, option("write-out", "%{http_code} %{time_total}\n"))
 
   return table.concat(lines, "\n") .. "\n"
+end
+
+-- For lib/needs.luau: what the answer is like, without keeping it.
+function M.probeConfig(request: requests.Request, files: Files, cookies: string): string
+  local lines = common(request, files, cookies)
+  table.insert(lines, option("max-time", tostring(PROBE_SECONDS)))
+  table.insert(lines, option("output", "/dev/null"))
+  table.insert(lines, option("write-out", "%{http_code} %{size_download} %{content_type}|%{errormsg}\n"))
+
+  return table.concat(lines, "\n") .. "\n"
+end
+
+function M.sample(line: string): needs.Sample
+  local status, size, kind = string.match(line, "^(%d+) (%d+) ([^;|]*)")
+
+  return { status = tonumber(status) or 0, size = tonumber(size) or 0, kind = kind or "" }
 end
 
 local function milliseconds(value: any): number

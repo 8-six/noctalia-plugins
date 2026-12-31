@@ -17,6 +17,7 @@ export type Button = {
 }
 
 local CODE_PADDING, INDENT = 8, 14
+local LIT = "primary/0.2"
 local CHARACTER = 0.6 -- of the size of the font
 local COLORS: { [string]: string } =
   { text = "on_surface", string = "tertiary", number = "secondary", mark = "on_surface_variant" }
@@ -123,7 +124,13 @@ local function codeLine(line: pretty.Line, position: number, width: number): UiN
     })
   )
 
-  return ui.row({ key = `line{position}`, paddingH = 0, align = "center" }, {
+  return ui.row({
+    key = `line{position}`,
+    minWidth = if line.isLit then width else nil,
+    radius = style.softened(style.RADIUS.sm),
+    fill = if line.isLit then LIT else nil,
+    align = "center",
+  }, {
     ui.row({ key = "indent", width = indent }),
     table.unpack(children),
   })
@@ -148,6 +155,37 @@ function M.code(key: string, lines: { pretty.Line }, width: number, height: numb
     align = "stretch",
     clip = true,
   }, { ui.scroll({ key = "scroll", flexGrow = 1, gap = style.GAP.mark, align = "start" }, children) })
+end
+
+-- A field of many lines. The host rounds its own frame by the height, so the one of the kit stands around it.
+function M.editor(
+  key: string,
+  value: string,
+  example: string,
+  width: number,
+  height: number,
+  onChange: (string) -> ()
+): UiNode
+  return ui.column({
+    key = key,
+    width = width,
+    height = height,
+    radius = style.softened(style.RADIUS.md),
+    fill = style.TRACK,
+    align = "stretch",
+    clip = true,
+  }, {
+    ui.input({
+      key = `input{height}`, -- it keeps the height that it began with
+      value = value,
+      placeholder = example,
+      multiline = true,
+      frameVisible = false,
+      height = height,
+      fontSize = style.TYPE.dense,
+      onChange = onChange,
+    }),
+  })
 end
 
 -- A page with nothing in it: what it is for, and how to begin.

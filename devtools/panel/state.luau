@@ -2,11 +2,14 @@
 -- What a panel remembers between two drawings, and the files it reads when the service says there is something new.
 
 local client = require("../lib/client.luau")
+local compare = require("./compare.luau")
 local cookies = require("./cookies.luau")
 local detail = require("./detail.luau")
 local files = require("../lib/files.luau")
+local find = require("./find.luau")
 local pretty = require("../lib/pretty.luau")
 local requests = require("../lib/requests.luau")
+local rules = require("../lib/rules.luau")
 local sessions = require("../lib/session.luau")
 local storage = require("../shared/storage.luau")
 local text = require("../ui/text.luau")
@@ -19,10 +22,15 @@ local M = {}
 function M.new(): views.State
   return {
     page = "capture",
+    section = "requests",
     group = "all",
     typed = "",
     part = "body",
     isCopying = false,
+    wanted = "",
+    place = 1,
+    showsSame = false,
+    rules = {},
     isCapturing = noctalia.getConfig("capture_browsers") ~= false,
     cookies = {},
     isNew = false,
@@ -99,7 +107,28 @@ local function readAnswer(state: views.State, own: sessions.Answer, draw: () -> 
   end)
 end
 
-local detailAt, answerAt = 0, 0
+local function readFound(state: views.State, draw: () -> ())
+  read(files.FOUND, function(content)
+    state.found, state.place = find.read(noctalia.json.decode(content)), 1
+    local first = if state.found then state.found.places[1] else nil
+
+    if first then
+      state.number = first.number
+      client.send("detail", first.number)
+    end
+
+    draw()
+  end)
+end
+
+local function readCompared(state: views.State, draw: () -> ())
+  read(files.COMPARED, function(content)
+    state.sides = compare.read(noctalia.json.decode(content))
+    draw()
+  end)
+end
+
+local detailAt, answerAt, foundAt, comparedAt = 0, 0, 0, 0
 
 -- Reads what is newer than what is shown.
 function M.follow(state: views.State, draw: () -> ())
@@ -113,6 +142,22 @@ function M.follow(state: views.State, draw: () -> ())
     readDetail(state, draw)
   end
 
+  local found, compared = session.found, session.compared
+
+  if found == nil then
+    state.found = nil
+  elseif not found.isLooking and found.t ~= foundAt then
+    foundAt = found.t
+    readFound(state, draw)
+  end
+
+  if compared == nil then
+    state.sides = nil
+  elseif not compared.isGone and compared.t ~= comparedAt then
+    comparedAt = compared.t
+    readCompared(state, draw)
+  end
+
   if own and own.t ~= answerAt then
     answerAt = own.t
     readAnswer(state, own, draw)
@@ -121,7 +166,11 @@ end
 
 -- After the panel opened: the files may be of the last time.
 function M.forget()
-  detailAt, answerAt = 0, 0
+  detailAt, answerAt, comparedAt = 0, 0, 0
+end
+
+function M.readRules(state: views.State)
+  state.rules = rules.list(storage.read(files.RULES))
 end
 
 function M.readCookies(state: views.State)

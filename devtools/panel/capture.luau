@@ -1,13 +1,19 @@
 --!strict
--- The page of the capture: the table with its filters, and the request that is open below it.
+-- The page of the capture. Its parts: the requests with the one that is open, where something comes from, two requests
+-- compared, and the rules.
 
+local compare = require("./compare.luau")
 local detail = require("./detail.luau")
+local find = require("./find.luau")
 local flows = require("../lib/flows.luau")
 local kit = require("../ui/kit.luau")
 local rows = require("./table.luau")
+local rules = require("../lib/rules.luau")
+local rulesPart = require("./rules.luau")
 local style = require("../ui/style.luau")
 local views = require("./view.luau")
 
+local SECTIONS: { views.Section } = { "requests", "find", "compare", "rules" }
 local LIST_SHARE = 0.54 -- of the height that the bar leaves
 
 local M = {}
@@ -35,21 +41,6 @@ function M.record(view: views.View, isNarrow: boolean): UiNode
   })
 end
 
-function M.filter(view: views.View): UiNode
-  return ui.input({
-    key = "filter",
-    value = view.state.typed,
-    placeholder = noctalia.tr("capture.filter"),
-    controlSize = "sm",
-    flexGrow = 1,
-    onChange = function(typed)
-      view.update(function(state)
-        state.typed = typed
-      end)
-    end,
-  })
-end
-
 local function groups(view: views.View): UiNode
   local children: { UiNode } = {}
   local errors = flows.errors(view.flows)
@@ -71,30 +62,71 @@ local function groups(view: views.View): UiNode
   return ui.row({ key = "groups", align = "center" }, children)
 end
 
-function M.draw(view: views.View, onRepeat: () -> ()): UiNode
-  local bar = style.CONTROL.sm
-  local room = view.height - bar - 2 * style.GAP.block - 4 * style.GAP.card
+local function sections(view: views.View, ruleActions: rulesPart.Actions): UiNode
+  local children: { UiNode } = {}
+  local on = rules.countOn(view.state.rules)
+
+  for i, section in SECTIONS do
+    local name = noctalia.tr(`section.{section}`)
+    children[i] = kit.choice(
+      section,
+      if section == "rules" and on > 0 then `{name} {on}` else name,
+      view.state.section == section,
+      function()
+        view.update(function(state)
+          state.section = section
+        end)
+      end
+    )
+  end
+
+  return kit.row("sections", {
+    ui.row({ key = "names", align = "center" }, children),
+    kit.space(),
+    if view.state.section == "rules" and #view.state.rules > 0
+      then rulesPart.add(ruleActions)
+      else M.record(view, false),
+    kit.button({
+      key = "web",
+      glyph = "external-link",
+      text = if style.isTextLarge() then nil else "mitmweb",
+      tooltip = noctalia.tr("capture.web"),
+      isEnabled = view.session.capture.state == "on",
+      onClick = function()
+        view.send("web")
+      end,
+    }),
+  })
+end
+
+local function requestsPart(view: views.View, height: number, actions: detail.Actions): UiNode
+  local room = height - style.CONTROL.sm - 2 * style.GAP.block - 4 * style.GAP.card
   local list = math.floor(room * LIST_SHARE)
   local width = style.inside(view.width)
 
-  return ui.column({ key = "capture", width = view.width, gap = style.GAP.block, align = "stretch" }, {
-    kit.row("bar", {
-      M.record(view, false),
-      M.filter(view),
-      groups(view),
-      kit.button({
-        key = "web",
-        glyph = "external-link",
-        text = "mitmweb",
-        tooltip = noctalia.tr("capture.web"),
-        isEnabled = view.session.capture.state == "on",
-        onClick = function()
-          view.send("web")
-        end,
-      }),
-    }),
+  return ui.column({ key = "requests", gap = style.GAP.block, align = "stretch" }, {
+    kit.row("bar", { rows.filter(view), groups(view) }),
     style.card("list", { rows.draw(view, width, list) }),
-    style.card("one", { detail.draw(view, width, room - list, onRepeat) }),
+    style.card("one", { detail.draw(view, width, room - list, actions) }),
+  })
+end
+
+function M.draw(view: views.View, actions: detail.Actions, ruleActions: rulesPart.Actions): UiNode
+  if view.state.rule then
+    return rulesPart.form(view, ruleActions)
+  end
+
+  local section = view.state.section
+  local height = view.height - style.CONTROL.sm - style.GAP.block
+  local part = if section == "find"
+    then find.draw(view, height, actions)
+    elseif section == "compare" then compare.draw(view, height, actions)
+    elseif section == "rules" then rulesPart.draw(view, height, ruleActions)
+    else requestsPart(view, height, actions)
+
+  return ui.column({ key = "capture", width = view.width, gap = style.GAP.block, align = "stretch" }, {
+    sections(view, ruleActions),
+    part,
   })
 end
 

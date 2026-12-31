@@ -9,6 +9,8 @@ local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local views = require("./view.luau")
 
+-- Without them, a click shows the request.
+export type Choice = { chosen: string?, onPick: (number: string) -> () }
 type Columns = { method: number, status: number, path: number, kind: number, size: number, time: number, bar: number }
 
 local MOST = 60 -- rows; the rest is found with the filter
@@ -80,7 +82,19 @@ local function bar(place: flows.Bar, width: number, color: string): UiNode
   })
 end
 
-local function row(view: views.View, flow: flows.Flow, place: flows.Bar, columns: Columns, isShort: boolean): UiNode
+local function showing(view: views.View): Choice
+  return {
+    chosen = view.state.number,
+    onPick = function(number)
+      view.update(function(state)
+        state.number, state.isCopying = number, false
+      end)
+      view.send("detail", number)
+    end,
+  }
+end
+
+local function row(choice: Choice, flow: flows.Flow, place: flows.Bar, columns: Columns, isShort: boolean): UiNode
   local color = style.statusColor(flow.status, flows.hasFailed(flow))
   local path = if isShort then flow.path else flow.host .. flow.path
   local children: { UiNode } = {
@@ -110,13 +124,10 @@ local function row(view: views.View, flow: flows.Flow, place: flows.Bar, columns
       paddingH = PADDING,
       gap = GAP,
       radius = style.softened(RADIUS),
-      fill = if view.state.number == flow.number then CHOSEN else nil,
+      fill = if choice.chosen == flow.number then CHOSEN else nil,
       align = "center",
       onClick = function()
-        view.update(function(state)
-          state.number, state.isCopying = flow.number, false
-        end)
-        view.send("detail", flow.number)
+        choice.onPick(flow.number)
       end,
     }, children)
   )
@@ -143,7 +154,23 @@ local function heading(columns: Columns): UiNode
   return ui.row({ key = "heading", paddingH = PADDING, gap = GAP, align = "center" }, children)
 end
 
-function M.draw(view: views.View, width: number, height: number): UiNode
+function M.filter(view: views.View): UiNode
+  return ui.input({
+    key = "filter",
+    value = view.state.typed,
+    placeholder = noctalia.tr("capture.filter"),
+    controlSize = "sm",
+    flexGrow = 1,
+    onChange = function(typed)
+      view.update(function(state)
+        state.typed = typed
+      end)
+    end,
+  })
+end
+
+function M.draw(view: views.View, width: number, height: number, choice: Choice?): UiNode
+  local own = choice or showing(view)
   local shown, count = flows.matching(view.flows, view.state.group, view.state.typed, nil, MOST)
 
   if #shown == 0 then
@@ -167,7 +194,7 @@ function M.draw(view: views.View, width: number, height: number): UiNode
   end
 
   for i, flow in shown do
-    table.insert(rows, row(view, flow, places[i], columns, isShort))
+    table.insert(rows, row(own, flow, places[i], columns, isShort))
   end
 
   local children: { UiNode } = {}

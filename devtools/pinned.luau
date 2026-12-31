@@ -59,7 +59,7 @@ function draw()
       header.button("panel", "arrows-maximize", noctalia.tr("header.panel"), openPanel),
       header.button("close", "x", noctalia.tr("header.close"), panel.close),
     }),
-    kit.row("bar", { capture.filter(view), capture.record(view, true) }),
+    kit.row("bar", { tableOf.filter(view), capture.record(view, true) }),
     style.card("list", { tableOf.draw(view, width, list) }),
     style.card("one", { detail.draw(view, width, room - list, nil) }),
   }))

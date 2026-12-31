@@ -53,11 +53,15 @@ export type Answer = {
   t: number,
 }
 export type Measure = { times: number, together: number, p50: number, p95: number, failed: number, limitedAt: number? }
+-- What the request can do without, of lib/needs.luau. `removed` is nil when the site began to refuse.
+export type Trim = { removed: { string }?, sent: number, t: number }
 -- `isPlain` when it could not look like a browser, because curl-impersonate is missing.
 export type Sending = {
-  state: "idle" | "sending" | "measuring",
+  state: "idle" | "sending" | "measuring" | "trimming",
   answer: Answer?,
   measure: Measure?,
+  trim: Trim?,
+  tried: number?, -- how many went out to trim
   problem: string?,
   isPlain: boolean?,
 }
@@ -72,6 +76,9 @@ export type Session = {
   capture: Capture,
   profiles: { Profile },
   detail: { number: string, t: number }?,
+  found: { t: number, isLooking: boolean }?,
+  compared: { t: number, isGone: boolean }?,
+  hits: { [string]: number }, -- how often each rule was applied, by its id
   sending: Sending,
   address: string?, -- of this computer, seen from outside
 }
@@ -86,6 +93,7 @@ function M.empty(): Session
     targets = {},
     capture = { state = "off", isRecording = true, count = 0 },
     profiles = {},
+    hits = {},
     sending = { state = "idle" },
   }
 end

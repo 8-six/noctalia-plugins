@@ -145,18 +145,10 @@ local function editor(view: views.View, width: number, actions: Actions): UiNode
       end,
     }),
     if environment
-      then ui.input({
-        key = "values",
-        value = environment.values,
-        placeholder = "base=https://example.com",
-        multiline = true,
-        height = EDITOR,
-        fontSize = style.TYPE.dense,
-        onChange = function(typed)
-          environment.values = typed
-          actions.keep()
-        end,
-      })
+      then kit.editor("values", environment.values, "base=https://example.com", width, EDITOR, function(typed)
+        environment.values = typed
+        actions.keep()
+      end)
       else label.quiet(noctalia.tr("client.environment_hint"), { key = "hint", maxWidth = width, maxLines = 3 }),
   })
 end

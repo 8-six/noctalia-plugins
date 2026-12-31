@@ -2,7 +2,7 @@
 """fake SCENARIO: puts the pretended computer into a state. `fake serve` is the site that the HTTP client asks.
 
 Under the names mitmweb, chromium, firefox, podman, curl-impersonate and certutil it stands in for those programs. The
-addon of the plugin is not run: this file speaks its protocol. curl is the real one.
+addon of the plugin is not run: this file speaks its protocol, and only its search is the real one. So is curl.
 """
 
 import base64
@@ -16,6 +16,11 @@ import subprocess
 import sys
 import threading
 import time
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, "/plugins/devtools/bridge")
+
+import search  # noqa: E402
 
 BIN = pathlib.Path("/usr/local/bin")
 DATA = pathlib.Path.home() / ".local/state/noctalia/plugins/data/8-six/devtools"
@@ -70,6 +75,21 @@ def profile(number, name, browser, **changed):
     } | changed
 
 
+PAGE = """<!doctype html>
+<title>Fones</title>
+<div id=app><p class="price">R$ 199,90</p></div>
+<script id=__DATA__ type="application/json">{"produtos": [{"sku": "CX-1042", "preco": 199.90}]}</script>
+"""
+PRICES = {"1042": {"centavos": 19990, "moeda": "BRL"}, "1043": {"centavos": 34900, "moeda": "BRL"}}
+RULES = [
+    ("block", "*.png, *.webp, ads.example.net", "", True),
+    ("header", "loja.example.com", "accept-language: pt-BR", True),
+    ("file", "/api/config", "~/mocks/config.json", True),
+    ("delay", "/api/*", "800", False),
+    ("status", "/api/estoque/*", "503", False),
+    ("dns", "loja.example.com", "192.0.2.10", False),
+]
+
 PROFILES = [
     profile(1, "loja", "chromium", state="open", language="pt-BR", proxy="http://maria:made-up@203.0.113.7:8080"),
     profile(2, "teste-checkout", "chromium", state="asking", isKept=False),
@@ -82,6 +102,14 @@ BOOK = {
         {"id": "2", "folder": "loja", "name": "Preços", "method": "GET", "url": "{{base}}/api/precos"},
         {"id": "3", "folder": "loja", "name": "Entrar", "method": "POST", "url": "{{base}}/entrar", "body": '{"user":"maria"}'},
         {"id": "4", "folder": "busca", "name": "Sugestões", "method": "GET", "url": "{{base}}/busca?q=fone"},
+        {
+            "id": "5",
+            "folder": "loja",
+            "name": "Ofertas",
+            "method": "GET",
+            "url": "{{base}}/ofertas",
+            "headers": "accept: application/json\naccept-language: pt-BR\nx-client: web/4f1c\ncookie: sid=made-up; ab=2",
+        },
     ],
     "environments": [{"name": "local", "values": f"base=http://127.0.0.1:{PORT}\ntoken=made-up"}],
     "environment": "local",
@@ -104,6 +132,8 @@ def prepare(scenario):
     if scenario == "shop":
         write(PRIVATE / "profiles.json", PROFILES)
         write(PRIVATE / "requests.json", BOOK | {"draft": BOOK["requests"][0]})
+        rules = [dict(zip(("kind", "match", "value", "isOn"), one), id=str(i)) for i, one in enumerate(RULES, 1)]
+        write(PRIVATE / "rules.json", rules)
         write(PRIVATE / "cookies-p1.json", {SHOP: {"sid": "made-up-9f2c", "ab": "2"}, "127.0.0.1": {"sid": "made-up"}})
         subprocess.Popen([BIN / "chromium", f"--user-data-dir={DATA}/profiles/p1/data"], start_new_session=True)
 
@@ -119,7 +149,7 @@ def flow(number, start):
     method, path, status, kind, size, begin, duration = FLOWS[(number - 1) % len(FLOWS)]
     return {
         "number": str(number),
-        "profile": "p1",
+        "profile": "" if status == 403 else "p1",
         "method": method,
         "scheme": "https",
         "host": SHOP,
@@ -132,36 +162,60 @@ def flow(number, start):
     }
 
 
-def detail(number):
+def body(one):
+    if one["kind"] != "json":
+        return PAGE if one["kind"] == "html" else ""
+    return json.dumps(PRICES if "precos" in one["path"] else ITEMS if one["status"] == 200 else {"error": "forbidden"})
+
+
+def told(number):
+    """The one that ended with 403 is of a script, and the others are of a browser."""
     one = flow(int(number), 0)
-    is_json = one["kind"] == "json"
-    text = json.dumps(ITEMS) if is_json else "<!doctype html>\n<title>Fones</title>\n<div id=app></div>\n"
-    write(
-        PRIVATE / "detail.json",
-        {
-            "number": number,
-            "request": {
-                "method": one["method"],
-                "url": f"https://{SHOP}{one['path']}",
-                "version": "HTTP/2.0",
-                "headers": [
-                    ["accept", "application/json"],
-                    ["referer", f"https://{SHOP}/fones"],
-                    ["x-client", "web/4f1c"],
-                    ["cookie", "sid=made-up-9f2c; ab=2"],
-                ],
-                "body": {"size": 0, "text": ""},
-            },
-            "response": {
-                "status": one["status"],
-                "version": "HTTP/2.0",
-                "headers": [["content-type", "application/json"], ["cache-control", "no-store"], ["x-ratelimit", "60"]],
-                "body": {"size": one["size"], "text": text},
-            },
-            "timings": {"connect": 21, "tls": 34, "wait": 71, "receive": 25},
-            "tls": {"version": "TLSv1.3"},
+    is_script = one["status"] == 403
+    version = "HTTP/1.1" if is_script else "HTTP/2.0"
+    headers = [
+        ["user-agent", "Mozilla/5.0 (X11; Linux x86_64) Chrome/146.0.0.0"],
+        ["accept", "application/json"],
+        ["accept-language", "pt-BR"],
+        ["referer", f"https://{SHOP}/fones"],
+        ["x-client", "web/4f1c"],
+        ["cookie", "sid=made-up-9f2c; ab=2"],
+    ]
+    if is_script:
+        headers = [["Accept", "application/json"], ["User-Agent", "python-requests/2.32"]]
+    return {
+        "number": number,
+        "request": {
+            "method": one["method"],
+            "url": f"https://{SHOP}{one['path']}",
+            "version": version,
+            "headers": headers,
+            "body": {"size": 0, "text": ""},
         },
-    )
+        "response": {
+            "status": one["status"],
+            "version": version,
+            "headers": [["content-type", "application/json"], ["cache-control", "no-store"], ["x-ratelimit", "60"]],
+            "body": {"size": one["size"], "text": body(one)},
+        },
+        "timings": {"connect": 21, "tls": 34, "wait": 71, "receive": 25},
+        "tls": {"version": "TLSv1.3"},
+        "ja4": "t13d1812h1_85036bcba153_b26ce05bbdd6" if is_script else "t13d1516h2_8daaf6152771_d8a2da3f94cd",
+        "rules": [],
+    }
+
+
+def find(typed):
+    time.sleep(0.5)
+    wanted = search.Search(typed)
+    found = []
+    for number in range(1, len(FLOWS) + 1):
+        one = flow(number, 0)
+        for place in wanted.in_body(body(one))[:1]:
+            asked = {"page": f"https://{SHOP}/fones", "asker": "empty", "cookies": 2}
+            found.append({key: one[key] for key in ("number", "method", "host", "path", "size")} | asked | place)
+    found.sort(key=lambda one: (search.RANK[one["kind"]], one["size"]))
+    write(PRIVATE / "found.json", {"tried": wanted.forms[1:], "found": found})
 
 
 def mitmweb(arguments):
@@ -178,8 +232,14 @@ def mitmweb(arguments):
             start = int(time.time() * 1000)
             say({"flows": [flow(number, start) for number in range(1, count + 1)]})
         elif op == "detail":
-            detail(value)
-        say({"answer": {"id": command["id"], "value": f"{PRIVATE}/{value}" if op == "har" else None}})
+            write(PRIVATE / "detail.json", told(value))
+        elif op == "find":
+            find(json.loads((PRIVATE / "wanted.json").read_text())["text"])
+        elif op == "compare":
+            write(PRIVATE / "compared.json", [told(number) for number in value])
+        elif op == "rules":
+            say({"hits": {rule["id"]: 212 // int(rule["id"]) for rule in value}})
+        say({"answer": {"id": command["id"], "value": f"{PRIVATE}/{value}" if op == "har" else True}})
 
 
 # The other programs
@@ -241,6 +301,8 @@ class Site(http.server.BaseHTTPRequestHandler):
         time.sleep(0.05)
         if self.path == "/address":
             self.answer(200, "text/plain", b"203.0.113.24")
+        elif self.path == "/ofertas" and not ("x-client" in self.headers and "sid=" in self.headers.get("cookie", "")):
+            self.answer(403, "application/json", b'{"error": "forbidden"}')
         elif self.path.startswith("/old"):
             self.answer(302, "text/plain", b"", [("location", "/api/produtos")])
         else:
