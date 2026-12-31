@@ -33,6 +33,11 @@ export type Op =
   | "send" -- the request in files.SENDING
   | "trim" -- the request in files.SENDING
   | "abort"
+  | "talk" -- opens the address in files.TALKING, over WebSocket or as server-sent events
+  | "say" -- the message in files.SAYING_NOW
+  | "message" -- leaves the one with this number in files.MESSAGE
+  | "hush" -- forgets the messages
+  | "hang" -- ends the talk
   | "host" -- with its name or a link to it
   | "resolve" -- asks other servers for the name of that host
   | "proxies" -- those in files.PROXIES changed

@@ -6,6 +6,7 @@ local comparison = require("../lib/comparison.luau")
 local containers = require("../lib/containers.luau")
 local convert = require("../lib/convert.luau")
 local flows = require("../lib/flows.luau")
+local live = require("../lib/live.luau")
 local pretty = require("../lib/pretty.luau")
 local profiles = require("../lib/profiles.luau")
 local proxies = require("../lib/proxies.luau")
@@ -23,6 +24,7 @@ export type Page =
   | "computer"
   | "containers"
   | "tools"
+export type Wire = "http" | "socket" | "events" -- of the requests
 export type Section = "requests" | "find" | "compare" | "rules" -- of the capture
 export type Hand = "left" | "right"
 export type Header = { string } -- its name and its value
@@ -57,6 +59,9 @@ export type Place = {
 export type Found = { tried: { string }, places: { Place } }
 export type Cookie = { host: string, name: string, value: string }
 export type Tab = "answer" | "received" | "headers" | "body"
+
+-- A message of WebSocket or SSE that is open.
+export type LiveMessage = { number: number, text: string, lines: { pretty.Line }, isCut: boolean, isRead: boolean }
 
 export type Converter = {
   typed: string,
@@ -102,6 +107,15 @@ export type State = {
   cookiesOf: string?,
   cookies: { Cookie },
   discarding: string?, -- asked once more
+  wire: Wire,
+  -- WebSocket and SSE
+  live: live.Draft,
+  liveRevision: number, -- for the field of the message, which takes its value once
+  entries: { live.Entry },
+  entryFilter: string,
+  message: LiveMessage?,
+  isPaused: boolean, -- the list stands still, and the talk goes on
+  hasHeaders: boolean, -- their field shows
   -- HTTP client
   book: requests.Book,
   tab: Tab,

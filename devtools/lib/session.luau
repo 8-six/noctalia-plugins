@@ -4,6 +4,7 @@
 local computers = require("./computer.luau")
 local containers = require("./containers.luau")
 local hosts = require("./hosts.luau")
+local live = require("./live.luau")
 local proxies = require("./proxies.luau")
 
 export type Way = "path" | "system" | "container" | "download"
@@ -36,6 +37,7 @@ export type Cause =
   | "host"
   | "service"
   | "container"
+  | "talk"
   | "unknown"
 export type Problem = { cause: Cause, line: string, tool: string? }
 export type ProfileState = "open" | "asking" | "interrupted" | "closed"
@@ -90,6 +92,7 @@ export type Session = {
   compared: { t: number, isGone: boolean }?,
   hits: { [string]: number }, -- how often each rule was applied, by its id
   sending: Sending,
+  live: live.State?,
   address: string?, -- of this computer, seen from outside
   computer: computers.Computer?,
   host: hosts.Host?,
@@ -134,7 +137,7 @@ end
 
 -- Whether something of the plugin is running, which is what the bar shows.
 function M.isInUse(session: Session): boolean
-  if session.capture.state ~= "off" then
+  if session.capture.state ~= "off" or (session.live and session.live.state ~= "off") then
     return true
   end
 

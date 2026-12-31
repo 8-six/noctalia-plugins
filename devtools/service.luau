@@ -15,6 +15,7 @@ local flow = require("./shared/flow.luau")
 local flows = require("./lib/flows.luau")
 local hosts = require("./lib/hosts.luau")
 local keys = require("./lib/keys.luau")
+local live = require("./lib/live.luau")
 local log = require("./lib/log.luau")
 local lookout = require("./service/lookout.luau")
 local plan = require("./lib/plan.luau")
@@ -26,6 +27,7 @@ local sender = require("./service/sender.luau")
 local sessions = require("./lib/session.luau")
 local spawner = require("./service/spawner.luau")
 local storage = require("./shared/storage.luau")
+local talker = require("./service/talker.luau")
 local terminal = require("./lib/terminal.luau")
 local toolbox = require("./service/toolbox.luau")
 
@@ -511,6 +513,24 @@ local function change(value: string?, act: (id: string, way: string) -> ())
   end
 end
 
+local function talk()
+  local order = storage.read(files.TALKING)
+
+  if type(order) ~= "table" or (order.kind ~= "socket" and order.kind ~= "events") then
+    return
+  end
+
+  local runner = toolbox.runner(session, "python")
+  local request = live.draft({ socket = order.request }).socket
+  talker.close()
+
+  local state = live.new(order.kind)
+  state.startedAt = noctalia.nowMs()
+  session.live = state
+  local trusted = noctalia.getConfig("trusted_authorities") or ""
+  talker.talk(runner, state, request, sender.cookies(request.session, request.url), trusted, publishSoon)
+end
+
 local function lookAtHost(typed: string)
   local name, port = hosts.target(typed)
 
@@ -778,6 +798,19 @@ local COMMANDS: { [client.Op]: (value: string?) -> () } = {
   abort = function()
     sender.abort()
   end,
+  talk = talk,
+  say = talker.say,
+  message = function(value)
+    if session.live then
+      talker.show(session.live, tonumber(value))
+    end
+  end,
+  hush = function()
+    if session.live then
+      talker.clear(session.live, publishSoon)
+    end
+  end,
+  hang = talker.close,
   host = function(value)
     lookAtHost(value or "")
   end,
@@ -889,6 +922,7 @@ end
 
 function onExit()
   capture.stop()
+  talker.stop()
 end
 
 noctalia.state.watch(keys.COMMAND, function(command: client.Command)

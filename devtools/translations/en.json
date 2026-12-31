@@ -9,7 +9,7 @@
     "browsers": "Browsers",
     "browsers_detail": "clean, or where you left off",
     "requests": "Requests",
-    "requests_detail": "HTTP client",
+    "requests_detail": "HTTP, WebSocket and SSE",
     "tools": "Tools",
     "tools_detail": "what each page needs",
     "converter": "Convert",
@@ -429,9 +429,9 @@
       "needed": "Seeing the ports needs iproute2"
     },
     "python": {
-      "use": "Host",
-      "without": "Without it, the Host page does not work",
-      "needed": "Looking at a host needs Python"
+      "use": "Host, WebSocket and SSE",
+      "without": "Without it, the pages Host, WebSocket and SSE do not work",
+      "needed": "This needs Python"
     }
   },
   "ways": {
@@ -528,6 +528,10 @@
     "container": {
       "title": "The container did not obey",
       "advice": "This is what Podman or Docker answered."
+    },
+    "talk": {
+      "title": "The message was not sent",
+      "advice": "See whether the connection is still open."
     }
   },
   "time": {
@@ -793,5 +797,43 @@
     "no_engine_detail": "Install one of them from your system. The plugin needs no administrator to use Podman.",
     "empty": "No containers",
     "empty_detail": "Those that you create in a terminal show up here."
+  },
+  "live": {
+    "wire": {
+      "http": "HTTP",
+      "socket": "WebSocket",
+      "events": "SSE"
+    },
+    "address": {
+      "socket": "wss://shop.example.com/live",
+      "events": "https://shop.example.com/events"
+    },
+    "connect": "Connect",
+    "leave": "Disconnect",
+    "headers": "Headers · {count}",
+    "headers_example": "Authorization: Bearer {{token}}",
+    "state": {
+      "open": "Connected",
+      "connecting": "Connecting…",
+      "closed": "Closed {reason}",
+      "off": "Not connected"
+    },
+    "counts": "{received} received · {sent} sent",
+    "heard": "{received} received",
+    "filter": "Filter",
+    "pause": "Stop the list; the connection goes on",
+    "go": "Go on with the list",
+    "clear": "Clear",
+    "quiet": "No message yet",
+    "empty": "The messages show up here",
+    "empty_detail": {
+      "socket": "Connect, see what the server sends and answer below. The variables of the HTTP client work here.",
+      "events": "Connect and see the events as they come. The variables of the HTTP client work here."
+    },
+    "cut": "Only the beginning: the message is too large.",
+    "copy": "Copy",
+    "past": "Sent",
+    "message_example": "{\"op\":\"subscribe\",\"channel\":\"prices\"}",
+    "send": "Send"
   }
 }

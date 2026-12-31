@@ -194,7 +194,7 @@ local function environments(view: views.View, width: number, actions: Actions): 
   })
 end
 
-function M.draw(view: views.View, width: number, actions: Actions): UiNode
+function M.draw(view: views.View, width: number, height: number, actions: Actions): UiNode
   local padding = style.SPACE.sm
   local room = width - 2 * padding
   local inner = kit.scrolled(room)
@@ -260,7 +260,7 @@ function M.draw(view: views.View, width: number, actions: Actions): UiNode
 
   table.insert(children, environments(view, room, actions))
   local card = style.card("collection", children, style.GAP.icon)
-  card.props.width, card.props.height, card.props.padding = width, view.height, padding
+  card.props.width, card.props.height, card.props.padding = width, height, padding
 
   return card
 end

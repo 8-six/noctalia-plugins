@@ -20,7 +20,7 @@ See what a browser asks for, from your shell. It opens clean browsers whose traf
 | --- | --- | --- | --- | --- |
 | [mitmproxy](https://mitmproxy.org) 12 | Capturing | yes | yes | yes, about 100 MB |
 | [curl-impersonate](https://github.com/lexiforest/curl-impersonate) | Sending as a browser | yes | yes | yes |
-| `python3` | Looking at a host, and the country of a proxy | yes | yes | no |
+| `python3` | WebSocket and SSE, looking at a host, and the country of a proxy | yes | yes | no |
 | `ss` and `ip`, of iproute2 | Seeing the ports of this computer | yes | no | no |
 | Podman or Docker | Seeing your containers, and running the tools above in one | yes | no | no |
 | `certutil`, of NSS | Capturing Firefox and its relatives | yes | yes | no |
@@ -61,6 +61,9 @@ noctalia msg panel-toggle 8-six/devtools:panel browsers
   cookies of a profile. It can go out up to 200 times to measure how long the answers take and when the limit comes. The
   clipboard or a file brings in a curl command, a HAR file, or an OpenAPI document in JSON. The funnel finds which headers
   and cookies a `GET`, `HEAD` or `OPTIONS` needs, by sending it without each of them, one request after the other.
+- **WebSocket** and **SSE**, beside HTTP in **Requests**, keep a connection open and list the messages with their time and
+  size. A click shows a whole one, with JSON on lines of its own. The box below sends, and **Sent** brings back the last
+  messages. They use the cookies, the proxies, the headers and the variables that a request can use.
 - **Host** looks at a name, an address or a link: whether it answers and how fast, the way there, a few usual ports, its
   names in the DNS, its certificate, and whose network it is. A button asks other DNS servers for the same name.
 - **Proxies** keeps yours, one by one or from a pasted list, and tries them all at once: which answer, how fast, and where
@@ -84,6 +87,8 @@ What it cannot do:
 - What a request needs is a guess: an answer counts as good when its status, its type and about its size stay the same.
 - Not every router on the way to a host answers. Where ping does not get through, **Host** measures how long it takes to
   connect.
+- WebSocket and SSE go out as Python, not as a browser: only the headers can look like one. They keep
+  the last 250 messages and do not connect again by themselves. SSE sends a `GET`.
 - The ports of other users, such as those of the system, show without a program. **On the network** says what a program
   listens to. A firewall can still be in the way.
 - A rule applies to new requests only. With mitmproxy in a container, the file of a rule is copied when the rules change
@@ -111,12 +116,12 @@ The plugin reaches the network for these:
 ## Files
 
 Everything is in the data folder of the plugin, closed to other users: the profiles, the certificate, the saved requests,
-the rules and the downloads. Cookies of captured profiles, the last answer, the last search, the last
-comparison and the HAR files are there too, and can have secrets. The
-captured requests are only in memory. They go when the capture starts again, with the eraser, or when Noctalia closes.
+the rules and the downloads. Cookies of captured profiles, the last answer, the last search, the last comparison, the
+messages of the last WebSocket or SSE and the HAR files are there too, and can have secrets. The captured requests are
+only in memory. They go when the capture starts again, with the eraser, or when Noctalia closes.
 
-The proxies are there with their passwords, and a profile has a copy of its own. When the browser is captured, mitmproxy gets the password through its
-input, not as an argument. When it is not, the browser asks for the password itself.
+The proxies are there with their passwords, and a profile has a copy of its own. When the browser is captured, mitmproxy
+gets the password through its input, not as an argument. When it is not, the browser asks for the password itself.
 
 ## Settings
 

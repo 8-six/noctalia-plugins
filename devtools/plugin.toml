@@ -7,7 +7,7 @@ plugin_api = 63
 author = "8-six"
 license = "MIT"
 icon = "tools"
-description = "Capture the traffic of a browser, open clean profiles and send HTTP requests, from your shell."
+description = "Capture the traffic of a browser, open clean profiles, talk to servers, and look at hosts, ports and containers."
 tags = ["bar", "network", "panel", "service", "utility"]
 dependencies = ["curl", "sh", "xdg-open"]
 

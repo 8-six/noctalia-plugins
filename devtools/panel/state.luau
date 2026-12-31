@@ -9,6 +9,7 @@ local cookies = require("./cookies.luau")
 local detail = require("./detail.luau")
 local files = require("../lib/files.luau")
 local find = require("./find.luau")
+local live = require("../lib/live.luau")
 local pretty = require("../lib/pretty.luau")
 local requests = require("../lib/requests.luau")
 local rules = require("../lib/rules.luau")
@@ -38,6 +39,13 @@ function M.new(): views.State
     isNew = false,
     book = requests.book(nil),
     tab = "answer",
+    wire = "http",
+    live = live.draft(nil),
+    liveRevision = 0,
+    entries = {},
+    entryFilter = "",
+    isPaused = false,
+    hasHeaders = false,
     lines = {},
     received = {},
     isCut = false,
@@ -145,7 +153,38 @@ local function readLog(state: views.State, draw: () -> ())
   end)
 end
 
-local detailAt, answerAt, foundAt, comparedAt, logAt = 0, 0, 0, 0, 0
+local detailAt, answerAt, foundAt, comparedAt, logAt, liveAt = 0, 0, 0, 0, 0, 0
+
+local function readMessage(open: views.LiveMessage, draw: () -> ())
+  read(files.MESSAGE, function(content)
+    local entry = noctalia.json.decode(content)
+
+    if type(entry) == "table" and entry.number == open.number then
+      open.text, open.isCut, open.isRead = tostring(entry.text), entry.isCut == true, true
+      open.lines = pretty.lines(open.text)
+      draw()
+    end
+  end)
+end
+
+local function followLive(state: views.State, session: sessions.Session, draw: () -> ())
+  local own, open = session.live, state.message
+
+  if own == nil then
+    return
+  elseif own.t ~= liveAt and not state.isPaused then
+    liveAt = own.t
+    read(files.MESSAGES, function(content)
+      local entries = noctalia.json.decode(content)
+      state.entries = if type(entries) == "table" then entries else {}
+      draw()
+    end)
+  end
+
+  if open and not open.isRead and own.shown == open.number then
+    readMessage(open, draw)
+  end
+end
 
 local function followCapture(state: views.State, session: sessions.Session, draw: () -> ())
   local shown = session.detail
@@ -179,6 +218,7 @@ function M.follow(state: views.State, draw: () -> ())
   local session = client.session()
   local own, log = session.sending.answer, session.log
   followCapture(state, session, draw)
+  followLive(state, session, draw)
 
   if log and log.id == state.container and log.t ~= logAt then
     logAt = log.t
@@ -193,7 +233,7 @@ end
 
 -- After the panel opened: the files may be of the last time.
 function M.forget()
-  detailAt, answerAt, comparedAt = 0, 0, 0
+  detailAt, answerAt, comparedAt, liveAt = 0, 0, 0, 0
 end
 
 function M.readRules(state: views.State)

@@ -394,8 +394,41 @@ def curl(arguments):
         print(f"{id} 200 200 {seconds} 0 " if address else f"{id} 000 407 0.1 56 CONNECT tunnel failed", flush=True)
 
 
+def talk(settings):
+    """bridge/talk.py with a server that sells phones. It answers what it is told."""
+
+    def hear(text, is_sent=False, kind=""):
+        message = {"isSent": is_sent, "t": round(time.time() * 1000), "size": len(text.encode()), "kind": kind, "text": text}
+        print(json.dumps({"messages": [message], "skipped": 0}), flush=True)
+
+    def answer():
+        for line in sys.stdin:
+            order, _, path = line.strip().partition(" ")
+            if order == "close":
+                print(json.dumps({"closed": "1000"}), flush=True)
+                os._exit(0)
+            content = pathlib.Path(path).read_text()
+            pathlib.Path(path).unlink()
+            hear(content, is_sent=True)
+            hear('{"op":"ok"}')
+
+    time.sleep(0.3)
+    if "nada" in settings["url"]:
+        print(json.dumps({"problem": "HTTP/1.1 403 Forbidden"}))
+        return
+    print(json.dumps({"open": ""}), flush=True)
+    threading.Thread(target=answer, daemon=True).start()
+    for number in range(10000):
+        price = {"sku": f"CX-{1042 + number % 9}", "preco": 199.9 - number % 7 * 10, "estoque": {"SP": number, "RJ": 4}}
+        hear(json.dumps(price), kind="preco" if settings["kind"] == "events" else "")
+        time.sleep(0.1 if number < 10 else 0.8)
+
+
 def python(arguments):
     """bridge/host.py asks this for names that do not exist. Anything else runs for real."""
+    if any(one.endswith("/bridge/talk.py") for one in arguments):
+        talk(json.loads(pathlib.Path(arguments[-1]).read_text()))
+        return
     if "/plugins/devtools/bridge/host.py" not in arguments:
         os.execv("/usr/bin/python3", ["python3", *arguments])
     if "--owners" in arguments:

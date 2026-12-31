@@ -41,7 +41,7 @@ function M.order(): Order?
 end
 
 -- Those that the profile would send to this host, from what was captured of it.
-local function cookies(profile: string, url: string): string
+function M.cookies(profile: string, url: string): string
   local host = string.match(url, "^%a+://[^/]-([^/@:]+)[:%d]*/") or string.match(url, "^%a+://([^/:]+)")
   local jar = if string.find(profile, "^[%w]+$") then storage.read(files.cookies(profile)) else nil
   local own = if type(jar) == "table" and host then jar[host] else nil
@@ -77,7 +77,7 @@ function M.send(order: Order, runner: plan.Runner): sessions.Answer
   noctalia.writeFile(own.sent, request.body)
   noctalia.writeFile(own.body, "")
   noctalia.writeFile(own.headers, "")
-  noctalia.writeFile(files.path(CONFIG) or "", curl.config(request, own, cookies(request.session, request.url)))
+  noctalia.writeFile(files.path(CONFIG) or "", curl.config(request, own, M.cookies(request.session, request.url)))
 
   local written: any = nil
   local code, line = commands.follow(job, command(runner, request.target ~= ""), function(said)
@@ -96,7 +96,10 @@ function M.measure(order: Order, runner: plan.Runner): sessions.Measure
   local request, own = order.request, paths()
   local output = files.path(OUTPUT) or ""
   noctalia.writeFile(own.sent, request.body)
-  noctalia.writeFile(files.path(CONFIG) or "", curl.measureConfig(request, own, cookies(request.session, request.url)))
+  noctalia.writeFile(
+    files.path(CONFIG) or "",
+    curl.measureConfig(request, own, M.cookies(request.session, request.url))
+  )
 
   local words = { "sh", "-c", MEASURE, "sh", output, tostring(order.times), tostring(order.together) }
   local program = command(runner, request.target ~= "")
@@ -114,7 +117,10 @@ function M.trim(order: Order, runner: plan.Runner, onSent: (number) -> ()): { ne
   return needs.find(order.request, function(request)
     sent += 1
     onSent(sent)
-    noctalia.writeFile(files.path(CONFIG) or "", curl.probeConfig(request, own, cookies(request.session, request.url)))
+    noctalia.writeFile(
+      files.path(CONFIG) or "",
+      curl.probeConfig(request, own, M.cookies(request.session, request.url))
+    )
     local code, line = commands.follow(job, command(runner, request.target ~= ""), function() end)
     local sample = curl.sample(line)
 

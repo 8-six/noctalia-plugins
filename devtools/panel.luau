@@ -17,6 +17,7 @@ local host = require("./panel/host.luau")
 local http = require("./panel/client.luau")
 local keys = require("./lib/keys.luau")
 local lit = require("./shared/lit.luau")
+local live = require("./panel/live.luau")
 local mirror = require("./shared/mirror.luau")
 local needs = require("./lib/needs.luau")
 local notice = require("./panel/notice.luau")
@@ -58,6 +59,7 @@ local function update(change: (views.State) -> ())
     states.readCookies(state)
   end
 
+  states.follow(state, draw)
   draw()
 end
 
@@ -228,9 +230,28 @@ local PLAIN: { [views.Page]: ((view: views.View) -> UiNode)? } = {
   tools = toolsPage.draw,
 }
 
+local function isLive(): boolean
+  return state.page == "requests" and state.wire ~= "http"
+end
+
+-- Of the pages that have something inside: a form, or another way to talk.
+local function deep(view: views.View): UiNode
+  if isLive() then
+    return live.draw(view)
+  elseif state.page == "requests" then
+    return http.draw(view, actions)
+  elseif state.form then
+    return form.draw(view, saveProfile)
+  elseif state.cookiesOf then
+    return cookies.draw(view)
+  end
+
+  return browsers.draw(view, editProfile)
+end
+
 local function page(view: views.View): UiNode
   local session = view.session
-  local needed = NEEDED[state.page]
+  local needed = if isLive() then "python" else NEEDED[state.page]
   local plain = PLAIN[state.page]
 
   if state.tool == nil and needed and session.isReady and not sessions.has(session, needed) then
@@ -242,15 +263,9 @@ local function page(view: views.View): UiNode
     return capture.draw(view, captured, ruleActions)
   elseif plain then
     return plain(view)
-  elseif state.page == "requests" then
-    return http.draw(view, actions)
-  elseif state.form then
-    return form.draw(view, saveProfile)
-  elseif state.cookiesOf then
-    return cookies.draw(view)
   end
 
-  return browsers.draw(view, editProfile)
+  return deep(view)
 end
 
 -- What belongs to the page that is shown, and the settings.
@@ -397,6 +412,7 @@ function onOpen(context: string?)
   lit.clear()
   states.forget()
   book.load(state)
+  live.load(state)
   states.readRules(state)
   converter.load(state)
   proxies.load(state)
@@ -407,6 +423,7 @@ end
 local function leave()
   if isOpen then
     book.keep(state)
+    live.leave(state)
   end
 
   converter.leave(state)

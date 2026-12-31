@@ -2,12 +2,12 @@
 -- The page of the HTTP client: the saved requests at the left, the one being edited and its answer at the right.
 
 local answer = require("./answer.luau")
-local browsers = require("../lib/browsers.luau")
 local collection = require("./collection.luau")
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
+local live = require("./live.luau")
+local picks = require("./picks.luau")
 local requests = require("../lib/requests.luau")
-local sessions = require("../lib/session.luau")
 local snippets = require("../lib/snippets.luau")
 local style = require("../ui/style.luau")
 local views = require("./view.luau")
@@ -25,7 +25,7 @@ export type Actions = {
   filled: () -> requests.Request, -- the draft with its variables
 }
 
-local LIST, METHOD, PICK, NARROW_PICK = 190, 108, 150, 118
+local LIST, METHOD = 190, 108
 local TIMES, TOGETHER = { 10, 20, 50, 100 }, { 1, 4, 10 }
 
 local M = {}
@@ -88,110 +88,6 @@ local function url(view: views.View, actions: Actions): UiNode
         variant = if view.state.confirming == "send" then "destructive" else "primary",
         onClick = send,
       }),
-  })
-end
-
-local function hasProxies(view: views.View): boolean
-  return #view.state.proxies > 0 or view.state.book.draft.proxy ~= ""
-end
-
-type Pick = { key: string, names: { string }, ids: { string }, chosen: string, onPick: (string) -> () }
-
--- A choice of names whose first one stands for none.
-local function pick(view: views.View, own: Pick): UiNode
-  local key, names, ids, chosen, onPick = own.key, own.names, own.ids, own.chosen, own.onPick
-
-  return ui.row({ key = key, width = if hasProxies(view) then NARROW_PICK else PICK }, {
-    ui.select({
-      key = "select",
-      options = names,
-      selectedIndex = (table.find(ids, chosen) or 1) - 1,
-      controlSize = "sm",
-      flexGrow = 1,
-      onChange = function(index)
-        onPick(ids[(tonumber(index) or 0) + 1] or "")
-      end,
-    }),
-  })
-end
-
-local function target(view: views.View): UiNode
-  local draft = view.state.book.draft
-
-  if not sessions.has(view.session, "curl-impersonate") then
-    return kit.button({
-      key = "target",
-      glyph = "download",
-      text = noctalia.tr("client.as_browser"),
-      tooltip = noctalia.tr("tools.curl-impersonate.without"),
-      onClick = function()
-        view.openTool("curl-impersonate")
-      end,
-    })
-  end
-
-  local ids, names = { "" }, { noctalia.tr("client.as_curl") }
-
-  for _, name in view.session.targets do
-    table.insert(ids, name)
-    local browser, version = string.match(name, "^(%l+)(%d+)$")
-    table.insert(names, `{string.upper(string.sub(browser or name, 1, 1))}{string.sub(browser or name, 2)} {version}`)
-  end
-
-  return pick(view, {
-    key = "target",
-    names = names,
-    ids = ids,
-    chosen = draft.target,
-    onPick = function(id)
-      draft.target = id
-    end,
-  })
-end
-
-local function session(view: views.View): UiNode
-  local draft = view.state.book.draft
-  local ids, names = { "" }, { noctalia.tr("client.no_session") }
-
-  for _, profile in view.session.profiles do
-    table.insert(ids, profile.id)
-    table.insert(names, noctalia.tr("client.session", { name = profile.name }))
-  end
-
-  return pick(view, {
-    key = "session",
-    names = names,
-    ids = ids,
-    chosen = draft.session,
-    onPick = function(id)
-      draft.session = id
-    end,
-  })
-end
-
-local function proxy(view: views.View): UiNode
-  local draft = view.state.book.draft
-  local ids, names = { "" }, { noctalia.tr("client.no_proxy") }
-
-  for _, saved in view.state.proxies do
-    table.insert(ids, saved.address)
-    table.insert(names, saved.name)
-  end
-
-  -- One that came with an imported request.
-  if not table.find(ids, draft.proxy) then
-    table.insert(ids, draft.proxy)
-    table.insert(names, browsers.proxyName(draft.proxy))
-  end
-
-  return pick(view, {
-    key = "proxy",
-    names = names,
-    ids = ids,
-    chosen = draft.proxy,
-    onPick = function(address)
-      draft.proxy = address
-    end,
   })
 end
 
@@ -320,10 +216,10 @@ local function options(view: views.View, actions: Actions): UiNode
     })
   end
 
-  return kit.row("options", {
-    target(view),
-    session(view),
-    if hasProxies(view) then proxy(view) else nil :: any,
+  local children: { UiNode } = { picks.target(view, state.book.draft), picks.session(view, state.book.draft) }
+  table.insert(children, picks.proxy(view, state.book.draft) :: any)
+
+  local rest = {
     kit.space(),
     kit.button({
       key = "trim",
@@ -335,11 +231,14 @@ local function options(view: views.View, actions: Actions): UiNode
     action("repeat", "repeat", state.isMeasuring, toggle(view, "isMeasuring")),
     action("copy", "copy", state.isCopying, toggle(view, "isCopying")),
     action("save", "device-floppy", state.isNaming, toggle(view, "isNaming")),
-  })
+  }
+
+  return kit.row("options", table.move(rest, 1, #rest, #children + 1, children))
 end
 
 function M.draw(view: views.View, actions: Actions): UiNode
   local width = view.width - LIST - style.GAP.block
+  local height = view.height - style.CONTROL.sm - style.GAP.block
   local children = { url(view, actions), options(view, actions) }
   local state = view.state
 
@@ -359,11 +258,14 @@ function M.draw(view: views.View, actions: Actions): UiNode
   end
 
   local taken = #children * (style.CONTROL.sm + style.GAP.block)
-  table.insert(children, answer.draw(view, width, view.height - taken, actions.drop))
+  table.insert(children, answer.draw(view, width, height - taken, actions.drop))
 
-  return ui.row({ key = "client", gap = style.GAP.block, align = "start" }, {
-    collection.draw(view, LIST, actions),
-    ui.column({ key = "editor", width = width, gap = style.GAP.block, align = "stretch" }, children),
+  return ui.column({ key = "client", gap = style.GAP.block, align = "start" }, {
+    live.wires(view),
+    ui.row({ key = "columns", gap = style.GAP.block, align = "start" }, {
+      collection.draw(view, LIST, height, actions),
+      ui.column({ key = "editor", width = width, gap = style.GAP.block, align = "stretch" }, children),
+    }),
   })
 end
 
