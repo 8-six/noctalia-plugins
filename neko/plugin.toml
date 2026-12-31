@@ -1,0 +1,37 @@
+# The service runs the neko program and asks the room who is in it; the widget and the panel draw what it publishes.
+id = "8-six/neko"
+name = "Neko"
+version = "0.1.0"
+plugin_api = 63
+author = "8-six"
+license = "MIT"
+icon = "cat"
+description = "A browser to share, from your shell: start it, send the invitation and see who is watching."
+tags = ["bar", "network", "panel", "service", "utility"]
+dependencies = ["neko", "xdg-open"]
+
+[[setting]]
+key = "notifications"
+type = "bool"
+label_key = "settings.notifications.label"
+description_key = "settings.notifications.description"
+default = true
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "status"
+entry = "widget.luau"
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 400
+height = "content"
+max_height = 1000
+placement = "attached"
+position = "auto"
+open_near_click = true
+capture_keys = ["alt+Left"]

@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""fake SCENARIO: puts the pretended room into a state. `fake serve` is the room itself, with its numbers."""
+
+import http.server
+import json
+import math
+import pathlib
+import subprocess
+import sys
+import time
+
+FILE = pathlib.Path("/run/fake/neko.json")
+CONF = pathlib.Path.home() / ".config/neko/neko.conf"
+STATE = pathlib.Path.home() / ".local/state/neko/state.json"
+PEOPLE = ["ana-k3x9a", "bia-lima-p0q2z", "caio-m4n5b"]
+CROWD = [f"visita-{number:02}-x{number}" for number in range(1, 15)]
+
+SCENARIOS = {
+    "closed": {"open": False},
+    "lost": {"open": False, "lost": True},
+    "open": {"people": PEOPLE},
+    "empty": {},
+    "crowd": {"people": CROWD},
+    "alone": {"local": True},
+    "update": {"people": PEOPLE, "update": "available, run neko update"},
+    "failing": {"open": False, "error": "tailscale serve already uses this port: 8443; choose another https_port"},
+    "missing": {"open": False},
+}
+
+
+def save(room: dict) -> None:
+    """In one step, since the room reads it at any time."""
+    new = FILE.with_suffix(".new")
+    new.write_text(json.dumps(room))
+    new.replace(FILE)
+
+
+def write_state(room: dict) -> None:
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    urls = ["http://localhost:8080"]
+    notes = []
+    if room.get("local"):
+        notes = ["Only this computer can connect: not connected to a tailnet; run tailscale up"]
+    else:
+        urls.insert(0, "https://desktop.tail1a2b.ts.net:8443")
+    image = "nvidia-" + room["image"] if room.get("nvidia", True) else room["image"]
+    state = {"image": f"ghcr.io/m1k1o/neko/{image}:3", "image_id": "1", "uses_nvidia": room.get("nvidia", True)}
+    STATE.write_text(json.dumps({**state, "urls": urls, "notes": notes, "served": []}))
+
+
+def change(name: str) -> None:
+    room = {"image": "firefox", "open": True, "since": time.time() - 7900, **SCENARIOS[name]}
+    FILE.parent.mkdir(exist_ok=True)
+    save(room)
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    CONF.write_text("image firefox\nadmin_password made-up-admin\nuser_password made-up-guest\n")
+    if room["open"] or room.get("lost"):
+        write_state(room)
+    else:
+        STATE.unlink(missing_ok=True)
+    subprocess.run(["pkill", "-f", "fake serve"], check=False)
+    subprocess.Popen(["fake", "serve"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, start_new_session=True)
+
+
+class Room(http.server.BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        room = json.loads(FILE.read_text())
+        if not room["open"]:
+            self.connection.close()
+            return
+        now = time.time() - room["since"]
+        lines = [f"process_start_time_seconds {room['since']}", "neko_capture_pipelines_active 1"]
+        for number, person in enumerate(room.get("people", []), 1):
+            sent = 9e5 / number * (now + 2 * math.sin(now / 3))
+            lines.append(f'neko_webrtc_bytes_sent{{session_id="{person}",transport="ice"}} {sent:e}')
+            lines.append(f'neko_webrtc_connection_state{{session_id="{person}"}} 5')
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(("# numbers\n" + "\n".join(lines) + "\n").encode())
+
+    def log_message(self, *args: object) -> None:
+        pass
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "serve":
+        http.server.ThreadingHTTPServer.allow_reuse_address = True
+        http.server.ThreadingHTTPServer(("127.0.0.1", 8080), Room).serve_forever()
+    change(sys.argv[1])

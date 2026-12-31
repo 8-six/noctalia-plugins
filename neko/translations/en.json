@@ -1,0 +1,168 @@
+{
+  "title": "Neko",
+  "subtitle": "shared browser",
+  "back": "Back",
+  "dismiss": "Dismiss",
+  "copied": "Copied",
+  "browser": "Browser",
+  "arrived": {
+    "one": "{names} joined",
+    "other": "{names} joined"
+  },
+  "finished": {
+    "done": "The room is open",
+    "failed": "It did not work. The panel says why."
+  },
+  "settings": {
+    "notifications": {
+      "label": "Notifications",
+      "description": "When somebody joins, and when a start or an update ends"
+    }
+  },
+  "state": {
+    "starting": "Starting",
+    "missing": "Not installed",
+    "off": "Closed",
+    "on": "Open"
+  },
+  "work": {
+    "up": "Opening",
+    "down": "Closing the room",
+    "update": "Updating",
+    "up_image": "Opening {browser}",
+    "update_image": "Updating {browser}"
+  },
+  "step": {
+    "pulling": "downloading the image, which can take minutes",
+    "waiting": "waiting for the browser",
+    "closing": "saving and stopping"
+  },
+  "time": {
+    "minutes": "{count} min",
+    "hours": "{count} h",
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    }
+  },
+  "stage": {
+    "since": "Open for {time}",
+    "open": "Enter",
+    "change": "Change",
+    "close": "Close",
+    "stay": "Keep open",
+    "confirm": {
+      "one": "{count} person is still watching",
+      "other": "{count} people are still watching"
+    }
+  },
+  "closed": {
+    "title": "No room open",
+    "detail": "Choose a browser to use together",
+    "lost": "The last room stopped by itself, or the computer restarted",
+    "start": "Open with {browser}",
+    "more": {
+      "one": "{count} more",
+      "other": "{count} more"
+    },
+    "change": "Changing restarts the room. People have to come in again, and what is open in the browser is lost without `persist yes`."
+  },
+  "invite": {
+    "title": "Copy invitation",
+    "detail": "Link and guest password",
+    "link": "Copy link",
+    "message": "Join my shared browser: {link}\nPassword: {password}",
+    "alone": "Only this computer can enter",
+    "alone_detail": "To invite others, the room needs Tailscale. The gear shows what is missing."
+  },
+  "people": {
+    "title": "Watching",
+    "none": "Nobody is watching yet",
+    "none_detail": "Who enters shows up here.",
+    "more": {
+      "one": "and {count} more",
+      "other": "and {count} more"
+    }
+  },
+  "update": {
+    "title": "New image",
+    "detail": "Updating restarts the room",
+    "button": "Update"
+  },
+  "browsers": {
+    "title": "Browsers"
+  },
+  "tools": {
+    "title": "Tools",
+    "admin": {
+      "title": "Copy the admin password",
+      "detail": "Whoever has it takes control"
+    },
+    "conf": {
+      "title": "Open neko.conf",
+      "detail": "Passwords, GPU, ports, saved logins"
+    },
+    "apply": {
+      "title": "Apply neko.conf",
+      "detail": "Restarts the room if it changed"
+    },
+    "logs": {
+      "title": "Follow the logs",
+      "detail": "In a terminal"
+    }
+  },
+  "checks": {
+    "title": "Diagnosis",
+    "running": "Checking this computer…",
+    "podman": "Podman",
+    "neko_conf": "Settings",
+    "nvidia": "NVIDIA GPU",
+    "tailscale": "Tailscale",
+    "ports": "Ports",
+    "firewall": "The firewall needs this rule once, or the page opens with a black screen. If you have it already, there is nothing to do.",
+    "copy": "Copy the command"
+  },
+  "missing": {
+    "title": "neko is not installed",
+    "detail": "Its page has the command that installs it. It also needs Podman.",
+    "button": "See how to install"
+  },
+  "problem": {
+    "podman": {
+      "title": "Podman is not ready",
+      "advice": "Install Podman 4.3 or later, and use it as your own user, without sudo."
+    },
+    "locked": {
+      "title": "neko is busy",
+      "advice": "Another command is running, maybe in a terminal. Wait for it to end."
+    },
+    "port": {
+      "title": "A port is taken",
+      "advice": "Choose another one in neko.conf, which the gear opens."
+    },
+    "conf": {
+      "title": "neko.conf has a mistake",
+      "advice": "The line below says where. The gear opens the file."
+    },
+    "architecture": {
+      "title": "Not for this computer",
+      "advice": "This browser has no image for your processor. Choose another one."
+    },
+    "start": {
+      "title": "The browser did not start",
+      "advice": "Try again. If it repeats, the logs say more, and `gpu off` in neko.conf may help."
+    },
+    "download": {
+      "title": "The download failed",
+      "advice": "Check the connection and the free space, then try again."
+    },
+    "tailscale": {
+      "title": "Tailscale is in the way",
+      "advice": "The diagnosis behind the gear shows what is missing."
+    },
+    "unknown": {
+      "title": "neko stopped with an error",
+      "advice": "This is what it said:"
+    }
+  }
+}

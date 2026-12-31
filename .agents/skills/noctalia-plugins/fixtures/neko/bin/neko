@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Stands in for the neko program: the commands the plugin runs, over the made-up room of `fake`."""
+
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
+import sys
+import time
+
+loader = importlib.machinery.SourceFileLoader("fake", "/usr/local/bin/fake")
+fake = importlib.util.module_from_spec(importlib.util.spec_from_loader("fake", loader))
+loader.exec_module(fake)
+
+
+def pull(image: str) -> None:
+    name = f"ghcr.io/m1k1o/neko/{image}:3"
+    for line in [f"Trying to pull {name}...", "Getting image source signatures"]:
+        print(line, flush=True)
+        time.sleep(0.4)
+    for number in range(12):
+        print(f"Copying blob sha256:{hashlib.sha256(bytes([number])).hexdigest()}", flush=True)
+        time.sleep(0.6)
+    print("Copying config sha256:1a2b\nWriting manifest to image destination", flush=True)
+
+
+def main(command: str, *args: str) -> None:
+    room = json.loads(fake.FILE.read_text())
+    if command == "up":
+        image = args[-1] if args else room["image"]
+        if image != room.get("downloaded", "firefox"):
+            pull(image)
+        time.sleep(1.5)
+        if "error" in room:
+            sys.exit("neko: " + room["error"])
+        room.update(image=image, open=True, since=time.time(), people=[], downloaded=image)
+        fake.write_state(room)
+        print("https://desktop.tail1a2b.ts.net:8443\nhttp://localhost:8080")
+    elif command == "down":
+        time.sleep(2)
+        room["open"] = False
+        fake.STATE.unlink(missing_ok=True)
+        print("neko is stopped.")
+    elif command == "update":
+        pull(room["image"])
+        room.pop("update", None)
+    elif command == "status":
+        print("Image: x (3.2.0, released 2026-10-15)\nGPU: NVIDIA\nUpdate: " + room.get("update", "none"))
+    elif command == "doctor":
+        time.sleep(1)
+        print("Podman     ok\nneko.conf  ok")
+        print("NVIDIA     no NVIDIA device in Podman; check nvidia-smi and nvidia-cdi-refresh.service")
+        print("Tailscale  not connected to a tailnet; run tailscale up" if room.get("local") else "Tailscale  ok")
+        print("Ports      ok\n\nufw needs this rule once, which only root can check:")
+        print("  pkexec ufw allow in on tailscale0 to any port 59000 proto udp")
+    fake.save(room)
+
+
+main(*sys.argv[1:])

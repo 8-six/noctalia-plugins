@@ -1,0 +1,168 @@
+{
+  "title": "Neko",
+  "subtitle": "navegador compartilhado",
+  "back": "Voltar",
+  "dismiss": "Dispensar",
+  "copied": "Copiado",
+  "browser": "Navegador",
+  "arrived": {
+    "one": "{names} entrou",
+    "other": "{names} entraram"
+  },
+  "finished": {
+    "done": "A sala está aberta",
+    "failed": "Não deu certo. O painel diz por quê."
+  },
+  "settings": {
+    "notifications": {
+      "label": "Notificações",
+      "description": "Quando alguém entra, e quando uma abertura ou atualização termina"
+    }
+  },
+  "state": {
+    "starting": "Iniciando",
+    "missing": "Não instalado",
+    "off": "Fechada",
+    "on": "Aberta"
+  },
+  "work": {
+    "up": "Abrindo",
+    "down": "Fechando a sala",
+    "update": "Atualizando",
+    "up_image": "Abrindo o {browser}",
+    "update_image": "Atualizando o {browser}"
+  },
+  "step": {
+    "pulling": "baixando a imagem, o que pode levar minutos",
+    "waiting": "esperando o navegador",
+    "closing": "salvando e parando"
+  },
+  "time": {
+    "minutes": "{count} min",
+    "hours": "{count} h",
+    "days": {
+      "one": "{count} dia",
+      "other": "{count} dias"
+    }
+  },
+  "stage": {
+    "since": "Aberta há {time}",
+    "open": "Entrar",
+    "change": "Trocar",
+    "close": "Fechar",
+    "stay": "Manter",
+    "confirm": {
+      "one": "{count} pessoa ainda está assistindo",
+      "other": "{count} pessoas ainda estão assistindo"
+    }
+  },
+  "closed": {
+    "title": "Nenhuma sala aberta",
+    "detail": "Escolha um navegador para usar em grupo",
+    "lost": "A última sala parou sozinha, ou o computador reiniciou",
+    "start": "Abrir com {browser}",
+    "more": {
+      "one": "Mais {count}",
+      "other": "Mais {count}"
+    },
+    "change": "Trocar reinicia a sala. As pessoas precisam entrar de novo, e o que está aberto no navegador se perde sem `persist yes`."
+  },
+  "invite": {
+    "title": "Copiar convite",
+    "detail": "Link e senha de convidado",
+    "link": "Copiar link",
+    "message": "Entre no meu navegador compartilhado: {link}\nSenha: {password}",
+    "alone": "Só este computador consegue entrar",
+    "alone_detail": "Para convidar alguém, a sala precisa do Tailscale. A engrenagem mostra o que falta."
+  },
+  "people": {
+    "title": "Assistindo",
+    "none": "Ninguém assistindo ainda",
+    "none_detail": "Quem entrar aparece aqui.",
+    "more": {
+      "one": "e mais {count}",
+      "other": "e mais {count}"
+    }
+  },
+  "update": {
+    "title": "Imagem nova",
+    "detail": "Atualizar reinicia a sala",
+    "button": "Atualizar"
+  },
+  "browsers": {
+    "title": "Navegadores"
+  },
+  "tools": {
+    "title": "Ferramentas",
+    "admin": {
+      "title": "Copiar a senha de admin",
+      "detail": "Quem a tem assume o controle"
+    },
+    "conf": {
+      "title": "Abrir o neko.conf",
+      "detail": "Senhas, GPU, portas, logins salvos"
+    },
+    "apply": {
+      "title": "Aplicar o neko.conf",
+      "detail": "Reinicia a sala se algo mudou"
+    },
+    "logs": {
+      "title": "Acompanhar os logs",
+      "detail": "Em um terminal"
+    }
+  },
+  "checks": {
+    "title": "Diagnóstico",
+    "running": "Verificando este computador…",
+    "podman": "Podman",
+    "neko_conf": "Configuração",
+    "nvidia": "GPU NVIDIA",
+    "tailscale": "Tailscale",
+    "ports": "Portas",
+    "firewall": "O firewall precisa desta regra uma vez, ou a página abre com a tela preta. Se você já a tem, não há nada a fazer.",
+    "copy": "Copiar o comando"
+  },
+  "missing": {
+    "title": "O neko não está instalado",
+    "detail": "A página dele tem o comando que instala. Ele também precisa do Podman.",
+    "button": "Ver como instalar"
+  },
+  "problem": {
+    "podman": {
+      "title": "O Podman não está pronto",
+      "advice": "Instale o Podman 4.3 ou mais novo e use com o seu usuário, sem sudo."
+    },
+    "locked": {
+      "title": "O neko está ocupado",
+      "advice": "Outro comando está em andamento, talvez em um terminal. Espere ele terminar."
+    },
+    "port": {
+      "title": "Uma porta está ocupada",
+      "advice": "Escolha outra no neko.conf, que a engrenagem abre."
+    },
+    "conf": {
+      "title": "O neko.conf tem um erro",
+      "advice": "A linha abaixo diz onde. A engrenagem abre o arquivo."
+    },
+    "architecture": {
+      "title": "Não existe para este computador",
+      "advice": "Este navegador não tem imagem para o seu processador. Escolha outro."
+    },
+    "start": {
+      "title": "O navegador não abriu",
+      "advice": "Tente de novo. Se repetir, os logs dizem mais, e `gpu off` no neko.conf pode ajudar."
+    },
+    "download": {
+      "title": "O download falhou",
+      "advice": "Confira a conexão e o espaço livre, e tente de novo."
+    },
+    "tailscale": {
+      "title": "O problema está no Tailscale",
+      "advice": "O diagnóstico, na engrenagem, mostra o que falta."
+    },
+    "unknown": {
+      "title": "O neko parou com um erro",
+      "advice": "Foi isto que ele disse:"
+    }
+  }
+}
