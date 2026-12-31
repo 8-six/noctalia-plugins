@@ -766,6 +766,10 @@
     "mistake": {
       "name": "Dê um nome a ele",
       "address": "Falta o host, ou a porta"
+    },
+    "more": {
+      "one": "mais {count}, que os testes e as listas de escolha também têm",
+      "other": "mais {count}, que os testes e as listas de escolha também têm"
     }
   },
   "containers": {

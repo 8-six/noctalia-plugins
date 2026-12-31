@@ -766,6 +766,10 @@
     "mistake": {
       "name": "Give it a name",
       "address": "The host or the port is missing"
+    },
+    "more": {
+      "one": "{count} more, which the tries and the lists to pick from have too",
+      "other": "{count} more, which the tries and the lists to pick from have too"
     }
   },
   "containers": {

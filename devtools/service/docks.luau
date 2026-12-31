@@ -28,7 +28,8 @@ local USE = ENGINES
 done; wait]]
 local SHELL = "command -v bash >/dev/null && exec bash; exec sh"
 local ACTION_MS = 45000 -- an engine gives a program ten seconds to end
-local LOG = [["$1" logs --tail 300 "$2" 2>&1 | cut -c 1-1000]]
+-- The host draws 256 lines at most.
+local LOG = [["$1" logs --tail 250 "$2" 2>&1 | cut -c 1-1000]]
 local LOG_MS = 2000 -- between two looks at it
 
 local shown: {}? = nil -- stands for the log that is followed

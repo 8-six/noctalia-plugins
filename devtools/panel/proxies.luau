@@ -21,6 +21,7 @@ local ROW, PADDING, RADIUS = 28, 6, 6
 local TIME = 84
 local NAME, ADDRESS, EXIT = 0.2, 0.31, 0.29 -- of what the time leaves
 local SLOW = 1500 -- ms
+local MOST_ROWS = 250 -- the host draws 256
 local CHOSEN = "primary/0.14"
 
 local M = {}
@@ -354,7 +355,13 @@ function M.draw(view: views.View): UiNode
   local columns = columnsOf(inner)
   local rows: { UiNode } = {}
 
-  for _, proxy in list do
+  for i, proxy in list do
+    if i > MOST_ROWS then
+      local words = noctalia.trp("proxies.more", #list - MOST_ROWS)
+      table.insert(rows, label.quiet(words, { key = "more", maxWidth = inner }))
+      break
+    end
+
     table.insert(rows, row(view, proxy, columns))
 
     if view.state.proxy == proxy.id then
