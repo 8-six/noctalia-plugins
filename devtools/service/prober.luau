@@ -10,6 +10,7 @@ local proxies = require("../lib/proxies.luau")
 export type Results = { [string]: proxies.Result }
 
 local CONFIG = `{files.PRIVATE}/proxies.conf`
+local TOLD = `{files.PRIVATE}/proxies.txt`
 local EXIT = `{files.PRIVATE}/exit-`
 
 local job = commands.job()
@@ -28,16 +29,27 @@ function M.try(runner: plan.Runner, service: string, list: { proxies.Proxy }, re
 
   onNews()
 
-  local command = plan.run(runner, "curl", { private }, { "-q", "--config", files.path(CONFIG) or "" })
-  local _, last = commands.follow(job, command, function(line)
+  local function take(line: string)
     local id = string.match(line, "^(%d+) ")
     local found, result = proxies.result(line, noctalia.readFile(exit .. (id or "")) or "")
 
     if found then
       results[found] = result
-      onNews()
     end
+  end
+
+  local told = files.path(TOLD) or ""
+  local words = { "sh", "-c", '"$@" | tee "$0"', told }
+  local command = plan.run(runner, "curl", { private }, { "-q", "--config", files.path(CONFIG) or "" })
+  local _, last = commands.follow(job, table.move(command, 1, #command, #words + 1, words), function(line)
+    take(line)
+    onNews()
   end)
+
+  -- Many that end at once are more than the stream takes.
+  for line in string.gmatch(noctalia.readFile(told) or "", "[^\n]+") do
+    take(line)
+  end
 
   for _, proxy in list do
     noctalia.removeFile(exit .. proxy.id)
@@ -48,6 +60,7 @@ function M.try(runner: plan.Runner, service: string, list: { proxies.Proxy }, re
   end
 
   noctalia.removeFile(files.path(CONFIG) or "")
+  noctalia.removeFile(told)
 end
 
 return table.freeze(M)
