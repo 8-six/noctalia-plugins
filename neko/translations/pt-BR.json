@@ -16,7 +16,7 @@
   "settings": {
     "browsers": {
       "label": "Navegadores que aparecem primeiro",
-      "description": "Nomes como `firefox`, `chrome`, `edge`, `kde` ou `vlc`, na sua ordem. Vazio mostra os mais usados."
+      "description": "Nomes como “firefox”, “chrome”, “edge”, “kde” ou “vlc”, na sua ordem. Vazio mostra os mais usados."
     },
     "open_after_start": {
       "label": "Entrar ao abrir",
@@ -123,7 +123,7 @@
       "one": "Mais {count}",
       "other": "Mais {count}"
     },
-    "change": "Trocar reinicia a sala. As pessoas precisam entrar de novo, e o que está aberto no navegador se perde sem `persist yes`."
+    "change": "Trocar reinicia a sala. As pessoas precisam entrar de novo, e o que está aberto no navegador se perde sem “persist yes”."
   },
   "invite": {
     "title": "Copiar convite",
@@ -208,7 +208,7 @@
     },
     "start": {
       "title": "O navegador não abriu",
-      "advice": "Tente de novo. Se repetir, os logs dizem mais, e `gpu off` no neko.conf pode ajudar."
+      "advice": "Tente de novo. Se repetir, os logs dizem mais, e “gpu off” no neko.conf pode ajudar."
     },
     "download": {
       "title": "O download falhou",

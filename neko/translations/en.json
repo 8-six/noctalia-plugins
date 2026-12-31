@@ -16,7 +16,7 @@
   "settings": {
     "browsers": {
       "label": "Browsers to show first",
-      "description": "Names such as `firefox`, `chrome`, `edge`, `kde` or `vlc`, in your order. Empty shows the most used."
+      "description": "Names such as “firefox”, “chrome”, “edge”, “kde” or “vlc”, in your order. Empty shows the most used."
     },
     "open_after_start": {
       "label": "Enter when it opens",
@@ -123,7 +123,7 @@
       "one": "{count} more",
       "other": "{count} more"
     },
-    "change": "Changing restarts the room. People have to come in again, and what is open in the browser is lost without `persist yes`."
+    "change": "Changing restarts the room. People have to come in again, and what is open in the browser is lost without “persist yes”."
   },
   "invite": {
     "title": "Copy invitation",
@@ -208,7 +208,7 @@
     },
     "start": {
       "title": "The browser did not start",
-      "advice": "Try again. If it repeats, the logs say more, and `gpu off` in neko.conf may help."
+      "advice": "Try again. If it repeats, the logs say more, and “gpu off” in neko.conf may help."
     },
     "download": {
       "title": "The download failed",
