@@ -61,7 +61,7 @@ function M.small(tile: Tile, width: number): UiNode
   return lit.on(tile.key, node, style.cardLit())
 end
 
--- A button on a filled block, which the host's own would not stand out from. `isStrong` has the colors the other way.
+-- A button on the block of the room, whose fill the host's own would not stand out from.
 function M.button(
   key: string,
   glyph: string,
@@ -70,27 +70,30 @@ function M.button(
   isStrong: boolean,
   onClick: () -> ()
 ): UiNode
+  local stage = style.stage()
+  local fill = if isStrong then stage.button else stage.ink
+  local ink = if isStrong then stage.buttonInk else stage.ink
   local node = ui.row({
     key = key,
     width = width,
     height = style.text(BUTTON),
     gap = style.GAP.icon,
     radius = style.round(BUTTON),
-    fill = if isStrong then "on_primary" else "on_primary/0.14",
+    fill = if isStrong then fill else `{fill}/0.14`,
     align = "center",
     justify = "center",
     onClick = onClick,
   }, {
-    ui.glyph({ key = "glyph", name = glyph, size = BUTTON_GLYPH, color = if isStrong then "primary" else "on_primary" }),
+    ui.glyph({ key = "glyph", name = glyph, size = BUTTON_GLYPH, color = ink }),
     label.value(words, {
       key = "words",
       fontWeight = "semibold",
-      color = if isStrong then "primary" else "on_primary",
+      color = ink,
       maxWidth = width - BUTTON_GLYPH - 4 * style.GAP.icon,
     }),
   })
 
-  return lit.on(key, node, { fill = if isStrong then "on_primary/0.85" else "on_primary/0.24" })
+  return lit.on(key, node, { fill = if isStrong then `{fill}/0.85` else `{fill}/0.24` })
 end
 
 return table.freeze(M)

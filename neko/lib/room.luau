@@ -285,6 +285,17 @@ function M.diagnosis(output: string): Diagnosis
   return { checks = checks, fix = string.match(output, "\n  (pkexec ufw [^\n]+)") }
 end
 
+-- The words to send. `template` has {link} and {password} in it; nil when it asks for a password that is not known.
+function M.invitation(template: string, link: string, password: string?): string?
+  if password == nil and string.find(template, "{password}", 1, true) then
+    return nil
+  end
+
+  local values: { [string]: string } = { link = link, password = password or "" }
+
+  return (string.gsub(template, "{(%a+)}", values))
+end
+
 -- What stands for a name in a circle: "ana-lima" is AL, "bia" is BI and "guest-02" is G02.
 function M.initials(name: string): string
   local letter, digits = string.match(name, "^(%a).-(%d%d?)$")

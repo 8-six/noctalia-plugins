@@ -9,7 +9,7 @@ local style = require("../ui/style.luau")
 local COLUMNS, GAP = 4, 8
 local HEIGHT, GLYPH = 70, 24
 
-local M = { COLUMNS = COLUMNS }
+local M = {}
 
 local function choice(image: images.Image, isChosen: boolean, width: number, onClick: () -> ()): UiNode
   local id = `image:{image.id}`
@@ -42,16 +42,16 @@ local function choice(image: images.Image, isChosen: boolean, width: number, onC
   return lit.on(id, node, if isChosen then { fill = "primary/0.24" } else style.cardLit())
 end
 
--- The first `count` of them.
-function M.grid(chosen: string, count: number, width: number, onPick: (id: string) -> ()): UiNode
-  local each = (width - (COLUMNS - 1) * GAP) / COLUMNS
+function M.grid(list: { images.Image }, chosen: string, width: number, onPick: (id: string) -> ()): UiNode
+  local columns = math.min(COLUMNS, #list)
+  local each = (width - (columns - 1) * GAP) / columns
   local lines: { UiNode } = {}
 
-  for first = 1, count, COLUMNS do
+  for first = 1, #list, columns do
     local line: { UiNode } = {}
 
-    for i = first, math.min(first + COLUMNS - 1, count) do
-      local image = images.ALL[i]
+    for i = first, math.min(first + columns - 1, #list) do
+      local image = list[i]
       table.insert(
         line,
         choice(image, image.id == chosen, each, function()

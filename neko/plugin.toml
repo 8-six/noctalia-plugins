@@ -11,11 +11,83 @@ tags = ["bar", "network", "panel", "service", "utility"]
 dependencies = ["neko", "xdg-open"]
 
 [[setting]]
-key = "notifications"
+key = "browsers"
+type = "string_list"
+label_key = "settings.browsers.label"
+description_key = "settings.browsers.description"
+default = []
+
+[[setting]]
+key = "open_after_start"
 type = "bool"
+label_key = "settings.open_after_start.label"
+description_key = "settings.open_after_start.description"
+default = false
+
+[[setting]]
+key = "confirm_close"
+type = "select"
+label_key = "settings.confirm_close.label"
+description_key = "settings.confirm_close.description"
+default = "people"
+options = [
+  { value = "people", label_key = "settings.confirm_close.people" },
+  { value = "always", label_key = "settings.confirm_close.always" },
+  { value = "never", label_key = "settings.confirm_close.never" },
+]
+
+[[setting]]
+key = "invite_message"
+type = "string"
+label_key = "settings.invite_message.label"
+description_key = "settings.invite_message.description"
+default = ""
+
+[[setting]]
+key = "notifications"
+type = "select"
 label_key = "settings.notifications.label"
 description_key = "settings.notifications.description"
+default = "all"
+options = [
+  { value = "all", label_key = "settings.notifications.all" },
+  { value = "people", label_key = "settings.notifications.people" },
+  { value = "work", label_key = "settings.notifications.work" },
+  { value = "none", label_key = "settings.notifications.none" },
+]
+
+[[setting]]
+key = "check_updates"
+type = "bool"
+label_key = "settings.check_updates.label"
+description_key = "settings.check_updates.description"
 default = true
+
+[[setting]]
+key = "main_block"
+type = "select"
+label_key = "settings.main_block.label"
+description_key = "settings.main_block.description"
+default = "filled"
+options = [
+  { value = "filled", label_key = "settings.main_block.filled" },
+  { value = "quiet", label_key = "settings.main_block.quiet" },
+]
+
+[[setting]]
+key = "show_people"
+type = "bool"
+label_key = "settings.show_people.label"
+description_key = "settings.show_people.description"
+default = true
+
+[[setting]]
+key = "show_speed"
+type = "bool"
+label_key = "settings.show_speed.label"
+description_key = "settings.show_speed.description"
+default = true
+visible_when = { key = "show_people", values = ["true"] }
 
 [[service]]
 id = "service"
@@ -24,6 +96,34 @@ entry = "service.luau"
 [[widget]]
 id = "status"
 entry = "widget.luau"
+
+  [[widget.setting]]
+  key = "glyph"
+  type = "glyph"
+  label_key = "settings.glyph.label"
+  description_key = "settings.glyph.description"
+  default = "cat"
+
+  [[widget.setting]]
+  key = "always_show"
+  type = "bool"
+  label_key = "settings.always_show.label"
+  description_key = "settings.always_show.description"
+  default = true
+
+  [[widget.setting]]
+  key = "show_browser"
+  type = "bool"
+  label_key = "settings.show_browser.label"
+  description_key = "settings.show_browser.description"
+  default = false
+
+  [[widget.setting]]
+  key = "show_count"
+  type = "bool"
+  label_key = "settings.show_count.label"
+  description_key = "settings.show_count.description"
+  default = true
 
 [[panel]]
 id = "panel"

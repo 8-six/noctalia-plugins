@@ -3,6 +3,8 @@
 A browser to share, from your shell. It starts and stops a room of
 [`neko`](https://github.com/8-six/toolbox/tree/main/cmd/neko), copies the invitation and shows who is watching.
 
+![The panel before, while and after opening a room](docs/panel.webp)
+
 ## Plugin
 
 | Field | Value |
@@ -43,7 +45,24 @@ clipboard, where a clipboard history may keep them.
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
-| `notifications` | `bool` | `true` | Says when somebody joins, and when a start or an update ends, while the panel is closed |
+| `browsers` | `string_list` | empty | The ones to choose from first, in your order, by the names that `neko up --image` takes. Empty shows the eight most used. |
+| `open_after_start` | `bool` | `false` | Opens the page on this computer once a room you started is ready. |
+| `confirm_close` | `select` | `people` | When **Close** asks once more: `people` while somebody watches, `always`, or `never`. |
+| `invite_message` | `string` | empty | The text of the invitation, with `{link}` and `{password}` where they go. Without `{password}` it has only the link. |
+| `notifications` | `select` | `all` | What to tell while the panel is closed: `people` who join, the end of `work`, `all` or `none`. |
+| `check_updates` | `bool` | `true` | Asks the registry for a newer image. |
+| `main_block` | `select` | `filled` | The block of an open room is `filled` with color, or `quiet` like the others. |
+| `show_people` | `bool` | `true` | Shows who is watching. |
+| `show_speed` | `bool` | `true` | Shows how much video each person gets. |
+
+Each `status` on a bar has its own:
+
+| Setting | Type | Default | Description |
+| --- | --- | --- | --- |
+| `glyph` | `glyph` | `cat` | The icon. |
+| `always_show` | `bool` | `true` | Keeps the icon while no room is open. |
+| `show_browser` | `bool` | `false` | Shows the name of the browser. |
+| `show_count` | `bool` | `true` | Shows the number of people. |
 
 ## IPC
 

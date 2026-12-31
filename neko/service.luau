@@ -28,6 +28,7 @@ local failures = 0 -- of the room to answer, in a row
 local countedAt = 0 -- when the numbers of `current` were read
 local nextAt = 0
 local nextUpdateAt = 0
+local opensNext = false -- the page, once the room that was started answers
 
 local function publish()
   noctalia.state.set(keys.ROOM, current)
@@ -44,9 +45,24 @@ local function program(): string?
   return if noctalia.fileExists(path) then path else nil
 end
 
+local function notifiesOf(what: "people" | "work"): boolean
+  local wanted = noctalia.getConfig("notifications") or "all"
+
+  return not isPanelOpen and (wanted == "all" or wanted == what)
+end
+
+-- On this computer the page needs no tailnet.
+local function open()
+  local url = current.urls[#current.urls]
+
+  if url then
+    noctalia.runAsync({ "xdg-open", url })
+  end
+end
+
 local function greet(found: room.Room)
   -- Without numbers from before, everybody would look new.
-  if current.people == nil or isPanelOpen or noctalia.getConfig("notifications") == false then
+  if current.people == nil or not notifiesOf("people") then
     return
   end
 
@@ -65,6 +81,11 @@ local function replace(found: room.Room)
   found.update = if found.state == "on" and found.image == current.image then current.update else nil
   current = found
   publish()
+
+  if opensNext and current.work == nil and current.state == "on" then
+    opensNext = false
+    open()
+  end
 end
 
 local function off(isLost: boolean)
@@ -126,6 +147,11 @@ end
 local function askUpdate()
   local path = program()
 
+  if noctalia.getConfig("check_updates") == false then
+    current.update = nil
+    return
+  end
+
   if path and current.state == "on" and noctalia.nowMs() >= nextUpdateAt then
     nextUpdateAt = noctalia.nowMs() + UPDATE_MS
     noctalia.runAsync({ path, "status" }, function(result)
@@ -141,11 +167,12 @@ local function finish(work: room.Work, code: number)
   current.work, current.workImage = nil, nil
 
   if code ~= 0 then
+    opensNext = false
     current.problem = room.problem(current.lines)
     log.warn(`{work} ended with {code}`)
   end
 
-  if not isPanelOpen and noctalia.getConfig("notifications") ~= false and work ~= "down" then
+  if notifiesOf("work") and work ~= "down" then
     local words = noctalia.tr(if code == 0 then "finished.done" else "finished.failed")
     local notify = if code == 0 then noctalia.notify else noctalia.notifyError
     notify(noctalia.tr("title"), words)
@@ -164,6 +191,8 @@ local function run(work: room.Work, image: images.Image?, line: string)
 
   current.work, current.workImage = work, if image then image.id else nil
   current.workedAt, current.lines, current.problem = noctalia.nowMs(), {}, nil
+
+  opensNext = work == "up" and current.state ~= "on" and noctalia.getConfig("open_after_start") == true
 
   local name = if noctalia.commandExists("neko") then "neko" else '"$HOME/go/bin/neko"'
   local command = string.gsub(line, "%f[%w]neko%f[%W]", name)
@@ -224,14 +253,7 @@ local COMMANDS: { [string]: ((value: string?) -> ())? } = {
       run("update", image, `neko update && neko up --image {image.id}`)
     end
   end,
-  -- On this computer the page needs no tailnet.
-  open = function()
-    local url = current.urls[#current.urls]
-
-    if url then
-      noctalia.runAsync({ "xdg-open", url })
-    end
-  end,
+  open = open,
   logs = function()
     local isInPath = noctalia.commandExists("neko")
     noctalia.runInTerminal(if isInPath then "neko logs --follow" else '"$HOME/go/bin/neko" logs --follow')

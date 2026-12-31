@@ -8,16 +8,18 @@ local text = require("../ui/text.luau")
 
 local COLUMNS, MOST = 5, 10
 local LOW = 860 -- a screen that is not higher has room for one line
-local FACE, HEIGHT = 44, 84
+local FACE, HEIGHT, SPEED_HEIGHT = 44, 68, 16
 local COLORS = { "primary", "secondary", "tertiary" }
 
 local M = {}
 
 local function face(person: room.Person, color: string, width: number): UiNode
+  local hasSpeed = style.config().showsSpeed
+
   return ui.column({
     key = person.id,
     width = width,
-    height = style.text(HEIGHT),
+    height = style.text(if hasSpeed then HEIGHT + SPEED_HEIGHT else HEIGHT),
     gap = style.GAP.mark,
     align = "center",
   }, {
@@ -33,7 +35,12 @@ local function face(person: room.Person, color: string, width: number): UiNode
       tooltip = person.name,
     }, { label.value(room.initials(person.name), { fontWeight = "semibold" }) }),
     label.quiet(person.name, { key = "name", color = "on_surface", maxWidth = width - style.GAP.icon }),
-    label.quiet(text.speed(person.speed), { key = "speed", fontSize = style.TYPE.mini, maxWidth = width }),
+    label.quiet(text.speed(person.speed), {
+      key = "speed",
+      fontSize = style.TYPE.mini,
+      maxWidth = width,
+      visible = hasSpeed,
+    }),
   })
 end
 

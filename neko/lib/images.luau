@@ -20,6 +20,8 @@ local ALL: { Image } = {
   { id = "vlc", name = "VLC", glyph = "cone" },
 }
 
+local SHOWN = 8 -- in the panel, besides the page with all of them
+
 local M = { ALL = ALL, DEFAULT = "firefox" }
 
 -- By its name or by the short one that neko.conf also takes.
@@ -31,6 +33,31 @@ function M.find(id: string?): Image?
   end
 
   return nil
+end
+
+-- The ones to choose from first: those with these names, or the most used without any. `chosen` is always there.
+function M.first(names: { string }, chosen: string): { Image }
+  local found: { Image } = {}
+
+  for _, name in names do
+    local image = M.find(name)
+
+    if image and not table.find(found, image) then
+      table.insert(found, image)
+    end
+  end
+
+  if #found == 0 then
+    found = table.move(ALL, 1, SHOWN, 1, {} :: { Image })
+  end
+
+  local image = M.find(chosen)
+
+  if image and not table.find(found, image) then
+    found[math.min(#found + 1, math.max(#found, SHOWN))] = image
+  end
+
+  return found
 end
 
 return table.freeze(M)

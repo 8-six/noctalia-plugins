@@ -14,9 +14,66 @@
     "failed": "Não deu certo. O painel diz por quê."
   },
   "settings": {
+    "browsers": {
+      "label": "Navegadores que aparecem primeiro",
+      "description": "Nomes como `firefox`, `chrome`, `edge`, `kde` ou `vlc`, na sua ordem. Vazio mostra os mais usados."
+    },
+    "open_after_start": {
+      "label": "Entrar ao abrir",
+      "description": "Abre a página neste computador quando a sala que você iniciou fica pronta"
+    },
+    "confirm_close": {
+      "label": "Perguntar antes de fechar",
+      "description": "Quando o botão Fechar pede confirmação",
+      "people": "Com alguém assistindo",
+      "always": "Sempre",
+      "never": "Nunca"
+    },
+    "invite_message": {
+      "label": "Texto do convite",
+      "description": "{link} e {password} são trocados pelos valores. Tire {password} para enviar a senha de outro jeito. Vazio usa o texto do plugin."
+    },
     "notifications": {
       "label": "Notificações",
-      "description": "Quando alguém entra, e quando uma abertura ou atualização termina"
+      "description": "O que avisar com o painel fechado",
+      "all": "Tudo",
+      "people": "Quem entra",
+      "work": "Quando termina de abrir ou atualizar",
+      "none": "Nada"
+    },
+    "check_updates": {
+      "label": "Procurar navegador mais novo",
+      "description": "Consulta o registro ao abrir o painel, no máximo a cada meia hora"
+    },
+    "main_block": {
+      "label": "Bloco da sala",
+      "description": "Como a sala aberta se destaca no painel",
+      "filled": "Colorido",
+      "quiet": "Como os outros"
+    },
+    "show_people": {
+      "label": "Mostrar quem está assistindo",
+      "description": "Os nomes no painel. A barra tem uma opção própria."
+    },
+    "show_speed": {
+      "label": "Mostrar o tráfego de vídeo",
+      "description": "Abaixo de cada nome"
+    },
+    "glyph": {
+      "label": "Ícone",
+      "description": "Na barra"
+    },
+    "always_show": {
+      "label": "Mostrar sem sala aberta",
+      "description": "Desligado, só aparece com a sala aberta, abrindo ou com erro"
+    },
+    "show_browser": {
+      "label": "Mostrar o navegador",
+      "description": "O nome dele ao lado do ícone"
+    },
+    "show_count": {
+      "label": "Mostrar o número de pessoas",
+      "description": "Ao lado do ícone, quando há alguém assistindo"
     }
   },
   "state": {
@@ -54,7 +111,8 @@
     "confirm": {
       "one": "{count} pessoa ainda está assistindo",
       "other": "{count} pessoas ainda estão assistindo"
-    }
+    },
+    "confirm_empty": "Fechar a sala?"
   },
   "closed": {
     "title": "Nenhuma sala aberta",

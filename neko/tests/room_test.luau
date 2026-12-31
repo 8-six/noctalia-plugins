@@ -98,6 +98,13 @@ testing.check("the rule is a command", diagnosis.fix, "pkexec ufw allow in on ta
 
 testing.check("two words give two letters", room.initials("ana-lima"), "AL")
 testing.check("a number tells people apart", room.initials("guest-02"), "G02")
+testing.check(
+  "an invitation has the link and the password as they are",
+  room.invitation("{link} with {password}, {name}", "https://a.example.com", "50%1"),
+  "https://a.example.com with 50%1, {name}"
+)
+testing.check("no password, no invitation with one", room.invitation("{link} {password}", "a", nil), nil)
+testing.check("an invitation may leave the password out", room.invitation("See {link}", "a", nil), "See a")
 testing.check("one word gives its first two", room.initials("bia"), "BI")
 
 testing.finish()

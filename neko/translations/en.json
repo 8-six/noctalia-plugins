@@ -14,9 +14,66 @@
     "failed": "It did not work. The panel says why."
   },
   "settings": {
+    "browsers": {
+      "label": "Browsers to show first",
+      "description": "Names such as `firefox`, `chrome`, `edge`, `kde` or `vlc`, in your order. Empty shows the most used."
+    },
+    "open_after_start": {
+      "label": "Enter when it opens",
+      "description": "Open the page on this computer once a room you started is ready"
+    },
+    "confirm_close": {
+      "label": "Ask before closing",
+      "description": "When the Close button asks once more",
+      "people": "While somebody watches",
+      "always": "Always",
+      "never": "Never"
+    },
+    "invite_message": {
+      "label": "Invitation text",
+      "description": "{link} and {password} are replaced. Leave {password} out to send it some other way. Empty uses the text of the plugin."
+    },
     "notifications": {
       "label": "Notifications",
-      "description": "When somebody joins, and when a start or an update ends"
+      "description": "What to tell while the panel is closed",
+      "all": "Everything",
+      "people": "Who joins",
+      "work": "When a start or an update ends",
+      "none": "Nothing"
+    },
+    "check_updates": {
+      "label": "Look for a newer browser",
+      "description": "Ask the registry when the panel opens, at most every half an hour"
+    },
+    "main_block": {
+      "label": "Block of the room",
+      "description": "How the open room stands out in the panel",
+      "filled": "In color",
+      "quiet": "Like the others"
+    },
+    "show_people": {
+      "label": "Show who is watching",
+      "description": "The names in the panel. The bar has a setting of its own."
+    },
+    "show_speed": {
+      "label": "Show the video traffic",
+      "description": "Below each name"
+    },
+    "glyph": {
+      "label": "Icon",
+      "description": "In the bar"
+    },
+    "always_show": {
+      "label": "Show it while no room is open",
+      "description": "Off, it only comes while a room is open, starts or fails"
+    },
+    "show_browser": {
+      "label": "Show the browser",
+      "description": "Its name beside the icon"
+    },
+    "show_count": {
+      "label": "Show the number of people",
+      "description": "Beside the icon, while somebody watches"
     }
   },
   "state": {
@@ -54,7 +111,8 @@
     "confirm": {
       "one": "{count} person is still watching",
       "other": "{count} people are still watching"
-    }
+    },
+    "confirm_empty": "Close the room?"
   },
   "closed": {
     "title": "No room open",

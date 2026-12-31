@@ -17,7 +17,8 @@ local M = {}
 
 local function buttons(view: views.View, width: number): UiNode
   local handlers = view.handlers
-  local count = #(view.room.people or {})
+  local confirms = style.config().confirmsClose
+  local isAsking = confirms == "always" or confirms == "people" and #(view.room.people or {}) > 0
 
   if view.isConfirming then
     local half = (width - GAP) / 2
@@ -43,7 +44,7 @@ local function buttons(view: views.View, width: number): UiNode
       handlers.show("browsers")
     end),
     tile.button("stop", "power", noctalia.tr("stage.close"), each, false, function()
-      if count > 0 then
+      if isAsking then
         handlers.confirm(true)
       else
         handlers.send("down")
@@ -58,7 +59,12 @@ local function stage(view: views.View): UiNode
   local width = view.width - 2 * PADDING
   local words = width - MARK - style.SPACE.md
   local count = #(current.people or {})
-  local detail = if view.isConfirming then noctalia.trp("stage.confirm", count) else text.detail(current)
+  local look = style.stage()
+  local detail = text.detail(current)
+
+  if view.isConfirming then
+    detail = if count > 0 then noctalia.trp("stage.confirm", count) else noctalia.tr("stage.confirm_empty")
+  end
 
   return ui.column({
     key = "stage",
@@ -66,20 +72,21 @@ local function stage(view: views.View): UiNode
     padding = PADDING,
     gap = PADDING,
     radius = style.radius(style.RADIUS.xl),
-    fill = "primary",
+    fill = look.fill,
+    border = look.border,
     align = "start",
   }, {
     ui.row({ key = "browser", gap = style.SPACE.md, align = "center" }, {
-      tile.mark(if image then image.glyph else "world", "on_primary"),
+      tile.mark(if image then image.glyph else "world", look.mark),
       ui.column({ key = "words", width = words, gap = style.GAP.mark, align = "start" }, {
         label.value(text.image(current.image), {
           key = "name",
           fontSize = style.TYPE.header,
           fontWeight = "bold",
-          color = "on_primary",
+          color = look.ink,
           maxWidth = words,
         }),
-        label.quiet(detail, { key = "detail", color = "on_primary/0.8", maxWidth = words, maxLines = 2 }),
+        label.quiet(detail, { key = "detail", color = `{look.ink}/0.8`, maxWidth = words, maxLines = 2 }),
       }),
     }),
     buttons(view, width),
@@ -162,7 +169,7 @@ function M.draw(view: views.View): { UiNode }
   local current = view.room
   local children = { stage(view), invitation(view) }
 
-  if current.people then
+  if current.people and style.config().showsPeople then
     table.insert(children, people.draw(current.people, view.width, view.height))
   end
 

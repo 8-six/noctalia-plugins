@@ -51,8 +51,9 @@ function M.detail(current: room.Room): string
   return if #parts > 0 then table.concat(parts, " · ") else noctalia.tr("state.on")
 end
 
+-- Without the port, which does not fit on a screen with a scale.
 function M.host(url: string): string
-  return (string.gsub(url, "^https?://", ""))
+  return string.match(url, "^https?://([^:/]+)") or url
 end
 
 function M.clock(milliseconds: number): string

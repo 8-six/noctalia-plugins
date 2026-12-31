@@ -50,9 +50,10 @@ local function words(what: views.Copy, current: room.Room): string?
     return found.adminPassword
   end
 
-  return if link and found.userPassword
-    then noctalia.tr("invite.message", { link = link, password = found.userPassword })
-    else nil
+  local own = noctalia.getConfig("invite_message")
+  local template = if type(own) == "string" and own ~= "" then own else noctalia.tr("invite.message")
+
+  return if link then room.invitation(template, link, found.userPassword) else nil
 end
 
 local handlers: views.Handlers = {
@@ -158,7 +159,7 @@ function draw()
     height = screen.size(style.uiScale()).height,
     page = page,
     picked = picked or current.image,
-    isConfirming = isConfirming and #(current.people or {}) > 0,
+    isConfirming = isConfirming and (style.config().confirmsClose == "always" or #(current.people or {}) > 0),
     copied = copied,
     angle = angle,
     handlers = handlers,

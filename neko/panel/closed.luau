@@ -9,7 +9,6 @@ local text = require("../ui/text.luau")
 local tile = require("./tile.luau")
 local views = require("./view.luau")
 
-local LINES = 2 -- of browsers; the page has them all
 local MARK = 44
 
 local M = {}
@@ -33,18 +32,10 @@ local function words(view: views.View): UiNode
 end
 
 function M.draw(view: views.View): { UiNode }
-  -- The chosen one is in sight even when it is not among the first.
-  local count = LINES * browsers.COLUMNS
-
-  for i, image in images.ALL do
-    if image.id == view.picked and i > count then
-      count = #images.ALL
-    end
-  end
-
+  local first = images.first(style.config().browsers, view.picked)
   local children = {
     words(view),
-    browsers.grid(view.picked, count, view.width, view.handlers.pick),
+    browsers.grid(first, view.picked, view.width, view.handlers.pick),
     ui.button({
       key = "start",
       glyph = "player-play",
@@ -57,13 +48,13 @@ function M.draw(view: views.View): { UiNode }
     }),
   }
 
-  if count < #images.ALL then
+  if #first < #images.ALL then
     table.insert(
       children,
       3,
       ui.button({
         key = "more",
-        text = noctalia.trp("closed.more", #images.ALL - count),
+        text = noctalia.trp("closed.more", #images.ALL - #first),
         variant = "ghost",
         controlSize = "sm",
         contentAlign = "center",
@@ -82,7 +73,7 @@ end
 function M.page(view: views.View): { UiNode }
   local isOpen = view.room.state == "on"
   local children = {
-    browsers.grid(if isOpen then view.room.image else view.picked, #images.ALL, view.width, function(id)
+    browsers.grid(images.ALL, if isOpen then view.room.image else view.picked, view.width, function(id)
       if isOpen and id ~= view.room.image then
         view.handlers.send("up", id)
       end
