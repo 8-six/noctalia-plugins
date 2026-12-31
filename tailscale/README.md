@@ -2,7 +2,7 @@
 
 Your tailnet in the shell: connect and disconnect, pick an exit node, send files, and see how each device is reached.
 
-![The panel with and without an exit node, and the page of a device](docs/panel.webp)
+![The panel, the page of a device, and the settings with the accounts](docs/panel.webp)
 
 ## Plugin
 

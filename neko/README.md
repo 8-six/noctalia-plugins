@@ -3,7 +3,7 @@
 A browser to share, from your shell. It runs [Neko](https://neko.m1k1o.net) in a container, copies the invitation and
 shows who is watching.
 
-![The panel before, while and after opening a room](docs/panel.webp)
+![The panel before and after opening a room, and the tools behind the gear](docs/panel.webp)
 
 ## Plugin
 
