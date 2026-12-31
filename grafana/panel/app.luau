@@ -21,6 +21,7 @@ local lit = require("../shared/lit.luau")
 local looks = require("../lib/look.luau")
 local motion = require("../shared/motion.luau")
 local options = require("./options.luau")
+local palette = require("../ui/palette.luau")
 local resize = require("./resize.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
@@ -640,7 +641,7 @@ function M.new(source: context.Source, isExpanded: boolean, width: number): App
   local self = context.new(source, isExpanded, width)
   local actions = cardActions(self)
   local known = screens(self, actions)
-  local seconds = 0
+  local seconds, theme = 0, palette.stamp()
   watchService(self)
   lit.start(function()
     context.invalidate(self)
@@ -662,6 +663,12 @@ function M.new(source: context.Source, isExpanded: boolean, width: number): App
     second = function()
       seconds += 1
       second(self, seconds)
+
+      -- Nothing tells of a new theme, and the colors of the series are worked out from it.
+      if palette.stamp() ~= theme then
+        theme = palette.stamp()
+        context.invalidate(self)
+      end
     end,
     ipc = ipcCallback(self),
     key = function(chord)
