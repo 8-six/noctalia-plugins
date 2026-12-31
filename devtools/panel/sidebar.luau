@@ -12,6 +12,7 @@ local TOP: { Entry } = {
   { page = "capture", glyph = "broadcast" },
   { page = "browsers", glyph = "browser" },
   { page = "requests", glyph = "send" },
+  { page = "host", glyph = "world-search" },
   { page = "converter", glyph = "transform" },
 }
 local BOTTOM: { Entry } = {

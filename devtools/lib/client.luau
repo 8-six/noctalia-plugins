@@ -33,6 +33,8 @@ export type Op =
   | "send" -- the request in files.SENDING
   | "trim" -- the request in files.SENDING
   | "abort"
+  | "host" -- with its name or a link to it
+  | "resolve" -- asks other servers for the name of that host
   | "computer" -- looks at what it has open
   | "finish" -- "pid program"
   | "dismiss" -- the last problem

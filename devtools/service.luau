@@ -11,8 +11,10 @@ local computer = require("./service/computer.luau")
 local files = require("./lib/files.luau")
 local flow = require("./shared/flow.luau")
 local flows = require("./lib/flows.luau")
+local hosts = require("./lib/hosts.luau")
 local keys = require("./lib/keys.luau")
 local log = require("./lib/log.luau")
+local lookout = require("./service/lookout.luau")
 local plan = require("./lib/plan.luau")
 local profiles = require("./lib/profiles.luau")
 local rules = require("./lib/rules.luau")
@@ -504,6 +506,20 @@ local function change(value: string?, act: (id: string, way: string) -> ())
   end
 end
 
+local function lookAtHost(typed: string)
+  local name, port = hosts.target(typed)
+
+  if name == nil then
+    return
+  end
+
+  local runner = toolbox.runner(session, "python")
+  local host = hosts.new(name, port)
+  session.host = host
+  publishSoon()
+  lookout.look(runner, noctalia.getConfig("trusted_authorities") or "", host, publishSoon)
+end
+
 local function lookAtComputer()
   -- The page shows how to get it, which says more than a problem.
   if not sessions.has(session, "iproute2") then
@@ -639,6 +655,14 @@ local COMMANDS: { [client.Op]: (value: string?) -> () } = {
   trim = trim,
   abort = function()
     sender.abort()
+  end,
+  host = function(value)
+    lookAtHost(value or "")
+  end,
+  resolve = function()
+    if session.host then
+      lookout.compare(toolbox.runner(session, "python"), session.host)
+    end
   end,
   computer = lookAtComputer,
   finish = function(value)

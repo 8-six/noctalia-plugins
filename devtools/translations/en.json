@@ -15,7 +15,9 @@
     "converter": "Convert",
     "converter_detail": "decode, format and generate",
     "computer": "This computer",
-    "computer_detail": "ports, connections and network"
+    "computer_detail": "ports, connections and network",
+    "host": "Host",
+    "host_detail": "DNS, certificate, ports and path"
   },
   "header": {
     "clear": "Clear the list",
@@ -418,6 +420,11 @@
       "use": "Ports and connections of this computer",
       "without": "Without it, This computer shows nothing",
       "needed": "Seeing the ports needs iproute2"
+    },
+    "python": {
+      "use": "Host",
+      "without": "Without it, the Host page does not work",
+      "needed": "Looking at a host needs Python"
     }
   },
   "ways": {
@@ -502,6 +509,10 @@
     "finish": {
       "title": "The program was not ended",
       "advice": "It is closed already, or belongs to another user."
+    },
+    "host": {
+      "title": "The host was not looked at",
+      "advice": "Check Python in Tools, and try again."
     }
   },
   "time": {
@@ -646,5 +657,44 @@
     "copy": "Copy address",
     "end": "End",
     "sure": "Really end it?"
+  },
+  "host": {
+    "look": "Look",
+    "looking": "Looking…",
+    "waiting": "waiting…",
+    "nothing": "nothing found",
+    "empty": "Type a host or paste a link",
+    "empty_detail": "Does it answer? Which way leads there? Whose is it? Is the certificate good? It takes about 15 seconds, and shows up bit by bit.",
+    "answers": "Answers",
+    "unknown": "Not found",
+    "loss": "{time} · {loss}% lost",
+    "by_icmp": "ping",
+    "by_tcp": "time to connect, since ping does not get through",
+    "path": "Path",
+    "hops": {
+      "one": "{count} hop",
+      "other": "{count} hops"
+    },
+    "silent": "no answer",
+    "hidden": "From here on nobody answers. That is common, and does not mean that it failed.",
+    "ports": "Ports",
+    "open": {
+      "one": "{count} open",
+      "other": "{count} open"
+    },
+    "compare": "Compare servers",
+    "compare_detail": "Asks 1.1.1.1, 8.8.8.8 and 9.9.9.9 too",
+    "certificate": {
+      "title": "Certificate",
+      "name": "For",
+      "issuer": "From",
+      "version": "Version",
+      "over": "expired"
+    },
+    "owner": {
+      "title": "Owner of the network",
+      "name": "Name",
+      "network": "Network"
+    }
   }
 }

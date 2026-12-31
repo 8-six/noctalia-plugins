@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """fake SCENARIO: puts the pretended computer into a state. `fake serve` is the site that the HTTP client asks.
 
-Under the names mitmweb, chromium, firefox, podman, curl-impersonate, certutil, ss and ip it stands in for those programs. The
+Under the names mitmweb, chromium, firefox, podman, curl-impersonate, certutil, ss, ip and python3 it stands in for those programs. The
 addon of the plugin is not run: this file speaks its protocol, and only its search is the real one. So is curl.
 """
 
@@ -28,7 +28,7 @@ PRIVATE = DATA / "private"
 STATE = pathlib.Path("/run/fake/devtools.json")
 PORT = 8000
 SCENARIOS = {
-    "shop": ["mitmweb", "chromium", "firefox", "podman", "curl_chrome146", "curl_firefox147", "curl-impersonate", "ss", "ip"],
+    "shop": ["mitmweb", "chromium", "firefox", "podman", "curl_chrome146", "curl_firefox147", "curl-impersonate", "ss", "ip", "python3"],
     "clean": ["mitmweb", "chromium", "firefox", "certutil"],
     "missing": ["podman"],
     "nothing": [],
@@ -137,7 +137,10 @@ def prepare(scenario):
         for name in names:
             (BIN / name).unlink(missing_ok=True)
     for name in SCENARIOS[scenario]:
-        shutil.copy(BIN / "fake", BIN / name)
+        # One of them is called like what runs this file.
+        content = (BIN / "fake").read_text().replace("/usr/bin/env python3", "/usr/bin/python3", 1)
+        (BIN / name).write_text(content)
+        (BIN / name).chmod(0o755)
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps({"images": [], "listeners": listen() if scenario == "shop" else {}}))
     if scenario == "shop":
@@ -330,6 +333,45 @@ def ip(arguments):
     print(json.dumps(addresses if "addr" in arguments else [{"dev": "enp5s0", "gateway": "192.0.2.1"}]))
 
 
+def python(arguments):
+    """bridge/host.py asks this for names that do not exist. Anything else runs for real."""
+    if "/plugins/devtools/bridge/host.py" not in arguments:
+        os.execv("/usr/bin/python3", ["python3", *arguments])
+    if "--compare" in arguments:
+        found = {"203.0.113.53": "198.51.100.20", "1.1.1.1": "198.51.100.20", "8.8.8.8": "198.51.100.77"}
+        print(json.dumps({"compared": [{"server": name, "addresses": [own]} for name, own in found.items()]}))
+        return
+    if "nada.example.com" in arguments:
+        print(json.dumps({"problem": "Name or service not known"}))
+        return
+    names = [("A", "198.51.100.20"), ("AAAA", "2001:db8::20"), ("CNAME", "loja.cdn.example.net"), ("MX", "mail.example.com")]
+    hops = [("192.0.2.1", 1.2), ("203.0.113.1", 8.4), ("", None), ("198.51.100.9", 19.1), ("198.51.100.20", 24.3)]
+    messages = [
+        {"address": "198.51.100.20"},
+        {"dns": {"records": [{"kind": kind, "value": value} for kind, value in names], "server": "203.0.113.53", "ms": 12}},
+        {"ports": [{"number": port, "isOpen": port in (80, 443), "ms": 24} for port in (22, 80, 443, 8080, 8443)]},
+        {
+            "certificate": {
+                "name": "*.example.com",
+                "names": ["*.example.com"],
+                "issuer": "Example CA",
+                "ends": int(time.time()) + 41 * 86400 + 3600,
+                "version": "TLSv1.3",
+                "protocol": "h2",
+                "problem": "",
+            }
+        },
+        {"path": {"hops": [{"number": i, "address": a, "ms": ms} for i, (a, ms) in enumerate(hops, 1)], "isWhole": True}},
+        {"owner": {"network": "AS64500", "name": "Example CDN", "range": "198.51.100.0/24", "country": "BR"}},
+    ]
+    for message in messages:
+        print(json.dumps(message), flush=True)
+        time.sleep(0.05)
+    for number in range(30):
+        print(json.dumps({"ping": {"by": "icmp", "ms": 24 + number * 7 % 11, "lost": number == 9}}), flush=True)
+        time.sleep(0.05)
+
+
 class Site(http.server.BaseHTTPRequestHandler):
     lock = threading.Lock()
     asked = 0
@@ -369,7 +411,7 @@ class Site(http.server.BaseHTTPRequestHandler):
 
 def main():
     name, arguments = pathlib.Path(sys.argv[0]).name, sys.argv[1:]
-    programs = {"mitmweb": mitmweb, "podman": podman, "curl-impersonate": impersonate, "certutil": lambda _: None, "ss": ss, "ip": ip}
+    programs = {"mitmweb": mitmweb, "podman": podman, "curl-impersonate": impersonate, "certutil": lambda _: None, "ss": ss, "ip": ip, "python3": python}
     if name in ("chromium", "firefox"):
         browser(arguments)
     elif name != "fake":

@@ -68,6 +68,14 @@ local TOOLS: { Tool } = {
     isOptional = true,
   },
   {
+    id = "python",
+    command = "python3",
+    image = "docker.io/library/python:3-alpine",
+    binaries = { "python3" },
+    packages = { apt = "python3", dnf = "python3", pacman = "python" },
+    isOptional = true,
+  },
+  {
     id = "iproute2",
     command = "ss",
     binaries = { "ss" },

@@ -12,6 +12,7 @@ local detail = require("./panel/detail.luau")
 local files = require("./lib/files.luau")
 local form = require("./panel/form.luau")
 local header = require("./shared/header.luau")
+local host = require("./panel/host.luau")
 local http = require("./panel/client.luau")
 local keys = require("./lib/keys.luau")
 local lit = require("./shared/lit.luau")
@@ -37,7 +38,8 @@ local WIDTH = 960 - 2 * tokens.PANEL_PADDING -- of the manifest
 local NOTICE = 84
 
 -- Without this tool, the page has nothing to show.
-local NEEDED: { [views.Page]: string? } = { capture = "mitmproxy", requests = "curl", computer = "iproute2" }
+local NEEDED: { [views.Page]: string? } =
+  { capture = "mitmproxy", requests = "curl", host = "python", computer = "iproute2" }
 -- What the service has to look at when a page is shown.
 local LOOKS: { [views.Page]: client.Op? } = { tools = "look", computer = "computer" }
 
@@ -212,6 +214,7 @@ local actions: http.Actions = {
 -- The pages that need nothing but the view.
 local PLAIN: { [views.Page]: ((view: views.View) -> UiNode)? } = {
   converter = converter.draw,
+  host = host.draw,
   computer = computer.draw,
   tools = toolsPage.draw,
 }
@@ -365,6 +368,7 @@ local PAGES: { [string]: views.Page? } = {
   capture = "capture",
   browsers = "browsers",
   requests = "requests",
+  host = "host",
   converter = "converter",
   computer = "computer",
   tools = "tools",

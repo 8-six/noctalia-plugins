@@ -20,6 +20,7 @@ See what a browser asks for, from your shell. It opens clean browsers whose traf
 | --- | --- | --- | --- | --- |
 | [mitmproxy](https://mitmproxy.org) 12 | Capturing | yes | yes | yes, about 100 MB |
 | [curl-impersonate](https://github.com/lexiforest/curl-impersonate) | Sending as a browser | yes | yes | yes |
+| `python3` | Looking at a host | yes | yes | no |
 | `ss` and `ip`, of iproute2 | Seeing the ports of this computer | yes | no | no |
 | `certutil`, of NSS | Capturing Firefox and its relatives | yes | yes | no |
 | [Camoufox](https://github.com/daijro/camoufox) | A Firefox against fingerprinting | yes | no | yes, some hundreds of megabytes |
@@ -32,8 +33,8 @@ the plugin, and has a button that removes it.
 ## Usage
 
 Add `status` in **Settings → Bar**. The icon has the color of the theme while something is captured or open. A click opens
-the panel, as does the command, which also takes the name of a page: `capture`, `browsers`, `requests`, `converter`,
-`computer` or `tools`.
+the panel, as does the command, which also takes the name of a page: `capture`, `browsers`, `requests`, `host`,
+`converter`, `computer` or `tools`.
 
 ```sh
 noctalia msg panel-toggle 8-six/devtools:panel browsers
@@ -59,6 +60,8 @@ noctalia msg panel-toggle 8-six/devtools:panel browsers
   cookies of a profile. It can go out up to 200 times to measure how long the answers take and when the limit comes. The
   clipboard or a file brings in a curl command, a HAR file, or an OpenAPI document in JSON. The funnel finds which headers
   and cookies a `GET`, `HEAD` or `OPTIONS` needs, by sending it without each of them, one request after the other.
+- **Host** looks at a name, an address or a link: whether it answers and how fast, the way there, a few usual ports, its
+  names in the DNS, its certificate, and whose network it is. A button asks other DNS servers for the same name.
 - **Convert** recognizes what you paste and decodes it: Base64, a JWT, an encoded address, a time, a schedule of cron, a
   network, a color, a curl command. The steps can be changed and kept, `.items[].sku` picks from JSON, and the result shows
   as a QR code too. It needs no program, and nothing that you paste leaves the panel. Only the first 30 000 letters count.
@@ -74,6 +77,8 @@ What it cannot do:
 - It lists the last 400 requests. **Where it comes from** looks into the last 2000, at the first 5 MB of each answer.
 - The JA4 of a request is what the browser or the script sent to mitmproxy, not what the site saw.
 - What a request needs is a guess: an answer counts as good when its status, its type and about its size stay the same.
+- Not every router on the way to a host answers. Where ping does not get through, **Host** measures how long it takes to
+  connect.
 - The ports of other users, such as those of the system, show without a program. **On the network** says what a program
   listens to. A firewall can still be in the way.
 - A rule applies to new requests only. With mitmproxy in a container, the file of a rule is copied when the rules change
@@ -93,6 +98,8 @@ The plugin reaches the network for these:
 | --- | --- |
 | The panel is open | The address service of the settings, at most every ten minutes |
 | You download a tool | `downloads.mitmproxy.org`, or the releases on GitHub |
+| You look at a host | The host, its DNS servers, and Team Cymru, which hears the address to tell whose network it is |
+| You compare DNS servers | `1.1.1.1`, `8.8.8.8` and `9.9.9.9` hear the name |
 | You use a tool in a container | Docker Hub. `certutil` also gets a package of Alpine each time. |
 
 ## Files

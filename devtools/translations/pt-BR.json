@@ -15,7 +15,9 @@
     "converter": "Converter",
     "converter_detail": "decodificar, formatar e gerar",
     "computer": "Este computador",
-    "computer_detail": "portas, conexões e rede"
+    "computer_detail": "portas, conexões e rede",
+    "host": "Host",
+    "host_detail": "DNS, certificado, portas e caminho"
   },
   "header": {
     "clear": "Limpar a lista",
@@ -418,6 +420,11 @@
       "use": "Portas e conexões deste computador",
       "without": "Sem ele, Este computador não mostra nada",
       "needed": "Ver as portas precisa do iproute2"
+    },
+    "python": {
+      "use": "Host",
+      "without": "Sem ele, a página Host não funciona",
+      "needed": "Olhar um host precisa do Python"
     }
   },
   "ways": {
@@ -502,6 +509,10 @@
     "finish": {
       "title": "O programa não foi encerrado",
       "advice": "Ele já fechou, ou é de outro usuário."
+    },
+    "host": {
+      "title": "O host não foi examinado",
+      "advice": "Confira o Python em Ferramentas, e tente de novo."
     }
   },
   "time": {
@@ -646,5 +657,44 @@
     "copy": "Copiar endereço",
     "end": "Encerrar",
     "sure": "Encerrar mesmo?"
+  },
+  "host": {
+    "look": "Ver",
+    "looking": "Olhando…",
+    "waiting": "esperando…",
+    "nothing": "nada encontrado",
+    "empty": "Escreva um host ou cole um link",
+    "empty_detail": "Responde? Por onde se chega? De quem é? O certificado vale? Leva uns 15 segundos, e aparece aos poucos.",
+    "answers": "Responde",
+    "unknown": "Não encontrado",
+    "loss": "{time} · {loss}% de perda",
+    "by_icmp": "ping",
+    "by_tcp": "tempo para conectar, porque o ping não passa",
+    "path": "Caminho",
+    "hops": {
+      "one": "{count} salto",
+      "other": "{count} saltos"
+    },
+    "silent": "sem resposta",
+    "hidden": "Daqui em diante ninguém responde. É comum, e não quer dizer que falhou.",
+    "ports": "Portas",
+    "open": {
+      "one": "{count} aberta",
+      "other": "{count} abertas"
+    },
+    "compare": "Comparar servidores",
+    "compare_detail": "Pergunta também ao 1.1.1.1, ao 8.8.8.8 e ao 9.9.9.9",
+    "certificate": {
+      "title": "Certificado",
+      "name": "Para",
+      "issuer": "De",
+      "version": "Versão",
+      "over": "vencido"
+    },
+    "owner": {
+      "title": "Dono da rede",
+      "name": "Nome",
+      "network": "Rede"
+    }
   }
 }

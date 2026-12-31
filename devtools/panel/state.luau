@@ -49,6 +49,7 @@ function M.new(): views.State
     revision = 0,
     path = "",
     converter = converter.new(),
+    host = "",
     isEnding = false,
   }
 end

@@ -2,6 +2,7 @@
 -- What the service publishes for the others to draw. It has no secret: a proxy shows without its password.
 
 local computers = require("./computer.luau")
+local hosts = require("./hosts.luau")
 
 export type Way = "path" | "system" | "container" | "download"
 export type Tool = {
@@ -30,6 +31,7 @@ export type Cause =
   | "send"
   | "computer"
   | "finish"
+  | "host"
   | "unknown"
 export type Problem = { cause: Cause, line: string, tool: string? }
 export type ProfileState = "open" | "asking" | "interrupted" | "closed"
@@ -86,6 +88,7 @@ export type Session = {
   sending: Sending,
   address: string?, -- of this computer, seen from outside
   computer: computers.Computer?,
+  host: hosts.Host?,
 }
 
 local M = {}
