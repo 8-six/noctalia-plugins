@@ -21,6 +21,7 @@ local HEIGHT, RADIUS = 32, 6
 local PADDING = 6 -- the fill under the pointer reaches past the text
 local FAINT = 0.6
 local VALUE = 128 -- the most a value takes
+local MARK = 16 -- the widest
 
 local M = { HEIGHT = HEIGHT }
 
@@ -40,7 +41,8 @@ end
 
 -- `width` is of the text: the row is wider by its padding, and starts further left.
 function M.draw(row: Row, width: number): UiNode
-  local room = width - style.CONTROL.sm - style.text(VALUE)
+  local value = if row.value == "" then 0 else style.text(VALUE)
+  local room = width - MARK - 3 * style.GAP.block - value
 
   return lit.on(
     row.id,
