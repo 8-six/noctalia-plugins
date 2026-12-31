@@ -123,6 +123,35 @@ local function saved(view: views.View): UiNode
   return style.card("saved", children)
 end
 
+-- The browsers that were downloaded. An open room has its own in use, and another one downloads again when it is started.
+local function downloaded(view: views.View): UiNode
+  local width = style.inside(view.width)
+  local record = view.room.record
+  local children: { UiNode } = {
+    label.value(noctalia.tr("images.title"), { key = "title", fontWeight = "semibold" }),
+  }
+
+  for _, image in view.room.images do
+    local isInUse = record ~= nil and record.image == image.browser and record.usesNvidia == image.usesNvidia
+    local name = if image.browser then text.image(image.browser) else noctalia.tr("images.old")
+    table.insert(
+      children,
+      ui.row({ key = image.id .. name, width = width, gap = style.GAP.icon, align = "center" }, {
+        label.value(if image.usesNvidia then `{name} · NVIDIA` else name, { key = "name", maxWidth = width / 2 }),
+        ui.spacer({ key = "room", flexGrow = 1 }),
+        label.quiet(image.size, { key = "size" }),
+        if isInUse
+          then label.quiet(noctalia.tr("saved.in_use"), { key = "use" })
+          else small("remove", noctalia.tr("images.remove"), "outline", function()
+            view.handlers.send("remove", image.id)
+          end),
+      })
+    )
+  end
+
+  return style.card("images", children)
+end
+
 local function action(key: string, glyph: string, width: number, onClick: () -> ()): UiNode
   local padding = style.GAP.icon
   local words = width - GLYPH - style.GAP.block
@@ -190,6 +219,10 @@ function M.draw(view: views.View): { UiNode }
 
   if #view.room.saved > 0 then
     table.insert(children, saved(view))
+  end
+
+  if #view.room.images > 0 then
+    table.insert(children, downloaded(view))
   end
 
   return children

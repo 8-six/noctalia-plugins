@@ -106,7 +106,7 @@ local function checkPorts(own: options.Options): room.Check
   }
 end
 
-function M.check(isOpen: boolean): ({ room.Check }, { string })
+function M.check(isOpen: boolean): ({ room.Check }, { string }, { room.Local })
   local own = options.read(noctalia.getConfig)
   local found = engine.find(own.engine)
   local checks = { checkEngine(found) }
@@ -136,7 +136,13 @@ function M.check(isOpen: boolean): ({ room.Check }, { string })
     table.insert(checks, checkPorts(own))
   end
 
-  return checks, if isReady then engine.volumes(found.name :: plan.EngineName) else {}
+  if not isReady then
+    return checks, {}, {}
+  end
+
+  local name = found.name :: plan.EngineName
+
+  return checks, engine.volumes(name), engine.images(name)
 end
 
 return table.freeze(M)

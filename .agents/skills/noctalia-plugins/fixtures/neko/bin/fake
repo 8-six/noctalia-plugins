@@ -22,6 +22,12 @@ CROWD = [f"visita-{number:02}-x{number}" for number in range(1, 15)]
 TOOLS = ["podman", "docker", "tailscale", "pkexec"]
 LAYERS = [f"{number * 7919:012x}" for number in range(3, 15)]
 
+DOWNLOADS = [
+    "1f2e3d4c5b6a ghcr.io/m1k1o/neko/firefox:3 1.45 GB",
+    "2a3b4c5d6e7f ghcr.io/m1k1o/neko/nvidia-google-chrome:3 2.31 GB",
+    "3c4d5e6f7a8b <none>:<none> 1.44 GB",
+]
+
 SCENARIOS = {
     "closed": {"open": False},
     "saved": {"open": False, "volumes": ["neko-firefox", "neko-google-chrome"]},
@@ -73,6 +79,7 @@ def change(name: str) -> None:
         "docker": "ready",
         "answers": True,
         "volumes": [],
+        "downloads": DOWNLOADS,
         "served": {},
         **SCENARIOS[name],
     }
@@ -114,6 +121,12 @@ def write_room(state: dict) -> None:
 
 
 class Room(http.server.BaseHTTPRequestHandler):
+    def do_POST(self) -> None:
+        self.rfile.read(int(self.headers["Content-Length"]))
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b'{"id": "host", "token": "made-up-token"}')
+
     def do_GET(self) -> None:
         state = load()
         now = time.time() - state["since"]
@@ -162,6 +175,10 @@ def container(tool: str, words: list[str]) -> str | int:
             return "true" if tool == "podman" else "29.1.3"
         case ["ps", *_]:
             return "running" if state["open"] else state.get("container", "")
+        case ["images", *_]:
+            return "\n".join(state["downloads"]) if state["images"] else 0
+        case ["rmi", id]:
+            save({**state, "downloads": [line for line in state["downloads"] if not line.startswith(id)]})
         case ["image", *_]:
             return "1 []" if state["images"] else 1
         case ["pull", *_]:

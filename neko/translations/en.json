@@ -11,7 +11,8 @@
   },
   "finished": {
     "done": "The room is open",
-    "failed": "It did not work. The panel says why."
+    "failed": "It did not work. The panel says why.",
+    "empty": "Nobody was in the room, so it closed"
   },
   "settings": {
     "browser": {
@@ -116,19 +117,9 @@
       "label": "Look for a newer browser",
       "description": "Ask the registry when the panel opens, at most every half an hour"
     },
-    "main_block": {
-      "label": "Block of the room",
-      "description": "How the open room stands out in the panel",
-      "filled": "In color",
-      "quiet": "Like the others"
-    },
     "show_people": {
       "label": "Show who is watching",
       "description": "The names in the panel. The bar has a setting of its own."
-    },
-    "show_speed": {
-      "label": "Show the video traffic",
-      "description": "Below each name"
     },
     "glyph": {
       "label": "Icon",
@@ -145,6 +136,10 @@
     "show_count": {
       "label": "Show the number of people",
       "description": "Beside the icon, while somebody watches"
+    },
+    "close_after": {
+      "label": "Close an empty room after",
+      "description": "Minutes without anybody in it. 0 keeps it open."
     }
   },
   "state": {
@@ -161,7 +156,8 @@
     "update_image": "Updating {browser}",
     "fix": "Asking for the permission",
     "forget": "Forgetting the logins",
-    "forget_image": "Forgetting the logins of {browser}"
+    "forget_image": "Forgetting the logins of {browser}",
+    "remove": "Removing the image"
   },
   "step": {
     "checking": "checking this computer",
@@ -190,7 +186,8 @@
       "one": "{count} person is still watching",
       "other": "{count} people are still watching"
     },
-    "confirm_empty": "Close the room?"
+    "confirm_empty": "Close the room?",
+    "closes": "closes in {time} if nobody comes"
   },
   "closed": {
     "title": "No room open",
@@ -358,5 +355,18 @@
     "tailscale_access": "Your user may not change what Tailscale serves.",
     "tailscale_failed": "Tailscale did not accept the address.",
     "tailscale_kept": "The room is closed, but Tailscale kept its address. Opening or closing a room tries again."
+  },
+  "host": "Host",
+  "images": {
+    "title": "Downloaded browsers",
+    "old": "Older version",
+    "remove": "Remove"
+  },
+  "launcher": {
+    "open": "Open a room with {browser}",
+    "change": "Change the room to {browser}",
+    "enter": "Enter the room",
+    "invite": "Copy the invitation",
+    "close": "Close the room"
   }
 }

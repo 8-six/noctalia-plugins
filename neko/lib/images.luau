@@ -99,6 +99,10 @@ local SHOWN = 8 -- in the panel, besides the page with all of them
 
 local M = { ALL = ALL, DEFAULT = "firefox", REGISTRY = REGISTRY, TAG = TAG }
 
+local function literal(words: string): string
+  return (string.gsub(words, "%p", "%%%0"))
+end
+
 -- By its name or by the short one that the settings also take.
 function M.find(id: string?): Image?
   for _, image in ALL do
@@ -126,6 +130,19 @@ end
 
 function M.reference(image: Image, usesNvidia: boolean): string
   return `{REGISTRY}/{M.repository(image, usesNvidia)}:{TAG}`
+end
+
+-- The image that a name stands for, and whether it is the one for NVIDIA. nil for other names and versions.
+function M.ofReference(reference: string): (Image?, boolean)
+  local name = string.match(reference, `^{literal(`{REGISTRY}/{FOLDER}/`)}([%w%-]+):{TAG}$`)
+
+  if name == nil then
+    return nil, false
+  end
+
+  local plain = string.match(name, "^nvidia%-(.+)$")
+
+  return M.find(plain or name), plain ~= nil
 end
 
 function M.profile(image: Image, usesNvidia: boolean): string?

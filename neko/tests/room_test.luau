@@ -72,4 +72,11 @@ testing.check("no password, no invitation with one", room.invitation("{link} {pa
 testing.check("an invitation may leave the password out", room.invitation("See {link}", "a", nil), "See a")
 testing.check("one word gives its first two", room.initials("bia"), "BI")
 
+local empty = room.empty("on")
+testing.check("without numbers nothing closes", room.closesAt(empty, 1000, 60), nil)
+empty.people = {}
+testing.check("an empty room closes after its minutes", room.closesAt(empty, 1000, 2), 121000)
+testing.check("zero keeps it open", room.closesAt(empty, 1000, 0), nil)
+testing.check("with people it stays", room.closesAt(found, 1000, 60), nil)
+
 testing.finish()

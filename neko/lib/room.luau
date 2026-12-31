@@ -7,7 +7,7 @@ local tailnet = require("./tailnet.luau")
 
 export type State = "starting" | "missing" | "off" | "on"
 export type Update = "available" | "downloaded"
-export type Work = "up" | "down" | "update" | "fix" | "forget"
+export type Work = "up" | "down" | "update" | "fix" | "forget" | "remove"
 export type Step =
   "checking"
   | "permission" -- the dialog of polkit is open
@@ -50,6 +50,9 @@ export type Check = {
   fix: Fix?,
 }
 
+-- An image on this computer. `browser` is nil for one that a newer version took the name of.
+export type Local = { id: string, browser: string?, usesNvidia: boolean, size: string }
+
 -- Kept on the disk while the room is open, so that a new shell knows it.
 export type Record = {
   engine: plan.EngineName,
@@ -84,10 +87,13 @@ export type Room = {
   checks: { Check }?,
   isChecking: boolean,
   saved: { string }, -- the browsers with saved logins
+  images: { Local },
+  closesAt: number?, -- in milliseconds, while nobody is there
 }
 
 local CONNECTED = 5 -- of neko_webrtc_connection_state
 local MAX_LINES = 80
+local MINUTE_MS = 60000
 
 local M = {}
 
@@ -111,6 +117,8 @@ function M.empty(state: State, image: string?): Room
     checks = nil,
     isChecking = false,
     saved = {},
+    images = {},
+    closesAt = nil,
   }
 end
 
@@ -181,6 +189,14 @@ function M.measure(room: Room, earlier: Room, seconds: number)
       person.speed = math.max(0, person.sent - before.sent) / seconds
     end
   end
+end
+
+-- When the room closes by itself. nil while somebody is there, or when nobody knows. `emptySince` is of the first time
+-- that nobody was.
+function M.closesAt(room: Room, emptySince: number, minutes: number): number?
+  local people = room.people
+
+  return if people and #people == 0 and minutes > 0 then emptySince + minutes * MINUTE_MS else nil
 end
 
 -- The names that were not there before. Somebody who connects again is not new.

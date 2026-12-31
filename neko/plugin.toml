@@ -1,15 +1,15 @@
-# The service runs the browser in Podman or Docker and asks it who is there; the widget and the panel draw what it
-# publishes. One of the two engines is needed. pkexec, tailscale and nvidia-smi are used when they are there.
+# The service runs the browser in Podman or Docker and asks it who is there; the widget, the panel and the launcher
+# draw what it publishes. One of the two engines is needed. pkexec, tailscale and nvidia-smi are used when they are there.
 id = "8-six/neko"
 name = "Neko"
-version = "0.2.0"
+version = "0.3.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
 icon = "cat"
 description = "A browser to share, from your shell: start it, send the invitation and see who is watching."
-tags = ["bar", "network", "panel", "service", "utility"]
-dependencies = ["podman", "sh", "xdg-open"]
+tags = ["bar", "launcher", "network", "panel", "service", "utility"]
+dependencies = ["podman", "sh", "xdg-mime", "xdg-open"]
 
 [[setting]]
 key = "browser"
@@ -110,6 +110,15 @@ options = [
 ]
 
 [[setting]]
+key = "close_after"
+type = "int"
+label_key = "settings.close_after.label"
+description_key = "settings.close_after.description"
+default = 60
+min = 0
+max = 1440
+
+[[setting]]
 key = "notifications"
 type = "select"
 label_key = "settings.notifications.label"
@@ -130,30 +139,11 @@ description_key = "settings.check_updates.description"
 default = true
 
 [[setting]]
-key = "main_block"
-type = "select"
-label_key = "settings.main_block.label"
-description_key = "settings.main_block.description"
-default = "filled"
-options = [
-  { value = "filled", label_key = "settings.main_block.filled" },
-  { value = "quiet", label_key = "settings.main_block.quiet" },
-]
-
-[[setting]]
 key = "show_people"
 type = "bool"
 label_key = "settings.show_people.label"
 description_key = "settings.show_people.description"
 default = true
-
-[[setting]]
-key = "show_speed"
-type = "bool"
-label_key = "settings.show_speed.label"
-description_key = "settings.show_speed.description"
-default = true
-visible_when = { key = "show_people", values = ["true"] }
 
 [[setting]]
 key = "engine"
@@ -265,3 +255,10 @@ placement = "attached"
 position = "auto"
 open_near_click = true
 capture_keys = ["alt+Left"]
+
+[[launcher_provider]]
+id = "launcher"
+entry = "launcher.luau"
+prefix = "neko"
+glyph = "cat"
+include_in_global_search = false

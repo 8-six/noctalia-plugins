@@ -70,9 +70,8 @@ function M.button(
   isStrong: boolean,
   onClick: () -> ()
 ): UiNode
-  local stage = style.stage()
-  local fill = if isStrong then stage.button else stage.ink
-  local ink = if isStrong then stage.buttonInk else stage.ink
+  local fill = style.STAGE.ink
+  local ink = if isStrong then style.STAGE.fill else style.STAGE.ink
   local node = ui.row({
     key = key,
     width = width,

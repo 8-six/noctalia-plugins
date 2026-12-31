@@ -3,8 +3,8 @@
 
 local client = require("./lib/client.luau")
 local closed = require("./panel/closed.luau")
-local files = require("./lib/files.luau")
 local header = require("./shared/header.luau")
+local invitation = require("./lib/invitation.luau")
 local keys = require("./lib/keys.luau")
 local label = require("./shared/label.luau")
 local lit = require("./shared/lit.luau")
@@ -28,30 +28,10 @@ local page: views.Page? = nil
 local picked: string? = nil
 local isConfirming = false
 local forgetting: string? = nil
-local copied: views.Copy? = nil
+local copied: invitation.Copy? = nil
 local angle = 0
 
 local draw: () -> ()
-
--- The passwords stay in the folder of the plugin: only a click reads them, and only the clipboard gets them.
-local function words(what: views.Copy, current: room.Room): string?
-  local link = if current.record then current.record.shared else nil
-
-  if what == "link" then
-    return link
-  end
-
-  local found = files.passwords()
-
-  if what == "admin" then
-    return if found then found.admin else nil
-  end
-
-  local own = noctalia.getConfig("invite_message")
-  local template = if type(own) == "string" and own ~= "" then own else noctalia.tr("invite.message")
-
-  return if link then room.invitation(template, link, if found then found.guest else nil) else nil
-end
 
 local handlers: views.Handlers = {
   send = client.send,
@@ -74,8 +54,7 @@ local handlers: views.Handlers = {
   end,
   copy = function(what)
     local current = client.room()
-    local content = if current then words(what, current) else nil
-    copied = if content and noctalia.copyToClipboard(content, "text/plain;charset=utf-8") then what else nil
+    copied = if current and invitation.copy(what, current) then what else nil
     draw()
   end,
   askForget = function(image)

@@ -8,18 +8,16 @@ local text = require("../ui/text.luau")
 
 local COLUMNS, MOST = 5, 10
 local LOW = 860 -- a screen that is not higher has room for one line
-local FACE, HEIGHT, SPEED_HEIGHT = 44, 68, 16
+local FACE, HEIGHT = 44, 84
 local COLORS = { "primary", "secondary", "tertiary" }
 
 local M = {}
 
 local function face(person: room.Person, color: string, width: number): UiNode
-  local hasSpeed = style.config().showsSpeed
-
   return ui.column({
     key = person.id,
     width = width,
-    height = style.text(if hasSpeed then HEIGHT + SPEED_HEIGHT else HEIGHT),
+    height = style.text(HEIGHT),
     gap = style.GAP.mark,
     align = "center",
   }, {
@@ -39,7 +37,6 @@ local function face(person: room.Person, color: string, width: number): UiNode
       key = "speed",
       fontSize = style.TYPE.mini,
       maxWidth = width,
-      visible = hasSpeed,
     }),
   })
 end

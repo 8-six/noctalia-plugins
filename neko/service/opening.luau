@@ -330,6 +330,15 @@ local function isSame(folder: string, stamp: string, settings: string): boolean
   return earlier ~= nil and earlier.stamp == stamp and read(`{folder}/{plan.SETTINGS_FILE}`) == settings
 end
 
+-- What an update replaced takes gigabytes, and nothing uses it again. Another container may, and then it stays.
+local function removeReplaced(earlier: room.Record, opened: room.Record)
+  local isSamePlace = earlier.engine == opened.engine and earlier.reference == opened.reference
+
+  if isSamePlace and earlier.imageId ~= opened.imageId then
+    pcall(engine.removeImage, opened.engine, earlier.imageId)
+  end
+end
+
 -- The room stays when nothing about it has changed.
 function M.open(task: commands.Task, image: images.Image, wantsNewest: boolean)
   local wanted = draft(task, image)
@@ -354,6 +363,10 @@ function M.open(task: commands.Task, image: images.Image, wantsNewest: boolean)
   local opened = record(wanted, id, stamp)
   publish(task, wanted, opened)
   save(opened)
+
+  if earlier then
+    removeReplaced(earlier, opened)
+  end
 
   if wanted.page and opened.shared == nil and own.options.tailscale == "on" then
     commands.fail("tailscale", opened.aloneLine)

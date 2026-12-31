@@ -34,7 +34,7 @@ function M.state(current: room.Room): string
   return noctalia.tr(`state.{current.state}`)
 end
 
--- For how long the room is open, and what draws it.
+-- For how long the room is open, what draws it, and when it closes by itself.
 function M.detail(current: room.Room): string
   local startedAt = current.startedAt
   local parts: { string } = {}
@@ -46,6 +46,11 @@ function M.detail(current: room.Room): string
 
   if current.record and current.record.usesNvidia then
     table.insert(parts, "NVIDIA")
+  end
+
+  if current.closesAt then
+    local left = math.max(0, (current.closesAt :: number) - noctalia.nowMs()) // 1000
+    table.insert(parts, noctalia.tr("stage.closes", { time = duration(left) }))
   end
 
   return if #parts > 0 then table.concat(parts, " · ") else noctalia.tr("state.on")

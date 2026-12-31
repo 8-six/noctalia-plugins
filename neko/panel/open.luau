@@ -58,7 +58,7 @@ local function stage(view: views.View): UiNode
   local width = view.width - 2 * PADDING
   local words = width - MARK - style.SPACE.md
   local count = #(current.people or {})
-  local look = style.stage()
+  local ink = style.STAGE.ink
   local detail = text.detail(current)
 
   if view.isConfirming then
@@ -71,21 +71,20 @@ local function stage(view: views.View): UiNode
     padding = PADDING,
     gap = PADDING,
     radius = style.radius(style.RADIUS.xl),
-    fill = look.fill,
-    border = look.border,
+    fill = style.STAGE.fill,
     align = "start",
   }, {
     ui.row({ key = "browser", gap = style.SPACE.md, align = "center" }, {
-      tile.mark(if image then image.glyph else "world", look.mark),
+      tile.mark(if image then image.glyph else "world", ink),
       ui.column({ key = "words", width = words, gap = style.GAP.mark, align = "start" }, {
         label.value(text.image(current.image), {
           key = "name",
           fontSize = style.TYPE.header,
           fontWeight = "bold",
-          color = look.ink,
+          color = ink,
           maxWidth = words,
         }),
-        label.quiet(detail, { key = "detail", color = `{look.ink}/0.8`, maxWidth = words, maxLines = 2 }),
+        label.quiet(detail, { key = "detail", color = `{ink}/0.8`, maxWidth = words, maxLines = 2 }),
       }),
     }),
     buttons(view, width),

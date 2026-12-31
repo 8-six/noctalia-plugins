@@ -9,17 +9,6 @@ export type Config = {
   browsers: { string }, -- to choose from first; none for the most used
   confirmsClose: "people" | "always" | "never", -- "people" asks only while somebody watches
   showsPeople: boolean,
-  showsSpeed: boolean,
-}
-
--- The colors of the block of an open room.
-export type Stage = {
-  fill: string,
-  border: string?,
-  ink: string,
-  mark: string,
-  button: string, -- the first one
-  buttonInk: string,
 }
 
 local M = {
@@ -30,6 +19,9 @@ local M = {
   GAP = card.GAP,
   TRACK = shell.TRACK,
   ON = "tertiary", -- somebody who is connected, a check that passed
+
+  -- The block of an open room: what is on it, and its first button, which has the colors the other way around.
+  STAGE = { fill = "primary", ink = "on_primary" },
 
   radius = shell.radius,
   softened = shell.softened,
@@ -43,44 +35,19 @@ local M = {
   cardLit = shell.cardLit,
 }
 
-local isQuiet = false
-local config: Config = { browsers = {}, confirmsClose = "people", showsPeople = true, showsSpeed = true }
+local config: Config = { browsers = {}, confirmsClose = "people", showsPeople = true }
 
 function M.follow()
   shell.follow()
-  isQuiet = noctalia.getConfig("main_block") == "quiet"
   config = {
     browsers = noctalia.getConfig("browsers") or {},
     confirmsClose = noctalia.getConfig("confirm_close") or "people",
     showsPeople = noctalia.getConfig("show_people") ~= false,
-    showsSpeed = noctalia.getConfig("show_speed") ~= false,
   }
 end
 
 function M.config(): Config
   return config
-end
-
-function M.stage(): Stage
-  if isQuiet then
-    return {
-      fill = shell.cardFill(),
-      border = card.border(),
-      ink = "on_surface",
-      mark = "primary",
-      button = "primary",
-      buttonInk = "on_primary",
-    }
-  end
-
-  return {
-    fill = "primary",
-    border = nil,
-    ink = "on_primary",
-    mark = "on_primary",
-    button = "on_primary",
-    buttonInk = "primary",
-  }
 end
 
 function M.card(key: string, children: { UiNode }, gap: number?): UiNode

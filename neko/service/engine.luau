@@ -4,8 +4,10 @@
 local commands = require("./commands.luau")
 local engines = require("../lib/engines.luau")
 local flow = require("../shared/flow.luau")
+local images = require("../lib/images.luau")
 local permissions = require("./permissions.luau")
 local plan = require("../lib/plan.luau")
+local room = require("../lib/room.luau")
 
 export type Problem = engines.Problem | "engine_missing"
 export type Found = { name: plan.EngineName?, problem: Problem?, errors: string }
@@ -16,6 +18,9 @@ local READY_MS, STEP_MS = 60000, 250
 local STEPS_PER_LOOK = 4
 local STOP_SECONDS = 20 -- the process manager of Neko gives each browser 10
 local REPAIRS = 2 -- start Docker, and be allowed to use it
+
+local SOURCE = "org.opencontainers.image.source=https://github.com/m1k1o/neko"
+local NAMELESS = "<none>"
 
 local OLD_FOLDER = "/old"
 local OWNER = "1000:1000"
@@ -99,6 +104,39 @@ function M.pull(task: commands.Task, name: plan.EngineName, reference: string)
   if code ~= 0 then
     commands.fail("download", line)
   end
+end
+
+-- The images of Neko, by the label that its project gives them. Those without a name are what an update left behind,
+-- and Docker hides them without `--all`.
+function M.images(name: plan.EngineName): { room.Local }
+  local found: { room.Local } = {}
+  local format = "--format={{.ID}} {{.Repository}}:{{.Tag}} {{.Size}}"
+  local result = commands.run({ name, "images", "--all", format, `--filter=label={SOURCE}` })
+
+  for line in string.gmatch(result.stdout, "[^\n]+") do
+    local id, reference, size = string.match(line, "^(%S+) (%S+) (.+)$")
+
+    if id == nil or reference == nil or size == nil then
+      continue
+    end
+
+    local image, usesNvidia = images.ofReference(reference)
+    local spaced = string.gsub(size, "(%d)(%a)", "%1 %2") -- only Podman writes "2 GB"
+
+    if image or string.find(reference, NAMELESS, 1, true) then
+      table.insert(
+        found,
+        { id = id, browser = if image then image.id else nil, usesNvidia = usesNvidia, size = spaced }
+      )
+    end
+  end
+
+  return found
+end
+
+-- Fails for an image that a container has.
+function M.removeImage(name: plan.EngineName, id: string)
+  commands.output({ name, "rmi", id }, "engine_failed", LONG_MS)
 end
 
 -- A container that ends by itself, with the saved logins of a browser in it.

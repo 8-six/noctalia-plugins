@@ -7,6 +7,7 @@ local clock = require("./shared/clock.luau")
 local commands = require("./service/commands.luau")
 local doctor = require("./service/doctor.luau")
 local engine = require("./service/engine.luau")
+local entrance = require("./service/entrance.luau")
 local flow = require("./shared/flow.luau")
 local images = require("./lib/images.luau")
 local keys = require("./lib/keys.luau")
@@ -28,6 +29,7 @@ local isAsking = false
 local failures = 0 -- of the room to answer, in a row
 local countedAt = 0 -- when the numbers of `current` were read
 local nextUpdateAt = 0
+local emptySince = 0 -- since when nobody is in the room, in milliseconds
 local isDue = false
 local timer: clock.Timer? = nil
 
@@ -53,8 +55,12 @@ end
 
 -- On this computer the page needs no tailnet.
 local function enter()
-  if current.record then
-    noctalia.runAsync({ "xdg-open", room.localUrl(current.record) })
+  local record = opening.record()
+
+  if record then
+    flow.run(function()
+      entrance.enter(record)
+    end)
   end
 end
 
@@ -75,7 +81,8 @@ end
 local function replace(found: room.Room)
   found.work, found.workImage, found.workedAt = current.work, current.workImage, current.workedAt
   found.step, found.lines, found.problem = current.step, current.lines, current.problem
-  found.checks, found.isChecking, found.saved = current.checks, current.isChecking, current.saved
+  found.checks, found.isChecking = current.checks, current.isChecking
+  found.saved, found.images = current.saved, current.images
   found.update = if found.state == "on" and found.image == current.image then current.update else nil
   current = found
   publish()
@@ -86,6 +93,7 @@ local function hasEngine(): boolean
 end
 
 local ask: () -> ()
+local closeIfEmpty: () -> ()
 
 local function askLater()
   if timer then
@@ -131,7 +139,15 @@ local function onAnswer(found: room.Room, response: HttpResponse)
   end
 
   countedAt = now
+
+  -- With the panel open, somebody is here.
+  if isPanelOpen or #(found.people or {}) > 0 then
+    emptySince = now
+  end
+
+  found.closesAt = room.closesAt(found, emptySince, tonumber(noctalia.getConfig("close_after")) or 0)
   replace(found)
+  closeIfEmpty()
 end
 
 -- With no room there is nothing to ask again.
@@ -225,15 +241,41 @@ local function open(image: images.Image, wantsNewest: boolean)
 
   run(if wantsNewest then "update" else "up", image, function()
     opening.open(task, image, wantsNewest)
+    emptySince = noctalia.nowMs()
 
     if entersNext then
-      local record = opening.record()
-
-      if record then
-        noctalia.runAsync({ "xdg-open", room.localUrl(record) })
-      end
+      enter()
     end
   end)
+end
+
+local function close()
+  opening.close(task)
+end
+
+function closeIfEmpty()
+  local closesAt = current.closesAt
+
+  if closesAt and noctalia.nowMs() >= closesAt and current.work == nil then
+    run("down", nil, function()
+      close()
+
+      if notifiesOf("work") then
+        noctalia.notify(noctalia.tr("title"), noctalia.tr("finished.empty"))
+      end
+    end)
+  end
+end
+
+-- Among what this computer has, so that no other image goes.
+local function hasImage(id: string?): boolean
+  for _, image in current.images do
+    if image.id == id then
+      return true
+    end
+  end
+
+  return false
 end
 
 local function check()
@@ -245,11 +287,11 @@ local function check()
   publish()
 
   flow.run(function()
-    local isDone, checks, saved = pcall(doctor.check, current.state == "on")
+    local isDone, checks, saved, found = pcall(doctor.check, current.state == "on")
     current.isChecking = false
 
     if isDone then
-      current.checks, current.saved = checks, saved
+      current.checks, current.saved, current.images = checks, saved, found
     else
       log.error(tostring(checks))
     end
@@ -296,9 +338,7 @@ local COMMANDS: { [string]: ((value: string?) -> ())? } = {
     end
   end,
   down = function()
-    run("down", nil, function()
-      opening.close(task)
-    end)
+    run("down", nil, close)
   end,
   cancel = commands.cancel,
   open = enter,
@@ -324,6 +364,14 @@ local COMMANDS: { [string]: ((value: string?) -> ())? } = {
       end)
     end
   end,
+  remove = function(value)
+    if value and hasImage(value) then
+      run("remove", nil, function()
+        engine.removeImage(engine.ready(task, options.read(noctalia.getConfig).engine), value)
+        check()
+      end)
+    end
+  end,
   logs = function()
     local record = current.record or opening.record()
     local name = if record then record.engine elseif noctalia.commandExists("podman") then "podman" else "docker"
@@ -337,6 +385,7 @@ local COMMANDS: { [string]: ((value: string?) -> ())? } = {
 
 local function onPanel(isOpen: boolean?)
   isPanelOpen = isOpen == true
+  emptySince = noctalia.nowMs()
 
   if isPanelOpen then
     current.checks = nil
@@ -350,6 +399,7 @@ function update()
 end
 
 function onResume()
+  emptySince = noctalia.nowMs() -- nobody could come in while it slept
   ask()
 end
 
@@ -374,5 +424,7 @@ noctalia.state.watch(keys.COMMAND, function(command: client.Command)
   end
 end)
 noctalia.state.watch(keys.PANEL_OPEN, onPanel)
+emptySince = noctalia.nowMs()
+entrance.clean()
 publish()
 ask()

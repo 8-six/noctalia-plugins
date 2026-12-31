@@ -15,6 +15,7 @@ export type Op =
   | "check" -- what this computer has
   | "fix" -- with the name of a Fix, through polkit
   | "forget" -- the saved logins of an image
+  | "remove" -- the image with an id
   | "logs"
   | "dismiss" -- the last problem
 
@@ -25,6 +26,12 @@ local M = {}
 -- nil until the service has published for the first time.
 function M.room(): room.Room?
   return mirror.get(keys.ROOM)
+end
+
+function M.openPanel()
+  if noctalia.state.get(keys.PANEL_OPEN) ~= true then
+    noctalia.togglePanel(keys.PANEL_ID)
+  end
 end
 
 function M.send(op: Op, value: string?)

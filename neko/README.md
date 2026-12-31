@@ -10,12 +10,13 @@ shows who is watching.
 | Field | Value |
 | --- | --- |
 | ID | `8-six/neko` |
-| Entries | Bar widget: `status`; panel: `panel`; service: `service` |
+| Entries | Bar widget: `status`; panel: `panel`; service: `service`; launcher: `launcher` |
+| Launcher Prefix | `/neko` |
 
 ## Requirements
 
 - **Podman or Docker.** With both, the plugin takes Podman, 4.3 or later, as your own user.
-- `xdg-open`, for the page on this computer.
+- `xdg-open` and `xdg-mime`, for the page on this computer.
 - Optional: **Tailscale**, signed in and with HTTPS certificates, to invite others. Without it only this computer can
   enter.
 - Optional: an NVIDIA card with the NVIDIA Container Toolkit, to draw with it.
@@ -32,14 +33,19 @@ noctalia msg panel-toggle 8-six/neko:panel
 
 - With no room open, choose a browser and start it. The first start of each browser downloads its image, some hundreds
   of megabytes. The panel shows what the engine prints, and can cancel the download.
-- **Enter** opens the page on this computer. **Change** restarts the room with another browser. **Close** asks first
+- **Enter** opens the page on this computer, already signed in as the admin. A browser that does not open HTML files, or
+  a Snap, gets the page that asks for the password. **Change** restarts the room with another browser. **Close** asks first
   while somebody is watching.
+- A room with nobody in it closes by itself after an hour, and tells you. The panel says when.
 - **Copy invitation** has the link and the password for guests, and **Copy link** only the link.
 - Each person has a name and how much video they get. Who has the control is not there: only an admin inside the room can
   see it.
 - A newer image shows up at the end. The panel asks for it when it opens, at most every half an hour.
 - The gear shows what this computer has and what is missing, copies the password of the admin, applies changed settings
-  to an open room, follows the logs, and forgets saved logins.
+  to an open room, follows the logs, forgets saved logins, and removes downloaded browsers, about 2 GB each. An update
+  removes the version it replaced.
+- `/neko` in the launcher opens a room with a browser, changes it, enters, copies the invitation and closes. While
+  somebody is watching, changing and closing lead to the panel.
 
 ## Permissions
 
@@ -57,8 +63,10 @@ Podman needs none of the first two.
 ## Files
 
 - The passwords that the plugin made, and what the open room runs with, are in the data folder of the plugin, closed to
-  other users. The plugin reads a password when you click to copy it, and gives it to nothing but the clipboard, where a
+  other users. The plugin reads a password when you click to copy it or to enter. A copied one goes to the clipboard, where a
   clipboard history may keep it.
+- **Enter** gives the password to the room itself, which answers with a token. The browser gets the token through a file
+  in that folder, removed after half a minute, so it is not among the arguments of a program.
 - With **Keep logins and history**, each browser has a volume of the engine, such as `neko-firefox`.
 
 This version replaces the `neko` command of the [toolbox](https://github.com/8-six/toolbox). It does not read
@@ -79,11 +87,10 @@ its logins, it copies those that the command saved in `~/.local/share/neko`, and
 | `invite_message` | `string` | empty | The text of the invitation, with `{link}` and `{password}` where they go. Without `{password}` it has only the link. |
 | `open_after_start` | `bool` | `false` | Opens the page on this computer once a room you started is ready. |
 | `confirm_close` | `select` | `people` | When **Close** asks once more: `people` while somebody watches, `always`, or `never`. |
+| `close_after` | `int` | `60` | Minutes until a room without anybody closes. `0` keeps it open. |
 | `notifications` | `select` | `all` | What to tell while the panel is closed: `people` who join, the end of `work`, `all` or `none`. |
 | `check_updates` | `bool` | `true` | Asks the registry for a newer image. |
-| `main_block` | `select` | `filled` | The block of an open room is `filled` with color, or `quiet` like the others. |
 | `show_people` | `bool` | `true` | Shows who is watching. |
-| `show_speed` | `bool` | `true` | Shows how much video each person gets. |
 | `engine` | `select` | `auto` | `auto` takes Podman, or else Docker. `podman` or `docker` takes only that one. |
 | `gpu` | `select` | `auto` | Draws with NVIDIA: `auto` when it works, `nvidia` or the room does not open, `off`. |
 | `http_port` | `int` | `8080` | The page, on this computer. |
