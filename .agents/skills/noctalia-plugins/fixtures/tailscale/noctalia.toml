@@ -1,0 +1,10 @@
+[plugins]
+enabled = ["8-six/tailscale"]
+
+[bar.main]
+start = ["workspaces"]
+center = ["clock"]
+end = ["tailscale", "control-center"]
+
+[widget.tailscale]
+type = "8-six/tailscale:status"

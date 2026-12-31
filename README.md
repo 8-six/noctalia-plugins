@@ -6,6 +6,7 @@ Personal plugins for [Noctalia](https://github.com/noctalia-dev/noctalia), laid 
 | Plugin | What it does |
 | --- | --- |
 | [`8-six/grafana`](grafana/) | Grafana dashboards in the shell: cards, bar and desktop widgets, launcher |
+| [`8-six/tailscale`](tailscale/) | Your tailnet: connect, pick an exit node, and see, ping and copy the address of your devices |
 | [`8-six/vanilla-os`](vanilla-os/) | System, Flatpak, apt and apx updates of Vanilla OS: check, install, restart and go back |
 | [`8-six/neko`](neko/) | A browser to share, with [`neko`](https://github.com/8-six/toolbox/tree/main/cmd/neko): start it, invite people and see who is watching |
 | [`8-six/headphones`](headphones/) | QCY H3 Pro and SOUNDPEATS Capsule3 Pro+: noise control, equalizer, buttons and battery |

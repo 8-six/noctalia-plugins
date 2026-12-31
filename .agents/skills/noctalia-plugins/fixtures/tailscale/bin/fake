@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# fake SCENARIO: puts the pretended tailnet into a state, which `tailscale` answers from.
+set -euo pipefail
+
+scenario=${1:?usage: fake running|exit|exit-off|stopped|login|approval|service|denied|health|many|empty|missing}
+mkdir -p /run/fake
+state=Running exit=''
+
+case $scenario in
+exit) exit=100.64.0.7 ;;
+exit-off) exit=100.64.0.11 ;;
+stopped) state=Stopped ;;
+login) state=NeedsLogin ;;
+approval) state=NeedsMachineAuth ;;
+esac
+
+jq -n --arg scenario "$scenario" --arg state "$state" --arg exit "$exit" \
+  '{scenario: $scenario, state: $state, exit: $exit,
+    prefs: {RouteAll: true, CorpDNS: true, ExitNodeAllowLANAccess: false, ShieldsUp: false}}' >/run/fake/tailnet.json

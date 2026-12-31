@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Stands in for the tailscale program: the commands the plugin runs, over a made-up tailnet in /run/fake."""
+
+import json
+import math
+import os
+import sys
+import time
+
+FILE = "/run/fake/tailnet.json"
+NEVER = "0001-01-01T00:00:00Z"
+DENIED = """Access denied: prefs write access denied
+
+Use 'sudo tailscale {0}'.
+To not require root, use 'sudo tailscale set --operator=$USER' once."""
+
+# name, system, address, minutes since it was seen, way, flags
+DEVICES = [
+    ("celular-ana", "android", 3, 0, "direct", {}),
+    ("nas", "linux", 2, 0, "direct", {"PrimaryRoutes": ["192.168.1.0/24"]}),
+    ("notebook-trabalho", "windows", 4, 0, "relay", {}),
+    ("raspberry", "linux", 5, 0, "idle", {}),
+    ("tablet", "iOS", 6, 0, "idle", {}),
+    ("vps-sp", "linux", 7, 0, "idle", {"ExitNodeOption": True}),
+    ("vps-frankfurt", "linux", 8, 0, "idle", {"ExitNodeOption": True}),
+    ("macbook", "macOS", 9, 130, "idle", {}),
+    ("tv-sala", "tvOS", 10, 4400, "idle", {}),
+    ("casa-antiga", "linux", 11, 26000, "idle", {"ExitNodeOption": True}),
+]
+
+
+def stamp(minutes: int) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - minutes * 60)) if minutes else NEVER
+
+
+def counter(speed: float, start: float) -> int:
+    """The bytes of a transfer that goes faster and slower, and never back."""
+    now = time.time() - start
+    return int(speed * (now + 3 * math.sin(now / 5) + 0.6 * math.sin(now)))
+
+
+def device(tailnet: dict, row: tuple) -> dict:
+    name, system, number, minutes, way, flags = row
+    address = f"100.64.0.{number}"
+    is_exit = tailnet["exit"] == address and not minutes
+    way = "direct" if is_exit else way
+    start = os.path.getmtime(FILE) if is_exit else time.time() // 1e6 * 1e6
+    return {
+        "ID": f"n{number}", "HostName": name, "DNSName": f"{name}.tail1a2b.ts.net.", "OS": system,
+        "TailscaleIPs": [address, f"fd7a:115c:a1e0::{number}"], "Relay": "gru", "LastSeen": stamp(minutes),
+        "Online": not minutes, "Active": way != "idle", "CurAddr": "203.0.113.9:41641" if way == "direct" else "",
+        "RxBytes": counter(420e3 / number, start) if way != "idle" else 0,
+        "TxBytes": counter(90e3 / number, start) if way != "idle" else 0,
+        "ExitNode": tailnet["exit"] == address, **flags,
+    }  # fmt: skip
+
+
+def status(tailnet: dict) -> dict:
+    rows = [] if tailnet["scenario"] == "empty" else list(DEVICES)
+    if tailnet["scenario"] == "many":
+        rows += [(f"servidor-{i:02}", "linux", 100 + i, 0 if i % 3 else 900, "idle", {}) for i in range(40)]
+    health = ["Tailscale can't reach the configured DNS servers. Internet connectivity may be affected."]
+    return {
+        "BackendState": tailnet["state"], "AuthURL": tailnet.get("url", ""),
+        "Health": health if tailnet["scenario"] == "health" else [],
+        "CurrentTailnet": {"Name": "ana@example.com", "MagicDNSSuffix": "tail1a2b.ts.net"},
+        "Self": device(tailnet, ("desktop", "linux", 1, 0, "idle", {})),
+        "Peer": {f"nodekey:{row[2]}": device(tailnet, row) for row in rows},
+    }  # fmt: skip
+
+
+def main(command: str, *args: str) -> str:
+    with open(FILE) as file:
+        tailnet = json.load(file)
+    if tailnet["scenario"] == "service":
+        sys.exit("failed to connect to local tailscaled; it doesn't appear to be running")
+    if command == "status":
+        return json.dumps(status(tailnet))
+    if command == "debug":
+        return json.dumps(tailnet["prefs"])
+    if command == "ping":
+        time.sleep(0.8)
+        row = next(row for row in DEVICES if args[-1] == f"100.64.0.{row[2]}")
+        way = "DERP(gru) in 148ms" if row[4] == "relay" else f"203.0.113.9:41641 in {row[2] ** 2 + 3}ms"
+        return f"pong from {row[0]} ({args[-1]}) via {way}"
+    if tailnet["scenario"] == "denied":
+        sys.exit(DENIED.format(command))
+
+    time.sleep(0.8)
+    if command == "login":
+        tailnet["url"] = "https://login.example.com/a/1a2b3c"
+    elif command in ("up", "down"):
+        tailnet["state"] = "Running" if command == "up" else "Stopped"
+    elif command == "set":
+        flag, value = args[0].removeprefix("--").split("=")
+        names = {
+            "accept-routes": "RouteAll", "accept-dns": "CorpDNS",
+            "exit-node-allow-lan-access": "ExitNodeAllowLANAccess", "shields-up": "ShieldsUp",
+        }  # fmt: skip
+        if flag == "exit-node":
+            tailnet["exit"] = value
+        else:
+            tailnet["prefs"][names[flag]] = value == "true"
+    with open(FILE, "w") as file:
+        json.dump(tailnet, file)
+    return ""
+
+
+print(main(*sys.argv[1:]))

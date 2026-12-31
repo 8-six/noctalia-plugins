@@ -1,0 +1,171 @@
+{
+  "back": "Back",
+  "copy": "Copy",
+  "copied": "Copied",
+  "state": {
+    "missing": "Not installed",
+    "stopped_service": "Service not running",
+    "login": "Not logged in",
+    "approval": "Waiting for approval",
+    "stopped": "Disconnected",
+    "starting": "Connecting…",
+    "running": "Connected"
+  },
+  "path": {
+    "direct": "Direct",
+    "idle": "Online",
+    "relay": "Relay in {region}",
+    "offline": "Offline",
+    "seen": "Seen {time} ago",
+    "waiting": "No traffic now"
+  },
+  "time": {
+    "minutes": "{count} min",
+    "hours": "{count} h",
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    }
+  },
+  "ping": {
+    "running": "Pinging…",
+    "failed": "No answer",
+    "direct": "Direct, {time} ms",
+    "relay": "Relay in {region}, {time} ms",
+    "none": "no answer"
+  },
+  "exit": {
+    "title": "Exit node",
+    "none": "None",
+    "none_detail": "Your own connection",
+    "short": "Exit node",
+    "use": "Exit here",
+    "leave": "Stop exiting"
+  },
+  "devices": {
+    "title": "Devices",
+    "online": "{online} of {count} online",
+    "alone": "No other devices yet",
+    "alone_detail": "Install Tailscale on another one and log in to the same tailnet.",
+    "all": "See all",
+    "search": "Search by name, address or system",
+    "not_found": "No device with “{query}”"
+  },
+  "device": {
+    "address": "Address",
+    "dns": "Name",
+    "path": "Connection",
+    "routes": "Networks"
+  },
+  "problem": {
+    "denied": {
+      "title": "No permission to change Tailscale",
+      "advice": "Run “sudo tailscale set --operator=$USER” once in a terminal, then try again."
+    },
+    "unknown": {
+      "title": "Tailscale refused the change",
+      "advice": "Nothing was changed. Try again."
+    },
+    "exit": {
+      "title": "{name} is offline",
+      "advice": "Without its exit node this computer has no internet. Choose another one, or none."
+    },
+    "health": "Tailscale reports a problem"
+  },
+  "blocked": {
+    "missing": {
+      "title": "Tailscale is not installed",
+      "detail": "Install it from tailscale.com/download. The panel notices it by itself."
+    },
+    "stopped_service": {
+      "title": "The Tailscale service is not running",
+      "detail": "Start it in a terminal: {command}",
+      "button": "Copy the command"
+    },
+    "login": {
+      "title": "Log in to your tailnet",
+      "detail": "The login opens in the browser. The panel shows your devices when it is done.",
+      "button": "Log in",
+      "ended": "Your devices are out of reach until you log in again."
+    },
+    "approval": {
+      "title": "Waiting for approval",
+      "detail": "An administrator of the tailnet has to approve this computer."
+    }
+  },
+  "choices": {
+    "title": "Settings",
+    "accept_dns": {
+      "title": "Use the DNS of the tailnet",
+      "detail": "Reach devices by name"
+    },
+    "accept_routes": {
+      "title": "Accept routes",
+      "detail": "Reach the networks behind other devices"
+    },
+    "allow_lan": {
+      "title": "Keep the local network",
+      "detail": "Printers and the like, while an exit node is in use"
+    },
+    "block_incoming": {
+      "title": "Block incoming connections",
+      "detail": "No device can open a connection to this one"
+    }
+  },
+  "settings": {
+    "pinned": {
+      "label": "Devices to show first",
+      "description": "Their names, in your order. They stay in sight even while offline."
+    },
+    "shown_devices": {
+      "label": "Devices in the panel",
+      "description": "How many before “See all”. None leaves only the count."
+    },
+    "show_offline": {
+      "label": "Show the ones that are offline",
+      "description": "Off, they are only under “See all”, except for those you chose above"
+    },
+    "show_traffic": {
+      "label": "Show the traffic",
+      "description": "The block with the speeds and the graph"
+    },
+    "main_block": {
+      "label": "Blocks that are on",
+      "description": "How the connection and the exit node stand out",
+      "filled": "In color",
+      "quiet": "Only an outline"
+    },
+    "notifications": {
+      "label": "Notifications",
+      "description": "When your exit node goes offline or the login ends, while the panel is closed"
+    },
+    "ssh_user": {
+      "label": "User for SSH",
+      "description": "Empty uses the one of this computer or of ~/.ssh/config"
+    },
+    "check_seconds": {
+      "label": "Seconds between checks",
+      "description": "While the panel is closed. Open, it is always every 2."
+    },
+    "glyph": {
+      "label": "Icon",
+      "description": "In the bar"
+    },
+    "always_show": {
+      "label": "Show it while disconnected",
+      "description": "Off, the icon is only there while the tailnet is on"
+    },
+    "beside": {
+      "label": "Beside the icon",
+      "description": "While the tailnet is on",
+      "none": "Nothing",
+      "devices": "Devices online",
+      "exit": "Exit node"
+    }
+  },
+  "tiles": {
+    "off": "Click to connect"
+  },
+  "traffic": "Traffic",
+  "ssh": "Open a terminal"
+}

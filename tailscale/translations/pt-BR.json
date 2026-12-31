@@ -1,0 +1,171 @@
+{
+  "back": "Voltar",
+  "copy": "Copiar",
+  "copied": "Copiado",
+  "state": {
+    "missing": "Não instalado",
+    "stopped_service": "Serviço parado",
+    "login": "Sem login",
+    "approval": "Aguardando aprovação",
+    "stopped": "Desconectado",
+    "starting": "Conectando…",
+    "running": "Conectado"
+  },
+  "path": {
+    "direct": "Direta",
+    "idle": "Online",
+    "relay": "Relay em {region}",
+    "offline": "Offline",
+    "seen": "Visto há {time}",
+    "waiting": "Sem tráfego agora"
+  },
+  "time": {
+    "minutes": "{count} min",
+    "hours": "{count} h",
+    "days": {
+      "one": "{count} dia",
+      "other": "{count} dias"
+    }
+  },
+  "ping": {
+    "running": "Medindo…",
+    "failed": "Sem resposta",
+    "direct": "Direta, {time} ms",
+    "relay": "Relay em {region}, {time} ms",
+    "none": "sem resposta"
+  },
+  "exit": {
+    "title": "Nó de saída",
+    "none": "Nenhum",
+    "none_detail": "Sua própria conexão",
+    "short": "Nó de saída",
+    "use": "Sair por aqui",
+    "leave": "Parar de usar"
+  },
+  "devices": {
+    "title": "Dispositivos",
+    "online": "{online} de {count} online",
+    "alone": "Nenhum outro dispositivo ainda",
+    "alone_detail": "Instale o Tailscale em outro e entre na mesma tailnet.",
+    "all": "Ver todos",
+    "search": "Buscar por nome, endereço ou sistema",
+    "not_found": "Nenhum dispositivo com “{query}”"
+  },
+  "device": {
+    "address": "Endereço",
+    "dns": "Nome",
+    "path": "Conexão",
+    "routes": "Redes"
+  },
+  "problem": {
+    "denied": {
+      "title": "Sem permissão para mudar o Tailscale",
+      "advice": "Execute “sudo tailscale set --operator=$USER” uma vez no terminal e tente de novo."
+    },
+    "unknown": {
+      "title": "O Tailscale recusou a mudança",
+      "advice": "Nada mudou. Tente de novo."
+    },
+    "exit": {
+      "title": "{name} está offline",
+      "advice": "Sem o nó de saída, este computador fica sem internet. Escolha outro, ou nenhum."
+    },
+    "health": "O Tailscale relata um problema"
+  },
+  "blocked": {
+    "missing": {
+      "title": "O Tailscale não está instalado",
+      "detail": "Instale por tailscale.com/download. O painel percebe sozinho."
+    },
+    "stopped_service": {
+      "title": "O serviço do Tailscale está parado",
+      "detail": "Inicie no terminal: {command}",
+      "button": "Copiar o comando"
+    },
+    "login": {
+      "title": "Entre na sua tailnet",
+      "detail": "O login abre no navegador. Ao terminar, o painel mostra seus dispositivos.",
+      "button": "Entrar",
+      "ended": "Seus dispositivos ficam fora de alcance até você entrar de novo."
+    },
+    "approval": {
+      "title": "Aguardando aprovação",
+      "detail": "Um administrador da tailnet precisa aprovar este computador."
+    }
+  },
+  "choices": {
+    "title": "Ajustes",
+    "accept_dns": {
+      "title": "Usar o DNS da tailnet",
+      "detail": "Acessar os dispositivos pelo nome"
+    },
+    "accept_routes": {
+      "title": "Aceitar rotas",
+      "detail": "Acessar as redes atrás de outros dispositivos"
+    },
+    "allow_lan": {
+      "title": "Manter a rede local",
+      "detail": "Impressoras e afins, enquanto usa um nó de saída"
+    },
+    "block_incoming": {
+      "title": "Bloquear conexões de entrada",
+      "detail": "Nenhum dispositivo abre conexão com este"
+    }
+  },
+  "settings": {
+    "pinned": {
+      "label": "Dispositivos que aparecem primeiro",
+      "description": "Os nomes, na sua ordem. Eles continuam à vista mesmo offline."
+    },
+    "shown_devices": {
+      "label": "Dispositivos no painel",
+      "description": "Quantos aparecem antes de “Ver todos”. Com 0 fica só a contagem."
+    },
+    "show_offline": {
+      "label": "Mostrar os que estão offline",
+      "description": "Desligado, eles ficam só em “Ver todos”, menos os que você escolheu acima"
+    },
+    "show_traffic": {
+      "label": "Mostrar o tráfego",
+      "description": "O bloco com as velocidades e o gráfico"
+    },
+    "main_block": {
+      "label": "Blocos ligados",
+      "description": "Como a conexão e o nó de saída se destacam",
+      "filled": "Coloridos",
+      "quiet": "Só o contorno"
+    },
+    "notifications": {
+      "label": "Notificações",
+      "description": "Quando o nó de saída fica offline ou o login termina, com o painel fechado"
+    },
+    "ssh_user": {
+      "label": "Usuário do SSH",
+      "description": "Vazio usa o deste computador ou o do ~/.ssh/config"
+    },
+    "check_seconds": {
+      "label": "Segundos entre as consultas",
+      "description": "Com o painel fechado. Aberto, é sempre a cada 2."
+    },
+    "glyph": {
+      "label": "Ícone",
+      "description": "Na barra"
+    },
+    "always_show": {
+      "label": "Mostrar quando desconectado",
+      "description": "Desligado, o ícone só aparece com a tailnet ligada"
+    },
+    "beside": {
+      "label": "Ao lado do ícone",
+      "description": "Com a tailnet ligada",
+      "none": "Nada",
+      "devices": "Dispositivos online",
+      "exit": "Nó de saída"
+    }
+  },
+  "tiles": {
+    "off": "Clique para conectar"
+  },
+  "traffic": "Tráfego",
+  "ssh": "Abrir um terminal"
+}

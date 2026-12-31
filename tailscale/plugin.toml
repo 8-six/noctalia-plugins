@@ -1,0 +1,122 @@
+# The service asks the tailscale program for the state of the network and changes it; the widget and the panel draw what
+# it publishes.
+id = "8-six/tailscale"
+name = "Tailscale"
+version = "0.1.0"
+plugin_api = 63
+author = "8-six"
+license = "MIT"
+icon = "grid-dots"
+description = "Your tailnet in the shell: connect, pick an exit node, and see, ping and copy the address of your devices."
+tags = ["bar", "network", "panel", "service", "utility"]
+dependencies = ["ssh", "tailscale", "xdg-open"]
+
+[[setting]]
+key = "pinned"
+type = "string_list"
+label_key = "settings.pinned.label"
+description_key = "settings.pinned.description"
+default = []
+
+[[setting]]
+key = "shown_devices"
+type = "int"
+label_key = "settings.shown_devices.label"
+description_key = "settings.shown_devices.description"
+default = 6
+min = 0
+max = 12
+
+[[setting]]
+key = "show_offline"
+type = "bool"
+label_key = "settings.show_offline.label"
+description_key = "settings.show_offline.description"
+default = true
+
+[[setting]]
+key = "show_traffic"
+type = "bool"
+label_key = "settings.show_traffic.label"
+description_key = "settings.show_traffic.description"
+default = true
+
+[[setting]]
+key = "main_block"
+type = "select"
+label_key = "settings.main_block.label"
+description_key = "settings.main_block.description"
+default = "filled"
+options = [
+  { value = "filled", label_key = "settings.main_block.filled" },
+  { value = "quiet", label_key = "settings.main_block.quiet" },
+]
+
+[[setting]]
+key = "notifications"
+type = "bool"
+label_key = "settings.notifications.label"
+description_key = "settings.notifications.description"
+default = true
+
+[[setting]]
+key = "ssh_user"
+type = "string"
+label_key = "settings.ssh_user.label"
+description_key = "settings.ssh_user.description"
+default = ""
+
+[[setting]]
+key = "check_seconds"
+type = "int"
+label_key = "settings.check_seconds.label"
+description_key = "settings.check_seconds.description"
+default = 30
+min = 5
+max = 300
+advanced = true
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "status"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key = "glyph"
+  type = "glyph"
+  label_key = "settings.glyph.label"
+  description_key = "settings.glyph.description"
+  default = "grid-dots"
+
+  [[widget.setting]]
+  key = "always_show"
+  type = "bool"
+  label_key = "settings.always_show.label"
+  description_key = "settings.always_show.description"
+  default = true
+
+  [[widget.setting]]
+  key = "beside"
+  type = "select"
+  label_key = "settings.beside.label"
+  description_key = "settings.beside.description"
+  default = "none"
+  options = [
+    { value = "none", label_key = "settings.beside.none" },
+    { value = "devices", label_key = "settings.beside.devices" },
+    { value = "exit", label_key = "settings.beside.exit" },
+  ]
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 400
+height = "content"
+max_height = 1000
+placement = "attached"
+position = "auto"
+open_near_click = true
+capture_keys = ["alt+Left"]
