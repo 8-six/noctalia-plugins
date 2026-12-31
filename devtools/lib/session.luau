@@ -3,6 +3,7 @@
 
 local computers = require("./computer.luau")
 local hosts = require("./hosts.luau")
+local proxies = require("./proxies.luau")
 
 export type Way = "path" | "system" | "container" | "download"
 export type Tool = {
@@ -32,6 +33,7 @@ export type Cause =
   | "computer"
   | "finish"
   | "host"
+  | "service"
   | "unknown"
 export type Problem = { cause: Cause, line: string, tool: string? }
 export type ProfileState = "open" | "asking" | "interrupted" | "closed"
@@ -89,6 +91,8 @@ export type Session = {
   address: string?, -- of this computer, seen from outside
   computer: computers.Computer?,
   host: hosts.Host?,
+  proxies: { [string]: proxies.Result }, -- what the last try of each told, by its id
+  triedAt: number?,
 }
 
 local M = {}
@@ -102,6 +106,7 @@ function M.empty(): Session
     capture = { state = "off", isRecording = true, count = 0 },
     profiles = {},
     hits = {},
+    proxies = {},
     sending = { state = "idle" },
   }
 end

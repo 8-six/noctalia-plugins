@@ -16,7 +16,9 @@ local keys = require("./lib/keys.luau")
 local log = require("./lib/log.luau")
 local lookout = require("./service/lookout.luau")
 local plan = require("./lib/plan.luau")
+local prober = require("./service/prober.luau")
 local profiles = require("./lib/profiles.luau")
+local proxies = require("./lib/proxies.luau")
 local rules = require("./lib/rules.luau")
 local sender = require("./service/sender.luau")
 local sessions = require("./lib/session.luau")
@@ -36,6 +38,7 @@ local NOTIFICATION = "onNotification"
 local session = sessions.empty()
 local list: { flows.Flow } = {}
 local known: { profiles.Profile } = {}
+local saved: { proxies.Proxy } = {}
 local isDue, areFlowsDue = false, false
 local isWatching = false
 local isStarting = false
@@ -520,6 +523,69 @@ local function lookAtHost(typed: string)
   lookout.look(runner, noctalia.getConfig("trusted_authorities") or "", host, publishSoon)
 end
 
+-- A profile goes on with the address of its proxy when that changes.
+local function followProxies()
+  local before = saved
+  saved = proxies.list(storage.read(files.PROXIES))
+
+  for _, old in before do
+    local new = proxies.find(saved, old.id)
+
+    if new == nil or new.address ~= old.address then
+      session.proxies[old.id] = nil
+    end
+
+    for _, profile in known do
+      if new and new.address ~= old.address and profile.proxy == old.address then
+        profile.proxy = new.address
+      end
+    end
+  end
+
+  save()
+end
+
+-- Whose networks they come out of, which needs Python. Without it the address has to do.
+local function nameExits(tried: { proxies.Proxy })
+  local exits: { string } = {}
+
+  for _, proxy in tried do
+    table.insert(exits, (session.proxies[proxy.id] or {} :: any).exit)
+  end
+
+  if #exits == 0 or not sessions.has(session, "python") then
+    return
+  end
+
+  local owners = lookout.owners(toolbox.runner(session, "python"), exits)
+
+  for _, proxy in tried do
+    local result = session.proxies[proxy.id]
+    local owner = if result and result.exit then owners[result.exit] else nil
+
+    if result and owner then
+      result.country, result.owner = owner.country, owner.name
+    end
+  end
+end
+
+local function tryProxies(id: string?)
+  local service = noctalia.getConfig("address_service")
+  local one = proxies.find(saved, id)
+  local wanted = if one then { one } else table.clone(saved)
+
+  if #wanted == 0 then
+    return
+  elseif type(service) ~= "string" or service == "" then
+    commands.fail("service")
+  end
+
+  prober.try(toolbox.runner(session, "curl"), service :: string, wanted, session.proxies, publishSoon)
+  session.triedAt = noctalia.nowMs()
+  publishSoon()
+  nameExits(wanted)
+end
+
 local function lookAtComputer()
   -- The page shows how to get it, which says more than a problem.
   if not sessions.has(session, "iproute2") then
@@ -664,6 +730,8 @@ local COMMANDS: { [client.Op]: (value: string?) -> () } = {
       lookout.compare(toolbox.runner(session, "python"), session.host)
     end
   end,
+  proxies = followProxies,
+  try = tryProxies,
   computer = lookAtComputer,
   finish = function(value)
     local pid, program = string.match(value or "", "^(%d+) (.+)$")
@@ -706,6 +774,7 @@ local function start()
   noctalia.mkdirAll(private)
   commands.run({ "chmod", "700", private })
   known = profiles.list(storage.read(files.PROFILES))
+  saved = proxies.list(storage.read(files.PROXIES))
   profiles.reconcile(known, spawner.open(openIds()), true, noctalia.nowMs())
   save()
   look()

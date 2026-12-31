@@ -1,7 +1,9 @@
 --!strict
 -- What curl is told, and what it answers. The options go through a file, since any user can read arguments.
 
+local browsers = require("./browsers.luau")
 local needs = require("./needs.luau")
+local proxies = require("./proxies.luau")
 local requests = require("./requests.luau")
 local sessions = require("./session.luau")
 
@@ -9,6 +11,8 @@ export type Files = { headers: string, body: string, sent: string }
 
 local MOST_SECONDS = 50 -- under the minute that the host gives a command
 local PROBE_SECONDS = 15
+local TOGETHER = 20
+local MOST_ADDRESS = 1000 -- bytes, for an answer that is only an address
 local LIMITED = 429
 local FIRST_ERROR = 400
 
@@ -19,6 +23,18 @@ local function option(name: string, value: string): string
     string.gsub(string.gsub(value, '[\\"]', "\\%0"), "%c", { ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t" })
 
   return `{name} = "{escaped}"`
+end
+
+-- What logs in has an option of its own, which takes it as it is.
+local function addProxy(lines: { string }, address: string)
+  local proxy = browsers.proxy(address)
+
+  if proxy and proxy.user then
+    table.insert(lines, option("proxy-user", `{proxy.user}:{proxy.password}`))
+  end
+
+  table.insert(lines, option("proxy", if proxy then browsers.proxyName(address) else address))
+  table.insert(lines, option("noproxy", "")) -- or the environment could go around the one that was asked for
 end
 
 -- What every request of the measure shares with the single one. `cookies` is the value of a Cookie header.
@@ -52,7 +68,7 @@ local function common(request: requests.Request, files: Files, cookies: string):
   end
 
   if request.proxy ~= "" then
-    table.insert(lines, option("proxy", request.proxy))
+    addProxy(lines, request.proxy)
   end
 
   if request.target ~= "" then
@@ -86,6 +102,29 @@ function M.probeConfig(request: requests.Request, files: Files, cookies: string)
   table.insert(lines, option("max-time", tostring(PROBE_SECONDS)))
   table.insert(lines, option("output", "/dev/null"))
   table.insert(lines, option("write-out", "%{http_code} %{size_download} %{content_type}|%{errormsg}\n"))
+
+  return table.concat(lines, "\n") .. "\n"
+end
+
+-- The same request through each of them, at once. The answers go to files that start with `exit`.
+function M.proxiesConfig(list: { proxies.Proxy }, service: string, exit: string): string
+  local lines = { "parallel", option("parallel-max", tostring(TOGETHER)) }
+
+  for i, proxy in list do
+    if i > 1 then
+      table.insert(lines, "next")
+    end
+
+    addProxy(lines, proxy.address)
+    table.insert(lines, option("url", service))
+    table.insert(lines, option("proto", "=http,https"))
+    table.insert(lines, option("max-time", tostring(PROBE_SECONDS)))
+    table.insert(lines, option("max-filesize", tostring(MOST_ADDRESS)))
+    table.insert(lines, "silent")
+    table.insert(lines, option("output", exit .. proxy.id))
+    local told = "%{http_code} %{http_connect} %{time_total} %{exitcode} %{errormsg}"
+    table.insert(lines, option("write-out", `{proxy.id} {told}\n`))
+  end
 
   return table.concat(lines, "\n") .. "\n"
 end

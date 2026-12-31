@@ -20,7 +20,7 @@ See what a browser asks for, from your shell. It opens clean browsers whose traf
 | --- | --- | --- | --- | --- |
 | [mitmproxy](https://mitmproxy.org) 12 | Capturing | yes | yes | yes, about 100 MB |
 | [curl-impersonate](https://github.com/lexiforest/curl-impersonate) | Sending as a browser | yes | yes | yes |
-| `python3` | Looking at a host | yes | yes | no |
+| `python3` | Looking at a host, and the country of a proxy | yes | yes | no |
 | `ss` and `ip`, of iproute2 | Seeing the ports of this computer | yes | no | no |
 | `certutil`, of NSS | Capturing Firefox and its relatives | yes | yes | no |
 | [Camoufox](https://github.com/daijro/camoufox) | A Firefox against fingerprinting | yes | no | yes, some hundreds of megabytes |
@@ -34,7 +34,7 @@ the plugin, and has a button that removes it.
 
 Add `status` in **Settings → Bar**. The icon has the color of the theme while something is captured or open. A click opens
 the panel, as does the command, which also takes the name of a page: `capture`, `browsers`, `requests`, `host`,
-`converter`, `computer` or `tools`.
+`converter`, `proxies`, `computer` or `tools`.
 
 ```sh
 noctalia msg panel-toggle 8-six/devtools:panel browsers
@@ -62,6 +62,8 @@ noctalia msg panel-toggle 8-six/devtools:panel browsers
   and cookies a `GET`, `HEAD` or `OPTIONS` needs, by sending it without each of them, one request after the other.
 - **Host** looks at a name, an address or a link: whether it answers and how fast, the way there, a few usual ports, its
   names in the DNS, its certificate, and whose network it is. A button asks other DNS servers for the same name.
+- **Proxies** keeps yours, one by one or from a pasted list, and tries them all at once: which answer, how fast, and where
+  they come out. A profile and a request of the HTTP client can pick one of them.
 - **Convert** recognizes what you paste and decodes it: Base64, a JWT, an encoded address, a time, a schedule of cron, a
   network, a color, a curl command. The steps can be changed and kept, `.items[].sku` picks from JSON, and the result shows
   as a QR code too. It needs no program, and nothing that you paste leaves the panel. Only the first 30 000 letters count.
@@ -98,6 +100,7 @@ The plugin reaches the network for these:
 | --- | --- |
 | The panel is open | The address service of the settings, at most every ten minutes |
 | You download a tool | `downloads.mitmproxy.org`, or the releases on GitHub |
+| You try a proxy | The address service, through the proxy. Team Cymru hears the address that it comes out of. |
 | You look at a host | The host, its DNS servers, and Team Cymru, which hears the address to tell whose network it is |
 | You compare DNS servers | `1.1.1.1`, `8.8.8.8` and `9.9.9.9` hear the name |
 | You use a tool in a container | Docker Hub. `certutil` also gets a package of Alpine each time. |
@@ -109,7 +112,7 @@ the rules and the downloads. Cookies of captured profiles, the last answer, the 
 comparison and the HAR files are there too, and can have secrets. The
 captured requests are only in memory. They go when the capture starts again, with the eraser, or when Noctalia closes.
 
-A proxy with a password is saved with its profile. When the browser is captured, mitmproxy gets the password through its
+The proxies are there with their passwords, and a profile has a copy of its own. When the browser is captured, mitmproxy gets the password through its
 input, not as an argument. When it is not, the browser asks for the password itself.
 
 ## Settings

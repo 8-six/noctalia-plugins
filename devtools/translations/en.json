@@ -17,7 +17,9 @@
     "computer": "This computer",
     "computer_detail": "ports, connections and network",
     "host": "Host",
-    "host_detail": "DNS, certificate, ports and path"
+    "host_detail": "DNS, certificate, ports and path",
+    "proxies": "Proxies",
+    "proxies_detail": "Saved for the browsers and the requests"
   },
   "header": {
     "clear": "Clear the list",
@@ -301,7 +303,9 @@
     "language_hint": "Empty uses the one of the system.",
     "capture": "Capture its traffic",
     "save": "Save",
-    "open": "Save and open"
+    "open": "Save and open",
+    "saved": "Another or none",
+    "saved_name": "Saved proxies"
   },
   "mistake": {
     "name": "It needs a name.",
@@ -381,7 +385,8 @@
     "drop": {
       "one": "Remove the other {count}",
       "other": "Remove the other {count}"
-    }
+    },
+    "no_proxy": "No proxy"
   },
   "tools": {
     "ready": "Ready",
@@ -513,6 +518,10 @@
     "host": {
       "title": "The host was not looked at",
       "advice": "Check Python in Tools, and try again."
+    },
+    "service": {
+      "title": "The address service is missing",
+      "advice": "It tells the tries where they come out. Give one in the settings of the plugin."
     }
   },
   "time": {
@@ -695,6 +704,61 @@
       "title": "Owner of the network",
       "name": "Name",
       "network": "Network"
+    }
+  },
+  "proxies": {
+    "add": "Add",
+    "paste": "Paste a list",
+    "paste_detail": "One per line: host:port, host:port:user:password, or an address, with a name before it or not",
+    "try_all": "Try all",
+    "try": "Try",
+    "trying": "trying…",
+    "tried": "tried {time} ago",
+    "added": {
+      "one": "{count} new.",
+      "other": "{count} new."
+    },
+    "wrong": {
+      "one": "{count} line without an address.",
+      "other": "{count} lines without an address."
+    },
+    "head": {
+      "name": "Name",
+      "address": "Address",
+      "exit": "Comes out in",
+      "time": "Answer",
+      "users": "Used by"
+    },
+    "short": {
+      "password": "password",
+      "refused": "refused",
+      "timeout": "too slow",
+      "other": "failed"
+    },
+    "problem": {
+      "password": "The proxy answered 407: the user or the password is wrong or missing.",
+      "refused": "The proxy could not be reached.",
+      "timeout": "Nothing came in 15 seconds."
+    },
+    "exit": "Comes out at {address}",
+    "copy": "Copy with the password",
+    "edit": "Edit",
+    "remove": "Remove",
+    "sure": "Remove for sure?",
+    "empty": "No saved proxy",
+    "empty_detail": "Save yours here, see which answer and where they come out, and pick one in a profile or a request.",
+    "form": {
+      "title": "Proxy",
+      "name": "Name",
+      "name_example": "br-1",
+      "name_hint": "Shows in the profiles and the requests",
+      "address": "Address",
+      "address_example": "http://user:password@198.51.100.7:8080",
+      "address_hint": "http, https, socks4 or socks5. It takes host:port:user:password too."
+    },
+    "mistake": {
+      "name": "Give it a name",
+      "address": "The host or the port is missing"
     }
   }
 }

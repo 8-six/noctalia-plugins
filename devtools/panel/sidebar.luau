@@ -16,6 +16,7 @@ local TOP: { Entry } = {
   { page = "converter", glyph = "transform" },
 }
 local BOTTOM: { Entry } = {
+  { page = "proxies", glyph = "route" },
   { page = "computer", glyph = "device-desktop" },
   { page = "tools", glyph = "download" },
 }

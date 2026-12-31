@@ -7,11 +7,12 @@ local convert = require("../lib/convert.luau")
 local flows = require("../lib/flows.luau")
 local pretty = require("../lib/pretty.luau")
 local profiles = require("../lib/profiles.luau")
+local proxies = require("../lib/proxies.luau")
 local requests = require("../lib/requests.luau")
 local rules = require("../lib/rules.luau")
 local sessions = require("../lib/session.luau")
 
-export type Page = "capture" | "browsers" | "requests" | "host" | "converter" | "computer" | "tools"
+export type Page = "capture" | "browsers" | "requests" | "host" | "converter" | "proxies" | "computer" | "tools"
 export type Section = "requests" | "find" | "compare" | "rules" -- of the capture
 export type Hand = "left" | "right"
 export type Header = { string } -- its name and its value
@@ -110,6 +111,12 @@ export type State = {
   path: string, -- of a file to import, or of a program
   converter: Converter,
   host: string, -- as it was typed
+  -- Proxies
+  proxies: { proxies.Proxy },
+  proxyUsers: { [string]: string }, -- the names of the profiles that use each, by its id
+  proxy: string?, -- the id of the one that is open
+  proxyForm: proxies.Proxy?,
+  proxyMistake: proxies.Mistake?,
   -- This computer
   port: string?, -- the one that is open, as "protocol number pid"
   talker: string?, -- whose addresses are shown

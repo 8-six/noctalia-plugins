@@ -50,6 +50,8 @@ function M.new(): views.State
     path = "",
     converter = converter.new(),
     host = "",
+    proxies = {},
+    proxyUsers = {},
     isEnding = false,
   }
 end

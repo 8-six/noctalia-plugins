@@ -152,22 +152,39 @@ def compare(name, pool):
     say(compared=[{"server": server, "addresses": found} for server, found in zip(asked, answers) if found is not None])
 
 
-def owner(address):
+def owner_of(address):
     """Whose network it is, as Team Cymru answers through the DNS."""
     own = ipaddress.ip_address(address)
     if not own.is_global:
-        return
+        return None
     if own.version == 4:
         name = ".".join(reversed(address.split("."))) + ".origin.asn.cymru.com"
     else:
         name = ".".join(reversed(own.exploded.replace(":", ""))) + ".origin6.asn.cymru.com"
     found = [one.split("|") for one in ask_any(name, "TXT")[0]]
     if not found or len(found[0]) < 3:
-        return
+        return None
     number = found[0][0].split()[0]
     names = ask_any(f"AS{number}.asn.cymru.com", "TXT")[0]
     title = names[0].split("|")[-1].strip() if names else ""
-    say(owner={"network": f"AS{number}", "name": title, "range": found[0][1].strip(), "country": found[0][2].strip()})
+    return {"network": f"AS{number}", "name": title, "range": found[0][1].strip(), "country": found[0][2].strip()}
+
+
+def owner(address):
+    found = owner_of(address)
+    if found:
+        say(owner=found)
+
+
+def owners(addresses, pool):
+    def of(address):
+        try:
+            return owner_of(address)
+        except (OSError, ValueError, IndexError, struct.error):
+            return None
+
+    asked = sorted(set(addresses.split(",")))
+    say(owners={address: found for address, found in zip(asked, pool.map(of, asked)) if found})
 
 
 # Ports and the certificate
@@ -349,11 +366,14 @@ def main():
     parser.add_argument("port", type=int, nargs="?")
     parser.add_argument("--trust")
     parser.add_argument("--compare", action="store_true")
+    parser.add_argument("--owners", action="store_true", help="the name is a list of addresses between commas")
     options = parser.parse_args()
     # Enough for all hops at once, beside the rest.
     with concurrent.futures.ThreadPoolExecutor(MOST_HOPS + 16) as pool:
         if options.compare:
             compare(options.name, pool)
+        elif options.owners:
+            owners(options.name, pool)
         else:
             look(options, pool)
 

@@ -134,7 +134,27 @@ end
 
 export type Address = { scheme: string, host: string, port: string, user: string?, password: string? }
 
--- nil when it is not the address of a proxy.
+local function decoded(part: string): string
+  return (string.gsub(part, "%%(%x%x)", function(pair)
+    return string.char(tonumber(pair, 16) :: number)
+  end))
+end
+
+local function login(credentials: string?, isEncoded: boolean): (string?, string?)
+  if credentials == nil then
+    return nil, nil
+  end
+
+  local user, password = string.match(credentials, "^([^:]*):?(.*)$")
+
+  if isEncoded then
+    return decoded(user or ""), decoded(password or "")
+  end
+
+  return user, password
+end
+
+-- nil when it is not the address of a proxy. What logs in is encoded in an address with a scheme, as in any link.
 function M.proxy(address: string): Address?
   local scheme, rest = string.match(address, "^(%a[%w]*)://(.+)$")
   local credentials, place = string.match(rest or address, "^(.*)@([^@]+)$")
@@ -144,14 +164,14 @@ function M.proxy(address: string): Address?
     return nil
   end
 
-  local user, password = string.match(credentials or "", "^([^:]*):?(.*)$")
+  local user, password = login(credentials, scheme ~= nil)
 
   return {
     scheme = string.lower(scheme or "http"),
     host = host,
     port = port,
-    user = if credentials then user else nil,
-    password = if credentials then password else nil,
+    user = user,
+    password = password,
   }
 end
 

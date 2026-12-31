@@ -56,4 +56,12 @@ function M.compare(runner: plan.Runner, host: hosts.Host)
   hosts.merge(host, noctalia.json.decode(result.stdout))
 end
 
+-- Whose networks these addresses are of.
+function M.owners(runner: plan.Runner, addresses: { string }): { [string]: hosts.Owner }
+  local result = commands.run(command(runner, "", { "--owners", table.concat(addresses, ",") }))
+  local told = noctalia.json.decode(result.stdout)
+
+  return if type(told) == "table" and type(told.owners) == "table" then told.owners else {}
+end
+
 return table.freeze(M)

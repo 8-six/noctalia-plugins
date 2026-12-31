@@ -34,6 +34,49 @@ local function input(view: views.View, field: Field, width: number): UiNode
   )
 end
 
+-- The proxy, and beside it the saved ones to take it from.
+local function proxy(view: views.View, width: number): UiNode
+  local saved = view.state.proxies
+  local form = view.state.form :: profiles.Profile
+
+  if #saved == 0 then
+    return input(view, "proxy", width)
+  end
+
+  local names = { noctalia.tr("form.saved") }
+  local chosen = 1
+
+  for i, own in saved do
+    names[i + 1] = own.name
+    chosen = if own.address == form.proxy then i + 1 else chosen
+  end
+
+  local half = (width - style.GAP.icon) / 2
+  local typed = input(view, "proxy", half)
+  typed.props.key = `proxy{chosen}` -- a field takes its value once
+
+  return ui.row({ key = "proxies", width = width, gap = style.GAP.icon, align = "start" }, {
+    typed,
+    kit.field(
+      "saved",
+      noctalia.tr("form.saved_name"),
+      ui.select({
+        key = "select",
+        options = names,
+        selectedIndex = chosen - 1,
+        controlSize = "sm",
+        onChange = function(index)
+          view.update(function()
+            local own = saved[tonumber(index) or 0]
+            form.proxy = if own then own.address else ""
+          end)
+        end,
+      }),
+      half
+    ),
+  })
+end
+
 local function browser(view: views.View, width: number): UiNode
   local form = view.state.form :: profiles.Profile
   local ids = {}
@@ -85,7 +128,7 @@ function M.draw(view: views.View, save: (opens: boolean) -> ()): UiNode
   table.insert(
     children,
     ui.row({ key = "second", gap = style.GAP.card, align = "start" }, {
-      input(view, "proxy", half),
+      proxy(view, half),
       input(view, "language", half),
     })
   )

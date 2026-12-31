@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """fake SCENARIO: puts the pretended computer into a state. `fake serve` is the site that the HTTP client asks.
 
-Under the names mitmweb, chromium, firefox, podman, curl-impersonate, certutil, ss, ip and python3 it stands in for those programs. The
+Under the names mitmweb, chromium, firefox, podman, curl-impersonate, certutil, ss, ip, curl and python3 it stands in for those programs. The
 addon of the plugin is not run: this file speaks its protocol, and only its search is the real one. So is curl.
 """
 
@@ -28,7 +28,7 @@ PRIVATE = DATA / "private"
 STATE = pathlib.Path("/run/fake/devtools.json")
 PORT = 8000
 SCENARIOS = {
-    "shop": ["mitmweb", "chromium", "firefox", "podman", "curl_chrome146", "curl_firefox147", "curl-impersonate", "ss", "ip", "python3"],
+    "shop": ["mitmweb", "chromium", "firefox", "podman", "curl_chrome146", "curl_firefox147", "curl-impersonate", "ss", "ip", "python3", "curl"],
     "clean": ["mitmweb", "chromium", "firefox", "certutil"],
     "missing": ["podman"],
     "nothing": [],
@@ -148,6 +148,8 @@ def prepare(scenario):
         write(PRIVATE / "requests.json", BOOK | {"draft": BOOK["requests"][0]})
         rules = [dict(zip(("kind", "match", "value", "isOn"), one), id=str(i)) for i, one in enumerate(RULES, 1)]
         write(PRIVATE / "rules.json", rules)
+        saved = [{"id": str(i), "name": one[0], "address": one[1]} for i, one in enumerate(PROXIES, 1)]
+        write(PRIVATE / "proxies.json", saved)
         write(PRIVATE / "cookies-p1.json", {SHOP: {"sid": "made-up-9f2c", "ab": "2"}, "127.0.0.1": {"sid": "made-up"}})
         subprocess.Popen([BIN / "chromium", f"--user-data-dir={DATA}/profiles/p1/data"], start_new_session=True)
 
@@ -333,10 +335,37 @@ def ip(arguments):
     print(json.dumps(addresses if "addr" in arguments else [{"dev": "enp5s0", "gateway": "192.0.2.1"}]))
 
 
+PROXIES = [
+    ("br-1", "http://maria:made-up@203.0.113.7:8080", "203.0.113.7", 0.084),
+    ("br-2", "198.51.100.9:3128", "198.51.100.9", 0.112),
+    ("us-1", "socks5://192.0.2.41:1080", "192.0.2.41", 0.142),
+    ("de-1", "192.0.2.77:3128", "192.0.2.77", 1.9),
+    ("br-3", "maria:wrong@198.51.100.11:8080", None, 0),
+]
+
+
+def curl(arguments):
+    """Only a try of the proxies is made up."""
+    if not arguments[-1].endswith("proxies.conf"):
+        os.execv("/usr/bin/curl", ["curl", *arguments])
+    content = pathlib.Path(arguments[-1]).read_text()
+    for number, path in enumerate(re.findall(r'output = "([^"]+)"', content)):
+        id = path.rsplit("-", 1)[1]
+        address, seconds = PROXIES[(int(id) - 1) % len(PROXIES)][2:]
+        time.sleep(0.3)
+        pathlib.Path(path).write_text(address or "")
+        print(f"{id} 200 200 {seconds} 0 " if address else f"{id} 000 407 0.1 56 CONNECT tunnel failed", flush=True)
+
+
 def python(arguments):
     """bridge/host.py asks this for names that do not exist. Anything else runs for real."""
     if "/plugins/devtools/bridge/host.py" not in arguments:
         os.execv("/usr/bin/python3", ["python3", *arguments])
+    if "--owners" in arguments:
+        own = {"203": ("BR", "Example Telecom"), "198": ("BR", "Example CDN"), "192": ("US", "Example Hosting")}
+        found = {address: own[address[:3]] for address in arguments[-1].split(",")}
+        print(json.dumps({"owners": {address: {"country": one, "name": name} for address, (one, name) in found.items()}}))
+        return
     if "--compare" in arguments:
         found = {"203.0.113.53": "198.51.100.20", "1.1.1.1": "198.51.100.20", "8.8.8.8": "198.51.100.77"}
         print(json.dumps({"compared": [{"server": name, "addresses": [own]} for name, own in found.items()]}))
@@ -411,7 +440,7 @@ class Site(http.server.BaseHTTPRequestHandler):
 
 def main():
     name, arguments = pathlib.Path(sys.argv[0]).name, sys.argv[1:]
-    programs = {"mitmweb": mitmweb, "podman": podman, "curl-impersonate": impersonate, "certutil": lambda _: None, "ss": ss, "ip": ip, "python3": python}
+    programs = {"mitmweb": mitmweb, "podman": podman, "curl-impersonate": impersonate, "certutil": lambda _: None, "ss": ss, "ip": ip, "python3": python, "curl": curl}
     if name in ("chromium", "firefox"):
         browser(arguments)
     elif name != "fake":

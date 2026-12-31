@@ -20,6 +20,7 @@ local mirror = require("./shared/mirror.luau")
 local needs = require("./lib/needs.luau")
 local notice = require("./panel/notice.luau")
 local profiles = require("./lib/profiles.luau")
+local proxies = require("./panel/proxies.luau")
 local rules = require("./lib/rules.luau")
 local rulesPart = require("./panel/rules.luau")
 local screen = require("./shared/screen.luau")
@@ -39,7 +40,7 @@ local NOTICE = 84
 
 -- Without this tool, the page has nothing to show.
 local NEEDED: { [views.Page]: string? } =
-  { capture = "mitmproxy", requests = "curl", host = "python", computer = "iproute2" }
+  { capture = "mitmproxy", requests = "curl", host = "python", proxies = "curl", computer = "iproute2" }
 -- What the service has to look at when a page is shown.
 local LOOKS: { [views.Page]: client.Op? } = { tools = "look", computer = "computer" }
 
@@ -66,7 +67,7 @@ end
 
 local function show(page: views.Page)
   state.page, state.tool, state.form, state.cookiesOf, state.rule = page, nil, nil, nil, nil
-  state.discarding, state.isCopying, state.note = nil, false, nil
+  state.discarding, state.isCopying, state.note, state.proxyForm = nil, false, nil, nil
 
   local look = LOOKS[page]
 
@@ -215,6 +216,7 @@ local actions: http.Actions = {
 local PLAIN: { [views.Page]: ((view: views.View) -> UiNode)? } = {
   converter = converter.draw,
   host = host.draw,
+  proxies = proxies.draw,
   computer = computer.draw,
   tools = toolsPage.draw,
 }
@@ -291,6 +293,8 @@ local function inner(session: sessions.Session): string?
     return state.tool
   elseif state.page == "capture" and state.rule then
     return noctalia.tr("rules.form")
+  elseif state.page == "proxies" and state.proxyForm then
+    return noctalia.tr("proxies.form.title")
   elseif state.page == "browsers" and state.form then
     return noctalia.tr("form.title")
   elseif state.page == "browsers" and state.cookiesOf then
@@ -302,7 +306,7 @@ local function inner(session: sessions.Session): string?
 end
 
 local function back()
-  state.tool, state.form, state.cookiesOf, state.rule = nil, nil, nil, nil
+  state.tool, state.form, state.cookiesOf, state.rule, state.proxyForm = nil, nil, nil, nil, nil
   draw()
 end
 
@@ -370,6 +374,7 @@ local PAGES: { [string]: views.Page? } = {
   requests = "requests",
   host = "host",
   converter = "converter",
+  proxies = "proxies",
   computer = "computer",
   tools = "tools",
 }
@@ -384,6 +389,7 @@ function onOpen(context: string?)
   book.load(state)
   states.readRules(state)
   converter.load(state)
+  proxies.load(state)
   show(PAGES[context or ""] or state.page)
   states.follow(state, draw)
 end

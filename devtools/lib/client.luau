@@ -35,6 +35,8 @@ export type Op =
   | "abort"
   | "host" -- with its name or a link to it
   | "resolve" -- asks other servers for the name of that host
+  | "proxies" -- those in files.PROXIES changed
+  | "try" -- the proxy with this id, or all of them
   | "computer" -- looks at what it has open
   | "finish" -- "pid program"
   | "dismiss" -- the last problem

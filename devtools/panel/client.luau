@@ -2,6 +2,7 @@
 -- The page of the HTTP client: the saved requests at the left, the one being edited and its answer at the right.
 
 local answer = require("./answer.luau")
+local browsers = require("../lib/browsers.luau")
 local collection = require("./collection.luau")
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
@@ -24,7 +25,7 @@ export type Actions = {
   filled: () -> requests.Request, -- the draft with its variables
 }
 
-local LIST, METHOD, PICK = 190, 108, 150
+local LIST, METHOD, PICK, NARROW_PICK = 190, 108, 150, 118
 local TIMES, TOGETHER = { 10, 20, 50, 100 }, { 1, 4, 10 }
 
 local M = {}
@@ -90,9 +91,17 @@ local function url(view: views.View, actions: Actions): UiNode
   })
 end
 
+local function hasProxies(view: views.View): boolean
+  return #view.state.proxies > 0 or view.state.book.draft.proxy ~= ""
+end
+
+type Pick = { key: string, names: { string }, ids: { string }, chosen: string, onPick: (string) -> () }
+
 -- A choice of names whose first one stands for none.
-local function pick(key: string, names: { string }, ids: { string }, chosen: string, onPick: (string) -> ()): UiNode
-  return ui.row({ key = key, width = PICK }, {
+local function pick(view: views.View, own: Pick): UiNode
+  local key, names, ids, chosen, onPick = own.key, own.names, own.ids, own.chosen, own.onPick
+
+  return ui.row({ key = key, width = if hasProxies(view) then NARROW_PICK else PICK }, {
     ui.select({
       key = "select",
       options = names,
@@ -129,9 +138,15 @@ local function target(view: views.View): UiNode
     table.insert(names, `{string.upper(string.sub(browser or name, 1, 1))}{string.sub(browser or name, 2)} {version}`)
   end
 
-  return pick("target", names, ids, draft.target, function(id)
-    draft.target = id
-  end)
+  return pick(view, {
+    key = "target",
+    names = names,
+    ids = ids,
+    chosen = draft.target,
+    onPick = function(id)
+      draft.target = id
+    end,
+  })
 end
 
 local function session(view: views.View): UiNode
@@ -143,9 +158,41 @@ local function session(view: views.View): UiNode
     table.insert(names, noctalia.tr("client.session", { name = profile.name }))
   end
 
-  return pick("session", names, ids, draft.session, function(id)
-    draft.session = id
-  end)
+  return pick(view, {
+    key = "session",
+    names = names,
+    ids = ids,
+    chosen = draft.session,
+    onPick = function(id)
+      draft.session = id
+    end,
+  })
+end
+
+local function proxy(view: views.View): UiNode
+  local draft = view.state.book.draft
+  local ids, names = { "" }, { noctalia.tr("client.no_proxy") }
+
+  for _, saved in view.state.proxies do
+    table.insert(ids, saved.address)
+    table.insert(names, saved.name)
+  end
+
+  -- One that came with an imported request.
+  if not table.find(ids, draft.proxy) then
+    table.insert(ids, draft.proxy)
+    table.insert(names, browsers.proxyName(draft.proxy))
+  end
+
+  return pick(view, {
+    key = "proxy",
+    names = names,
+    ids = ids,
+    chosen = draft.proxy,
+    onPick = function(address)
+      draft.proxy = address
+    end,
+  })
 end
 
 local function toggle(view: views.View, field: "isMeasuring" | "isCopying" | "isNaming"): () -> ()
@@ -276,6 +323,7 @@ local function options(view: views.View, actions: Actions): UiNode
   return kit.row("options", {
     target(view),
     session(view),
+    if hasProxies(view) then proxy(view) else nil :: any,
     kit.space(),
     kit.button({
       key = "trim",

@@ -17,7 +17,9 @@
     "computer": "Este computador",
     "computer_detail": "portas, conexões e rede",
     "host": "Host",
-    "host_detail": "DNS, certificado, portas e caminho"
+    "host_detail": "DNS, certificado, portas e caminho",
+    "proxies": "Proxies",
+    "proxies_detail": "Salvos para os navegadores e as requisições"
   },
   "header": {
     "clear": "Limpar a lista",
@@ -301,7 +303,9 @@
     "language_hint": "Vazio usa o do sistema.",
     "capture": "Capturar o tráfego dele",
     "save": "Salvar",
-    "open": "Salvar e abrir"
+    "open": "Salvar e abrir",
+    "saved": "Outro ou nenhum",
+    "saved_name": "Proxies salvos"
   },
   "mistake": {
     "name": "Falta um nome.",
@@ -381,7 +385,8 @@
     "drop": {
       "one": "Tirar o outro",
       "other": "Tirar os outros {count}"
-    }
+    },
+    "no_proxy": "Sem proxy"
   },
   "tools": {
     "ready": "Prontas",
@@ -513,6 +518,10 @@
     "host": {
       "title": "O host não foi examinado",
       "advice": "Confira o Python em Ferramentas, e tente de novo."
+    },
+    "service": {
+      "title": "Falta o serviço de endereço",
+      "advice": "É a ele que os testes perguntam de onde saem. Ponha um nas configurações do plugin."
     }
   },
   "time": {
@@ -695,6 +704,61 @@
       "title": "Dono da rede",
       "name": "Nome",
       "network": "Rede"
+    }
+  },
+  "proxies": {
+    "add": "Adicionar",
+    "paste": "Colar lista",
+    "paste_detail": "Um por linha: host:porta, host:porta:usuário:senha, ou um endereço, com um nome antes ou não",
+    "try_all": "Testar todos",
+    "try": "Testar",
+    "trying": "testando…",
+    "tried": "testados há {time}",
+    "added": {
+      "one": "{count} novo.",
+      "other": "{count} novos."
+    },
+    "wrong": {
+      "one": "{count} linha sem endereço.",
+      "other": "{count} linhas sem endereço."
+    },
+    "head": {
+      "name": "Nome",
+      "address": "Endereço",
+      "exit": "Sai em",
+      "time": "Resposta",
+      "users": "Em uso por"
+    },
+    "short": {
+      "password": "senha",
+      "refused": "recusou",
+      "timeout": "demorou",
+      "other": "falhou"
+    },
+    "problem": {
+      "password": "O proxy respondeu 407: o usuário ou a senha não conferem, ou faltam.",
+      "refused": "Não deu para conectar ao proxy.",
+      "timeout": "Nada chegou em 15 segundos."
+    },
+    "exit": "Sai pelo endereço {address}",
+    "copy": "Copiar com a senha",
+    "edit": "Editar",
+    "remove": "Remover",
+    "sure": "Remover mesmo?",
+    "empty": "Nenhum proxy salvo",
+    "empty_detail": "Salve os seus aqui, veja quais respondem e de onde saem, e escolha um no perfil ou na requisição.",
+    "form": {
+      "title": "Proxy",
+      "name": "Nome",
+      "name_example": "br-1",
+      "name_hint": "Aparece nos perfis e nas requisições",
+      "address": "Endereço",
+      "address_example": "http://usuario:senha@198.51.100.7:8080",
+      "address_hint": "http, https, socks4 ou socks5. Também aceita host:porta:usuário:senha."
+    },
+    "mistake": {
+      "name": "Dê um nome a ele",
+      "address": "Falta o host, ou a porta"
     }
   }
 }
