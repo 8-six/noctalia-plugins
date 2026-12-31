@@ -109,7 +109,7 @@ function M.arguments(family: Family, opening: Opening): { string }
     list = { `--user-data-dir={M.data(opening.folder)}`, "--no-first-run", "--no-default-browser-check" }
 
     if opening.proxy ~= "" then
-      table.insert(list, `--proxy-server={opening.proxy}`)
+      table.insert(list, `--proxy-server={M.proxyName(opening.proxy)}`)
       table.insert(list, "--proxy-bypass-list=<-loopback>") -- or this computer's own servers go around it
     end
 
