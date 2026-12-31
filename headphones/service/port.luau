@@ -2,7 +2,7 @@
 -- A serial port for the frames of JieLi's chips. The one over the connection that carries the audio comes first: the
 -- characteristics take a second one, during which an owner heard crackling. Only `socat` can open the first.
 
-local flow = require("./flow.luau")
+local flow = require("../shared/flow.luau")
 local gatt = require("./gatt.luau")
 local link = require("./link.luau")
 local program = require("./program.luau")

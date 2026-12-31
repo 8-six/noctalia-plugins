@@ -2,9 +2,9 @@
 -- A program that stays and takes input. The host gives a stream no way to write to it, so its input is a pipe with a
 -- name, which is gone from the disk before anything is written: only this process reaches it, through /proc.
 
-local flow = require("./flow.luau")
+local commands = require("../shared/command.luau")
+local flow = require("../shared/flow.luau")
 local log = require("../lib/log.luau")
-local shell = require("../lib/shell.luau")
 
 export type Program = { pid: string?, isOpen: boolean }
 
@@ -26,7 +26,7 @@ local M = {}
 function M.start(event: flow.Event, command: { string }, pattern: string, onLine: (string) -> ()): Program?
   local self: Program = { pid = nil, isOpen = true }
 
-  local script = shell.filter(string.format(START, shell.words(command)), `{OWN}|{pattern}`)
+  local script = commands.filter(string.format(START, commands.words(command)), `{OWN}|{pattern}`)
 
   local isAccepted = noctalia.runStream(script, function(line)
     if self.pid == nil and string.find(line, PID) then

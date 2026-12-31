@@ -3,7 +3,6 @@
 -- the others go on.
 
 local clock = require("./clock.luau")
-local log = require("../lib/log.luau")
 
 -- Whoever waits for something to happen. One event may stand for many things: those who wait look again.
 export type Event = { waiting: { (isFired: boolean) -> () } }
@@ -14,7 +13,8 @@ local function resume(running: thread, ...: any)
   local isFine, problem = coroutine.resume(running, ...)
 
   if not isFine then
-    log.error(`{problem}\n{debug.traceback(running)}`)
+    local plugin = string.match(noctalia.pluginDir() or "", "[^/]+$") or "plugin"
+    noctalia.log(`[{plugin}] error: {problem}\n{debug.traceback(running)}`)
   end
 end
 

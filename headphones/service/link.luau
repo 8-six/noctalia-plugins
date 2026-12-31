@@ -1,7 +1,7 @@
 --!strict
 -- What a session with headphones stands on: how to wait, and when to give up.
 
-local flow = require("./flow.luau")
+local flow = require("../shared/flow.luau")
 
 -- Why a session ends or a setting is not taken. They are thrown, since they end everything in between.
 export type Reason = "closed" | "silent" | "refused" | "wrong_model" | "not_found"

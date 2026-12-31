@@ -3,7 +3,7 @@
 -- asked for them, so `bluetoothctl` stays and holds them. Everything else are single calls.
 
 local bus = require("./bus.luau")
-local flow = require("./flow.luau")
+local flow = require("../shared/flow.luau")
 local gvariant = require("../lib/gvariant.luau")
 local link = require("./link.luau")
 local program = require("./program.luau")

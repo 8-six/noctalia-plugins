@@ -2,7 +2,7 @@
 -- A session with the SOUNDPEATS Capsule3 Pro+. A setting has no answer: the earbuds announce it when it changed.
 
 local capsule = require("../lib/capsule.luau")
-local flow = require("./flow.luau")
+local flow = require("../shared/flow.luau")
 local gatt = require("./gatt.luau")
 local headset = require("../lib/headset.luau")
 local link = require("./link.luau")
@@ -95,6 +95,15 @@ local function request(self: Capsule, id: number)
   waitTold(self)
 end
 
+-- Another device may have changed the touches and the curve, which the earbuds do not announce.
+local function readUnannounced(self: Capsule)
+  read(self, GESTURES, takeGestures)
+
+  if self.state.firmware and capsule.hasEqualizer(self.state.firmware) then
+    read(self, CURVE, takeCurve)
+  end
+end
+
 local function refresh(self: Capsule)
   read(self, BATTERY, takeBattery)
   read(self, SETTINGS, takeSettings)
@@ -122,11 +131,7 @@ local function load(self: Capsule)
     request(self, record.NOISE)
   end
 
-  read(self, GESTURES, takeGestures)
-
-  if capsule.hasEqualizer(firmware) then
-    read(self, CURVE, takeCurve)
-  end
+  readUnannounced(self)
 end
 
 -- Sends a setting and waits until the earbuds have it.

@@ -1,11 +1,11 @@
 --!strict
 -- BlueZ, through `gdbus`: a program that stays and tells every change, and one for each call.
 
-local clock = require("./clock.luau")
-local flow = require("./flow.luau")
+local clock = require("../shared/clock.luau")
+local commands = require("../shared/command.luau")
+local flow = require("../shared/flow.luau")
 local gvariant = require("../lib/gvariant.luau")
 local log = require("../lib/log.luau")
-local shell = require("../lib/shell.luau")
 local tree = require("../lib/tree.luau")
 
 export type Status = "starting" | "running" | "stopped"
@@ -125,7 +125,7 @@ local function watch()
     setStatus("stopped", {})
   end
 
-  local script = `{shell.filter(`{shell.words(MONITOR)} 2>&1`, KEPT)}; echo {ENDED}`
+  local script = `{commands.filter(`{commands.words(MONITOR)} 2>&1`, KEPT)}; echo {ENDED}`
 
   local isAccepted = noctalia.runStream(script, function(line)
     if line == ENDED then

@@ -2,7 +2,7 @@
 -- A session with a QCY H3 Pro: one command at a time, each with its answer. The headphones send commands too, when one
 -- of their buttons changes something.
 
-local flow = require("./flow.luau")
+local flow = require("../shared/flow.luau")
 local frame = require("../lib/frame.luau")
 local h3pro = require("../lib/h3pro.luau")
 local headset = require("../lib/headset.luau")
