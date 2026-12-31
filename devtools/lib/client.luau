@@ -33,6 +33,8 @@ export type Op =
   | "send" -- the request in files.SENDING
   | "trim" -- the request in files.SENDING
   | "abort"
+  | "computer" -- looks at what it has open
+  | "finish" -- "pid program"
   | "dismiss" -- the last problem
 
 export type Command = { op: Op, value: string?, t: number }

@@ -14,7 +14,10 @@ local TOP: { Entry } = {
   { page = "requests", glyph = "send" },
   { page = "converter", glyph = "transform" },
 }
-local BOTTOM: { Entry } = { { page = "tools", glyph = "download" } }
+local BOTTOM: { Entry } = {
+  { page = "computer", glyph = "device-desktop" },
+  { page = "tools", glyph = "download" },
+}
 
 local WIDTH, PADDING = 172, 8
 

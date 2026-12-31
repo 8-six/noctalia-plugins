@@ -5,6 +5,7 @@ local book = require("./panel/book.luau")
 local browsers = require("./panel/browsers.luau")
 local capture = require("./panel/capture.luau")
 local client = require("./lib/client.luau")
+local computer = require("./panel/computer.luau")
 local converter = require("./panel/converter.luau")
 local cookies = require("./panel/cookies.luau")
 local detail = require("./panel/detail.luau")
@@ -36,7 +37,9 @@ local WIDTH = 960 - 2 * tokens.PANEL_PADDING -- of the manifest
 local NOTICE = 84
 
 -- Without this tool, the page has nothing to show.
-local NEEDED: { [views.Page]: string? } = { capture = "mitmproxy", requests = "curl" }
+local NEEDED: { [views.Page]: string? } = { capture = "mitmproxy", requests = "curl", computer = "iproute2" }
+-- What the service has to look at when a page is shown.
+local LOOKS: { [views.Page]: client.Op? } = { tools = "look", computer = "computer" }
 
 local isOpen = false
 local state = states.new()
@@ -63,8 +66,10 @@ local function show(page: views.Page)
   state.page, state.tool, state.form, state.cookiesOf, state.rule = page, nil, nil, nil, nil
   state.discarding, state.isCopying, state.note = nil, false, nil
 
-  if page == "tools" then
-    client.send("look")
+  local look = LOOKS[page]
+
+  if look then
+    client.send(look)
   end
 
   draw()
@@ -204,9 +209,17 @@ local actions: http.Actions = {
   end,
 }
 
+-- The pages that need nothing but the view.
+local PLAIN: { [views.Page]: ((view: views.View) -> UiNode)? } = {
+  converter = converter.draw,
+  computer = computer.draw,
+  tools = toolsPage.draw,
+}
+
 local function page(view: views.View): UiNode
   local session = view.session
   local needed = NEEDED[state.page]
+  local plain = PLAIN[state.page]
 
   if state.tool == nil and needed and session.isReady and not sessions.has(session, needed) then
     return toolsPage.ways(view, tools.find(needed) :: tools.Tool)
@@ -215,12 +228,10 @@ local function page(view: views.View): UiNode
   elseif state.page == "capture" then
     captured.chrome = newestChrome(session)
     return capture.draw(view, captured, ruleActions)
-  elseif state.page == "tools" then
-    return toolsPage.draw(view)
+  elseif plain then
+    return plain(view)
   elseif state.page == "requests" then
     return http.draw(view, actions)
-  elseif state.page == "converter" then
-    return converter.draw(view)
   elseif state.form then
     return form.draw(view, saveProfile)
   elseif state.cookiesOf then
@@ -255,7 +266,11 @@ local function buttons(session: sessions.Session): { UiNode }
     end)
   end
 
-  if state.page == "converter" and state.tool == nil then
+  if state.page == "computer" and state.tool == nil then
+    add("refresh", "refresh", true, function()
+      client.send("computer")
+    end)
+  elseif state.page == "converter" and state.tool == nil then
     add("paste", "clipboard", true, function()
       converter.paste(state, noctalia.clipboardText() or "")
       draw()
@@ -346,8 +361,14 @@ function draw()
   }))
 end
 
-local PAGES: { [string]: views.Page? } =
-  { capture = "capture", browsers = "browsers", requests = "requests", converter = "converter", tools = "tools" }
+local PAGES: { [string]: views.Page? } = {
+  capture = "capture",
+  browsers = "browsers",
+  requests = "requests",
+  converter = "converter",
+  computer = "computer",
+  tools = "tools",
+}
 
 -- With the name of a page: `noctalia msg panel-open 8-six/devtools:panel browsers`.
 function onOpen(context: string?)

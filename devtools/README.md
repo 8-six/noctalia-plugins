@@ -20,6 +20,7 @@ See what a browser asks for, from your shell. It opens clean browsers whose traf
 | --- | --- | --- | --- | --- |
 | [mitmproxy](https://mitmproxy.org) 12 | Capturing | yes | yes | yes, about 100 MB |
 | [curl-impersonate](https://github.com/lexiforest/curl-impersonate) | Sending as a browser | yes | yes | yes |
+| `ss` and `ip`, of iproute2 | Seeing the ports of this computer | yes | no | no |
 | `certutil`, of NSS | Capturing Firefox and its relatives | yes | yes | no |
 | [Camoufox](https://github.com/daijro/camoufox) | A Firefox against fingerprinting | yes | no | yes, some hundreds of megabytes |
 | Chromium, Chrome, Firefox and others | Browsing | yes, or Flatpak | no | no |
@@ -31,8 +32,8 @@ the plugin, and has a button that removes it.
 ## Usage
 
 Add `status` in **Settings → Bar**. The icon has the color of the theme while something is captured or open. A click opens
-the panel, as does the command, which also takes the name of a page: `capture`, `browsers`, `requests`, `converter`
-or `tools`.
+the panel, as does the command, which also takes the name of a page: `capture`, `browsers`, `requests`, `converter`,
+`computer` or `tools`.
 
 ```sh
 noctalia msg panel-toggle 8-six/devtools:panel browsers
@@ -61,6 +62,8 @@ noctalia msg panel-toggle 8-six/devtools:panel browsers
 - **Convert** recognizes what you paste and decodes it: Base64, a JWT, an encoded address, a time, a schedule of cron, a
   network, a color, a curl command. The steps can be changed and kept, `.items[].sku` picks from JSON, and the result shows
   as a QR code too. It needs no program, and nothing that you paste leaves the panel. Only the first 30 000 letters count.
+- **This computer** shows its addresses, the ports that are open with the program and the project behind each, whether
+  other computers reach them, and who is connected to whom. A click on a port opens it, copies it or ends its program.
 
 What it cannot do:
 
@@ -71,6 +74,8 @@ What it cannot do:
 - It lists the last 400 requests. **Where it comes from** looks into the last 2000, at the first 5 MB of each answer.
 - The JA4 of a request is what the browser or the script sent to mitmproxy, not what the site saw.
 - What a request needs is a guess: an answer counts as good when its status, its type and about its size stay the same.
+- The ports of other users, such as those of the system, show without a program. **On the network** says what a program
+  listens to. A firewall can still be in the way.
 - A rule applies to new requests only. With mitmproxy in a container, the file of a rule is copied when the rules change
   or the capture starts, not read at each request.
 

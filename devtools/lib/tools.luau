@@ -68,6 +68,13 @@ local TOOLS: { Tool } = {
     isOptional = true,
   },
   {
+    id = "iproute2",
+    command = "ss",
+    binaries = { "ss" },
+    packages = { apt = "iproute2", dnf = "iproute", pacman = "iproute2" },
+    isOptional = true,
+  },
+  {
     id = "certutil",
     command = "certutil",
     image = "docker.io/library/alpine:3",

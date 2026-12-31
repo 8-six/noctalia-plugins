@@ -11,7 +11,7 @@ local requests = require("../lib/requests.luau")
 local rules = require("../lib/rules.luau")
 local sessions = require("../lib/session.luau")
 
-export type Page = "capture" | "browsers" | "requests" | "converter" | "tools"
+export type Page = "capture" | "browsers" | "requests" | "converter" | "computer" | "tools"
 export type Section = "requests" | "find" | "compare" | "rules" -- of the capture
 export type Hand = "left" | "right"
 export type Header = { string } -- its name and its value
@@ -109,6 +109,10 @@ export type State = {
   revision: number, -- a field takes its value once, so a new request needs new fields
   path: string, -- of a file to import, or of a program
   converter: Converter,
+  -- This computer
+  port: string?, -- the one that is open, as "protocol number pid"
+  talker: string?, -- whose addresses are shown
+  isEnding: boolean, -- asked once more
   -- Tools
   tool: string?, -- whose ways are shown
 }

@@ -1,6 +1,8 @@
 --!strict
 -- What the service publishes for the others to draw. It has no secret: a proxy shows without its password.
 
+local computers = require("./computer.luau")
+
 export type Way = "path" | "system" | "container" | "download"
 export type Tool = {
   way: Way?, -- the one in use; nil when the tool is missing
@@ -26,6 +28,8 @@ export type Cause =
   | "browser"
   | "missing"
   | "send"
+  | "computer"
+  | "finish"
   | "unknown"
 export type Problem = { cause: Cause, line: string, tool: string? }
 export type ProfileState = "open" | "asking" | "interrupted" | "closed"
@@ -81,6 +85,7 @@ export type Session = {
   hits: { [string]: number }, -- how often each rule was applied, by its id
   sending: Sending,
   address: string?, -- of this computer, seen from outside
+  computer: computers.Computer?,
 }
 
 local M = {}

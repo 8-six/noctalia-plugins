@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """fake SCENARIO: puts the pretended computer into a state. `fake serve` is the site that the HTTP client asks.
 
-Under the names mitmweb, chromium, firefox, podman, curl-impersonate and certutil it stands in for those programs. The
+Under the names mitmweb, chromium, firefox, podman, curl-impersonate, certutil, ss and ip it stands in for those programs. The
 addon of the plugin is not run: this file speaks its protocol, and only its search is the real one. So is curl.
 """
 
@@ -28,7 +28,7 @@ PRIVATE = DATA / "private"
 STATE = pathlib.Path("/run/fake/devtools.json")
 PORT = 8000
 SCENARIOS = {
-    "shop": ["mitmweb", "chromium", "firefox", "podman", "curl_chrome146", "curl_firefox147", "curl-impersonate"],
+    "shop": ["mitmweb", "chromium", "firefox", "podman", "curl_chrome146", "curl_firefox147", "curl-impersonate", "ss", "ip"],
     "clean": ["mitmweb", "chromium", "firefox", "certutil"],
     "missing": ["podman"],
     "nothing": [],
@@ -116,6 +116,17 @@ BOOK = {
 }
 
 
+# Program, folder, protocol, address and port of what listens.
+LISTENERS = [
+    ("node", "loja-web", "tcp", "127.0.0.1", 3000),
+    ("postgres", "", "tcp", "127.0.0.1", 5432),
+    ("redis-server", "", "tcp", "127.0.0.1", 6379),
+    ("scrapyd", "crawlers", "tcp", "0.0.0.0", 6800),
+    ("grafana", "", "tcp", "0.0.0.0", 3001),
+]
+TALKS = [("firefox", "198.51.100.20:443", 9), ("firefox", "198.51.100.31:443", 12), ("python3", "192.0.2.41:1080", 12)]
+
+
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value))
@@ -128,7 +139,7 @@ def prepare(scenario):
     for name in SCENARIOS[scenario]:
         shutil.copy(BIN / "fake", BIN / name)
     STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps({"images": []}))
+    STATE.write_text(json.dumps({"images": [], "listeners": listen() if scenario == "shop" else {}}))
     if scenario == "shop":
         write(PRIVATE / "profiles.json", PROFILES)
         write(PRIVATE / "requests.json", BOOK | {"draft": BOOK["requests"][0]})
@@ -260,9 +271,9 @@ def podman(arguments):
         for number in range(1, 6):
             print(f"Copying blob {number * 7919:012x} done", flush=True)
             time.sleep(0.6)
-        STATE.write_text(json.dumps({"images": [*state["images"], arguments[1]]}))
+        STATE.write_text(json.dumps(state | {"images": [*state["images"], arguments[1]]}))
     elif arguments[0] == "rmi":
-        STATE.write_text(json.dumps({"images": [one for one in state["images"] if one != arguments[1]]}))
+        STATE.write_text(json.dumps(state | {"images": [one for one in state["images"] if one != arguments[1]]}))
     elif arguments[0] == "run":
         entry = next(one for one in arguments if one.startswith("--entrypoint=")).removeprefix("--entrypoint=")
         position = next(i for i, one in enumerate(arguments) if i and not one.startswith("--"))
@@ -282,6 +293,41 @@ def impersonate(arguments):
     path = pathlib.Path(arguments[-1])
     path.write_text(re.sub(r"(?m)^impersonate = .*\n", "", path.read_text()))
     os.execvp("curl", ["curl", *arguments])
+
+
+def listen():
+    """Real programs with these names, so that the plugin finds their folder and can end them."""
+    pids = {}
+    for name, folder, *_ in LISTENERS:
+        program = STATE.parent / name
+        shutil.copy(shutil.which("sleep"), program)
+        place = pathlib.Path.home() / folder
+        place.mkdir(parents=True, exist_ok=True)
+        pids[name] = subprocess.Popen([program, "infinity"], cwd=place, start_new_session=True).pid
+    return pids
+
+
+def ss(arguments):
+    if "--version" in arguments:
+        print("ss utility, iproute2-6.17.0")
+        return
+    pids = json.loads(STATE.read_text())["listeners"]
+    if "established" in arguments:
+        for name, address, count in TALKS:
+            for number in range(count):
+                print(f'0 0 192.0.2.14:{40000 + number} {address} users:(("{name}",pid=1,fd={number}))')
+        return
+    for name, _folder, protocol, address, port in LISTENERS:
+        if pathlib.Path(f"/proc/{pids[name]}/cwd").exists():
+            print(f'{protocol} LISTEN 0 511 {address}:{port} 0.0.0.0:* users:(("{name}",pid={pids[name]},fd=3))')
+    print("tcp LISTEN 0 4096 127.0.0.1:631 0.0.0.0:*")
+    print("udp UNCONN 0 0 0.0.0.0:5353 0.0.0.0:*")
+
+
+def ip(arguments):
+    names = [("enp5s0", "192.0.2.14"), ("tailscale0", "100.64.0.7")]
+    addresses = [{"ifname": name, "addr_info": [{"family": "inet", "local": own}]} for name, own in names]
+    print(json.dumps(addresses if "addr" in arguments else [{"dev": "enp5s0", "gateway": "192.0.2.1"}]))
 
 
 class Site(http.server.BaseHTTPRequestHandler):
@@ -323,7 +369,7 @@ class Site(http.server.BaseHTTPRequestHandler):
 
 def main():
     name, arguments = pathlib.Path(sys.argv[0]).name, sys.argv[1:]
-    programs = {"mitmweb": mitmweb, "podman": podman, "curl-impersonate": impersonate, "certutil": lambda _: None}
+    programs = {"mitmweb": mitmweb, "podman": podman, "curl-impersonate": impersonate, "certutil": lambda _: None, "ss": ss, "ip": ip}
     if name in ("chromium", "firefox"):
         browser(arguments)
     elif name != "fake":

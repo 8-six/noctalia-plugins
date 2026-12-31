@@ -7,6 +7,7 @@ local capture = require("./service/capture.luau")
 local client = require("./lib/client.luau")
 local clock = require("./shared/clock.luau")
 local commands = require("./service/commands.luau")
+local computer = require("./service/computer.luau")
 local files = require("./lib/files.luau")
 local flow = require("./shared/flow.luau")
 local flows = require("./lib/flows.luau")
@@ -26,6 +27,7 @@ local PUBLISH_MS, FLOWS_MS = 30, 300 -- what comes at once is shown together
 local WATCH_MS = 2000 -- between two looks at the browsers that are open
 local OPENED_MS = 15000 -- the most that a browser takes to show up
 local FIND_MS = 60000 -- the most that a search in all answers takes
+local ENDING_MS = 400 -- until a program that was told to end is gone
 local ADDRESS_MS = 10 * 60 * 1000 -- between two questions for the address
 local NOTIFICATION = "onNotification"
 
@@ -502,6 +504,15 @@ local function change(value: string?, act: (id: string, way: string) -> ())
   end
 end
 
+local function lookAtComputer()
+  -- The page shows how to get it, which says more than a problem.
+  if not sessions.has(session, "iproute2") then
+    return
+  end
+
+  session.computer = computer.look(toolbox.runner(session, "iproute2"))
+end
+
 local COMMANDS: { [client.Op]: (value: string?) -> () } = {
   look = function()
     look()
@@ -628,6 +639,16 @@ local COMMANDS: { [client.Op]: (value: string?) -> () } = {
   trim = trim,
   abort = function()
     sender.abort()
+  end,
+  computer = lookAtComputer,
+  finish = function(value)
+    local pid, program = string.match(value or "", "^(%d+) (.+)$")
+
+    if pid and program then
+      computer.finish(pid, program)
+      flow.sleep(ENDING_MS)
+      lookAtComputer()
+    end
   end,
   dismiss = function()
     session.problem = nil

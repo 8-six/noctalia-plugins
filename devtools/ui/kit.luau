@@ -17,6 +17,7 @@ export type Button = {
 }
 
 local CODE_PADDING, INDENT = 8, 14
+local NAME = 0.4 -- of a pair
 local LIT = "primary/0.2"
 local CHARACTER = 0.6 -- of the size of the font
 local COLORS: { [string]: string } =
@@ -133,6 +134,23 @@ local function codeLine(line: pretty.Line, position: number, width: number): UiN
   }, {
     ui.row({ key = "indent", width = indent }),
     table.unpack(children),
+  })
+end
+
+-- A name, and what it stands for at the other end. `width` is of both.
+function M.pair(name: string, value: string, width: number, color: string?): UiNode
+  local least = width * NAME
+
+  return ui.row({ key = name, width = width, gap = style.GAP.icon, align = "center" }, {
+    label.quiet(name, { key = "name", maxWidth = least }),
+    M.space(),
+    label.value(value, {
+      key = "value",
+      fontFamily = style.FONT,
+      fontSize = style.TYPE.dense,
+      color = color,
+      maxWidth = width - least - style.GAP.icon,
+    }),
   })
 end
 

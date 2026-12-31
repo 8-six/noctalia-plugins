@@ -13,7 +13,9 @@
     "tools": "Ferramentas",
     "tools_detail": "do que cada página precisa",
     "converter": "Converter",
-    "converter_detail": "decodificar, formatar e gerar"
+    "converter_detail": "decodificar, formatar e gerar",
+    "computer": "Este computador",
+    "computer_detail": "portas, conexões e rede"
   },
   "header": {
     "clear": "Limpar a lista",
@@ -23,7 +25,8 @@
     "settings": "Configurações",
     "panel": "Abrir o painel inteiro",
     "close": "Fechar",
-    "paste": "Colar"
+    "paste": "Colar",
+    "refresh": "Olhar de novo"
   },
   "capture": {
     "start": "Capturar",
@@ -410,6 +413,11 @@
       "use": "Um Firefox contra fingerprint",
       "without": "Ainda não está aqui",
       "needed": "Obter o Camoufox"
+    },
+    "iproute2": {
+      "use": "Portas e conexões deste computador",
+      "without": "Sem ele, Este computador não mostra nada",
+      "needed": "Ver as portas precisa do iproute2"
     }
   },
   "ways": {
@@ -486,6 +494,14 @@
     "unknown": {
       "title": "Algo deu errado",
       "advice": "Tente de novo. O log do shell tem mais."
+    },
+    "computer": {
+      "title": "As portas não foram lidas",
+      "advice": "Confira o iproute2 em Ferramentas."
+    },
+    "finish": {
+      "title": "O programa não foi encerrado",
+      "advice": "Ele já fechou, ou é de outro usuário."
     }
   },
   "time": {
@@ -611,5 +627,24 @@
       "path": "caminho",
       "fragment": "fragmento"
     }
+  },
+  "computer": {
+    "outside": "endereço na internet",
+    "unknown": "desconhecido",
+    "gateway": "roteador",
+    "offline": "sem rede",
+    "servers": "servidor de DNS",
+    "ports": "Portas abertas",
+    "no_ports": "Nenhuma porta aberta",
+    "reachable": "na rede",
+    "local": "só aqui",
+    "other": "de outro usuário",
+    "connections": "Conexões",
+    "no_connections": "Nada conectado agora",
+    "interfaces": "Interfaces",
+    "open": "Abrir",
+    "copy": "Copiar endereço",
+    "end": "Encerrar",
+    "sure": "Encerrar mesmo?"
   }
 }

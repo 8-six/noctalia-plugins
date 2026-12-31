@@ -13,7 +13,9 @@
     "tools": "Tools",
     "tools_detail": "what each page needs",
     "converter": "Convert",
-    "converter_detail": "decode, format and generate"
+    "converter_detail": "decode, format and generate",
+    "computer": "This computer",
+    "computer_detail": "ports, connections and network"
   },
   "header": {
     "clear": "Clear the list",
@@ -23,7 +25,8 @@
     "settings": "Settings",
     "panel": "Open the whole panel",
     "close": "Close",
-    "paste": "Paste"
+    "paste": "Paste",
+    "refresh": "Look again"
   },
   "capture": {
     "start": "Capture",
@@ -410,6 +413,11 @@
       "use": "A Firefox against fingerprinting",
       "without": "Not here yet",
       "needed": "Get Camoufox"
+    },
+    "iproute2": {
+      "use": "Ports and connections of this computer",
+      "without": "Without it, This computer shows nothing",
+      "needed": "Seeing the ports needs iproute2"
     }
   },
   "ways": {
@@ -486,6 +494,14 @@
     "unknown": {
       "title": "Something went wrong",
       "advice": "Try again. The log of the shell has more."
+    },
+    "computer": {
+      "title": "The ports were not read",
+      "advice": "Check iproute2 in Tools."
+    },
+    "finish": {
+      "title": "The program was not ended",
+      "advice": "It is closed already, or belongs to another user."
     }
   },
   "time": {
@@ -611,5 +627,24 @@
       "path": "path",
       "fragment": "fragment"
     }
+  },
+  "computer": {
+    "outside": "address on the internet",
+    "unknown": "unknown",
+    "gateway": "router",
+    "offline": "no network",
+    "servers": "DNS server",
+    "ports": "Open ports",
+    "no_ports": "No open port",
+    "reachable": "on the network",
+    "local": "only here",
+    "other": "of another user",
+    "connections": "Connections",
+    "no_connections": "Nothing connected now",
+    "interfaces": "Interfaces",
+    "open": "Open",
+    "copy": "Copy address",
+    "end": "End",
+    "sure": "Really end it?"
   }
 }
