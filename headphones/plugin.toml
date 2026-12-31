@@ -2,7 +2,7 @@
 # what it publishes and ask it to act. With `socat` a QCY H3 Pro is reached over the connection that carries the sound.
 id = "8-six/headphones"
 name = "Headphones"
-version = "0.9.0"
+version = "0.9.1"
 plugin_api = 63
 author = "8-six"
 license = "MIT"

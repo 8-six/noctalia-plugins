@@ -69,4 +69,5 @@ noctalia msg plugin 8-six/headphones:service all resume
 - Nobody has confirmed the protocol of the Capsule3 Pro+ on a real pair yet.
 - The H3 Pro does not say the curve of a preset, so its bands rest in the middle while one is on.
 - The service is all Luau. It keeps one `gdbus monitor`, and one `bluetoothctl` or `socat` for each pair whose controls it
-  holds. It asks nothing on a timer while they are connected and quiet, uses no network, and saves nothing.
+  holds. While they are connected it reads them again every two minutes, for what they do not announce. It uses no
+  network, and saves nothing.

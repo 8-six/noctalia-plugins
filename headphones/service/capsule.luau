@@ -225,6 +225,7 @@ function M.open(context: link.Context, audio: string, _: string): session.Sessio
     attend = function() end,
     refresh = function()
       refresh(self)
+      readUnannounced(self)
     end,
     apply = function(key, value)
       if key == "equalizer" then
