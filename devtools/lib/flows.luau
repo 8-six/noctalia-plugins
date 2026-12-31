@@ -16,11 +16,9 @@ export type Flow = {
   problem: string?,
 }
 export type Group = "all" | "api" | "pages" | "errors"
-export type Bar = { left: number, width: number } -- from 0 to 1
 
 local MOST = 400
 local FIRST_ERROR = 400
-local LEAST_SPAN, LEAST_BAR = 200, 0.01
 local API: { [string]: boolean? } = { json = true, xml = true, stream = true, ws = true, text = true }
 
 local M = { GROUPS = table.freeze({ "all", "api", "pages", "errors" } :: { Group }) }
@@ -109,26 +107,6 @@ function M.errors(list: { Flow }): number
   end
 
   return count
-end
-
--- Where each request stands between the first and the last one shown.
-function M.waterfall(shown: { Flow }): { Bar }
-  local first, last = math.huge, 0
-
-  for _, flow in shown do
-    first = math.min(first, flow.startedAt)
-    last = math.max(last, flow.startedAt + (flow.duration or 0))
-  end
-
-  local span = math.max(LEAST_SPAN, last - first)
-  local bars: { Bar } = {}
-
-  for i, flow in shown do
-    local left = math.min((flow.startedAt - first) / span, 1 - LEAST_BAR)
-    bars[i] = { left = left, width = math.clamp((flow.duration or 0) / span, LEAST_BAR, 1 - left) }
-  end
-
-  return bars
 end
 
 return table.freeze(M)

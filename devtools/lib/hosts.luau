@@ -96,24 +96,6 @@ function M.loss(host: Host): number
   return if host.sent == 0 then 0 else math.round((host.sent - #host.pings) / host.sent * 100)
 end
 
--- From 0 to 1, for a line that touches neither end.
-function M.curve(pings: { number }): { number }
-  local least, most = math.huge, 0
-
-  for _, ping in pings do
-    least, most = math.min(least, ping), math.max(most, ping)
-  end
-
-  local spread = math.max(most - least, most * 0.2, 1)
-  local values: { number } = {}
-
-  for i, ping in pings do
-    values[i] = 0.15 + 0.7 * (ping - least) / spread
-  end
-
-  return values
-end
-
 -- How many days a certificate still counts. Negative once it is over.
 function M.days(certificate: Certificate, now: number): number
   return (certificate.ends * 1000 - now) // DAY

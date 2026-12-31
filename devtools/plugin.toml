@@ -30,7 +30,7 @@ key = "panel_max_height"
 type = "int"
 label_key = "settings.panel_max_height.label"
 description_key = "settings.panel_max_height.description"
-default = 660
+default = 800
 min = 480
 max = 2000
 
@@ -70,7 +70,7 @@ entry = "widget.luau"
 [[panel]]
 id = "panel"
 entry = "panel.luau"
-width = 960
+width = 400
 height = "content"
 max_height = 2000
 placement = "attached"
@@ -78,13 +78,80 @@ position = "auto"
 open_near_click = true
 capture_keys = ["alt+Left"]
 
-# The capture alone, which stays open beside the browser.
+# The traffic beside the browser. This one and those below stay open beside other panels.
 [[panel]]
-id = "pinned"
-entry = "pinned.luau"
-width = 428
-height = 640
+id = "traffic"
+entry = "traffic.luau"
+width = 460
+height = "fill"
 placement = "floating"
 position = "center_right"
 persistent = true
 dismiss_on_outside_click = false
+capture_keys = ["alt+Left"]
+
+[[panel]]
+id = "client"
+entry = "client.luau"
+width = 760
+height = 600
+placement = "floating"
+position = "center_left"
+persistent = true
+dismiss_on_outside_click = false
+capture_keys = ["alt+Left"]
+
+[[panel]]
+id = "host"
+entry = "host.luau"
+width = 480
+height = 600
+placement = "floating"
+position = "center"
+persistent = true
+dismiss_on_outside_click = false
+capture_keys = ["alt+Left"]
+
+[[panel]]
+id = "converter"
+entry = "converter.luau"
+width = 480
+height = 460
+placement = "floating"
+position = "bottom_center"
+persistent = true
+dismiss_on_outside_click = false
+capture_keys = ["alt+Left"]
+
+[[panel]]
+id = "proxies"
+entry = "proxies.luau"
+width = 480
+height = 460
+placement = "floating"
+position = "center"
+persistent = true
+dismiss_on_outside_click = false
+capture_keys = ["alt+Left"]
+
+[[panel]]
+id = "ports"
+entry = "ports.luau"
+width = 480
+height = 600
+placement = "floating"
+position = "center"
+persistent = true
+dismiss_on_outside_click = false
+capture_keys = ["alt+Left"]
+
+[[panel]]
+id = "containers"
+entry = "containers.luau"
+width = 480
+height = 560
+placement = "floating"
+position = "bottom_left"
+persistent = true
+dismiss_on_outside_click = false
+capture_keys = ["alt+Left"]

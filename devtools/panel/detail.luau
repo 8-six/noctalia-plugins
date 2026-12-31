@@ -2,7 +2,6 @@
 -- The captured request that was clicked: what was asked, what came back, and what to do with it.
 
 local comparison = require("../lib/comparison.luau")
-local flows = require("../lib/flows.luau")
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
 local pretty = require("../lib/pretty.luau")
@@ -21,10 +20,8 @@ export type Actions = {
   chrome: string?, -- the target that looks like the newest Chrome
 }
 
-local NARROW = 500
-local METHOD = 60
-local TOOLS = 300 -- what the buttons of the title take
-local CHOICES = 200 -- what the two buttons of the foot take
+local BUTTONS = 200 -- what the buttons of the title take
+local LEAST = 80
 
 local M = {}
 
@@ -87,7 +84,7 @@ local function facts(value: any): string
     end
   end
 
-  return if value.problem then tostring(value.problem) else table.concat(parts, " · ")
+  return if value.problem then tostring(value.problem) else table.concat(parts, ", ")
 end
 
 local function sideOf(value: any, headers: { views.Header }): comparison.Side
@@ -171,41 +168,26 @@ local function copyButtons(view: views.View, detail: views.Detail): { UiNode }
     end)
   end
 
+  add("address", function()
+    return detail.url
+  end)
   add("answer", function()
     return detail.answered
   end)
-  table.insert(
-    children,
-    kit.button({
-      key = "cancel",
-      glyph = "x",
-      variant = "ghost",
-      tooltip = noctalia.tr("cancel"),
-      onClick = function()
-        view.update(function(state)
-          state.isCopying = false
-        end)
-      end,
-    })
-  )
 
   return children
 end
 
--- What finds and compares offer for a request, before `others`.
-function M.tools(detail: views.Detail?, actions: Actions, isEnabled: boolean, others: { UiNode }?): { UiNode }
-  local isShort = style.isTextLarge()
+-- What finds and compares offer for a request too. Without a `detail`, they wait for it.
+function M.tools(detail: views.Detail?, actions: Actions): { UiNode }
   local chrome = actions.chrome
 
-  local function tool(key: string, glyph: string, hasText: boolean, canRun: boolean, run: (views.Detail) -> ()): UiNode
-    local words = noctalia.tr(`detail.{key}`)
-
+  local function tool(key: string, canRun: boolean, run: (views.Detail) -> ()): UiNode
     return kit.button({
       key = key,
-      glyph = glyph,
-      text = if hasText then words else nil,
-      tooltip = if hasText then noctalia.tr(`detail.{key}_detail`) else words,
-      isEnabled = isEnabled and canRun,
+      text = noctalia.tr(`detail.{key}`),
+      tooltip = noctalia.tr(`detail.{key}_detail`),
+      isEnabled = detail ~= nil and canRun,
       onClick = function()
         if detail then
           run(detail)
@@ -214,167 +196,141 @@ function M.tools(detail: views.Detail?, actions: Actions, isEnabled: boolean, ot
     })
   end
 
-  local children = {
-    tool("open", "send", not isShort, true, function(own)
-      actions.open(own)
-    end),
-    tool("trim", "filter", not isShort, detail ~= nil and requests.isSafe(M.request(detail)), actions.trim),
-    tool("chrome", "fingerprint", false, chrome ~= nil, function(own)
+  return {
+    tool("trim", detail ~= nil and requests.isSafe(M.request(detail)), actions.trim),
+    tool("chrome", chrome ~= nil, function(own)
       actions.open(own, chrome)
     end),
   }
-
-  return if others then table.move(others, 1, #others, #children + 1, children) else children
 end
 
-local function buttons(view: views.View, detail: views.Detail, actions: Actions?, isNarrow: boolean): { UiNode }
-  if view.state.isCopying then
-    return copyButtons(view, detail)
-  end
-
-  local children: { UiNode } = {}
-
-  if actions then
-    children = {
-      kit.button({
-        key = "rule",
-        glyph = "adjustments-plus",
-        tooltip = noctalia.tr("detail.rule"),
-        onClick = function()
-          actions.rule(detail)
-        end,
-      }),
-      kit.button({
-        key = "compare",
-        glyph = "git-compare",
-        tooltip = noctalia.tr("detail.compare"),
-        onClick = function()
-          actions.compare(detail.number)
-        end,
-      }),
-      kit.button({
-        key = "repeat",
-        glyph = "send",
-        text = noctalia.tr("detail.repeat"),
-        onClick = function()
-          actions.open(detail)
-        end,
-      }),
-    }
-  end
-
-  table.insert(
-    children,
+local function moreButtons(detail: views.Detail, actions: Actions): { UiNode }
+  local children = {
     kit.button({
-      key = "copy",
-      glyph = "copy",
-      text = if isNarrow then nil else noctalia.tr("detail.copy"),
-      tooltip = if isNarrow then noctalia.tr("detail.copy") else nil,
+      key = "compare",
+      text = noctalia.tr("detail.compare"),
       onClick = function()
-        view.update(function(state)
-          state.isCopying = true
-        end)
+        actions.compare(detail.number)
       end,
-    })
-  )
+    }),
+    kit.button({
+      key = "rule",
+      text = noctalia.tr("detail.rule"),
+      onClick = function()
+        actions.rule(detail)
+      end,
+    }),
+  }
+  local tools = M.tools(detail, actions)
 
-  return children
+  return table.move(tools, 1, #tools, #children + 1, children)
 end
 
-local function part(view: views.View, name: "body" | "headers"): UiNode
-  return kit.choice(name, noctalia.tr(`detail.{name}`), view.state.part == name, function()
-    view.update(function(state)
-      state.part = name
+local function title(view: views.View, detail: views.Detail, actions: Actions): UiNode
+  local path = string.match(detail.url, "^%a+://[^/]+(/.*)$") or detail.url
+
+  local function flip(field: "isCopying" | "hasMore"): () -> ()
+    return function()
+      view.update(function(state: any)
+        local isOn = state[field]
+        state.isCopying, state.hasMore = false, false
+        state[field] = not isOn
+      end)
+    end
+  end
+
+  return kit.row("title", {
+    label.value(`{detail.method} {path}`, {
+      key = "address",
+      fontFamily = style.FONT,
+      fontSize = style.TYPE.dense,
+      fontWeight = "semibold",
+      maxWidth = math.max(LEAST, view.width - style.text(BUTTONS)),
+    }),
+    kit.space(),
+    kit.button({
+      key = "repeat",
+      text = noctalia.tr("detail.repeat"),
+      tooltip = noctalia.tr("detail.repeat_detail"),
+      onClick = function()
+        actions.open(detail)
+      end,
+    }),
+    kit.button({ key = "copy", text = noctalia.tr("detail.copy"), onClick = flip("isCopying") }),
+    kit.toggle("more", "dots", noctalia.tr("detail.more"), view.state.hasMore, flip("hasMore")),
+  })
+end
+
+local function linesOf(view: views.View, detail: views.Detail): { pretty.Line }
+  local answer = detail.response
+
+  if view.state.part == "request" then
+    local lines = table.clone(detail.request.headerLines)
+
+    if #detail.request.lines > 0 then
+      table.insert(lines, { indent = 0, text = "", kind = "text" :: pretty.Kind })
+    end
+
+    return table.move(detail.request.lines, 1, #detail.request.lines, #lines + 1, lines)
+  elseif answer == nil then
+    return {}
+  end
+
+  return if view.state.part == "headers" then answer.headerLines else answer.lines
+end
+
+local function parts(view: views.View): UiNode
+  local names: { kit.View } = {}
+
+  for i, name in { "answer", "headers", "request" } do
+    names[i] = { id = name, words = noctalia.tr(`detail.part.{name}`) }
+  end
+
+  return kit.views("parts", names, view.state.part, function(id)
+    view.update(function(state: any)
+      state.part = id
     end)
   end)
 end
 
-local function statusOf(view: views.View, number: string): (string, string)
-  for _, flow in view.flows do
-    if flow.number == number then
-      return tostring(flow.status or "–"), style.statusColor(flow.status, flows.hasFailed(flow))
-    end
-  end
-
-  return "", "on_surface_variant"
-end
-
-local function requestLines(detail: views.Detail): { pretty.Line }
-  if #detail.request.lines == 0 then
-    return detail.request.headerLines
-  end
-
-  local lines = table.clone(detail.request.headerLines)
-  table.insert(lines, { indent = 0, text = "", kind = "text" :: pretty.Kind })
-
-  return table.move(detail.request.lines, 1, #detail.request.lines, #lines + 1, lines)
-end
-
-local function nothing(reason: "none" | "gone", width: number, height: number): UiNode
-  return ui.column({ key = "none", width = width, height = height, align = "center", justify = "center" }, {
-    label.quiet(noctalia.tr(`detail.{reason}`), { key = "words", maxWidth = width }),
-  })
-end
-
-local function drawn(view: views.View, detail: views.Detail, width: number, height: number, actions: Actions?): UiNode
-  local isNarrow = width < NARROW
-  local status, color = statusOf(view, detail.number)
-  local tools = buttons(view, detail, actions, isNarrow)
-  local taken = if view.state.isCopying then width * 0.55 elseif isNarrow then 80 else TOOLS
-  local answer = detail.response
-  local lines = if answer == nil then {} elseif view.state.part == "headers" then answer.headerLines else answer.lines
-  local note = if answer then answer.note else nil
-  local top, foot = style.CONTROL.sm, style.CONTROL.sm
-  local room = height - top - foot - 2 * style.GAP.icon
-  local side = if isNarrow then 0 else (width - style.GAP.block) * 0.42
-
-  local panes: { UiNode } = {}
-
-  if not isNarrow then
-    panes[1] = kit.code(`request{detail.number}`, requestLines(detail), side, room)
-  end
-
-  local rest = if isNarrow then width else width - side - style.GAP.block
-  table.insert(panes, kit.code(`answer{detail.number}{view.state.part}`, lines, rest, room))
-
-  return ui.column({ key = "detail", width = width, height = height, gap = style.GAP.icon, align = "stretch" }, {
-    ui.row({ key = "title", height = top, gap = style.GAP.icon, align = "center" }, {
-      label.value(detail.method, { key = "method", fontFamily = style.FONT, fontWeight = "semibold" }),
-      label.value(status, { key = "status", fontFamily = style.FONT, fontWeight = "semibold", color = color }),
-      label.value(detail.url, {
-        key = "url",
-        fontFamily = style.FONT,
-        fontSize = style.TYPE.dense,
-        maxWidth = math.max(METHOD, width - 2 * METHOD - taken),
-      }),
-      kit.space(),
-      table.unpack(tools),
-    }),
-    ui.row({ key = "panes", gap = style.GAP.block, align = "start" }, panes),
-    ui.row({ key = "foot", height = foot, gap = style.GAP.icon, align = "center" }, {
-      label.quiet(note or detail.facts, {
-        key = "facts",
-        color = if answer then nil else "error",
-        maxWidth = width - CHOICES,
-      }),
-      kit.space(),
-      part(view, "body"),
-      part(view, "headers"),
-    }),
-  })
-end
-
-function M.draw(view: views.View, width: number, height: number, actions: Actions?): UiNode
-  local detail = view.state.detail
+-- nil while no request is open.
+function M.draw(view: views.View, height: number, actions: Actions): views.Part?
+  local detail, state = view.state.detail, view.state
 
   -- What was asked for is with mitmproxy, and goes with it.
-  if view.session.capture.state == "off" and (detail and detail.number) ~= view.state.number then
-    return nothing("gone", width, height)
+  if view.session.capture.state == "off" and state.number and (detail and detail.number) ~= state.number then
+    return { key = "detail", children = { kit.note("gone", noctalia.tr("detail.gone"), view.width) } }
   elseif detail == nil then
-    return nothing("none", width, height)
+    return nil
   end
 
-  return drawn(view, detail, width, height, actions)
+  local note = if detail.response then detail.response.note else nil
+  local children: { UiNode } = { title(view, detail, actions) }
+  local taken = 2 * style.CONTROL.sm + style.text(style.TYPE.title) + 3 * style.SPACE.sm
+
+  if state.isCopying or state.hasMore then
+    taken += style.CONTROL.sm + style.SPACE.sm
+    table.insert(
+      children,
+      kit.row("under", if state.isCopying then copyButtons(view, detail) else moreButtons(detail, actions))
+    )
+  end
+
+  table.insert(
+    children,
+    label.quiet(note or detail.facts, {
+      key = "facts",
+      color = if detail.response then nil else "error",
+      maxWidth = view.width,
+    })
+  )
+  table.insert(children, parts(view))
+  table.insert(
+    children,
+    kit.code(`{detail.number}{state.part}`, linesOf(view, detail), view.width, math.max(LEAST, height - taken))
+  )
+
+  return { key = "detail", children = children, gap = style.SPACE.sm }
 end
 
 return table.freeze(M)

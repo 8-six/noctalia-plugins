@@ -47,7 +47,7 @@ local isDue, areFlowsDue = false, false
 local isWatching = false
 local isStarting = false
 local nextAddressAt = 0
-local isPanelOpen, isPinnedOpen = false, false
+local shown: { [string]: boolean? } = {} -- the pages that show, by their names
 
 local function publishSoon()
   if isDue then
@@ -68,7 +68,7 @@ local function publishSoon()
 end
 
 local function publishFlowsSoon()
-  if areFlowsDue or not (isPanelOpen or isPinnedOpen) then
+  if areFlowsDue or not (shown.home or shown.traffic) then
     return
   end
 
@@ -240,7 +240,7 @@ local function openIds(): { string }
 end
 
 local function askToKeep(profile: profiles.Profile)
-  if isPanelOpen then
+  if shown.home then
     return
   end
 
@@ -899,7 +899,7 @@ end
 function onConfigChanged()
   nextAddressAt = 0
 
-  if isPanelOpen then
+  if shown.home then
     askAddress()
   end
 end
@@ -935,23 +935,26 @@ noctalia.state.watch(keys.COMMAND, function(command: client.Command)
   end
 end)
 
-noctalia.state.watch(keys.PANEL_OPEN, function(isOpen)
-  isPanelOpen = isOpen == true
+local function followPage(page: string)
+  noctalia.state.watch(keys.open(page), function(isOpen)
+    shown[page] = isOpen == true
 
-  if isPanelOpen then
-    askAddress()
-    publishFlowsSoon()
-    run("look", look)
-  else
-    session.log = nil
-    docks.leave()
-  end
-end)
+    if isOpen then
+      askAddress()
+      publishFlowsSoon()
+    end
 
-noctalia.state.watch(keys.PINNED_OPEN, function(isOpen)
-  isPinnedOpen = isOpen == true
-  publishFlowsSoon()
-end)
+    if isOpen and page == "home" then
+      run("look", look)
+    end
+  end)
+end
+
+followPage("home")
+
+for _, page in keys.WINDOWS do
+  followPage(page)
+end
 
 publishSoon()
 run("start", start)

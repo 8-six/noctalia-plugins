@@ -3,7 +3,6 @@
 
 local client = require("../lib/client.luau")
 local comparison = require("../lib/comparison.luau")
-local containers = require("../lib/containers.luau")
 local convert = require("../lib/convert.luau")
 local flows = require("../lib/flows.luau")
 local live = require("../lib/live.luau")
@@ -14,18 +13,20 @@ local requests = require("../lib/requests.luau")
 local rules = require("../lib/rules.luau")
 local sessions = require("../lib/session.luau")
 
+-- Each but "home", "browsers" and "tools" has a window of its own. "traffic" and "client" have only that.
 export type Page =
-  "capture"
+  "home"
   | "browsers"
-  | "requests"
+  | "traffic"
+  | "client"
   | "host"
   | "converter"
   | "proxies"
-  | "computer"
+  | "ports"
   | "containers"
   | "tools"
-export type Wire = "http" | "socket" | "events" -- of the requests
-export type Section = "requests" | "find" | "compare" | "rules" -- of the capture
+export type Wire = "http" | "socket" | "events" -- of the HTTP client
+export type Section = "requests" | "find" | "compare" | "rules" -- of the traffic
 export type Hand = "left" | "right"
 export type Header = { string } -- its name and its value
 
@@ -39,7 +40,7 @@ export type Detail = {
   request: Message,
   response: Message?,
   answered: string, -- the body, to copy it
-  facts: string, -- the protocol and the times
+  facts: string, -- the protocol and the times, or why there is no answer
   side: comparison.Side,
 }
 -- Where the text that was looked for is, in one answer.
@@ -78,16 +79,21 @@ export type Converter = {
   recipes: { { convert.Step } },
 }
 
+-- A piece of a page: a card in the panel, and what a line parts from the next one in a window.
+export type Part = { key: string, children: { UiNode }, gap: number?, accent: string? }
+
 export type State = {
   page: Page,
-  -- Capture
+  -- Traffic
   section: Section,
   group: flows.Group,
   typed: string,
   number: string?, -- the flow that is open
   detail: Detail?,
-  part: "body" | "headers",
+  part: "answer" | "headers" | "request",
+  shownBody: Hand, -- of the two that are compared
   isCopying: boolean,
+  hasMore: boolean, -- the rest of what can be done with a request shows
   wanted: string, -- the text to find
   found: Found?,
   place: number, -- the one of `found` that is shown
@@ -107,6 +113,7 @@ export type State = {
   cookiesOf: string?,
   cookies: { Cookie },
   discarding: string?, -- asked once more
+  profile: string?, -- the id of the one that is open
   wire: Wire,
   -- WebSocket and SSE
   live: live.Draft,
@@ -131,6 +138,7 @@ export type State = {
   together: number,
   trimmed: { t: number, revision: number }?, -- what the last trim was for, to not show it at another request
   note: string?, -- what the client has to say about the last click
+  choosing: string?, -- the picker whose choices show
   revision: number, -- a field takes its value once, so a new request needs new fields
   path: string, -- of a file to import, or of a program
   converter: Converter,
@@ -143,10 +151,9 @@ export type State = {
   proxyMistake: proxies.Mistake?,
   -- Containers
   container: string?, -- the id of the one that is open
-  containerGroup: containers.Group,
   containerFilter: string,
   log: { pretty.Line },
-  -- This computer
+  -- Ports
   port: string?, -- the one that is open, as "protocol number pid"
   talker: string?, -- whose addresses are shown
   isEnding: boolean, -- asked once more
@@ -158,8 +165,9 @@ export type View = {
   session: sessions.Session,
   flows: { flows.Flow },
   state: State,
-  width: number,
-  height: number,
+  width: number, -- of what a part has inside
+  height: number, -- the most that the parts have together
+  between: number, -- what each part after the first takes from it
   send: (op: client.Op, value: string?) -> (),
   update: (change: (state: State) -> ()) -> (), -- and draws again
   show: (page: Page) -> (),

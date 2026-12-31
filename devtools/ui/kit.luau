@@ -1,5 +1,5 @@
 --!strict
--- The small parts that several pages share: buttons, choices, fields, and text of a program.
+-- The small parts that several pages share: buttons, views, facts, fields, and text of a program.
 
 local label = require("../shared/label.luau")
 local pretty = require("../lib/pretty.luau")
@@ -16,8 +16,14 @@ export type Button = {
   onClick: () -> (),
 }
 
+-- What a view of a page is chosen by, and what it is called.
+export type View = { id: string, words: string }
+export type Fact = { name: string, value: string, detail: string?, color: string? }
+
 local CODE_PADDING, INDENT = 8, 14
-local NAME = 0.4 -- of a pair
+local CODE_LINE = 18
+local TITLE, TITLE_HEIGHT = 0.5, 20 -- of the width, and how high it is
+local FACT, VALUE, LETTER = 24, 0.62, 7 -- the height of a fact, the most of its value, and what a letter takes about
 local LIT = "primary/0.2"
 local CHARACTER = 0.6 -- of the size of the font
 local COLORS: { [string]: string } =
@@ -41,18 +47,63 @@ function M.button(button: Button): UiNode
   })
 end
 
--- One of several, with the shell's own look for the chosen one.
-function M.choice(key: string, words: string, isChosen: boolean, onClick: () -> ()): UiNode
+-- What a page shows, of several. The chosen one has a frame: the color of the theme is for the main action.
+function M.views(key: string, views: { View }, chosen: string, onChoose: (id: string) -> ()): UiNode
+  local children: { UiNode } = {}
+
+  for i, view in views do
+    children[i] = M.button({
+      key = view.id,
+      text = view.words,
+      variant = if view.id == chosen then "outline" else "ghost",
+      onClick = function()
+        onChoose(view.id)
+      end,
+    })
+  end
+
+  return ui.row({ key = key, align = "center" }, children)
+end
+
+-- An icon that shows something more under it, and stays pressed meanwhile.
+function M.toggle(key: string, glyph: string, tooltip: string, isOn: boolean, onClick: () -> ()): UiNode
   return ui.button({
     key = key,
-    text = words,
-    variant = "ghost",
-    selected = isChosen,
+    glyph = glyph,
+    variant = if isOn then "outline" else "ghost",
     controlSize = "sm",
-    fontSize = style.TYPE.dense,
-    contentAlign = "center",
+    tooltip = tooltip,
     onClick = onClick,
   })
+end
+
+function M.icon(key: string, glyph: string, tooltip: string, onClick: () -> (), isEnabled: boolean?): UiNode
+  return M.button({
+    key = key,
+    glyph = glyph,
+    variant = "ghost",
+    tooltip = tooltip,
+    isEnabled = isEnabled,
+    onClick = onClick,
+  })
+end
+
+-- The name of a part, with a quiet detail beside it and what goes with it at the end.
+function M.title(words: string, width: number, detail: string?, ending: { UiNode }?): UiNode
+  local children: { UiNode } = {
+    label.value(words, { key = "words", fontWeight = "semibold", maxWidth = width * TITLE }),
+    label.quiet(detail or "", { key = "detail", maxWidth = width * TITLE, visible = detail ~= nil and detail ~= "" }),
+    M.space(),
+  }
+
+  if ending then
+    table.move(ending, 1, #ending, #children + 1, children)
+  end
+
+  return ui.row(
+    { key = "title", minHeight = style.text(TITLE_HEIGHT), gap = style.SPACE.sm, align = "center" },
+    children
+  )
 end
 
 function M.row(key: string, children: { UiNode }): UiNode
@@ -109,7 +160,7 @@ local function codeLine(line: pretty.Line, position: number, width: number): UiN
       children,
       label.value(
         `{line.name}: `,
-        { key = "name", fontFamily = style.FONT, fontSize = style.TYPE.mini, color = "primary" }
+        { key = "name", fontFamily = style.FONT, fontSize = style.TYPE.mini, color = "on_surface_variant" }
       )
     )
   end
@@ -137,27 +188,48 @@ local function codeLine(line: pretty.Line, position: number, width: number): UiN
   })
 end
 
--- A name, and what it stands for at the other end. `width` is of both.
-function M.pair(name: string, value: string, width: number, color: string?): UiNode
-  local least = width * NAME
-
-  return ui.row({ key = name, width = width, gap = style.GAP.icon, align = "center" }, {
-    label.quiet(name, { key = "name", maxWidth = least }),
-    M.space(),
-    label.value(value, {
-      key = "value",
-      fontFamily = style.FONT,
-      fontSize = style.TYPE.dense,
-      color = color,
-      maxWidth = width - least - style.GAP.icon,
-    }),
-  })
+local function lettersOf(words: string): number
+  return style.text((utf8.len(words) or #words) * LETTER)
 end
 
--- Lines of a program or of an answer, which scroll.
-function M.code(key: string, lines: { pretty.Line }, width: number, height: number): UiNode
+-- Names at the left, and what each stands for right beside them.
+function M.facts(key: string, width: number, names: number, facts: { Fact }): UiNode
+  local rows: { UiNode } = {}
+  local name = style.text(names)
+  local room = width - name - style.SPACE.sm
+
+  for i, fact in facts do
+    local isAlone = fact.detail == nil or fact.detail == ""
+    local value = if isAlone then room else math.min(room * VALUE, lettersOf(fact.value))
+
+    rows[i] = ui.row({ key = `fact{i}`, minHeight = style.text(FACT), gap = style.SPACE.sm, align = "center" }, {
+      label.cell(name, "start", label.quiet(fact.name)),
+      label.value(fact.value, {
+        key = "value",
+        fontSize = style.TYPE.dense,
+        color = fact.color,
+        maxWidth = if isAlone then room else room * VALUE,
+      }),
+      label.quiet(fact.detail or "", {
+        key = "detail",
+        maxWidth = room - value - style.SPACE.sm,
+        visible = not isAlone,
+      }),
+    })
+  end
+
+  return ui.column({ key = key, width = width, align = "stretch" }, rows)
+end
+
+function M.factsHeight(count: number): number
+  return count * style.text(FACT)
+end
+
+-- Lines of a program or of an answer, as high as they need, which scroll when that is over `most`.
+function M.code(key: string, lines: { pretty.Line }, width: number, most: number): UiNode
   local children: { UiNode } = {}
   local room = width - 2 * CODE_PADDING - tokens.SCROLL_GUTTER
+  local wanted = math.max(1, #lines) * (style.text(CODE_LINE) + style.GAP.mark) + 2 * tokens.SCROLL_INSET.y
 
   for i, line in lines do
     children[i] = codeLine(line, i, room)
@@ -166,7 +238,7 @@ function M.code(key: string, lines: { pretty.Line }, width: number, height: numb
   return ui.column({
     key = key,
     width = width,
-    height = height,
+    height = math.min(most, wanted),
     paddingH = CODE_PADDING - tokens.SCROLL_INSET.x,
     radius = style.softened(style.RADIUS.md),
     fill = style.TRACK,
@@ -206,23 +278,9 @@ function M.editor(
   })
 end
 
--- A page with nothing in it: what it is for, and how to begin.
-function M.empty(glyph: string, title: string, detail: string, width: number, height: number, action: UiNode?): UiNode
-  local size = 36
-
-  return ui.column({
-    key = "empty",
-    width = width,
-    height = height,
-    gap = style.GAP.block,
-    align = "center",
-    justify = "center",
-  }, {
-    ui.glyph({ key = "glyph", name = glyph, size = size, color = "on_surface_variant" }),
-    label.value(title, { key = "title", fontSize = style.TYPE.title, fontWeight = "semibold", maxWidth = width }),
-    label.quiet(detail, { key = "detail", maxWidth = width * 0.8, maxLines = 3, textAlign = "center" }),
-    action :: any,
-  })
+-- What a page says while it has nothing else to show.
+function M.note(key: string, words: string, width: number, color: string?): UiNode
+  return label.quiet(words, { key = key, color = color, maxWidth = width, maxLines = 4 })
 end
 
 return table.freeze(M)

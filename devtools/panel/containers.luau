@@ -1,29 +1,25 @@
 --!strict
--- The page of the containers: a list of them, and under it the log of the one that is open with what to do with it.
+-- The page of the containers: a table of them, and under it the log of the one that is open with what to do with it.
 
 local containers = require("../lib/containers.luau")
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
-local lit = require("../shared/lit.luau")
 local pretty = require("../lib/pretty.luau")
+local rows = require("../ui/rows.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
-local title = require("../shared/title.luau")
 local views = require("./view.luau")
 
-type Columns = { name: number, image: number, state: number, ports: number, use: number }
-
-local ROW, PADDING, RADIUS, DOT = 28, 6, 6, 8
-local PORTS, USE = 84, 124
-local NAME, IMAGE = 0.32, 0.38 -- of what the ports and the use leave
-local LOG = 0.52 -- of the height, while one is open
-local FILTER = 170
+local STATE, PORTS = 116, 76
+local LIST_SHARE = 0.45 -- of the height, while one is open
+local LEAST_LOG = 90
+local MOST_LINES = 240 -- the host draws 256 children
+local FILTERED = 10 -- so many containers get a field to find one
 local MOST_PORTS = 2
-local CHOSEN = "primary/0.14"
 
 local M = {}
 
--- What the file of the log has, for kit.code.
+-- The newest lines of the log, for kit.code.
 function M.lines(content: string): { pretty.Line }
   local lines: { pretty.Line } = {}
 
@@ -31,42 +27,22 @@ function M.lines(content: string): { pretty.Line }
     table.insert(lines, { indent = 0, text = line, kind = "text" } :: pretty.Line)
   end
 
-  return lines
+  return table.move(lines, math.max(1, #lines - MOST_LINES + 1), #lines, 1, {})
 end
 
-local function columnsOf(width: number): Columns
-  -- Large text leaves the list no room for what it uses, which the open one tells.
-  local use = if style.isTextLarge() then 0 else USE
-  local ports = style.text(PORTS)
-  local rest = width - 2 * PADDING - DOT - 5 * style.GAP.icon - use - ports
-  local name, image = rest * NAME // 1, rest * IMAGE // 1
-
-  return { name = name, image = image, state = rest - name - image, ports = ports, use = use }
-end
-
-local function colorOf(own: containers.Container): string
+local function stateOf(own: containers.Container): rows.Cell
   if own.state == "running" then
-    return style.ON
-  end
-
-  return if own.code and own.code ~= 0 then "error" else "on_surface_variant"
-end
-
-local function stateOf(own: containers.Container): string
-  local since = if own.since then text.since(own.since) else ""
-
-  if own.state == "running" then
-    return since
+    return { words = if own.since then text.since(own.since) else noctalia.tr("containers.running") }
   elseif own.code and own.code ~= 0 then
-    return noctalia.tr("containers.failed", { code = own.code })
+    return { words = noctalia.tr("containers.failed", { code = own.code }), color = "error" }
   end
 
-  return noctalia.tr(if own.state == "paused" then "containers.paused" else "containers.stopped_one")
+  return { words = noctalia.tr(if own.state == "paused" then "containers.paused" else "containers.stopped") }
 end
 
 local function portsOf(own: containers.Container): string
-  if #own.ports == 0 or own.state ~= "running" then
-    return "–"
+  if own.state ~= "running" then
+    return ""
   end
 
   local shown = table.concat(table.move(own.ports, 1, math.min(#own.ports, MOST_PORTS), 1, {}), ", ")
@@ -75,102 +51,34 @@ local function portsOf(own: containers.Container): string
 end
 
 local function useOf(own: containers.Container): string
-  return if own.cpu and own.memory then `{own.cpu} · {own.memory}` else "–"
+  return if own.cpu and own.memory then `CPU {own.cpu}, {own.memory}` else ""
 end
 
-local function row(view: views.View, own: containers.Container, columns: Columns): UiNode
+local function item(view: views.View, own: containers.Container, columns: { rows.Column }): rows.Item
   local isChosen = view.state.container == own.id
-  local children = {
-    ui.box({ key = "dot", width = DOT, height = DOT, radius = style.round(DOT), fill = colorOf(own) }),
-    label.cell(columns.name, "start", label.value(own.name, { fontWeight = "semibold" })),
-    label.cell(
-      columns.image,
-      "start",
-      label.quiet(own.image, { fontFamily = style.FONT, fontSize = style.TYPE.dense })
-    ),
-    label.cell(columns.state, "start", label.quiet(stateOf(own))),
-    label.cell(
-      columns.ports,
-      "start",
-      label.value(portsOf(own), { fontFamily = style.FONT, fontSize = style.TYPE.dense })
-    ),
-  }
 
-  if columns.use > 0 then
-    table.insert(children, label.cell(columns.use, "end", label.quiet(useOf(own))))
-  end
-
-  return lit.on(
+  return rows.row(
     `container:{own.id}`,
-    ui.row({
-      key = own.id,
-      height = style.text(ROW),
-      paddingH = PADDING,
-      gap = style.GAP.icon,
-      radius = style.softened(RADIUS),
-      fill = if isChosen then CHOSEN else nil,
-      align = "center",
-      onClick = function()
-        view.update(function(state)
-          state.container, state.log = if isChosen then nil else own.id, {}
-        end)
-        view.send("log", if isChosen then nil else own.id)
-      end,
-    }, children)
-  )
-end
-
-local function top(view: views.View, all: containers.Containers): UiNode
-  local children: { UiNode } = {}
-
-  for i, group in containers.GROUPS do
-    local count = 0
-
-    for _, own in all.list do
-      count += if containers.isIn(own, group, "") then 1 else 0
+    columns,
+    { { words = own.name }, stateOf(own), { words = portsOf(own) } },
+    isChosen,
+    function()
+      view.update(function(state)
+        state.container, state.log = if isChosen then nil else own.id, {}
+      end)
+      view.send("log", if isChosen then nil else own.id)
     end
-
-    children[i] = kit.choice(
-      group,
-      `{noctalia.tr(`containers.{group}`)} {count}`,
-      view.state.containerGroup == group,
-      function()
-        view.update(function(state)
-          state.containerGroup = group
-        end)
-      end
-    )
-  end
-
-  table.insert(children, kit.space())
-  table.insert(
-    children,
-    ui.input({
-      key = "filter",
-      width = FILTER,
-      value = view.state.containerFilter,
-      placeholder = noctalia.tr("containers.filter"),
-      controlSize = "sm",
-      onChange = function(typed)
-        view.update(function(state)
-          state.containerFilter = typed
-        end)
-      end,
-    })
   )
-
-  return kit.row("top", children)
 end
 
 local function actions(view: views.View, own: containers.Container): UiNode
   local buttons: { UiNode } = {}
 
-  local function add(key: string, glyph: string, onClick: () -> ())
+  local function add(key: string, onClick: () -> ())
     table.insert(
       buttons,
       kit.button({
         key = key,
-        glyph = glyph,
         text = noctalia.tr(`containers.{key}`),
         isEnabled = view.session.acting == nil,
         onClick = onClick,
@@ -185,108 +93,119 @@ local function actions(view: views.View, own: containers.Container): UiNode
   end
 
   if own.state == "running" then
-    add("terminal", "terminal-2", function()
+    add("terminal", function()
       view.send("enter", own.id)
     end)
-    add("restart", "refresh", act("restart"))
-    add("stop", "player-stop", act("stop"))
+    add("restart", act("restart"))
+    add("stop", act("stop"))
   else
-    add("start", "player-play", act("start"))
+    add("start", act("start"))
   end
 
   local words = if view.session.acting then noctalia.tr("containers.acting") else useOf(own)
   table.insert(buttons, kit.space())
-  table.insert(buttons, label.quiet(words, { key = "use", maxWidth = view.width / 3 }))
+  table.insert(buttons, label.quiet(words, { key = "use", maxWidth = view.width * 0.4 }))
 
   return kit.row("actions", buttons)
 end
 
-local function logOf(view: views.View, own: containers.Container, height: number): UiNode
-  local width = style.inside(view.width)
-  local lines = view.state.log
-  local head = style.text(style.TYPE.title) + style.GAP.block
-  local room = height - 2 * style.GAP.card - head - style.CONTROL.sm - 2 * style.GAP.icon
-  local code = kit.code(`log{own.id}`, lines, width, room)
+local function logOf(view: views.View, own: containers.Container, most: number): views.Part
+  local taken = style.text(style.TYPE.header) + style.CONTROL.sm + 2 * style.SPACE.sm
+  local code = kit.code(`log{own.id}`, view.state.log, view.width, math.max(LEAST_LOG, most - taken))
   local scroll = (code.children :: { UiNode })[1]
   scroll.props.stickToBottom = true
 
-  local ending = `{own.image} · {string.upper(string.sub(own.engine, 1, 1))}{string.sub(own.engine, 2)}`
-  local node = style.card("log", {
-    ui.column({ key = "head", height = head, align = "stretch", justify = "center" }, {
-      title.draw(own.name, { label.quiet(ending, { key = "image", maxWidth = width * 0.6 }) }),
-    }),
-    if #lines > 0
-      then code
-      else ui.column({ key = "nothing", height = room, justify = "center", align = "center" }, {
-        label.quiet(noctalia.tr("containers.no_log"), { key = "words" }),
-      }),
-    actions(view, own),
-  }, style.GAP.icon)
-  node.props.width, node.props.height = view.width, height
-
-  return node
+  return {
+    key = "log",
+    children = { kit.title(own.name, view.width, own.image), code, actions(view, own) },
+    gap = style.SPACE.sm,
+  }
 end
 
-local function listOf(view: views.View, all: containers.Containers, height: number): UiNode
-  local columns = columnsOf(kit.scrolled(style.inside(view.width)))
-  local rows: { UiNode } = {}
+local function filter(view: views.View): UiNode
+  return ui.input({
+    key = "filter",
+    value = view.state.containerFilter,
+    placeholder = noctalia.tr("containers.filter"),
+    controlSize = "sm",
+    onChange = function(typed)
+      view.update(function(state)
+        state.containerFilter = typed
+      end)
+    end,
+  })
+end
+
+local function itemsOf(view: views.View, all: containers.Containers, columns: { rows.Column }): { rows.Item }
+  local items: { rows.Item } = {}
 
   for _, own in all.list do
-    if containers.isIn(own, view.state.containerGroup, view.state.containerFilter) then
-      table.insert(rows, row(view, own, columns))
+    if containers.matches(own, view.state.containerFilter) then
+      table.insert(items, item(view, own, columns))
     end
   end
 
-  if #rows == 0 then
-    rows[1] = label.quiet(noctalia.tr("containers.none"), { key = "none" })
+  if #items == 0 then
+    items[1] = rows.words("none", noctalia.tr("containers.none"), view.width)
   end
 
   -- The other engine may not let this user in.
   if all.problem then
-    table.insert(rows, label.quiet(all.problem, { key = "problem", maxWidth = style.inside(view.width), maxLines = 2 }))
+    table.insert(items, rows.words("problem", all.problem, view.width, "error"))
   end
 
-  local node = style.card("list", {
-    ui.scroll({ key = "scroll", flexGrow = 1, gap = style.GAP.mark, align = "stretch" }, rows),
-  })
-  node.props.width, node.props.height = view.width, height
-
-  return node
+  return items
 end
 
-function M.draw(view: views.View): UiNode
-  local all = view.session.containers
+local function listOf(view: views.View, all: containers.Containers, most: number): (views.Part, number)
+  local columns = rows.fit({
+    { width = 0, name = noctalia.tr("containers.head.name") },
+    { width = STATE, name = noctalia.tr("containers.head.state"), isQuiet = true },
+    { width = PORTS, name = noctalia.tr("containers.head.ports"), isMono = true, isQuiet = true },
+  }, view.width)
+  local items = itemsOf(view, all, columns)
+  local children: { UiNode } = {}
+  local taken = rows.headingHeight()
 
+  if #all.list > FILTERED then
+    children[1] = filter(view)
+    taken += style.CONTROL.sm + style.SPACE.sm
+  end
+
+  local list = math.min(rows.heightOf(items), most - taken)
+  table.insert(
+    children,
+    ui.column({ key = "table", width = view.width, align = "stretch" }, {
+      rows.heading(columns),
+      rows.list("rows", view.width, list, items),
+    })
+  )
+
+  return { key = "containers", children = children, gap = style.SPACE.sm }, taken + list
+end
+
+local function nothing(all: containers.Containers?): string?
   if all == nil then
-    return kit.empty("box", noctalia.tr("containers.looking"), "", view.width, view.height)
+    return noctalia.tr("containers.looking")
   elseif #all.engines == 0 then
-    return kit.empty(
-      "box",
-      noctalia.tr(if all.problem then "containers.refused" else "containers.no_engine"),
-      all.problem or noctalia.tr("containers.no_engine_detail"),
-      view.width,
-      view.height
-    )
-  elseif #all.list == 0 then
-    return kit.empty(
-      "box",
-      noctalia.tr("containers.empty"),
-      noctalia.tr("containers.empty_detail"),
-      view.width,
-      view.height
-    )
+    return all.problem or noctalia.tr("containers.no_engine")
+  end
+
+  return if #all.list == 0 then noctalia.tr("containers.empty") else nil
+end
+
+function M.draw(view: views.View): { views.Part }
+  local all = view.session.containers
+  local words = nothing(all)
+
+  if words or all == nil then
+    return { { key = "none", children = { kit.note("words", words or "", view.width) } } }
   end
 
   local open = containers.find(all, view.state.container)
-  local rest = view.height - style.CONTROL.sm - style.GAP.block
-  local below = if open then rest * LOG // 1 else 0
-  local children = { top(view, all), listOf(view, all, if open then rest - below - style.GAP.block else rest) }
+  local first, taken = listOf(view, all, if open then view.height * LIST_SHARE // 1 else view.height)
 
-  if open then
-    table.insert(children, logOf(view, open, below))
-  end
-
-  return ui.column({ key = "containers", width = view.width, gap = style.GAP.block, align = "stretch" }, children)
+  return if open then { first, logOf(view, open, view.height - taken - view.between) } else { first }
 end
 
 return table.freeze(M)

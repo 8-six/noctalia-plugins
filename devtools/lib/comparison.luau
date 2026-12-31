@@ -12,7 +12,8 @@ export type Side = {
 }
 export type Row = { key: string, isHeader: boolean, left: string, right: string, isSame: boolean }
 
-local NONE = "–"
+local NONE = "" -- of a side that has no such thing
+local BEFORE = 12 -- letters shown before the first that differs
 
 local M = {}
 
@@ -75,6 +76,28 @@ function M.rows(left: Side, right: Side): { Row }
   add("size", false, tostring(left.size), tostring(right.size))
 
   return rows
+end
+
+-- Two long values from a little before the first difference, for where only `most` letters fit.
+function M.near(left: string, right: string, most: number): (string, string)
+  local start = 1
+
+  while start <= #left and string.byte(left, start) == string.byte(right, start) do
+    start += 1
+  end
+
+  start -= BEFORE
+
+  if start <= 1 or math.max(#left, #right) <= most then
+    return left, right
+  end
+
+  -- Not in the middle of a letter.
+  while (string.byte(left, start) or 0) // 64 == 2 do
+    start -= 1
+  end
+
+  return `…{string.sub(left, start)}`, `…{string.sub(right, start)}`
 end
 
 return table.freeze(M)

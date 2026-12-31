@@ -33,8 +33,6 @@ check("the address", host.address, "198.51.100.20")
 check("the usual time", hosts.median(host.pings), 24)
 check("no time yet", hosts.median({}), nil)
 check("a quarter was lost", hosts.loss(host), 25)
-check("the curve", hosts.curve({ 10, 20 }), { 0.15, 0.85 })
-check("a flat curve", hosts.curve({ 10, 10 }), { 0.15, 0.15 })
 
 local certificate = { name = "", names = {}, issuer = "", ends = 1800000000, version = "", protocol = "", problem = "" }
 check("days that are left", hosts.days(certificate, 1799000000000), 11)

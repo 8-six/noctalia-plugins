@@ -4,11 +4,12 @@
 local command = require("../shared/command.luau")
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
+local rows = require("../ui/rows.luau")
 local style = require("../ui/style.luau")
-local title = require("../shared/title.luau")
 local views = require("./view.luau")
 
-local NAME = 0.35 -- of the width
+local NAME = 110
+local MOST = 240 -- rows, since the host draws 256
 
 local M = {}
 
@@ -39,55 +40,56 @@ local function copy(key: string, words: string, content: string): UiNode
   })
 end
 
-local function host(cookies: { views.Cookie }, width: number): UiNode
-  local room = style.inside(width)
+local function heading(cookies: { views.Cookie }, width: number): rows.Item
   local pairs: { string } = {}
-  local rows: { UiNode } = {}
 
   for i, cookie in cookies do
     pairs[i] = `{cookie.name}={cookie.value}`
-    rows[i] = ui.row({ key = cookie.name, gap = style.GAP.block, align = "center" }, {
-      label.cell(
-        room * NAME,
-        "start",
-        label.value(cookie.name, { fontFamily = style.FONT, fontSize = style.TYPE.dense })
-      ),
-      label.quiet(
-        cookie.value,
-        { key = "value", fontFamily = style.FONT, maxWidth = room * (1 - NAME) - style.GAP.block }
-      ),
-    })
   end
 
   local header = table.concat(pairs, "; ")
-  return style.card(cookies[1].host, {
-    title.draw(cookies[1].host, {
-      copy("header", noctalia.tr("cookies.header"), `cookie: {header}`),
-      copy("curl", "cURL", `-b {command.quote(header)}`),
-    }, room * 0.6),
-    ui.column({ key = "rows", gap = style.SPACE.xs, align = "start" }, rows),
-  })
+
+  return rows.item(`host:{cookies[1].host}`, style.CONTROL.sm + style.SPACE.sm, {
+    label.value(cookies[1].host, { key = "host", fontWeight = "semibold", maxWidth = width / 2 }),
+    kit.space(),
+    copy("header", noctalia.tr("cookies.header"), `cookie: {header}`),
+    copy("curl", "cURL", `-b {command.quote(header)}`),
+  }, false)
 end
 
-function M.draw(view: views.View): UiNode
-  local cookies = view.state.cookies
+function M.draw(view: views.View): { views.Part }
+  local cookies, width = view.state.cookies, view.width
 
   if #cookies == 0 then
-    return kit.empty("cookie", noctalia.tr("cookies.empty"), noctalia.tr("cookies.detail"), view.width, view.height)
+    return { { key = "cookies", children = { kit.note("none", noctalia.tr("cookies.empty"), width) } } }
   end
 
-  local width = kit.scrolled(view.width)
-  local children: { UiNode } = {}
+  local columns = rows.fit({ { width = NAME }, { width = 0, isMono = true, isQuiet = true } }, width)
+  local items: { rows.Item } = {}
   local first = 1
 
   for i, cookie in cookies do
     if i == #cookies or cookies[i + 1].host ~= cookie.host then
-      table.insert(children, host(table.move(cookies, first, i, 1, {}), width))
+      table.insert(items, heading(table.move(cookies, first, i, 1, {}), width))
+
+      for j = first, i do
+        local own = cookies[j]
+        table.insert(
+          items,
+          rows.row(`{own.host}:{own.name}`, columns, { { words = own.name }, { words = own.value } }, false)
+        )
+      end
+
       first = i + 1
     end
   end
 
-  return kit.scroll("cookies", view.width, view.height, style.GAP.block, children)
+  if #items > MOST then
+    table.move(items, #items + 1, #items + #items - MOST, MOST + 1)
+    table.insert(items, rows.words("more", noctalia.tr("cookies.more", { count = #cookies }), width))
+  end
+
+  return { { key = "cookies", children = { rows.list("list", width, view.height, items) } } }
 end
 
 return table.freeze(M)

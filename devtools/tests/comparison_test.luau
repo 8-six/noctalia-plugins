@@ -22,12 +22,25 @@ for _, row in comparison.rows(left, right) do
 end
 
 check("the same status is the same", rows.status.isSame, true)
-check("without TLS there is no hello", rows.ja4.right, "–")
+check("without TLS there is no hello", rows.ja4.right, "")
 check("the case of a name does not matter", rows["user-agent"].left, "Browser")
 check("another value is a difference", rows["user-agent"].isSame, false)
 check("the same value is not", rows.accept.isSame, true)
 check("the order is compared", rows.order.right, "accept, user-agent, x-only")
 check("a cookie is told by its names", rows.cookie.left, "sid, theme")
-check("a header of one side is shown", rows["x-only"].left, "–")
+check("a header of one side is shown", rows["x-only"].left, "")
+
+local long = "https://loja.example.com/api/produtos?page="
+check(
+  "long ones start near the difference",
+  { comparison.near(long .. "1", long .. "2", 40) },
+  { "…odutos?page=1", "…odutos?page=2" }
+)
+check("short ones stay whole", { comparison.near("abc", "abd", 40) }, { "abc", "abd" })
+check(
+  "no letter is cut",
+  { comparison.near("aaaçbcdefghijklX", "aaaçbcdefghijklY", 4) },
+  { "…çbcdefghijklX", "…çbcdefghijklY" }
+)
 
 testing.finish()

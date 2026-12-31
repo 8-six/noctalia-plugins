@@ -3,19 +3,16 @@
 
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
-local link = require("../shared/link.luau")
+local rows = require("../ui/rows.luau")
 local sessions = require("../lib/session.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
-local title = require("../shared/title.luau")
 local tools = require("../lib/tools.luau")
 local views = require("./view.luau")
 
-local GLYPH, BIG_GLYPH = 18, 36
-local ROW, WAY = 44, 56
-local NAME, FROM, WORDS = 0.42, 0.34, 0.6 -- of the width
-local GLYPHS: { [string]: string } =
-  { container = "box", download = "download", system = "terminal-2", path = "file-search" }
+local ROW, WAY = 42, 52
+local BUTTON, GO = 80, 14
+local WORDS = 0.55 -- of the width
 
 local WAYS: { sessions.Way } = { "system", "container", "download", "path" }
 
@@ -33,83 +30,39 @@ local function describe(session: sessions.Session, tool: tools.Tool): string
     table.insert(parts, state.version)
   end
 
-  return table.concat(parts, " · ")
+  return table.concat(parts, ", ")
 end
 
-local function toolRow(view: views.View, tool: tools.Tool, width: number): UiNode
+local function toolItem(view: views.View, tool: tools.Tool, width: number): rows.Item
   local isThere = sessions.has(view.session, tool.id)
-  local bad = if tool.isOptional then "secondary" else "error"
+  local color = if isThere or tool.isOptional then nil else "error"
+  local words = if isThere then describe(view.session, tool) else noctalia.tr(`tools.{tool.id}.without`)
+  local room = width - style.text(BUTTON)
 
-  return ui.row({ key = tool.id, height = style.text(ROW), gap = style.GAP.block, align = "center" }, {
-    ui.glyph({
-      key = "mark",
-      name = if isThere then "circle-check" elseif tool.isOptional then "info-circle" else "circle-x",
-      size = GLYPH,
-      color = if isThere then style.ON else bad,
-    }),
-    ui.column({ key = "words", width = width * NAME, gap = style.GAP.mark, align = "start" }, {
-      label.value(tool.id, { key = "name", maxWidth = width * NAME }),
-      label.quiet(noctalia.tr(`tools.{tool.id}.use`), { key = "use", maxWidth = width * NAME }),
-    }),
-    label.quiet(if isThere then describe(view.session, tool) else noctalia.tr(`tools.{tool.id}.without`), {
-      key = "from",
-      color = if isThere then nil else bad,
-      maxWidth = width * FROM,
-      maxLines = 2,
+  local function open()
+    view.openTool(tool.id)
+  end
+
+  return rows.item(`tool:{tool.id}`, style.text(ROW), {
+    ui.column({ key = "words", align = "start" }, {
+      label.value(tool.id, { key = "name", maxWidth = room }),
+      label.quiet(words, { key = "from", color = color, maxWidth = room }),
     }),
     kit.space(),
     if isThere
-      then link.draw(`change:{tool.id}`, noctalia.tr("tools.change"), function()
-        view.openTool(tool.id)
-      end)
-      else kit.button({
-        key = "get",
-        text = noctalia.tr("tools.get"),
-        onClick = function()
-          view.openTool(tool.id)
-        end,
-      }),
-  })
+      then ui.glyph({ key = "go", name = "chevron-right", size = GO, color = "on_surface_variant" })
+      else kit.button({ key = "get", text = noctalia.tr("tools.get"), onClick = open }),
+  }, false, open)
 end
 
-local function group(view: views.View, key: string, list: { tools.Tool }, width: number): UiNode
-  local room = style.inside(width)
-  local children = {
-    title.draw(noctalia.tr(`tools.{key}`), {
-      label.quiet(noctalia.tr(`tools.{key}_detail`), { key = "detail", maxWidth = room * 0.7 }),
-    }),
-  }
+function M.draw(view: views.View): { views.Part }
+  local items: { rows.Item } = {}
 
-  for _, tool in list do
-    table.insert(children, toolRow(view, tool, room))
+  for i, tool in tools.ALL do
+    items[i] = toolItem(view, tool, view.width)
   end
 
-  local card = style.card(key, children, style.GAP.icon)
-
-  return card
-end
-
-function M.draw(view: views.View): UiNode
-  local width = kit.scrolled(view.width)
-  local there: { tools.Tool }, missing: { tools.Tool } = {}, {}
-
-  for _, tool in tools.ALL do
-    table.insert(if sessions.has(view.session, tool.id) then there else missing, tool)
-  end
-
-  local children: { UiNode } = {}
-
-  if #there > 0 then
-    table.insert(children, group(view, "ready", there, width))
-  end
-
-  if #missing > 0 then
-    table.insert(children, group(view, "missing", missing, width))
-  end
-
-  table.insert(children, label.quiet(noctalia.tr("tools.folder"), { key = "folder", maxWidth = width }))
-
-  return kit.scroll("tools", view.width, view.height, style.GAP.block, children)
+  return { { key = "tools", children = { rows.list("list", view.width, view.height, items) } } }
 end
 
 type Offer = "use" | "remove" | "forget" | "pull" | "download" | "copy"
@@ -186,7 +139,7 @@ local function wayRow(view: views.View, tool: tools.Tool, way: sessions.Way, wid
   local actions: { UiNode } = {}
 
   if isUsed then
-    actions[1] = label.quiet(noctalia.tr("ways.used"), { key = "used", color = style.ON })
+    actions[1] = label.quiet(noctalia.tr("ways.used"), { key = "used" })
   end
 
   for _, offer in offers(view, tool, way, install) do
@@ -204,15 +157,9 @@ local function wayRow(view: views.View, tool: tools.Tool, way: sessions.Way, wid
     )
   end
 
-  return ui.row({ key = way, minHeight = style.text(WAY), gap = style.GAP.card, align = "center" }, {
-    ui.glyph({
-      key = "glyph",
-      name = GLYPHS[way],
-      size = GLYPH,
-      color = if isUsed then "primary" else "on_surface_variant",
-    }),
+  return ui.row({ key = way, minHeight = style.text(WAY), gap = style.SPACE.sm, align = "center" }, {
     ui.column({ key = "words", width = words, gap = style.GAP.mark, align = "start" }, {
-      label.value(noctalia.tr(`ways.{way}.title`), { key = "name", fontWeight = "semibold", maxWidth = words }),
+      label.value(noctalia.tr(`ways.{way}.title`), { key = "name", maxWidth = words }),
       label.quiet(wayDetail(view, tool, way, install), { key = "detail", maxWidth = words, maxLines = 2 }),
     }),
     kit.space(),
@@ -243,21 +190,24 @@ local function pathField(view: views.View, tool: tools.Tool): UiNode
   })
 end
 
-local function working(view: views.View, work: sessions.Work, width: number): UiNode
-  return style.card("work", {
-    title.draw(noctalia.tr(`work.{work.step}`, { tool = work.tool }), {
-      kit.button({
-        key = "cancel",
-        text = noctalia.tr("cancel"),
-        isEnabled = work.step == "download",
-        onClick = function()
-          view.send("cancel")
-        end,
+local function working(view: views.View, work: sessions.Work): views.Part
+  return {
+    key = "work",
+    children = {
+      kit.title(noctalia.tr(`work.{work.step}`, { tool = work.tool }), view.width, nil, {
+        kit.button({
+          key = "cancel",
+          text = noctalia.tr("cancel"),
+          isEnabled = work.step == "download",
+          onClick = function()
+            view.send("cancel")
+          end,
+        }),
       }),
-    }),
-    ui.progress({ key = "progress", progress = work.share or 0, visible = work.share ~= nil }),
-    label.quiet(work.line, { key = "line", maxWidth = style.inside(width), visible = work.line ~= "" }),
-  })
+      ui.progress({ key = "progress", progress = work.share or 0, visible = work.share ~= nil }),
+      label.quiet(work.line, { key = "line", maxWidth = view.width, visible = work.line ~= "" }),
+    },
+  }
 end
 
 local function has(tool: tools.Tool, way: sessions.Way): boolean
@@ -269,45 +219,29 @@ local function has(tool: tools.Tool, way: sessions.Way): boolean
 end
 
 -- The ways to have one tool. It stands in for a page that cannot work without it too.
-function M.ways(view: views.View, tool: tools.Tool): UiNode
-  local width = kit.scrolled(view.width)
-  local room = style.inside(width)
-  local isThere = sessions.has(view.session, tool.id)
+function M.ways(view: views.View, tool: tools.Tool): { views.Part }
+  local parts: { views.Part } = {}
   local children: { UiNode } = {}
-  local rows: { UiNode } = {}
 
-  if not isThere then
-    table.insert(
-      children,
-      ui.column({ key = "top", gap = style.GAP.icon, paddingV = style.GAP.card, align = "center" }, {
-        ui.glyph({ key = "glyph", name = "plug-connected-x", size = BIG_GLYPH, color = "on_surface_variant" }),
-        label.value(noctalia.tr(`tools.{tool.id}.needed`), {
-          key = "title",
-          fontSize = style.TYPE.title,
-          fontWeight = "semibold",
-          maxWidth = width,
-        }),
-        label.quiet(noctalia.tr("ways.choose"), { key = "detail", maxWidth = width }),
-      })
-    )
-  end
-
-  if view.session.work then
-    table.insert(children, working(view, view.session.work, width))
+  if not sessions.has(view.session, tool.id) then
+    children[1] = kit.note("needed", noctalia.tr(`tools.{tool.id}.needed`), view.width)
   end
 
   for _, way in WAYS do
     if has(tool, way) then
-      table.insert(rows, wayRow(view, tool, way, room))
-      table.insert(rows, ui.separator({ key = `line{way}` }))
+      table.insert(children, wayRow(view, tool, way, view.width))
     end
   end
 
-  table.insert(rows, pathField(view, tool))
-  local card = style.card("ways", rows, style.GAP.icon)
-  table.insert(children, card)
+  table.insert(children, pathField(view, tool))
 
-  return kit.scroll("ways", view.width, view.height, style.GAP.block, children)
+  if view.session.work then
+    parts[1] = working(view, view.session.work)
+  end
+
+  table.insert(parts, { key = "ways", children = children, gap = style.GAP.icon })
+
+  return parts
 end
 
 return table.freeze(M)

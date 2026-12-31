@@ -39,8 +39,7 @@ containers.addUse(
 check("what it uses, of the right engine", { all.list[1].cpu, all.list[1].memory }, { "0.40%", "182MB" })
 check("what one that stands still uses", all.list[3].cpu, nil)
 
-check("those that stand still", containers.isIn(all.list[4], "stopped", ""), true)
-check("by the image", containers.isIn(all.list[1], "running", "Postgres"), true)
+check("by the image", containers.matches(all.list[1], "Postgres"), true)
 check(
   "the name of a port",
   containers.byPort(all),

@@ -5,8 +5,6 @@ local card = require("../shared/card.luau")
 local shell = require("../shared/shell.luau")
 local tokens = require("../shared/tokens.luau")
 
-local FIRST_REDIRECT, FIRST_ERROR = 300, 400
-
 local M = {
   SPACE = tokens.SPACE,
   RADIUS = tokens.RADIUS,
@@ -15,7 +13,6 @@ local M = {
   GAP = card.GAP,
   TRACK = shell.TRACK,
   FONT = "monospace",
-  ON = "tertiary", -- what works: a tool that is there, an answer that is good
 
   follow = shell.follow,
   softened = shell.softened,
@@ -28,19 +25,8 @@ local M = {
   cardLit = shell.cardLit,
 }
 
-function M.card(key: string, children: { UiNode }, gap: number?): UiNode
-  return card.draw({ key = key, gap = gap }, children)
-end
-
--- Of a request by how it ended.
-function M.statusColor(status: number?, hasFailed: boolean?): string
-  if hasFailed or (status or 0) >= FIRST_ERROR then
-    return "error"
-  elseif status == nil then
-    return "on_surface_variant"
-  end
-
-  return if status >= FIRST_REDIRECT then "secondary" else M.ON
+function M.card(key: string, children: { UiNode }, gap: number?, accent: string?): UiNode
+  return card.draw({ key = key, gap = gap, accent = accent }, children)
 end
 
 return table.freeze(M)

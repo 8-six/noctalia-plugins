@@ -9,17 +9,17 @@ local label = require("../shared/label.luau")
 local password = require("../lib/password.luau")
 local pretty = require("../lib/pretty.luau")
 local qr = require("../lib/qr.luau")
+local rows = require("../ui/rows.luau")
 local storage = require("../shared/storage.luau")
 local style = require("../ui/style.luau")
-local title = require("../shared/title.luau")
 local views = require("./view.luau")
 
 local MOST = 30000 -- letters, which take half of the time that the host gives a key stroke
 local MOST_RECIPES = 12
-local INPUT, STEPS = 0.3, 0.31 -- of the width
 local RANDOM = "/proc/sys/kernel/random/uuid"
-local QR_SIZE = 260
-local TITLE = 21
+local QR_SIZE = 240
+local INPUT, LEAST = 84, 80 -- the height of the first text, and the least of the second
+local ROW, CHOICES = 28, 8 -- how many choices show before they scroll
 local ARROW = " → "
 
 local M = {}
@@ -112,66 +112,27 @@ local function nameOf(steps: { convert.Step }): string
   return table.concat(names, ARROW)
 end
 
-local function card(key: string, width: number, height: number, children: { UiNode }): UiNode
-  local node = style.card(key, children, style.GAP.icon)
-  node.props.width, node.props.height = width, height
+local function input(view: views.View): UiNode
+  local own = view.state.converter
 
-  return node
+  return kit.editor(
+    `editor{own.revision}`,
+    own.typed,
+    noctalia.tr("converter.example"),
+    view.width,
+    style.text(INPUT),
+    function(typed)
+      view.update(function(state)
+        read(state.converter, typed)
+      end)
+    end
+  )
 end
 
-local function input(view: views.View, width: number): UiNode
-  local own = view.state.converter
-  local room = style.inside(width)
-  local top = style.CONTROL.sm + style.GAP.icon
-
-  return card("input", width, view.height, {
-    ui.row({ key = "top", height = style.CONTROL.sm, gap = style.GAP.icon, align = "center" }, {
-      label.value(noctalia.tr("converter.input"), { key = "name", fontWeight = "semibold" }),
-      kit.space(),
-      label.quiet(
-        noctalia.tr(`converter.kind.{own.kind}`),
-        { key = "kind", color = "primary", visible = own.typed ~= "" }
-      ),
-    }),
-    kit.editor(
-      `editor{own.revision}`,
-      own.typed,
-      noctalia.tr("converter.example"),
-      room,
-      view.height - top - 2 * style.GAP.card,
-      function(typed)
-        view.update(function(state)
-          read(state.converter, typed)
-        end)
-      end
-    ),
-  })
-end
-
-local function stepRow(view: views.View, step: convert.Step, position: number, width: number): UiNode
-  local own = view.state.converter
-  local hasFailed = own.failed == position
-  local room = width - style.CONTROL.sm - 2 * style.GAP.icon
+local function stepRow(view: views.View, step: convert.Step, position: number): UiNode
+  local hasFailed = view.state.converter.failed == position
   local children: { UiNode } = {
-    ui.row({ key = "row", gap = style.GAP.icon, align = "center" }, {
-      label.value(noctalia.tr(`converter.step.{step.id}`), {
-        key = "name",
-        color = if hasFailed then "error" else nil,
-        maxWidth = room,
-      }),
-      kit.space(),
-      kit.button({
-        key = "remove",
-        glyph = "x",
-        variant = "ghost",
-        tooltip = noctalia.tr("converter.remove"),
-        onClick = function()
-          change(view, function(converter)
-            table.remove(converter.steps, position)
-          end)
-        end,
-      }),
-    }),
+    label.value(noctalia.tr(`converter.step.{step.id}`), { key = "name", color = if hasFailed then "error" else nil }),
   }
 
   if step.id == "pick" then
@@ -182,6 +143,7 @@ local function stepRow(view: views.View, step: convert.Step, position: number, w
         value = step.value,
         placeholder = ".items[].sku",
         controlSize = "sm",
+        flexGrow = 1,
         onChange = function(typed)
           change(view, function()
             step.value = typed
@@ -189,22 +151,28 @@ local function stepRow(view: views.View, step: convert.Step, position: number, w
         end,
       })
     )
+  else
+    local words = if hasFailed then noctalia.tr("converter.failed") else ""
+    table.insert(children, label.quiet(words, { key = "failed", color = "error", maxWidth = view.width / 2 }))
+    table.insert(children, kit.space())
   end
 
-  if hasFailed then
-    table.insert(
-      children,
-      label.quiet(noctalia.tr("converter.failed"), { key = "failed", color = "error", maxWidth = width, maxLines = 2 })
-    )
-  end
+  table.insert(
+    children,
+    kit.icon("remove", "x", noctalia.tr("converter.remove"), function()
+      change(view, function(converter)
+        table.remove(converter.steps, position)
+      end)
+    end)
+  )
 
-  return ui.column({ key = `step{position}{step.id}`, gap = style.GAP.mark, align = "stretch" }, children)
+  return ui.row({ key = `step{position}{step.id}`, gap = style.SPACE.sm, align = "center" }, children)
 end
 
 -- Everything that can come next: the recipes that were kept, and each step.
-local function choices(view: views.View, width: number): { UiNode }
+local function choices(view: views.View): UiNode
   local own = view.state.converter
-  local children: { UiNode } = {}
+  local items: { rows.Item } = {}
 
   local function finish(steps: { convert.Step })
     change(view, function(converter)
@@ -215,79 +183,62 @@ local function choices(view: views.View, width: number): { UiNode }
 
   for i, recipe in own.recipes do
     table.insert(
-      children,
-      ui.row({ key = `recipe{i}`, gap = style.GAP.mark, align = "center" }, {
-        ui.button({
-          key = "use",
-          glyph = "star",
-          text = nameOf(recipe),
-          variant = "ghost",
-          controlSize = "sm",
-          fontSize = style.TYPE.dense,
-          contentAlign = "start",
-          width = width - style.CONTROL.sm - style.GAP.mark,
-          onClick = function()
-            finish(convert.steps(recipe))
-          end,
-        }),
-        kit.button({
-          key = "forget",
-          glyph = "trash",
-          variant = "ghost",
-          tooltip = noctalia.tr("converter.forget"),
-          onClick = function()
+      items,
+      rows.item(
+        `recipe{i}`,
+        style.CONTROL.sm,
+        {
+          label.value(nameOf(recipe), { key = "name", maxWidth = view.width - 2 * style.CONTROL.sm }),
+          kit.space(),
+          kit.icon("forget", "trash", noctalia.tr("converter.forget"), function()
             view.update(function()
               table.remove(own.recipes, i)
               keepRecipes(own)
             end)
-          end,
-        }),
-      })
+          end),
+        },
+        false,
+        function()
+          finish(convert.steps(recipe))
+        end
+      )
     )
   end
 
   for _, id in convert.STEPS do
+    local name = label.value(noctalia.tr(`converter.step.{id}`), { key = "name" })
     table.insert(
-      children,
-      ui.button({
-        key = id,
-        text = noctalia.tr(`converter.step.{id}`),
-        variant = "ghost",
-        controlSize = "sm",
-        fontSize = style.TYPE.dense,
-        contentAlign = "start",
-        onClick = function()
-          finish({ { id = id, value = "" } })
-        end,
-      })
+      items,
+      rows.item(`choice{id}`, style.text(ROW), { name }, false, function()
+        finish({ { id = id, value = "" } })
+      end)
     )
   end
 
-  return children
+  return rows.list("choices", view.width, CHOICES * style.text(ROW), items)
 end
 
-local function chosen(view: views.View, width: number): { UiNode }
+local function stepButtons(view: views.View): UiNode
   local own = view.state.converter
-  local children: { UiNode } = {}
-
-  for i, step in own.steps do
-    table.insert(children, stepRow(view, step, i, width))
-  end
-
-  if #own.steps == 0 then
-    children[1] = label.quiet(
-      noctalia.tr(if own.typed == "" then "converter.hint" else "converter.no_steps"),
-      { key = "hint", maxWidth = width, maxLines = 6 }
-    )
-  end
+  local children: { UiNode } = {
+    kit.button({
+      key = "add",
+      text = noctalia.tr(if own.isAdding then "cancel" else "converter.add"),
+      onClick = function()
+        view.update(function(state)
+          state.converter.isAdding = not own.isAdding
+        end)
+      end,
+    }),
+  }
 
   if own.areOwn then
     table.insert(
       children,
       kit.button({
         key = "guess",
-        glyph = "wand",
         text = noctalia.tr("converter.guess"),
+        variant = "ghost",
         onClick = function()
           view.update(function(state)
             state.converter.areOwn = false
@@ -303,8 +254,8 @@ local function chosen(view: views.View, width: number): { UiNode }
       children,
       kit.button({
         key = "keep",
-        glyph = "star",
         text = noctalia.tr("converter.keep"),
+        variant = "ghost",
         onClick = function()
           view.update(function()
             table.insert(own.recipes, convert.steps(own.steps))
@@ -315,39 +266,7 @@ local function chosen(view: views.View, width: number): { UiNode }
     )
   end
 
-  return children
-end
-
-local function steps(view: views.View, width: number, height: number): UiNode
-  local own = view.state.converter
-  local room = style.inside(width)
-  local list = if own.isAdding then choices else chosen
-
-  return card("steps", width, height, {
-    ui.row({ key = "top", height = style.CONTROL.sm, gap = style.GAP.icon, align = "center" }, {
-      label.value(noctalia.tr("converter.steps"), { key = "name", fontWeight = "semibold" }),
-      kit.space(),
-      ui.button({
-        key = "add",
-        glyph = "plus",
-        variant = "outline",
-        selected = own.isAdding,
-        controlSize = "sm",
-        tooltip = noctalia.tr("converter.add"),
-        onClick = function()
-          view.update(function(state)
-            state.converter.isAdding = not own.isAdding
-          end)
-        end,
-      }),
-    }),
-    ui.column({ key = if own.isAdding then "choices" else "chosen", flexGrow = 1, align = "stretch" }, {
-      ui.scroll(
-        { key = "scroll", flexGrow = 1, gap = if own.isAdding then 0 else style.GAP.icon, align = "stretch" },
-        list(view, kit.scrolled(room))
-      ),
-    }),
-  })
+  return kit.row("add", children)
 end
 
 local function randomId(): string
@@ -373,45 +292,51 @@ local function randomPassword(): string
   return password.of(bytes)
 end
 
-local MAKERS: { { id: string, glyph: string, make: () -> string } } = {
-  { id = "uuid", glyph = "id", make = randomId },
-  { id = "password", glyph = "key", make = randomPassword },
+local MAKERS: { { id: string, make: () -> string } } = {
+  { id = "uuid", make = randomId },
+  { id = "password", make = randomPassword },
   {
     id = "now",
-    glyph = "clock",
     make = function()
       return tostring(noctalia.nowMs() // 1000)
     end,
   },
 }
 
-local function makers(view: views.View, width: number, height: number): UiNode
-  local buttons: { UiNode } = {}
-
-  for i, maker in MAKERS do
-    local name = noctalia.tr(`converter.make.{maker.id}`)
-    local isShort = style.isTextLarge()
-    buttons[i] = kit.button({
-      key = if isShort then `{maker.id}-short` else maker.id,
-      text = if isShort then nil else name,
-      glyph = if isShort then maker.glyph else nil,
-      tooltip = if isShort then name else nil,
+-- What to start with instead of a text, while there is none.
+local function makers(view: views.View): UiNode
+  local children: { UiNode } = {
+    kit.button({
+      key = "paste",
+      text = noctalia.tr("converter.paste"),
+      variant = "primary",
       onClick = function()
         view.update(function(state)
-          state.converter.areOwn, state.converter.steps = false, {}
-          M.paste(state, maker.make())
+          M.paste(state, noctalia.clipboardText() or "")
         end)
       end,
-    })
+    }),
+    kit.space(),
+    label.quiet(noctalia.tr("converter.generate"), { key = "words" }),
+  }
+
+  for _, maker in MAKERS do
+    table.insert(
+      children,
+      kit.button({
+        key = maker.id,
+        text = noctalia.tr(`converter.make.{maker.id}`),
+        onClick = function()
+          view.update(function(state)
+            state.converter.areOwn, state.converter.steps = false, {}
+            M.paste(state, maker.make())
+          end)
+        end,
+      })
+    )
   end
 
-  local node = style.card("make", {
-    title.draw(noctalia.tr("converter.generate")),
-    ui.row({ key = "buttons", gap = style.GAP.icon, align = "center" }, buttons),
-  }, style.GAP.icon)
-  node.props.width, node.props.height = width, height
-
-  return node
+  return kit.row("make", children)
 end
 
 -- Each code has a file of its own, or the shell would show the last one again.
@@ -426,64 +351,75 @@ local function toggleQr(own: views.Converter)
   end
 end
 
-local function output(view: views.View, width: number): UiNode
-  local own = view.state.converter
-  local room = style.inside(width)
-  local height = view.height - style.CONTROL.sm - style.GAP.icon - 2 * style.GAP.card
-  local size = math.min(room, height, QR_SIZE)
+local function output(view: views.View, height: number): views.Part
+  local own, width = view.state.converter, view.width
+  local size = math.min(width, height, QR_SIZE)
   local isEmpty = own.output == ""
 
-  return card("output", width, view.height, {
-    ui.row({ key = "top", height = style.CONTROL.sm, gap = style.GAP.icon, align = "center" }, {
-      label.value(noctalia.tr("converter.output"), { key = "name", fontWeight = "semibold" }),
-      label.quiet(noctalia.tr("converter.cut"), { key = "cut", visible = own.isCut }),
-      kit.space(),
-      ui.button({
-        key = "qr",
-        glyph = "qrcode",
-        variant = "outline",
-        selected = own.qr ~= nil,
-        controlSize = "sm",
-        enabled = not isEmpty and #own.output <= qr.MOST,
-        tooltip = noctalia.tr("converter.qr"),
-        onClick = function()
-          view.update(function(state)
-            toggleQr(state.converter)
-          end)
-        end,
+  return {
+    key = "output",
+    children = {
+      kit.title(noctalia.tr("converter.output"), width, if own.isCut then noctalia.tr("converter.cut") else nil, {
+        ui.row({ key = "buttons", gap = style.GAP.icon }, {
+          ui.button({
+            key = "qr",
+            text = "QR",
+            variant = "outline",
+            selected = own.qr ~= nil,
+            controlSize = "sm",
+            fontSize = style.TYPE.dense,
+            enabled = not isEmpty and #own.output <= qr.MOST,
+            tooltip = noctalia.tr("converter.qr"),
+            onClick = function()
+              view.update(function(state)
+                toggleQr(state.converter)
+              end)
+            end,
+          }),
+          kit.button({
+            key = "copy",
+            text = noctalia.tr("detail.copy"),
+            isEnabled = not isEmpty,
+            onClick = function()
+              noctalia.copyToClipboard(own.output, "text/plain")
+            end,
+          }),
+        }),
       }),
-      kit.button({
-        key = "copy",
-        glyph = "copy",
-        text = noctalia.tr("detail.copy"),
-        isEnabled = not isEmpty,
-        onClick = function()
-          noctalia.copyToClipboard(own.output, "text/plain")
-        end,
-      }),
-    }),
-    if own.qr
-      then ui.column({ key = "code", width = room, height = height, align = "center", justify = "center" }, {
-        ui.image({ key = "image", path = own.qr, width = size, height = size, fit = "contain" }),
-      })
-      else kit.code("lines", own.lines, room, height),
-  })
+      if own.qr
+        then ui.column({ key = "code", width = width, align = "center" }, {
+          ui.image({ key = "image", path = own.qr, width = size, height = size, fit = "contain" }),
+        })
+        else kit.code("lines", own.lines, width, height),
+    },
+    gap = style.SPACE.sm,
+  }
 end
 
-function M.draw(view: views.View): UiNode
-  local gap = style.GAP.block
-  local room = view.width - 2 * gap
-  local left, middle = room * INPUT // 1, room * STEPS // 1
-  local bottom = style.text(TITLE) + style.CONTROL.sm + style.GAP.icon + 2 * style.GAP.card
+function M.draw(view: views.View): { views.Part }
+  local own = view.state.converter
+  local children: { UiNode } = { input(view) }
+  local first: views.Part = { key = "input", children = children, gap = style.SPACE.xs }
 
-  return ui.row({ key = "converter", gap = gap, align = "start" }, {
-    input(view, left),
-    ui.column({ key = "middle", width = middle, gap = gap, align = "stretch" }, {
-      steps(view, middle, view.height - bottom - gap),
-      makers(view, middle, bottom),
-    }),
-    output(view, room - left - middle),
-  })
+  if own.typed == "" then
+    first.gap = style.SPACE.sm
+    table.insert(children, makers(view))
+    return { first }
+  end
+
+  for i, step in own.steps do
+    table.insert(children, stepRow(view, step, i))
+  end
+
+  if own.isAdding then
+    table.insert(children, choices(view))
+  end
+
+  table.insert(children, stepButtons(view))
+  local taken = style.text(INPUT) + (#own.steps + 2) * (style.CONTROL.sm + style.SPACE.xs) + view.between
+  taken += if own.isAdding then CHOICES * style.text(ROW) else 0
+
+  return { first, output(view, math.max(style.text(LEAST), view.height - taken - style.SPACE.sm)) }
 end
 
 return table.freeze(M)

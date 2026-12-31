@@ -3,79 +3,55 @@
 
 local browsers = require("../lib/browsers.luau")
 local kit = require("../ui/kit.luau")
+local picker = require("./picker.luau")
 local requests = require("../lib/requests.luau")
 local sessions = require("../lib/session.luau")
 local style = require("../ui/style.luau")
 local views = require("./view.luau")
 
-type Pick = { key: string, names: { string }, ids: { string }, chosen: string, onPick: (string) -> () }
-
-local WIDTH, NARROW, NARROWEST = 150, 118, 104
+local WIDTH = 132
+local LEAST_WIDTH = 96
 
 local M = {}
 
-local function hasProxies(view: views.View, draft: requests.Request): boolean
-  return #view.state.proxies > 0 or draft.proxy ~= ""
-end
-
--- Three of them and the buttons share a row of the HTTP client.
-local function widthOf(view: views.View, draft: requests.Request): number
-  if view.state.wire ~= "http" or not hasProxies(view, draft) then
-    return WIDTH
-  end
-
-  return if style.isTextLarge() then NARROWEST else NARROW
-end
-
 -- The first name stands for none.
-local function pick(view: views.View, draft: requests.Request, own: Pick): UiNode
-  return ui.row({ key = own.key, width = widthOf(view, draft) }, {
-    ui.select({
-      key = "select",
-      options = own.names,
-      selectedIndex = (table.find(own.ids, own.chosen) or 1) - 1,
-      controlSize = "sm",
-      flexGrow = 1,
-      onChange = function(index)
-        own.onPick(own.ids[(tonumber(index) or 0) + 1] or "")
-      end,
-    }),
-  })
+local function pick(
+  view: views.View,
+  key: string,
+  names: { string },
+  ids: { string },
+  chosen: string,
+  onPick: (string) -> ()
+): picker.Pick
+  return {
+    key = key,
+    width = style.text(WIDTH),
+    names = names,
+    ids = ids,
+    chosen = chosen,
+    onPick = function(id)
+      view.update(function()
+        onPick(id)
+      end)
+    end,
+  }
 end
 
-function M.target(view: views.View, draft: requests.Request): UiNode
-  if not sessions.has(view.session, "curl-impersonate") then
-    return kit.button({
-      key = "target",
-      glyph = "download",
-      text = noctalia.tr("client.as_browser"),
-      tooltip = noctalia.tr("tools.curl-impersonate.without"),
-      onClick = function()
-        view.openTool("curl-impersonate")
-      end,
-    })
-  end
-
+local function target(view: views.View, draft: requests.Request): picker.Pick
   local ids, names = { "" }, { noctalia.tr("client.as_curl") }
 
   for _, name in view.session.targets do
-    table.insert(ids, name)
     local browser, version = string.match(name, "^(%l+)(%d+)$")
+    table.insert(ids, name)
     table.insert(names, `{string.upper(string.sub(browser or name, 1, 1))}{string.sub(browser or name, 2)} {version}`)
   end
 
-  return pick(view, draft, {
-    key = "target",
-    names = names,
-    ids = ids,
-    chosen = draft.target,
-    onPick = function(id)
-      draft.target = id
-    end,
-  })
+  return pick(view, "target", names, ids, draft.target, function(id)
+    draft.target = id
+  end)
 end
 
-function M.session(view: views.View, draft: requests.Request): UiNode
+local function session(view: views.View, draft: requests.Request): picker.Pick
   local ids, names = { "" }, { noctalia.tr("client.no_session") }
 
   for _, profile in view.session.profiles do
@@ -83,24 +59,13 @@ function M.session(view: views.View, draft: requests.Request): UiNode
     table.insert(names, noctalia.tr("client.session", { name = profile.name }))
   end
 
-  return pick(view, draft, {
-    key = "session",
-    names = names,
-    ids = ids,
-    chosen = draft.session,
-    onPick = function(id)
-      draft.session = id
-    end,
-  })
+  return pick(view, "session", names, ids, draft.session, function(id)
+    draft.session = id
+  end)
 end
 
--- nil while none is saved.
-function M.proxy(view: views.View, draft: requests.Request): UiNode?
+local function proxy(view: views.View, draft: requests.Request): picker.Pick
   local ids, names = { "" }, { noctalia.tr("client.no_proxy") }
-
-  if not hasProxies(view, draft) then
-    return nil
-  end
 
   for _, saved in view.state.proxies do
     table.insert(ids, saved.address)
@@ -113,15 +78,46 @@ function M.proxy(view: views.View, draft: requests.Request): UiNode?
     table.insert(names, browsers.proxyName(draft.proxy))
   end
 
-  return pick(view, draft, {
-    key = "proxy",
-    names = names,
-    ids = ids,
-    chosen = draft.proxy,
-    onPick = function(address)
-      draft.proxy = address
-    end,
-  })
+  return pick(view, "proxy", names, ids, draft.proxy, function(address)
+    draft.proxy = address
+  end)
+end
+
+-- The buttons for a row, and the choices of the open one for the line under it,
+-- with how high they are. All of the buttons take `width` at most. WebSocket cannot look like a browser.
+function M.draw(
+  view: views.View,
+  draft: requests.Request,
+  width: number,
+  hasTarget: boolean
+): ({ UiNode }, UiNode?, number)
+  local picks: { picker.Pick } = { session(view, draft), proxy(view, draft) }
+  local buttons: { UiNode } = {}
+  local open: UiNode?, height = nil, 0
+
+  if hasTarget and sessions.has(view.session, "curl-impersonate") then
+    table.insert(picks, 1, target(view, draft))
+  elseif hasTarget then
+    buttons[1] = kit.button({
+      key = "target",
+      text = noctalia.tr("client.as_browser"),
+      tooltip = noctalia.tr("tools.curl-impersonate.without"),
+      onClick = function()
+        view.openTool("curl-impersonate")
+      end,
+    })
+  end
+
+  for _, own in picks do
+    own.width = math.min(own.width, math.max(LEAST_WIDTH, (width - #picks * style.SPACE.sm) / #picks))
+    table.insert(buttons, picker.draw(view, own))
+
+    if view.state.choosing == own.key then
+      open, height = picker.choices(view, own), picker.height(own) + 2 * style.SPACE.xs
+    end
+  end
+
+  return buttons, open, height
 end
 
 return table.freeze(M)

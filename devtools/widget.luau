@@ -21,7 +21,7 @@ end
 
 local function draw()
   local session = client.session()
-  local rows: { TooltipRow } = { { key = noctalia.tr("pages.capture"), value = text.capture(session) } }
+  local rows: { TooltipRow } = { { key = noctalia.tr("pages.traffic"), value = text.capture(session) } }
   local glyph = noctalia.getConfig("glyph")
 
   for _, profile in session.profiles do

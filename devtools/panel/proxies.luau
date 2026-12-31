@@ -6,23 +6,19 @@ local client = require("../lib/client.luau")
 local files = require("../lib/files.luau")
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
-local lit = require("../shared/lit.luau")
 local profiles = require("../lib/profiles.luau")
 local proxies = require("../lib/proxies.luau")
+local rows = require("../ui/rows.luau")
 local storage = require("../shared/storage.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local tokens = require("../shared/tokens.luau")
 local views = require("./view.luau")
 
-type Columns = { name: number, address: number, exit: number, time: number, users: number }
-
-local ROW, PADDING, RADIUS = 28, 6, 6
-local TIME = 84
-local NAME, ADDRESS, EXIT = 0.2, 0.31, 0.29 -- of what the time leaves
 local SLOW = 1500 -- ms
-local MOST_ROWS = 250 -- the host draws 256
-local CHOSEN = "primary/0.14"
+local MOST_ROWS = 200 -- the host draws 256 children, and an open one takes two
+local NOTE = 20
+local NAME, TIME = 104, 80
 
 local M = {}
 
@@ -88,12 +84,13 @@ function M.save(state: views.State): boolean
   return true
 end
 
-local function columnsOf(width: number): Columns
-  local time = style.text(TIME)
-  local rest = width - 2 * PADDING - 4 * style.GAP.icon - time
-  local name, address, exit = rest * NAME // 1, rest * ADDRESS // 1, rest * EXIT // 1
-
-  return { name = name, address = address, exit = exit, time = time, users = rest - name - address - exit }
+-- Until one was tried, the table has the addresses, since it knows of no exit.
+local function columnsOf(width: number, isTried: boolean): { rows.Column }
+  return rows.fit({
+    { width = NAME, name = noctalia.tr("proxies.head.name") },
+    { width = 0, name = noctalia.tr(if isTried then "proxies.head.exit" else "proxies.head.address"), isQuiet = true },
+    { width = TIME, name = noctalia.tr("proxies.head.time"), isEnd = true },
+  }, width)
 end
 
 local function edit(view: views.View, proxy: proxies.Proxy)
@@ -102,20 +99,17 @@ local function edit(view: views.View, proxy: proxies.Proxy)
   end)
 end
 
-local function adding(view: views.View): { UiNode }
-  return {
+local function top(view: views.View): UiNode
+  local children = {
     kit.button({
       key = "add",
-      glyph = "plus",
       text = noctalia.tr("proxies.add"),
-      variant = "primary",
       onClick = function()
         edit(view, { id = "", name = "", address = "" })
       end,
     }),
     kit.button({
       key = "paste",
-      glyph = "clipboard",
       text = noctalia.tr("proxies.paste"),
       tooltip = noctalia.tr("proxies.paste_detail"),
       onClick = function()
@@ -124,103 +118,67 @@ local function adding(view: views.View): { UiNode }
         end)
       end,
     }),
+    kit.space(),
   }
-end
 
-local function top(view: views.View): UiNode
-  local children = adding(view)
-  local triedAt = view.session.triedAt
-  local words = view.state.note
-    or (if triedAt then noctalia.tr("proxies.tried", { time = text.since(triedAt) }) else "")
-
-  table.insert(children, kit.space())
-  table.insert(children, label.quiet(words, { key = "note", maxWidth = view.width * 0.4 }))
-  table.insert(
-    children,
-    kit.button({
-      key = "try",
-      glyph = "refresh",
-      text = noctalia.tr("proxies.try_all"),
-      onClick = function()
-        view.update(function(state)
-          state.note = nil
-        end)
-        view.send("try")
-      end,
-    })
-  )
+  if #view.state.proxies > 0 then
+    table.insert(
+      children,
+      kit.button({
+        key = "try",
+        text = noctalia.tr("proxies.try_all"),
+        variant = "primary",
+        onClick = function()
+          view.update(function(state)
+            state.note = nil
+          end)
+          view.send("try")
+        end,
+      })
+    )
+  end
 
   return kit.row("top", children)
 end
 
-local function head(columns: Columns): UiNode
-  local function cell(key: string, width: number, justify: "start" | "end"): UiNode
-    return label.cell(width, justify, label.quiet(noctalia.tr(`proxies.head.{key}`), { maxWidth = width }))
-  end
-
-  return ui.row({ key = "head", paddingH = PADDING + tokens.SCROLL_INSET.x, gap = style.GAP.icon, align = "center" }, {
-    cell("name", columns.name, "start"),
-    cell("address", columns.address, "start"),
-    cell("exit", columns.exit, "start"),
-    cell("time", columns.time, "end"),
-    cell("users", columns.users, "end"),
-  })
-end
-
-local function timeOf(result: proxies.Result?): (string, string?)
+local function timeOf(result: proxies.Result?): rows.Cell
   if result == nil then
-    return "–", "on_surface_variant"
+    return { words = "" }
   elseif result.isTrying then
-    return noctalia.tr("proxies.trying"), "on_surface_variant"
+    return { words = noctalia.tr("proxies.trying"), color = "on_surface_variant" }
   elseif result.problem then
-    return noctalia.tr(`proxies.short.{result.problem}`), "error"
+    return { words = noctalia.tr(`proxies.short.{result.problem}`), color = "error" }
   end
 
-  local ms = result.ms or 0
-
-  return text.duration(ms), if ms > SLOW then "secondary" else style.ON
+  return { words = text.duration(result.ms), color = if (result.ms or 0) > SLOW then "secondary" else nil }
 end
 
 local function exitOf(result: proxies.Result?): string
   if result == nil or result.exit == nil then
-    return "–"
+    return ""
   end
 
-  return if result.country then `{result.country} · {result.owner}` else result.exit :: string
+  return if result.country then `{result.country}, {result.owner}` else result.exit :: string
 end
 
-local function row(view: views.View, proxy: proxies.Proxy, columns: Columns): UiNode
+local function item(view: views.View, proxy: proxies.Proxy, columns: { rows.Column }, isTried: boolean): rows.Item
   local isChosen = view.state.proxy == proxy.id
   local result = view.session.proxies[proxy.id]
-  local time, color = timeOf(result)
-  local users = view.state.proxyUsers[proxy.id] or ""
 
-  return lit.on(
+  return rows.row(
     `proxy:{proxy.id}`,
-    ui.row({
-      key = `row{proxy.id}`,
-      height = style.text(ROW),
-      paddingH = PADDING,
-      gap = style.GAP.icon,
-      radius = style.softened(RADIUS),
-      fill = if isChosen then CHOSEN else nil,
-      align = "center",
-      onClick = function()
-        view.update(function(state)
-          state.proxy, state.discarding = if isChosen then nil else proxy.id, nil
-        end)
-      end,
-    }, {
-      label.cell(columns.name, "start", label.value(proxy.name, { fontWeight = "semibold" })),
-      label.cell(
-        columns.address,
-        "start",
-        label.quiet(browsers.proxyName(proxy.address), { fontFamily = style.FONT, fontSize = style.TYPE.dense })
-      ),
-      label.cell(columns.exit, "start", label.value(exitOf(result))),
-      label.cell(columns.time, "end", label.value(time, { color = color })),
-      label.cell(columns.users, "end", label.quiet(if users == "" then "–" else users)),
-    })
+    columns,
+    {
+      { words = proxy.name },
+      { words = if isTried then exitOf(result) else browsers.proxyName(proxy.address) },
+      timeOf(result),
+    },
+    isChosen,
+    function()
+      view.update(function(state)
+        state.proxy, state.discarding = if isChosen then nil else proxy.id, nil
+      end)
+    end
   )
 end
 
@@ -229,9 +187,7 @@ local function removal(view: views.View, proxy: proxies.Proxy): UiNode
 
   return kit.button({
     key = "remove",
-    glyph = "trash",
-    text = if isSure then noctalia.tr("proxies.sure") else nil,
-    tooltip = if isSure then nil else noctalia.tr("proxies.remove"),
+    text = noctalia.tr(if isSure then "proxies.sure" else "proxies.remove"),
     variant = if isSure then "destructive" else "outline",
     onClick = function()
       view.update(function(state)
@@ -246,23 +202,32 @@ local function removal(view: views.View, proxy: proxies.Proxy): UiNode
   })
 end
 
--- Under the row that is open: what to do with it, and more of what the try told.
-local function opened(view: views.View, proxy: proxies.Proxy, width: number): UiNode
+-- Under the row that is open: what the row has no room for, and what to do with it.
+local function opened(view: views.View, proxy: proxies.Proxy, width: number): rows.Item
   local result = view.session.proxies[proxy.id]
-  local words = ""
+  local users = view.state.proxyUsers[proxy.id] or ""
+  local facts: { kit.Fact } = {
+    { name = noctalia.tr("proxies.head.address"), value = browsers.proxyName(proxy.address) },
+  }
 
   if result and result.problem then
-    words = if result.problem == "other" then result.line or "" else noctalia.tr(`proxies.problem.{result.problem}`)
+    local words = if result.problem == "other"
+      then result.line or ""
+      else noctalia.tr(`proxies.problem.{result.problem}`)
+    table.insert(facts, { name = noctalia.tr("proxies.problem_name"), value = words })
   elseif result and result.exit then
-    words = noctalia.tr("proxies.exit", { address = result.exit })
+    table.insert(facts, { name = noctalia.tr("proxies.head.exit"), value = result.exit })
   end
 
-  return ui.column({ key = `open{proxy.id}`, gap = style.GAP.icon, paddingH = PADDING, align = "stretch" }, {
-    label.quiet(words, { key = "words", maxWidth = width - 2 * PADDING, maxLines = 2, visible = words ~= "" }),
+  if users ~= "" then
+    table.insert(facts, { name = noctalia.tr("proxies.head.users"), value = users })
+  end
+
+  local content = ui.column({ key = "open", gap = style.GAP.icon, align = "stretch" }, {
+    kit.facts("facts", width, NAME, facts),
     kit.row("actions", {
       kit.button({
         key = "try",
-        glyph = "refresh",
         text = noctalia.tr("proxies.try"),
         onClick = function()
           view.send("try", proxy.id)
@@ -270,7 +235,7 @@ local function opened(view: views.View, proxy: proxies.Proxy, width: number): Ui
       }),
       kit.button({
         key = "copy",
-        glyph = "copy",
+        text = noctalia.tr("detail.copy"),
         tooltip = noctalia.tr("proxies.copy"),
         onClick = function()
           noctalia.copyToClipboard(proxy.address, "text/plain")
@@ -278,8 +243,7 @@ local function opened(view: views.View, proxy: proxies.Proxy, width: number): Ui
       }),
       kit.button({
         key = "edit",
-        glyph = "pencil",
-        tooltip = noctalia.tr("proxies.edit"),
+        text = noctalia.tr("proxies.edit"),
         onClick = function()
           edit(view, proxy)
         end,
@@ -287,6 +251,9 @@ local function opened(view: views.View, proxy: proxies.Proxy, width: number): Ui
       removal(view, proxy),
     }),
   })
+  local height = kit.factsHeight(#facts) + style.CONTROL.sm + 2 * style.SPACE.sm
+
+  return rows.item(`open:{proxy.id}`, height, { content }, false)
 end
 
 local function field(view: views.View, name: "name" | "address", width: number): UiNode
@@ -311,77 +278,75 @@ local function field(view: views.View, name: "name" | "address", width: number):
   )
 end
 
-local function form(view: views.View): UiNode
-  local width = style.inside(view.width)
-
-  return style.card("form", {
-    field(view, "name", width),
-    field(view, "address", width),
-    kit.row("save", {
-      kit.space(),
-      kit.button({
-        key = "save",
-        text = noctalia.tr("form.save"),
-        variant = "primary",
-        onClick = function()
-          view.update(function(state)
-            if M.save(state) and state.proxy then
-              view.send("try", state.proxy)
-            end
-          end)
-        end,
+local function form(view: views.View): views.Part
+  return {
+    key = "form",
+    children = {
+      field(view, "name", view.width),
+      field(view, "address", view.width),
+      kit.row("save", {
+        kit.space(),
+        kit.button({
+          key = "save",
+          text = noctalia.tr("form.save"),
+          variant = "primary",
+          onClick = function()
+            view.update(function(state)
+              if M.save(state) and state.proxy then
+                view.send("try", state.proxy)
+              end
+            end)
+          end,
+        }),
       }),
-    }),
-  }, style.GAP.card)
+    },
+    gap = style.GAP.card,
+  }
 end
 
-function M.draw(view: views.View): UiNode
-  local list = view.state.proxies
+function M.draw(view: views.View): { views.Part }
+  local list, width = view.state.proxies, view.width
 
   if view.state.proxyForm then
-    return form(view)
-  elseif #list == 0 then
-    return kit.empty(
-      "route",
-      noctalia.tr("proxies.empty"),
-      view.state.note or noctalia.tr("proxies.empty_detail"),
-      view.width,
-      view.height,
-      kit.row("adding", adding(view))
-    )
+    return { form(view) }
   end
 
-  local inner = kit.scrolled(style.inside(view.width))
-  local columns = columnsOf(inner)
-  local rows: { UiNode } = {}
+  local isTried = next(view.session.proxies) ~= nil
+  local columns = columnsOf(width, isTried)
+  local items: { rows.Item } = {}
+  local note = view.state.note or (if #list == 0 then noctalia.tr("proxies.empty") else nil)
 
   for i, proxy in list do
     if i > MOST_ROWS then
-      local words = noctalia.trp("proxies.more", #list - MOST_ROWS)
-      table.insert(rows, label.quiet(words, { key = "more", maxWidth = inner }))
+      table.insert(items, rows.words("more", noctalia.trp("proxies.more", #list - MOST_ROWS), width))
       break
     end
 
-    table.insert(rows, row(view, proxy, columns))
+    table.insert(items, item(view, proxy, columns, isTried))
 
     if view.state.proxy == proxy.id then
-      table.insert(rows, opened(view, proxy, inner))
+      table.insert(items, opened(view, proxy, width - tokens.SCROLL_GUTTER))
     end
   end
 
-  local listed = style.card("table", {
-    head(columns),
-    ui.column({ key = "list", flexGrow = 1, align = "stretch" }, {
-      ui.scroll({ key = "scroll", flexGrow = 1, gap = style.GAP.mark, align = "stretch" }, rows),
-    }),
-  }, style.GAP.icon)
-  listed.props.width = view.width
-  listed.props.height = view.height - style.CONTROL.sm - style.GAP.block
+  local children = { top(view) }
 
-  return ui.column({ key = "proxies", width = view.width, gap = style.GAP.block, align = "stretch" }, {
-    top(view),
-    listed,
-  })
+  if note then
+    table.insert(children, label.quiet(note, { key = "note", maxWidth = width, maxLines = 2 }))
+  end
+
+  if #items > 0 then
+    local taken = style.CONTROL.sm + style.SPACE.sm + rows.headingHeight() + style.text(NOTE)
+    table.insert(
+      children,
+      ui.column({ key = "table", width = width, align = "stretch" }, {
+        rows.heading(columns),
+        rows.list("rows", width, view.height - taken, items),
+      })
+    )
+  end
+
+  return { { key = "proxies", children = children, gap = style.SPACE.sm } }
 end
 
 return table.freeze(M)

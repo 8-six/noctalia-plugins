@@ -16,6 +16,7 @@ local M = {
   PROFILES = `{PRIVATE}/profiles.json`,
   FORM = `{PRIVATE}/form.json`, -- a profile on its way from the panel to the service
   BOOK = `{PRIVATE}/requests.json`,
+  HANDED = `{PRIVATE}/handed.json`, -- a captured request on its way to the HTTP client
   SENDING = `{PRIVATE}/sending.json`, -- a request on its way from the panel to the service
   RECIPES = "recipes.json", -- the steps of the converter that were kept
   QR = `{PRIVATE}/qr`, -- an image each, since the shell keeps one that it has read

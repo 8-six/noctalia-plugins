@@ -14,7 +14,6 @@ export type Container = {
   memory: string?,
 }
 export type Containers = { engines: { string }, list: { Container }, problem: string? } -- why an engine does not answer
-export type Group = "all" | "running" | "stopped"
 
 local SECOND = 1000
 local UNITS: { [string]: number? } =
@@ -22,7 +21,7 @@ local UNITS: { [string]: number? } =
 local MOST_PORTS = 100 -- of a range
 local ESCAPES = "\27%[[%d;?]*%a"
 
-local M = { GROUPS = table.freeze({ "all", "running", "stopped" } :: { Group }) }
+local M = {}
 
 -- Without the registry that both engines take when none is given.
 function M.shortImage(image: string): string
@@ -134,11 +133,7 @@ function M.find(all: Containers?, id: string?): Container?
   return nil
 end
 
-function M.isIn(own: Container, group: Group, filter: string): boolean
-  if group ~= "all" and (group == "running") ~= (own.state == "running") then
-    return false
-  end
-
+function M.matches(own: Container, filter: string): boolean
   return string.find(string.lower(`{own.name} {own.image}`), string.lower(filter), 1, true) ~= nil
 end
 

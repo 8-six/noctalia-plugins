@@ -3,19 +3,13 @@
 
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
+local picker = require("./picker.luau")
+local rows = require("../ui/rows.luau")
 local rules = require("../lib/rules.luau")
 local style = require("../ui/style.luau")
 local views = require("./view.luau")
 
-local GLYPH = 18
-local GLYPHS: { [rules.Kind]: string } = {
-  block = "ban",
-  header = "heading",
-  file = "replace",
-  status = "bug",
-  delay = "clock-pause",
-  dns = "server-2",
-}
+local ROW, HITS = 44, 72
 
 export type Actions = {
   edit: (rule: rules.Rule) -> (),
@@ -33,28 +27,29 @@ local function detailOf(rule: rules.Rule): string
   return `{rule.match} → {rule.value}{if rule.kind == "delay" then " ms" else ""}`
 end
 
-local function row(view: views.View, rule: rules.Rule, width: number, actions: Actions): UiNode
+-- A click on it edits it.
+local function item(view: views.View, rule: rules.Rule, width: number, actions: Actions): rows.Item
   local hits = view.session.hits[rule.id] or 0
-  local state = if rule.isOn then noctalia.trp("rules.hits", hits) else noctalia.tr("rules.off")
+  local room = width - style.text(HITS) - 3 * style.CONTROL.sm
 
-  return style.card(`rule{rule.id}`, {
-    ui.row({ key = "row", gap = style.GAP.block, align = "center" }, {
-      ui.glyph({
-        key = "glyph",
-        name = GLYPHS[rule.kind],
-        size = GLYPH,
-        color = if rule.isOn then "primary" else "on_surface_variant",
-      }),
-      ui.column({ key = "words", gap = style.GAP.mark, align = "start" }, {
+  return rows.item(
+    `rule{rule.id}`,
+    style.text(ROW),
+    {
+      ui.column({ key = "words", align = "start" }, {
         label.value(noctalia.tr(`rules.title.{rule.kind}`), {
           key = "name",
-          fontWeight = "semibold",
-          maxWidth = width * 0.55,
+          color = if rule.isOn then nil else "on_surface_variant",
+          maxWidth = room,
         }),
-        label.quiet(detailOf(rule), { key = "detail", fontFamily = style.FONT, maxWidth = width * 0.55 }),
+        label.quiet(detailOf(rule), { key = "detail", fontFamily = style.FONT, maxWidth = room }),
       }),
       kit.space(),
-      label.quiet(state, { key = "state", maxWidth = width * 0.2 }),
+      label.quiet(if hits > 0 then noctalia.trp("rules.hits", hits) else "", { key = "hits" }),
+      kit.icon("remove", "trash", noctalia.tr("rules.remove"), function()
+        rules.remove(view.state.rules, rule.id)
+        actions.keep()
+      end),
       ui.toggle({
         key = "toggle",
         checked = rule.isOn,
@@ -63,63 +58,45 @@ local function row(view: views.View, rule: rules.Rule, width: number, actions: A
           actions.keep()
         end,
       }),
+    },
+    false,
+    function()
+      actions.edit(rule)
+    end
+  )
+end
+
+function M.draw(view: views.View, height: number, actions: Actions): { views.Part }
+  local items: { rows.Item } = {}
+
+  for i, rule in view.state.rules do
+    items[i] = item(view, rule, view.width, actions)
+  end
+
+  local children = {
+    kit.row("top", {
       kit.button({
-        key = "edit",
-        glyph = "pencil",
-        tooltip = noctalia.tr("rules.edit"),
+        key = "add",
+        text = noctalia.tr("rules.add"),
+        variant = "primary",
         onClick = function()
-          actions.edit(rule)
+          actions.edit(rules.new("block", ""))
         end,
       }),
-      kit.button({
-        key = "remove",
-        glyph = "trash",
-        tooltip = noctalia.tr("rules.remove"),
-        onClick = function()
-          rules.remove(view.state.rules, rule.id)
-          actions.keep()
-        end,
+      kit.space(),
+      label.quiet(noctalia.tr("rules.note"), {
+        key = "note",
+        maxWidth = view.width * 0.6,
+        visible = #items > 0 and view.session.capture.state ~= "on",
       }),
     }),
-  })
-end
+  }
 
-function M.add(actions: Actions): UiNode
-  return kit.button({
-    key = "add",
-    glyph = "plus",
-    text = noctalia.tr("rules.add"),
-    variant = "primary",
-    onClick = function()
-      actions.edit(rules.new("block", ""))
-    end,
-  })
-end
-
-function M.draw(view: views.View, height: number, actions: Actions): UiNode
-  local list = view.state.rules
-
-  if #list == 0 then
-    return kit.empty(
-      "adjustments",
-      noctalia.tr("rules.empty"),
-      noctalia.tr("rules.empty_detail"),
-      view.width,
-      height,
-      M.add(actions)
-    )
+  if #items > 0 then
+    table.insert(children, rows.list("rules", view.width, height - style.CONTROL.sm - style.SPACE.sm, items))
   end
 
-  local width = kit.scrolled(view.width)
-  local children: { UiNode } = {}
-
-  for i, rule in list do
-    children[i] = row(view, rule, style.inside(width), actions)
-  end
-
-  table.insert(children, label.quiet(noctalia.tr("rules.note"), { key = "note", maxWidth = width, maxLines = 2 }))
-
-  return kit.scroll("rules", view.width, height, style.GAP.block, children)
+  return { { key = "rules", children = children, gap = style.SPACE.sm } }
 end
 
 local function field(view: views.View, name: "match" | "value", width: number): UiNode
@@ -148,24 +125,30 @@ local function field(view: views.View, name: "match" | "value", width: number): 
   )
 end
 
-function M.form(view: views.View, actions: Actions): UiNode
+function M.form(view: views.View, actions: Actions): views.Part
   local rule = view.state.rule :: rules.Rule
-  local width = style.inside(view.width)
-  local kinds: { UiNode } = {}
+  local width = view.width
+  local names: { string } = {}
 
   for i, kind in rules.KINDS do
-    kinds[i] = kit.choice(kind, noctalia.tr(`rules.kind.{kind}`), rule.kind == kind, function()
-      view.update(function(state)
-        rule.kind, rule.value, state.ruleMistake = kind, "", nil
-      end)
-    end)
+    names[i] = noctalia.tr(`rules.title.{kind}`)
   end
 
-  local children: { UiNode } = {
-    label.value(noctalia.tr(`rules.title.{rule.kind}`), { key = "title", fontWeight = "semibold", maxWidth = width }),
-    ui.row({ key = "kinds", align = "center" }, kinds),
-    field(view, "match", width),
+  local pick: picker.Pick = {
+    key = "kind",
+    width = width,
+    names = names,
+    ids = rules.KINDS :: any,
+    chosen = rule.kind,
+    onPick = function(id)
+      view.update(function(state)
+        rule.kind, rule.value, state.ruleMistake = id :: rules.Kind, "", nil
+      end)
+    end,
   }
+  local children: { UiNode } = { picker.draw(view, pick) }
+  table.insert(children, picker.choices(view, pick) :: any)
+  table.insert(children, field(view, "match", width))
 
   if rule.kind ~= "block" then
     table.insert(children, field(view, "value", width))
@@ -179,7 +162,7 @@ function M.form(view: views.View, actions: Actions): UiNode
     })
   )
 
-  return style.card("form", children, style.GAP.card)
+  return { key = "form", children = children, gap = style.GAP.card }
 end
 
 return table.freeze(M)

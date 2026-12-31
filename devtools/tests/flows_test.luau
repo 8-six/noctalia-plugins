@@ -51,10 +51,6 @@ local newest, count = flows.matching(list, "all", "", nil, 2)
 check("the newest are shown, in their order", numbers(newest), "23")
 check("and all are counted", count, 3)
 check("the errors are counted", flows.errors(list), 1)
-check("each starts where the time says", flows.waterfall({ flow(1), flow(3, { duration = 200 }) }), {
-  { left = 0, width = 0.25 },
-  { left = 0.5, width = 0.5 },
-})
 
 for i = 4, 500 do
   flows.merge(list, { flow(i) })

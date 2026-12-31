@@ -5,7 +5,7 @@ local answer = require("./answer.luau")
 local collection = require("./collection.luau")
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
-local live = require("./live.luau")
+local picker = require("./picker.luau")
 local picks = require("./picks.luau")
 local requests = require("../lib/requests.luau")
 local snippets = require("../lib/snippets.luau")
@@ -25,10 +25,29 @@ export type Actions = {
   filled: () -> requests.Request, -- the draft with its variables
 }
 
-local LIST, METHOD = 190, 108
+local LIST, METHOD = 172, 100
+local BETWEEN = 18
+local ICONS = 4 -- after the pickers
 local TIMES, TOGETHER = { 10, 20, 50, 100 }, { 1, 4, 10 }
 
 local M = {}
+
+local function methodOf(view: views.View): picker.Pick
+  local draft = view.state.book.draft
+
+  return {
+    key = "method",
+    width = style.text(METHOD),
+    names = requests.METHODS :: any,
+    ids = requests.METHODS :: any,
+    chosen = draft.method,
+    onPick = function(id)
+      view.update(function()
+        draft.method = id
+      end)
+    end,
+  }
+end
 
 local function url(view: views.View, actions: Actions): UiNode
   local draft = view.state.book.draft
@@ -47,20 +66,7 @@ local function url(view: views.View, actions: Actions): UiNode
   end
 
   return kit.row("url", {
-    ui.row({ key = "method", width = METHOD }, {
-      ui.select({
-        key = "select",
-        options = requests.METHODS :: any,
-        selectedIndex = (table.find(requests.METHODS, draft.method) or 1) - 1,
-        controlSize = "sm",
-        flexGrow = 1,
-        onChange = function(index)
-          view.update(function()
-            draft.method = requests.METHODS[(tonumber(index) or 0) + 1] or "GET"
-          end)
-        end,
-      }),
-    }),
+    picker.draw(view, methodOf(view)),
     ui.input({
       key = `address{view.state.revision}`,
       value = draft.url,
@@ -75,7 +81,6 @@ local function url(view: views.View, actions: Actions): UiNode
     if sending
       then kit.button({
         key = "abort",
-        glyph = "x",
         text = noctalia.tr("cancel"),
         onClick = function()
           view.send("abort")
@@ -83,7 +88,6 @@ local function url(view: views.View, actions: Actions): UiNode
       })
       else kit.button({
         key = "send",
-        glyph = "send",
         text = noctalia.tr(if view.state.confirming == "send" then "client.sure" else "client.send"),
         variant = if view.state.confirming == "send" then "destructive" else "primary",
         onClick = send,
@@ -101,33 +105,33 @@ local function toggle(view: views.View, field: "isMeasuring" | "isCopying" | "is
   end
 end
 
+local function numbers(key: string, list: { number }, chosen: number, ending: string, onChoose: (number) -> ()): UiNode
+  local names: { kit.View } = {}
+
+  for i, number in list do
+    names[i] = { id = tostring(number), words = `{number}{ending}` }
+  end
+
+  return kit.views(key, names, tostring(chosen), function(id)
+    onChoose(tonumber(id) or chosen)
+  end)
+end
+
 local function measureRow(view: views.View, actions: Actions): UiNode
   local state = view.state
-  local children: { UiNode } = {}
-
-  for _, times in TIMES do
-    table.insert(
-      children,
-      kit.choice(`times{times}`, `{times}×`, state.times == times, function()
-        view.update(function()
-          state.times = times
-        end)
+  local children: { UiNode } = {
+    numbers("times", TIMES, state.times, "×", function(times)
+      view.update(function()
+        state.times = times
       end)
-    )
-  end
-
-  table.insert(children, label.quiet(noctalia.tr("client.together"), { key = "together" }))
-
-  for _, together in TOGETHER do
-    table.insert(
-      children,
-      kit.choice(`together{together}`, tostring(together), state.together == together, function()
-        view.update(function()
-          state.together = together
-        end)
+    end),
+    label.quiet(noctalia.tr("client.together"), { key = "together" }),
+    numbers("together_count", TOGETHER, state.together, "", function(together)
+      view.update(function()
+        state.together = together
       end)
-    )
-  end
+    end),
+  }
 
   local isSafe = requests.isSafe(state.book.draft)
   table.insert(children, kit.space())
@@ -201,72 +205,96 @@ local function namingRow(view: views.View, actions: Actions): UiNode
   })
 end
 
-local function options(view: views.View, actions: Actions): UiNode
+-- What the request goes out with, and what else can be done with it.
+local function options(view: views.View, width: number, actions: Actions): (UiNode, UiNode?, number)
   local state = view.state
-
-  local function action(key: string, glyph: string, isOn: boolean, onClick: () -> ()): UiNode
-    return ui.button({
-      key = key,
-      glyph = glyph,
-      variant = "outline",
-      selected = isOn,
-      controlSize = "sm",
-      tooltip = noctalia.tr(`client.{key}`),
-      onClick = onClick,
-    })
-  end
-
-  local children: { UiNode } = { picks.target(view, state.book.draft), picks.session(view, state.book.draft) }
-  table.insert(children, picks.proxy(view, state.book.draft) :: any)
+  local children, choices, height =
+    picks.draw(view, state.book.draft, width - ICONS * (style.CONTROL.sm + style.GAP.mark), true)
 
   local rest = {
     kit.space(),
-    kit.button({
-      key = "trim",
-      glyph = "filter",
-      tooltip = noctalia.tr("client.trim"),
-      isEnabled = requests.isSafe(state.book.draft) and view.session.sending.state == "idle",
-      onClick = actions.trim,
-    }),
-    action("repeat", "repeat", state.isMeasuring, toggle(view, "isMeasuring")),
-    action("copy", "copy", state.isCopying, toggle(view, "isCopying")),
-    action("save", "device-floppy", state.isNaming, toggle(view, "isNaming")),
+    kit.icon(
+      "trim",
+      "filter",
+      noctalia.tr("client.trim"),
+      actions.trim,
+      requests.isSafe(state.book.draft) and view.session.sending.state == "idle"
+    ),
+    kit.toggle("repeat", "repeat", noctalia.tr("client.repeat"), state.isMeasuring, toggle(view, "isMeasuring")),
+    kit.toggle("copy", "copy", noctalia.tr("client.copy"), state.isCopying, toggle(view, "isCopying")),
+    kit.toggle("save", "device-floppy", noctalia.tr("client.save"), state.isNaming, toggle(view, "isNaming")),
   }
 
-  return kit.row("options", table.move(rest, 1, #rest, #children + 1, children))
+  return ui.row(
+    { key = "options", gap = style.GAP.mark, align = "center" },
+    table.move(rest, 1, #rest, #children + 1, children)
+  ),
+    choices,
+    height
 end
 
-function M.draw(view: views.View, actions: Actions): UiNode
-  local width = view.width - LIST - style.GAP.block
-  local height = view.height - style.CONTROL.sm - style.GAP.block
-  local children = { url(view, actions), options(view, actions) }
-  local state = view.state
+-- The row that one of the icons opened.
+local function more(view: views.View, actions: Actions): UiNode?
+  if view.state.isMeasuring then
+    return measureRow(view, actions)
+  elseif view.state.isCopying then
+    return copyRow(view, actions)
+  end
 
-  if state.isMeasuring then
-    table.insert(children, measureRow(view, actions))
-  elseif state.isCopying then
-    table.insert(children, copyRow(view, actions))
-  elseif state.isNaming then
-    table.insert(children, namingRow(view, actions))
+  return if view.state.isNaming then namingRow(view, actions) else nil
+end
+
+local function editor(view: views.View, width: number, height: number, actions: Actions): UiNode
+  local state = view.state
+  local line, choices, open = options(view, width, actions)
+  local children = { url(view, actions) }
+  local rowsTaken = 2
+  local taken = 0
+
+  if state.choosing == "method" then
+    table.insert(children, picker.choices(view, methodOf(view)) :: any)
+    taken = picker.height(methodOf(view)) + 2 * style.SPACE.xs + style.SPACE.sm
+  end
+
+  table.insert(children, line)
+
+  if choices then
+    table.insert(children, choices)
+    taken = open + style.SPACE.sm
+  end
+
+  local opened = more(view, actions)
+
+  if opened then
+    table.insert(children, opened)
+    rowsTaken += 1
   end
 
   if state.note then
-    table.insert(
-      children,
-      label.quiet(state.note, { key = "note", maxWidth = width, maxLines = 2, color = "secondary" })
-    )
+    table.insert(children, label.quiet(state.note, { key = "note", maxWidth = width, maxLines = 2 }))
+    rowsTaken += 1
   end
 
-  local taken = #children * (style.CONTROL.sm + style.GAP.block)
-  table.insert(children, answer.draw(view, width, height - taken, actions.drop))
+  local rest = height - taken - rowsTaken * (style.CONTROL.sm + style.SPACE.sm)
+  table.insert(children, answer.draw(view, width, rest, actions.drop))
 
-  return ui.column({ key = "client", gap = style.GAP.block, align = "start" }, {
-    live.wires(view),
-    ui.row({ key = "columns", gap = style.GAP.block, align = "start" }, {
-      collection.draw(view, LIST, height, actions),
-      ui.column({ key = "editor", width = width, gap = style.GAP.block, align = "stretch" }, children),
-    }),
-  })
+  return ui.column({ key = "editor", width = width, gap = style.SPACE.sm, align = "stretch" }, children)
+end
+
+function M.draw(view: views.View, actions: Actions): { views.Part }
+  local width = view.width - LIST - BETWEEN
+
+  return {
+    {
+      key = "client",
+      children = {
+        ui.row({ key = "columns", gap = BETWEEN, align = "start" }, {
+          collection.draw(view, LIST, view.height, actions),
+          editor(view, width, view.height, actions),
+        }),
+      },
+    },
+  }
 end
 
 return table.freeze(M)

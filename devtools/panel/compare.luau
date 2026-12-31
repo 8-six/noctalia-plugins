@@ -1,5 +1,5 @@
 --!strict
--- Two captured requests beside each other: what one client does that the other does not.
+-- Two captured requests: what one client does that the other does not.
 
 local comparison = require("../lib/comparison.luau")
 local detail = require("./detail.luau")
@@ -7,13 +7,17 @@ local flows = require("../lib/flows.luau")
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
 local rows = require("./table.luau")
+local rowsUi = require("../ui/rows.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
+local tokens = require("../shared/tokens.luau")
 local views = require("./view.luau")
 
-local ROW, PADDING, RADIUS, NAME, STATUS = 24, 6, 6, 120, 30
-local TABLE_SHARE = 0.56 -- of the height, for what is compared above the two bodies
-local DIFFERENT = "error/0.1"
+local NAME, SIDE = 88, 16 -- how wide the name of a row is, and the number of its side
+local LINE, ROW = 26, 42
+local TABLE_SHARE = 0.5 -- of the height, for what is compared above the body
+local HANDS: { views.Hand } = { "left", "right" }
+local LETTER = 7 -- how wide one of the small ones is
 
 local M = {}
 
@@ -62,63 +66,23 @@ end
 local function side(view: views.View, hand: views.Hand, width: number): UiNode
   local flow = flowOf(view, numberOf(view.state, hand))
   local isPicking = wanted(view.state) == hand
-  local words = noctalia.tr(`compare.{hand}`)
+  local room = width - style.text(SIDE) - style.CONTROL.sm - 2 * style.SPACE.sm
 
-  if flow then
-    words = `{flow.method} {flow.path}`
-  end
-
-  return ui.row({ key = hand, width = width, gap = style.GAP.icon, align = "center", justify = "start" }, {
-    label.value(if flow then tostring(flow.status or "–") else "", {
-      key = "status",
-      fontFamily = style.FONT,
-      fontWeight = "semibold",
-      color = if flow then style.statusColor(flow.status, flows.hasFailed(flow)) else nil,
-    }),
-    label.value(words, {
+  return ui.row({ key = hand, gap = style.SPACE.sm, align = "center" }, {
+    label.cell(style.text(SIDE), "start", label.quiet(if hand == "left" then "1" else "2")),
+    label.value(if flow then `{flow.method} {flow.path}` else noctalia.tr(`compare.{hand}`), {
       key = "words",
       fontFamily = if flow then style.FONT else nil,
       fontSize = style.TYPE.dense,
       color = if flow then nil else "on_surface_variant",
-      maxWidth = width - style.text(STATUS) - style.CONTROL.sm - 2 * style.GAP.icon,
+      maxWidth = room,
     }),
-    ui.button({
-      key = "choose",
-      glyph = "pencil",
-      variant = "outline",
-      selected = isPicking,
-      controlSize = "sm",
-      tooltip = noctalia.tr("compare.choose"),
-      onClick = function()
-        view.update(function(state)
-          state.picking = if state.picking == hand then nil else hand
-        end)
-      end,
-    }),
-  })
-end
-
-local function heading(view: views.View, width: number): UiNode
-  local half = (width - style.text(NAME) - 2 * style.GAP.block) / 2
-  local state = view.state
-
-  return ui.row({ key = "sides", paddingH = PADDING, gap = style.GAP.block, align = "center" }, {
-    ui.row({ key = "swap", width = style.text(NAME) - 2 * PADDING, align = "center" }, {
-      kit.button({
-        key = "swap",
-        glyph = "arrows-left-right",
-        tooltip = noctalia.tr("compare.swap"),
-        isEnabled = state.left ~= nil and state.right ~= nil,
-        onClick = function()
-          view.update(function()
-            state.left, state.right = state.right, state.left
-          end)
-          view.send("compare", `{state.left} {state.right}`)
-        end,
-      }),
-    }),
-    side(view, "left", half),
-    side(view, "right", half),
+    kit.space(),
+    kit.toggle("choose", "pencil", noctalia.tr("compare.choose"), isPicking, function()
+      view.update(function(state)
+        state.picking = if state.picking == hand then nil else hand
+      end)
+    end),
   })
 end
 
@@ -127,39 +91,43 @@ local function nameOf(row: comparison.Row): string
 end
 
 local function shownValue(row: comparison.Row, value: string): string
+  if value == "" then
+    return noctalia.tr("compare.absent")
+  end
+
   return if row.key == "size" and not row.isHeader then text.size(tonumber(value)) else value
 end
 
-local function line(row: comparison.Row, width: number): UiNode
-  local name = style.text(NAME) - 2 * PADDING
-  local half = (width - style.text(NAME) - 2 * style.GAP.block) / 2
+-- A name with the two values under each other: both are long, and what differs is easier to see in line.
+local function item(row: comparison.Row, width: number): rowsUi.Item
+  local name = style.text(NAME)
+  local room = width - name - style.text(SIDE) - 2 * style.SPACE.sm
 
-  local function value(key: string, content: string): UiNode
-    return label.cell(
-      half,
-      "start",
+  local function value(mark: string, content: string): UiNode
+    return ui.row({ key = mark, gap = style.SPACE.sm, align = "center" }, {
+      label.cell(style.text(SIDE), "end", label.quiet(mark, { fontSize = style.TYPE.mini })),
       label.value(shownValue(row, content), {
-        key = key,
+        key = "value",
         fontFamily = style.FONT,
         fontSize = style.TYPE.mini,
-        color = if row.isSame then "on_surface_variant" else nil,
-      })
-    )
+        color = if content == "" then "on_surface_variant" else nil,
+        maxWidth = room,
+      }),
+    })
   end
 
-  return ui.row({
-    key = `{if row.isHeader then "header" else "row"}{row.key}`,
-    height = style.text(ROW),
-    paddingH = PADDING,
-    gap = style.GAP.block,
-    radius = style.softened(RADIUS),
-    fill = if row.isSame then nil else DIFFERENT,
-    align = "center",
-  }, {
-    label.cell(name, "start", label.quiet(nameOf(row))),
-    value("left", row.left),
-    value("right", row.right),
-  })
+  local left, right = comparison.near(row.left, row.right, room // style.text(LETTER))
+  local id = `{if row.isHeader then "header" else "row"}{row.key}`
+  local cell = label.cell(name, "start", label.quiet(nameOf(row)))
+
+  if row.isSame then
+    return rowsUi.item(id, style.text(LINE), { cell, value("=", row.left) }, false)
+  end
+
+  return rowsUi.item(id, style.text(ROW), {
+    cell,
+    ui.column({ key = "values", align = "start" }, { value("1", left), value("2", right) }),
+  }, false)
 end
 
 local function countSame(list: { comparison.Row }): number
@@ -172,114 +140,110 @@ local function countSame(list: { comparison.Row }): number
   return count
 end
 
-local function differences(view: views.View, sides: { views.Detail }, width: number, height: number): UiNode
+local function differences(view: views.View, sides: { views.Detail }, height: number): (views.Part, number)
   local list = comparison.rows(sides[1].side, sides[2].side)
-  local same = countSame(list)
-  local children: { UiNode } = {}
+  local same, showsSame = countSame(list), view.state.showsSame
+  local items: { rowsUi.Item } = {}
 
   for _, row in list do
-    if view.state.showsSame or not row.isSame then
-      table.insert(children, line(row, kit.scrolled(width)))
+    if showsSame or not row.isSame then
+      table.insert(items, item(row, view.width - tokens.SCROLL_GUTTER))
     end
   end
 
-  if same > 0 then
-    table.insert(
-      children,
-      ui.row({ key = "same", justify = "center" }, {
-        ui.button({
-          key = "button",
-          text = if view.state.showsSame then noctalia.tr("compare.hide") else noctalia.trp("compare.show", same),
+  local words = noctalia.trp("compare.same", same)
+  local taken = math.min(rowsUi.heightOf(items), height)
+  local part: views.Part = {
+    key = "differences",
+    children = {
+      kit.title(noctalia.trp("compare.different", #list - same), view.width, nil, {
+        kit.button({
+          key = "same",
+          text = if showsSame then noctalia.tr("compare.hide") else words,
           variant = "ghost",
-          controlSize = "sm",
-          fontSize = style.TYPE.dense,
+          isEnabled = same > 0,
           onClick = function()
             view.update(function(state)
-              state.showsSame = not state.showsSame
+              state.showsSame = not showsSame
             end)
           end,
         }),
-      })
-    )
+      }),
+      rowsUi.list("rows", view.width, height, items),
+    },
+    gap = style.GAP.icon,
+  }
+
+  return part, taken + style.CONTROL.sm + style.GAP.icon
+end
+
+local function body(view: views.View, sides: { views.Detail }, height: number, actions: detail.Actions): views.Part
+  local hand = view.state.shownBody
+  local own = sides[if hand == "left" then 1 else 2]
+  local answer = own.response
+  local names: { kit.View } = {}
+
+  for i, name in HANDS do
+    names[i] = { id = name, words = noctalia.tr("compare.body", { number = i }) }
   end
 
-  -- The scroll is higher than what it shows, by its margin.
-  return ui.column({ key = "differences", width = width, height = height, align = "start" }, {
-    kit.scroll("rows", width, height, style.GAP.mark, children),
-  })
+  local children = {
+    kit.views("which", names, hand, function(id)
+      view.update(function(state)
+        state.shownBody = id :: views.Hand
+      end)
+    end),
+    kit.space(),
+  }
+  local tools = detail.tools(own, actions)
+  local room = math.max(style.CONTROL.lg, height - style.CONTROL.sm - style.SPACE.sm)
+
+  return {
+    key = "body",
+    children = {
+      kit.row("top", table.move(tools, 1, #tools, #children + 1, children)),
+      kit.code(`body{own.number}`, if answer then answer.lines else {}, view.width, room),
+    },
+    gap = style.SPACE.sm,
+  }
 end
 
-local function body(own: views.Detail, hand: string, width: number, height: number, actions: detail.Actions): UiNode
-  local answer = own.response
-  local room = height - style.CONTROL.sm - style.GAP.icon
-
-  return ui.column({ key = hand, width = width, gap = style.GAP.icon, align = "stretch" }, {
-    kit.code(`body{own.number}`, if answer then answer.lines else {}, width, room),
-    kit.row("actions", detail.tools(own, actions, true)),
-  })
-end
-
-local function picker(view: views.View, hand: views.Hand, height: number): UiNode
-  local width = style.inside(view.width)
-
-  return style.card("pick", {
-    kit.row("top", {
-      label.value(noctalia.tr(`compare.pick_{hand}`), { key = "words", maxWidth = width * 0.62 }),
+local function picker(view: views.View, hand: views.Hand, height: number): views.Part
+  return {
+    key = "pick",
+    children = {
       rows.filter(view),
-    }),
-    rows.draw(view, width, height - style.CONTROL.sm - style.GAP.block - 2 * style.GAP.card, {
-      chosen = numberOf(view.state, hand),
-      onPick = function(number)
-        M.pick(view, number)
-      end,
-    }),
-  }, style.GAP.block)
+      rows.draw(view, view.width, height - style.CONTROL.sm - style.SPACE.sm, {
+        chosen = numberOf(view.state, hand),
+        onPick = function(number)
+          M.pick(view, number)
+        end,
+      }),
+    },
+    gap = style.SPACE.sm,
+  }
 end
 
-function M.draw(view: views.View, height: number, actions: detail.Actions): UiNode
+function M.draw(view: views.View, height: number, actions: detail.Actions): { views.Part }
   local state = view.state
-  local width = style.inside(view.width)
   local hand = wanted(state)
-  local compared = view.session.compared
-  local head = style.CONTROL.sm + 2 * style.GAP.card
-  local below = height - head - style.GAP.block
+  local compared, sides = view.session.compared, state.sides
+  local below = height - 2 * style.CONTROL.sm - view.between
+  local parts: { views.Part } = {
+    { key = "sides", children = { side(view, "left", view.width), side(view, "right", view.width) }, gap = 0 },
+  }
 
   if hand then
-    return ui.column({ key = "compare", gap = style.GAP.block, align = "stretch" }, {
-      style.card("sides", { heading(view, width) }),
-      picker(view, hand, below),
-    })
+    parts[2] = picker(view, hand, below)
+  elseif sides and sides[1].number == state.left and sides[2].number == state.right then
+    local room = below - view.between
+    local first, taken = differences(view, sides, room * TABLE_SHARE // 1)
+    parts[2], parts[3] = first, body(view, sides, room - taken, actions)
+  elseif (compared and compared.isGone) or view.session.capture.state ~= "on" then
+    parts[2] = { key = "gone", children = { kit.note("words", noctalia.tr("compare.gone"), view.width) } }
   end
 
-  local sides = state.sides
-  local isThere = sides ~= nil and sides[1].number == state.left and sides[2].number == state.right
-
-  if sides == nil or not isThere then
-    local isGone = compared ~= nil and compared.isGone or view.session.capture.state ~= "on"
-    local words = if isGone then noctalia.tr("compare.gone") else ""
-
-    return ui.column({ key = "compare", gap = style.GAP.block, align = "stretch" }, {
-      style.card("sides", { heading(view, width) }),
-      label.quiet(words, { key = "words", maxWidth = width }),
-    })
-  end
-
-  local room = height - 4 * style.GAP.card - style.GAP.block
-  local top = math.floor(room * TABLE_SHARE)
-  local half = (width - style.GAP.block) / 2
-
-  return ui.column({ key = "compare", gap = style.GAP.block, align = "stretch" }, {
-    style.card("differences", {
-      heading(view, width),
-      differences(view, sides, width, top - style.CONTROL.sm - style.GAP.block),
-    }, style.GAP.block),
-    style.card("bodies", {
-      ui.row({ key = "bodies", gap = style.GAP.block, align = "start" }, {
-        body(sides[1], "left", half, room - top, actions),
-        body(sides[2], "right", half, room - top, actions),
-      }),
-    }),
-  })
+  return parts
 end
 
 return table.freeze(M)

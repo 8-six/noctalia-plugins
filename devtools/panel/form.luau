@@ -9,6 +9,7 @@ local style = require("../ui/style.luau")
 local views = require("./view.luau")
 
 type Field = "name" | "binary" | "flags" | "proxy" | "language"
+local HEIGHT = 560 -- of all the fields with their hints
 
 local M = {}
 
@@ -108,33 +109,24 @@ local function browser(view: views.View, width: number): UiNode
 end
 
 -- `save` checks the form, and says whether the browser opens next.
-function M.draw(view: views.View, save: (opens: boolean) -> ()): UiNode
+function M.draw(view: views.View, save: (opens: boolean) -> ()): views.Part
   local form = view.state.form :: profiles.Profile
-  local width = style.inside(view.width)
-  local half = (width - style.GAP.card) / 2
-
-  local children: { UiNode } = {
-    ui.row({ key = "first", gap = style.GAP.card, align = "start" }, {
-      input(view, "name", half),
-      browser(view, half),
-    }),
-  }
+  local isTall = view.height < style.text(HEIGHT)
+  local width = if isTall then kit.scrolled(view.width) else view.width
+  local children: { UiNode } = { input(view, "name", width), browser(view, width) }
 
   if form.browser == browsers.CUSTOM then
     table.insert(children, input(view, "binary", width))
   end
 
   table.insert(children, input(view, "flags", width))
-  table.insert(
-    children,
-    ui.row({ key = "second", gap = style.GAP.card, align = "start" }, {
-      proxy(view, half),
-      input(view, "language", half),
-    })
-  )
+  table.insert(children, proxy(view, width))
+  table.insert(children, input(view, "language", width))
   table.insert(
     children,
     kit.row("capture", {
+      label.value(noctalia.tr("form.capture"), { key = "words", maxWidth = width * 0.8 }),
+      kit.space(),
       ui.toggle({
         key = "toggle",
         checked = form.isCaptured,
@@ -144,7 +136,11 @@ function M.draw(view: views.View, save: (opens: boolean) -> ()): UiNode
           end)
         end,
       }),
-      label.value(noctalia.tr("form.capture"), { key = "words", maxWidth = width / 2 }),
+    })
+  )
+  table.insert(
+    children,
+    kit.row("save", {
       kit.space(),
       kit.button({
         key = "save",
@@ -155,7 +151,6 @@ function M.draw(view: views.View, save: (opens: boolean) -> ()): UiNode
       }),
       kit.button({
         key = "open",
-        glyph = "player-play",
         text = noctalia.tr("form.open"),
         variant = "primary",
         onClick = function()
@@ -165,7 +160,12 @@ function M.draw(view: views.View, save: (opens: boolean) -> ()): UiNode
     })
   )
 
-  return style.card("form", children, style.GAP.card)
+  -- On a small screen, or with a large text.
+  if isTall then
+    children = { kit.scroll("fields", view.width, view.height, style.GAP.block, children) }
+  end
+
+  return { key = "form", children = children }
 end
 
 return table.freeze(M)

@@ -3,9 +3,11 @@
 
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
-local lit = require("../shared/lit.luau")
+local picker = require("./picker.luau")
 local requests = require("../lib/requests.luau")
+local rows = require("../ui/rows.luau")
 local style = require("../ui/style.luau")
+local tokens = require("../shared/tokens.luau")
 local views = require("./view.luau")
 
 type Actions = {
@@ -16,31 +18,25 @@ type Actions = {
   keep: () -> (),
 }
 
-local ROW, RADIUS, PADDING = 28, 6, 6
 local METHOD = 44
-local EDITOR = 96
-local CHOSEN = "primary/0.14"
+local EDITOR, IMPORTER = 96, 130 -- how high they are
+local MOST = 240 -- rows, since the host draws 256
 
 local M = {}
 
-local function row(view: views.View, request: requests.Request, width: number, actions: Actions): UiNode
+local function item(view: views.View, request: requests.Request, width: number, actions: Actions): rows.Item
   local isOpen = view.state.book.draft.id == request.id
-  local room = width - METHOD - 2 * PADDING - style.GAP.icon
-  local id = `request{request.id}`
+  local room = width - style.text(METHOD) - style.SPACE.sm - (if isOpen then style.CONTROL.sm + style.SPACE.sm else 0)
   local children: { UiNode } = {
     label.cell(
-      METHOD,
+      style.text(METHOD),
       "start",
-      label.quiet(string.sub(request.method, 1, 5), {
-        fontFamily = style.FONT,
-        fontSize = style.TYPE.mini,
-        color = if request.method == "GET" then style.ON else "primary",
-      })
+      label.quiet(string.sub(request.method, 1, 5), { fontFamily = style.FONT, fontSize = style.TYPE.mini })
     ),
     label.value(if request.name == "" then request.url else request.name, {
       key = "name",
       fontSize = style.TYPE.dense,
-      maxWidth = if isOpen then room - style.CONTROL.sm else room,
+      maxWidth = room,
     }),
   }
 
@@ -48,33 +44,20 @@ local function row(view: views.View, request: requests.Request, width: number, a
     table.insert(children, kit.space())
     table.insert(
       children,
-      kit.button({
-        key = "remove",
-        glyph = "trash",
-        variant = "ghost",
-        tooltip = noctalia.tr("client.remove"),
-        onClick = function()
-          actions.remove(request.id)
-        end,
-      })
+      kit.icon("remove", "trash", noctalia.tr("client.remove"), function()
+        actions.remove(request.id)
+      end)
     )
   end
 
-  return lit.on(
-    id,
-    ui.row({
-      key = id,
-      width = width,
-      height = math.max(style.text(ROW), if isOpen then style.CONTROL.sm else 0),
-      paddingH = PADDING,
-      gap = style.GAP.icon,
-      radius = style.softened(RADIUS),
-      fill = if isOpen then CHOSEN else nil,
-      align = "center",
-      onClick = function()
-        actions.open(request)
-      end,
-    }, children)
+  return rows.item(
+    `request{request.id}`,
+    if isOpen then style.CONTROL.sm else rows.lines(1),
+    children,
+    isOpen,
+    function()
+      actions.open(request)
+    end
   )
 end
 
@@ -82,7 +65,6 @@ local function importer(view: views.View, width: number, actions: Actions): UiNo
   return ui.column({ key = "importer", width = width, gap = style.GAP.icon, align = "stretch" }, {
     kit.button({
       key = "clipboard",
-      glyph = "clipboard",
       text = noctalia.tr("client.clipboard"),
       onClick = actions.importClipboard,
     }),
@@ -153,7 +135,7 @@ local function editor(view: views.View, width: number, actions: Actions): UiNode
   })
 end
 
-local function environments(view: views.View, width: number, actions: Actions): UiNode
+local function environments(view: views.View, width: number, actions: Actions): { UiNode }
   local book = view.state.book
   local ids, names = { "" }, { noctalia.tr("client.no_environment") }
 
@@ -162,107 +144,105 @@ local function environments(view: views.View, width: number, actions: Actions): 
     table.insert(names, environment.name)
   end
 
-  return kit.row("environments", {
-    ui.row({ key = "pick", width = width - style.CONTROL.sm - style.GAP.icon }, {
-      ui.select({
-        key = "select",
-        options = names,
-        selectedIndex = (table.find(ids, book.environment) or 1) - 1,
-        controlSize = "sm",
-        flexGrow = 1,
-        onChange = function(index)
-          view.update(function()
-            book.environment = ids[(tonumber(index) or 0) + 1] or ""
-          end)
-          actions.keep()
-        end,
-      }),
-    }),
-    ui.button({
-      key = "edit",
-      glyph = "pencil",
-      variant = "outline",
-      selected = view.state.isEditingEnvironment,
-      controlSize = "sm",
-      tooltip = noctalia.tr("client.edit_environment"),
-      onClick = function()
+  local pick: picker.Pick = {
+    key = "environment",
+    width = width - style.CONTROL.sm - style.GAP.icon,
+    names = names,
+    ids = ids,
+    chosen = book.environment,
+    onPick = function(id)
+      view.update(function()
+        book.environment = id
+      end)
+      actions.keep()
+    end,
+  }
+  local children: { UiNode } = {}
+  table.insert(children, picker.choices(view, pick) :: any)
+  table.insert(
+    children,
+    kit.row("environments", {
+      picker.draw(view, pick),
+      kit.toggle("edit", "pencil", noctalia.tr("client.edit_environment"), view.state.isEditingEnvironment, function()
         view.update(function(state)
           state.isEditingEnvironment = not state.isEditingEnvironment
         end)
-      end,
-    }),
-  })
+      end),
+    })
+  )
+
+  return children
+end
+
+local function itemsOf(view: views.View, width: number, actions: Actions): { rows.Item }
+  local items: { rows.Item } = {}
+
+  for _, folder in requests.folders(view.state.book) do
+    if folder.name ~= "" then
+      table.insert(items, rows.words(`folder{folder.name}`, folder.name, width))
+    end
+
+    for _, request in folder.requests do
+      if #items < MOST then
+        table.insert(items, item(view, request, width, actions))
+      end
+    end
+  end
+
+  if #items == 0 then
+    items[1] = rows.words("empty", noctalia.tr("client.empty"), width)
+  end
+
+  return items
 end
 
 function M.draw(view: views.View, width: number, height: number, actions: Actions): UiNode
-  local padding = style.SPACE.sm
-  local room = width - 2 * padding
-  local inner = kit.scrolled(room)
-  local rows: { UiNode } = {}
+  local state = view.state
   local children: { UiNode } = {
     kit.row("top", {
       kit.button({
         key = "new",
-        glyph = "plus",
         text = noctalia.tr("client.new"),
         onClick = function()
           actions.open(requests.new())
         end,
       }),
-      kit.space(),
-      ui.button({
+      kit.button({
         key = "import",
-        glyph = "file-import",
-        variant = "outline",
-        selected = view.state.isImporting,
-        controlSize = "sm",
-        tooltip = noctalia.tr("client.import"),
+        text = noctalia.tr("client.import"),
+        variant = if state.isImporting then "outline" else "ghost",
         onClick = function()
-          view.update(function(state)
+          view.update(function()
             state.isImporting = not state.isImporting
           end)
         end,
       }),
     }),
   }
+  local items = itemsOf(view, width - tokens.SCROLL_GUTTER, actions)
+  local taken = 2 * (style.CONTROL.sm + style.GAP.icon)
+  taken += if state.isImporting then IMPORTER else 0
+  taken += if state.isEditingEnvironment then EDITOR + style.CONTROL.sm + 2 * style.GAP.icon else 0
+  taken += if state.choosing == "environment" then rows.lines(#state.book.environments + 2) else 0
 
-  if view.state.isImporting then
-    table.insert(children, importer(view, room, actions))
+  if state.isImporting then
+    table.insert(children, importer(view, width, actions))
   end
 
-  for _, folder in requests.folders(view.state.book) do
-    if folder.name ~= "" then
-      table.insert(
-        rows,
-        label.value(folder.name, { key = `folder{folder.name}`, fontWeight = "semibold", maxWidth = inner })
-      )
-    end
+  table.insert(children, rows.list("list", width, math.max(style.CONTROL.lg, height - taken), items))
+  table.insert(children, kit.space())
 
-    for _, request in folder.requests do
-      table.insert(rows, row(view, request, inner, actions))
-    end
+  if state.isEditingEnvironment then
+    table.insert(children, editor(view, width, actions))
   end
 
-  if #rows == 0 then
-    rows[1] = label.quiet(noctalia.tr("client.empty"), { key = "empty", maxWidth = inner, maxLines = 4 })
-  end
+  local last = environments(view, width, actions)
+  table.move(last, 1, #last, #children + 1, children)
 
-  table.insert(
-    children,
-    ui.column({ key = "list", flexGrow = 1, align = "stretch" }, {
-      ui.scroll({ key = "scroll", flexGrow = 1, gap = style.GAP.mark, align = "start" }, rows),
-    })
+  return ui.column(
+    { key = "collection", width = width, height = height, gap = style.GAP.icon, align = "stretch" },
+    children
   )
-
-  if view.state.isEditingEnvironment then
-    table.insert(children, editor(view, room, actions))
-  end
-
-  table.insert(children, environments(view, room, actions))
-  local card = style.card("collection", children, style.GAP.icon)
-  card.props.width, card.props.height, card.props.padding = width, height, padding
-
-  return card
 end
 
 return table.freeze(M)

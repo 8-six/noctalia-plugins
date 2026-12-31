@@ -24,12 +24,14 @@ local M = {}
 
 function M.new(): views.State
   return {
-    page = "capture",
+    page = "home",
     section = "requests",
     group = "all",
     typed = "",
-    part = "body",
+    part = "answer",
+    shownBody = "left",
     isCopying = false,
+    hasMore = false,
     wanted = "",
     place = 1,
     showsSame = false,
@@ -59,7 +61,6 @@ function M.new(): views.State
     path = "",
     converter = converter.new(),
     host = "",
-    containerGroup = "all",
     containerFilter = "",
     log = {},
     proxies = {},

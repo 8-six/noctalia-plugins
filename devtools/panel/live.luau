@@ -5,23 +5,23 @@
 local files = require("../lib/files.luau")
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
-local lit = require("../shared/lit.luau")
 local live = require("../lib/live.luau")
+local picker = require("./picker.luau")
 local picks = require("./picks.luau")
 local requests = require("../lib/requests.luau")
+local rows = require("../ui/rows.luau")
 local storage = require("../shared/storage.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
+local tokens = require("../shared/tokens.luau")
 local views = require("./view.luau")
 
 local WIRES: { views.Wire } = { "http", "socket", "events" }
-local ROW, PADDING, RADIUS, DOT, GLYPH = 26, 6, 6, 8, 14
-local TIME, SIZE, KIND = 92, 66, 90
-local FILTER, PAST = 150, 118
+local GLYPH, TIME, SIZE, KIND = 14, 92, 60, 84
+local FILTER = 150
 local EDITOR, HEADERS = 64, 96
-local OPEN = 0.45 -- of the list, for the message that is open
-local PAST_LETTERS = 40
-local CHOSEN = "primary/0.14"
+local OPEN = 0.55 -- of the list, for the message that is open
+local PAST_LETTERS = 80
 
 local M = {}
 
@@ -70,19 +70,19 @@ local function send(view: views.View)
   view.send("say")
 end
 
--- HTTP, WebSocket or SSE, for the top of the page.
+-- HTTP, WebSocket or SSE, for the top of the window.
 function M.wires(view: views.View): UiNode
-  local children: { UiNode } = {}
+  local names: { kit.View } = {}
 
   for i, wire in WIRES do
-    children[i] = kit.choice(wire, noctalia.tr(`live.wire.{wire}`), view.state.wire == wire, function()
-      view.update(function(state)
-        state.wire, state.note, state.message = wire, nil, nil
-      end)
-    end)
+    names[i] = { id = wire, words = noctalia.tr(`live.wire.{wire}`) }
   end
 
-  return ui.row({ key = "wires", align = "center" }, children)
+  return kit.views("wires", names, view.state.wire, function(id)
+    view.update(function(state)
+      state.wire, state.note, state.message, state.choosing = id :: views.Wire, nil, nil, nil
+    end)
+  end)
 end
 
 -- What the service has of this kind. The talk of the other kind goes on, and shows there.
@@ -97,7 +97,6 @@ local function top(view: views.View, own: live.State): UiNode
   local isOff = own.state == "off"
 
   return kit.row("top", {
-    M.wires(view),
     ui.input({
       key = `address{view.state.wire}`,
       value = draft.url,
@@ -114,7 +113,6 @@ local function top(view: views.View, own: live.State): UiNode
     }),
     kit.button({
       key = if isOff then "connect" else "leave",
-      glyph = if isOff then "plug-connected" else "plug-connected-x",
       text = noctalia.tr(if isOff then "live.connect" else "live.leave"),
       variant = if isOff then "primary" else "outline",
       onClick = function()
@@ -128,21 +126,19 @@ local function top(view: views.View, own: live.State): UiNode
   })
 end
 
-local function options(view: views.View): UiNode
+local function options(view: views.View): (UiNode, UiNode?, number)
   local state = view.state
   local draft = draftOf(state)
+  local children, choices, height = picks.draw(view, draft, view.width / 2, false)
+  local count = #requests.headers(draft.headers)
+  local words = noctalia.tr("live.headers")
 
-  local children: { UiNode } = { picks.session(view, draft) }
-  table.insert(children, picks.proxy(view, draft) :: any)
   table.insert(
     children,
-    ui.button({
+    kit.button({
       key = "headers",
-      text = noctalia.tr("live.headers", { count = #requests.headers(draft.headers) }),
-      variant = "outline",
-      selected = state.hasHeaders,
-      controlSize = "sm",
-      fontSize = style.TYPE.dense,
+      text = if count > 0 then `{words} {count}` else words,
+      variant = if state.hasHeaders then "outline" else "ghost",
       onClick = function()
         view.update(function()
           state.hasHeaders = not state.hasHeaders
@@ -151,41 +147,36 @@ local function options(view: views.View): UiNode
       end,
     })
   )
-  table.insert(children, kit.space())
-  table.insert(
-    children,
-    label.quiet(state.note or "", { key = "note", color = "secondary", maxWidth = view.width * 0.4 })
-  )
 
-  return kit.row("options", children)
+  return kit.row("options", children), choices, height
 end
 
-local function status(own: live.State): (string, string)
-  if own.problem then
+local function status(view: views.View, own: live.State): (string, string?)
+  if view.state.note then
+    return view.state.note, "error"
+  elseif own.problem then
     return own.problem, "error"
-  elseif own.state == "open" then
-    return noctalia.tr("live.state.open"), style.ON
-  elseif own.state == "connecting" then
-    return noctalia.tr("live.state.connecting"), "secondary"
-  elseif own.closed then
-    return noctalia.tr("live.state.closed", { reason = own.closed }), "on_surface_variant"
+  elseif own.state == "off" then
+    return if own.closed
+      then noctalia.tr("live.state.closed", { reason = own.closed })
+      else noctalia.tr("live.state.off"),
+      "on_surface_variant"
   end
 
-  return noctalia.tr("live.state.off"), "on_surface_variant"
+  return noctalia.tr(`live.state.{own.state}`), nil
 end
 
-local function heading(view: views.View, own: live.State, width: number): UiNode
+local function heading(view: views.View, own: live.State): UiNode
   local state = view.state
-  local words, color = status(own)
+  local words, color = status(view, own)
   local counts = noctalia.tr(
     if own.kind == "events" then "live.heard" else "live.counts",
     { received = own.received, sent = own.sent }
   )
 
   return kit.row("heading", {
-    ui.box({ key = "dot", width = DOT, height = DOT, radius = style.round(DOT), fill = color }),
-    label.value(words, { key = "state", fontWeight = "semibold", maxWidth = width * 0.4 }),
-    label.quiet(counts, { key = "counts", maxWidth = width * 0.25, visible = own.received + own.sent > 0 }),
+    label.value(words, { key = "state", color = color, maxWidth = view.width * 0.4 }),
+    label.quiet(counts, { key = "counts", maxWidth = view.width * 0.25, visible = own.received + own.sent > 0 }),
     kit.space(),
     ui.input({
       key = "filter",
@@ -199,30 +190,23 @@ local function heading(view: views.View, own: live.State, width: number): UiNode
         end)
       end,
     }),
-    ui.button({
-      key = if state.isPaused then "go" else "pause",
-      glyph = if state.isPaused then "player-play" else "player-pause",
-      variant = "outline",
-      selected = state.isPaused,
-      controlSize = "sm",
-      tooltip = noctalia.tr(if state.isPaused then "live.go" else "live.pause"),
-      onClick = function()
+    kit.toggle(
+      if state.isPaused then "go" else "pause",
+      if state.isPaused then "player-play" else "player-pause",
+      noctalia.tr(if state.isPaused then "live.go" else "live.pause"),
+      state.isPaused,
+      function()
         view.update(function()
           state.isPaused = not state.isPaused
         end)
-      end,
-    }),
-    kit.button({
-      key = "clear",
-      glyph = "eraser",
-      tooltip = noctalia.tr("live.clear"),
-      onClick = function()
-        view.update(function()
-          state.message = nil
-        end)
-        view.send("hush")
-      end,
-    }),
+      end
+    ),
+    kit.icon("clear", "eraser", noctalia.tr("live.clear"), function()
+      view.update(function()
+        state.message = nil
+      end)
+      view.send("hush")
+    end),
   })
 end
 
@@ -230,59 +214,39 @@ local function clockOf(t: number): string
   return string.format("%s.%03d", noctalia.formatTime("%H:%M:%S", t // 1000), t % 1000)
 end
 
-local function row(view: views.View, entry: live.Entry, hasKinds: boolean, width: number): UiNode
+local function item(view: views.View, entry: live.Entry, hasKinds: boolean): rows.Item
   local state = view.state
   local isChosen = state.message ~= nil and state.message.number == entry.number
-  local time, size = style.text(TIME), style.text(SIZE)
-  local kind = if hasKinds then style.text(KIND) else 0
-  local gaps = (if hasKinds then 4 else 3) * style.GAP.icon
+  local time, size, kind = style.text(TIME), style.text(SIZE), if hasKinds then style.text(KIND) else 0
+  local gaps = (if hasKinds then 4 else 3) * style.SPACE.sm
+  local width = view.width - tokens.SCROLL_GUTTER - GLYPH - time - size - kind - gaps
   local children = {
     ui.glyph({
       key = "way",
       name = if entry.isSent then "arrow-up" else "arrow-down",
       size = GLYPH,
-      color = if entry.isSent then "primary" else style.ON,
+      color = "on_surface_variant",
     }),
     label.cell(time, "start", label.quiet(clockOf(entry.t), { fontFamily = style.FONT, fontSize = style.TYPE.mini })),
+    label.cell(width, "start", label.value(entry.text, { fontFamily = style.FONT, fontSize = style.TYPE.dense })),
+    label.cell(size, "end", label.quiet(text.size(entry.size))),
   }
 
   if hasKinds then
-    table.insert(children, label.cell(kind, "start", label.quiet(entry.kind, { color = "secondary" })))
+    table.insert(children, 3, label.cell(kind, "start", label.quiet(entry.kind)))
   end
 
-  table.insert(
-    children,
-    label.cell(
-      width - 2 * PADDING - GLYPH - time - kind - size - gaps,
-      "start",
-      label.value(entry.text, { fontFamily = style.FONT, fontSize = style.TYPE.dense })
-    )
-  )
-  table.insert(children, label.cell(size, "end", label.quiet(text.size(entry.size))))
+  return rows.item(`entry{entry.number}`, rows.lines(1), children, isChosen, function()
+    view.update(function()
+      state.message = if isChosen
+        then nil
+        else { number = entry.number, text = "", lines = {}, isCut = false, isRead = false }
+    end)
 
-  return lit.on(
-    `entry:{entry.number}`,
-    ui.row({
-      key = `entry{entry.number}`,
-      height = style.text(ROW),
-      paddingH = PADDING,
-      gap = style.GAP.icon,
-      radius = style.softened(RADIUS),
-      fill = if isChosen then CHOSEN else nil,
-      align = "center",
-      onClick = function()
-        view.update(function()
-          state.message = if isChosen
-            then nil
-            else { number = entry.number, text = "", lines = {}, isCut = false, isRead = false }
-        end)
-
-        if not isChosen then
-          view.send("message", tostring(entry.number))
-        end
-      end,
-    }, children)
-  )
+    if not isChosen then
+      view.send("message", tostring(entry.number))
+    end
+  end)
 end
 
 -- The whole of the message that is open, with JSON on lines of its own.
@@ -293,7 +257,6 @@ local function opened(message: views.LiveMessage, width: number, height: number)
       kit.space(),
       kit.button({
         key = "copy",
-        glyph = "copy",
         text = noctalia.tr("live.copy"),
         onClick = function()
           noctalia.copyToClipboard(message.text, "text/plain")
@@ -304,125 +267,127 @@ local function opened(message: views.LiveMessage, width: number, height: number)
   })
 end
 
-local function messages(view: views.View, own: live.State, height: number): UiNode
-  local state = view.state
-  local width = style.inside(view.width)
-  local inner = kit.scrolled(width)
-  local rows: { UiNode } = {}
-  local hasKinds = own.kind == "events"
+local function messages(view: views.View, own: live.State, height: number): views.Part
+  local state, width = view.state, view.width
+  local items: { rows.Item } = {}
 
   for _, entry in if own.t > 0 then state.entries else {} do
     if live.isIn(entry, state.entryFilter) then
-      table.insert(rows, row(view, entry, hasKinds, inner))
+      table.insert(items, item(view, entry, own.kind == "events"))
     end
   end
 
-  local room = height - 2 * style.GAP.card - style.CONTROL.sm - style.GAP.icon
+  local room = height - style.CONTROL.sm - style.GAP.icon
   local below = if state.message then room * OPEN // 1 else 0
-  local above = if state.message then room - below - style.GAP.icon else room
-  local children = { heading(view, own, width) }
+  local children = { heading(view, own) }
 
-  if #rows == 0 then
-    table.insert(
-      children,
-      kit.empty(
-        "messages",
-        noctalia.tr(if own.state == "open" then "live.quiet" else "live.empty"),
-        noctalia.tr(`live.empty_detail.{own.kind}`),
-        width,
-        room
-      )
-    )
-  else
-    local list = kit.scroll("rows", width, above, 0, rows)
-    local scroll = (list.children :: { UiNode })[1]
-    scroll.props.stickToBottom = true
-    list.props.translateY = 0
-    list.props.height = above
-    table.insert(children, list)
+  if #items > 0 then
+    table.insert(children, rows.list("rows", width, room - below, items, true))
   end
 
   if state.message then
-    table.insert(children, opened(state.message, width, below))
+    table.insert(children, kit.space())
+    table.insert(children, opened(state.message, width, below - 2 * style.GAP.icon))
   end
 
-  local node = style.card("messages", children, style.GAP.icon)
-  node.props.width, node.props.height = view.width, height
-
-  return node
+  return { key = "messages", children = { ui.column({ key = "all", height = height, gap = style.GAP.icon }, children) } }
 end
 
-local function sending(view: views.View, own: live.State): UiNode
+local function pastOf(view: views.View, width: number): picker.Pick
   local state = view.state
   local draft = state.live
-  local width = style.inside(view.width)
-  local height = math.max(style.text(EDITOR), 2 * style.CONTROL.sm + style.GAP.icon)
-  local names = { noctalia.tr("live.past") }
+  local names, ids = { noctalia.tr("live.past") }, { "" }
 
   for i, message in draft.past do
     names[i + 1] = if #message > PAST_LETTERS then `{live.head(message, PAST_LETTERS)}…` else message
+    ids[i + 1] = tostring(i)
   end
 
-  local node = style.card("sending", {
-    ui.row({ key = "row", gap = style.GAP.block, align = "end" }, {
-      kit.editor(
-        `message{state.liveRevision}`,
-        draft.message,
-        noctalia.tr("live.message_example"),
-        width - style.text(PAST) - style.GAP.block,
-        height,
-        function(typed)
-          draft.message = typed
-        end
-      ),
-      ui.column({ key = "actions", width = style.text(PAST), gap = style.GAP.icon, align = "stretch" }, {
-        ui.select({
-          key = `past{state.liveRevision}`,
-          options = names,
-          selectedIndex = 0,
-          controlSize = "sm",
-          enabled = #draft.past > 0,
-          onChange = function(index)
-            local message = draft.past[tonumber(index) or 0]
+  return {
+    key = "past",
+    width = width,
+    names = names,
+    ids = ids,
+    chosen = "",
+    onPick = function(id)
+      local message = draft.past[tonumber(id) or 0]
 
-            if message then
-              view.update(function()
-                draft.message = message
-                state.liveRevision += 1
-              end)
-            end
-          end,
-        }),
-        kit.button({
-          key = "send",
-          glyph = "send",
-          text = noctalia.tr("live.send"),
-          variant = "primary",
-          isEnabled = own.state == "open",
-          onClick = function()
-            view.update(function()
-              send(view)
-            end)
-          end,
-        }),
-      }),
-    }),
-  })
-  node.props.width, node.props.height = view.width, height + 2 * style.GAP.card
-
-  return node
+      if message then
+        view.update(function()
+          draft.message = message
+          state.liveRevision += 1
+        end)
+      end
+    end,
+  }
 end
 
-function M.draw(view: views.View): UiNode
+local function sending(view: views.View, own: live.State): (views.Part, number)
+  local state, width = view.state, view.width
+  local draft = state.live
+  local height = style.text(EDITOR)
+  local children: { UiNode } = {}
+  local taken = height + style.CONTROL.sm + style.GAP.icon
+
+  if state.choosing == "past" then
+    local pick = pastOf(view, width)
+    table.insert(children, picker.choices(view, pick) :: any)
+    taken += picker.height(pick) + 2 * style.SPACE.xs + style.GAP.icon
+  end
+
+  table.insert(
+    children,
+    kit.editor(
+      `message{state.liveRevision}`,
+      draft.message,
+      noctalia.tr("live.message_example"),
+      width,
+      height,
+      function(typed)
+        draft.message = typed
+      end
+    )
+  )
+
+  local actions = {
+    kit.space(),
+    kit.button({
+      key = "send",
+      text = noctalia.tr("live.send"),
+      variant = "primary",
+      isEnabled = own.state == "open",
+      onClick = function()
+        view.update(function()
+          send(view)
+        end)
+      end,
+    }),
+  }
+
+  if #draft.past > 0 then
+    table.insert(actions, 1, picker.draw(view, pastOf(view, style.text(FILTER))))
+  end
+
+  table.insert(children, kit.row("actions", actions))
+
+  return { key = "sending", children = children, gap = style.GAP.icon }, taken
+end
+
+function M.draw(view: views.View): { views.Part }
   local state = view.state
-  local own = current(view)
-  local draft = draftOf(state)
-  local children = { top(view, own), options(view) }
-  local rest = view.height - 2 * (style.CONTROL.sm + style.GAP.block)
+  local own, draft = current(view), draftOf(state)
+  local line, choices, open = options(view)
+  local children = { top(view, own), line }
+  local rest = view.height - 2 * style.CONTROL.sm - style.SPACE.sm - view.between
+
+  if choices then
+    table.insert(children, choices)
+    rest -= open + style.SPACE.sm
+  end
 
   if state.hasHeaders then
     local height = style.text(HEADERS)
-    rest -= height + style.GAP.block
+    rest -= height + style.SPACE.sm
     table.insert(
       children,
       kit.editor(
@@ -438,19 +403,20 @@ function M.draw(view: views.View): UiNode
     )
   end
 
+  local parts: { views.Part } = { { key = "address", children = children, gap = style.SPACE.sm } }
+
   if state.wire == "socket" then
-    local below = sending(view, own)
-    rest -= (below.props.height :: number) + style.GAP.block
-    table.insert(children, messages(view, own, rest))
-    table.insert(children, below)
+    local below, taken = sending(view, own)
+    table.insert(parts, messages(view, own, rest - taken - view.between))
+    table.insert(parts, below)
   else
-    table.insert(children, messages(view, own, rest))
+    table.insert(parts, messages(view, own, rest))
   end
 
-  return ui.column({ key = "live", width = view.width, gap = style.GAP.block, align = "stretch" }, children)
+  return parts
 end
 
--- Before the panel closes.
+-- Before the window closes.
 function M.leave(state: views.State)
   keep(state)
 end

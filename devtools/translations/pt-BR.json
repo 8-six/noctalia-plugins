@@ -3,49 +3,42 @@
   "back": "Voltar",
   "cancel": "Cancelar",
   "dismiss": "Dispensar",
-  "address": "Saindo por",
   "pages": {
-    "capture": "Captura",
     "browsers": "Navegadores",
-    "browsers_detail": "limpos, ou de onde você parou",
-    "requests": "Requisições",
-    "requests_detail": "HTTP, WebSocket e SSE",
     "tools": "Ferramentas",
-    "tools_detail": "do que cada página precisa",
-    "converter": "Converter",
-    "converter_detail": "decodificar, formatar e gerar",
-    "computer": "Este computador",
-    "computer_detail": "portas, conexões e rede",
+    "converter": "Conversor",
     "host": "Host",
-    "host_detail": "DNS, certificado, portas e caminho",
     "proxies": "Proxies",
-    "proxies_detail": "Salvos para os navegadores e as requisições",
     "containers": "Containers",
-    "containers_detail": "de Podman e de Docker"
+    "home": "Devtools",
+    "traffic": "Tráfego",
+    "client": "Cliente HTTP",
+    "ports": "Portas"
   },
   "header": {
-    "clear": "Limpar a lista",
+    "clear": "Limpar",
     "har": "Salvar como HAR",
     "stop": "Encerrar a captura",
-    "pin": "Fixar ao lado do navegador",
     "settings": "Configurações",
-    "panel": "Abrir o painel inteiro",
     "close": "Fechar",
-    "paste": "Colar",
-    "refresh": "Olhar de novo"
+    "refresh": "Atualizar",
+    "window": "Abrir em janela",
+    "pause": "Pausar",
+    "record": "Gravar",
+    "web": "Abrir o mitmweb"
   },
   "capture": {
     "start": "Capturar",
     "record": "Gravar",
     "pause": "Pausar",
-    "filter": "Filtrar: endereço, método, status",
-    "web": "Abrir a página do mitmproxy",
+    "filter": "Filtrar",
     "state": {
       "off": "desligada",
       "starting": "iniciando…",
       "on": "gravando há {time}",
       "paused": "pausada"
-    }
+    },
+    "stop": "Encerrar"
   },
   "groups": {
     "all": "Tudo",
@@ -55,58 +48,48 @@
   },
   "table": {
     "method": "Método",
-    "status": "Est.",
+    "status": "Status",
     "path": "Endereço",
-    "kind": "Tipo",
-    "size": "Tamanho",
     "time": "Tempo",
-    "bar": "Cascata",
-    "older": "{count} mais antigos: use o filtro para achar",
-    "empty": "Nada capturado ainda",
-    "empty_detail": "Abra um navegador pela página Navegadores, ou um terminal, e o que ele pedir aparece aqui.",
-    "none": "Nada encontrado",
-    "none_detail": "Mude o filtro ou escolha outro grupo."
+    "older": "mais {count}, mais antigos",
+    "empty": "Nada capturado",
+    "none": "Nada com esse filtro"
   },
   "detail": {
-    "none": "Clique em um pedido para ver",
     "repeat": "Repetir",
     "copy": "Copiar",
-    "body": "Corpo",
-    "headers": "Cabeçalhos",
-    "cut": "Longo demais para mostrar inteiro. Copie, ou abra o mitmweb.",
+    "cut": "Cortado: longo demais para mostrar",
     "binary": "Não é texto, {size}",
-    "streamed": "Grande demais para guardar, então só passou",
+    "streamed": "Grande demais para guardar",
     "large": "{size}, grande demais para mostrar",
-    "gone": "A captura parou, e os detalhes foram com ela",
-    "compare": "Comparar com outro pedido",
-    "rule": "Criar uma regra para ele",
+    "gone": "Os detalhes foram apagados com a captura",
+    "compare": "Comparar",
+    "rule": "Criar regra",
     "ruled": "mudado por uma regra",
-    "open": "Abrir no cliente",
-    "open_detail": "Para enviar de novo, mudado ou não",
-    "trim": "O que é necessário",
-    "trim_detail": "Envia sem cada cabeçalho e cookie, um pedido para cada, para achar os que o site exige",
-    "chrome": "Abrir no cliente, para sair como o Chrome"
+    "trim": "Reduzir",
+    "trim_detail": "Repete sem cada cabeçalho e cookie, para achar os necessários",
+    "chrome": "Como Chrome",
+    "part": {
+      "answer": "Resposta",
+      "headers": "Cabeçalhos",
+      "request": "Requisição"
+    },
+    "more": "Mais",
+    "repeat_detail": "Abre no cliente HTTP",
+    "chrome_detail": "Repete no cliente HTTP, com o TLS do Chrome"
   },
   "section": {
-    "requests": "Pedidos",
-    "find": "De onde vem",
+    "requests": "Requisições",
+    "find": "Origem",
     "compare": "Comparar",
     "rules": "Regras"
   },
   "find": {
-    "example": "O que a página mostra, como 199,90",
+    "example": "Um preço, nome ou código da página",
     "find": "Procurar",
     "looking": "Procurando…",
     "tried": "também tentou {forms}",
-    "empty": "Descubra de onde vem um dado",
-    "empty_detail": "Escreva um preço, um nome ou um código que a página mostra. Todas as respostas capturadas são olhadas, e a mais fácil de ler vem primeiro.",
     "none": "Nenhuma resposta tem isso",
-    "none_detail": "Abra a página de novo com a gravação ligada, ou procure uma parte menor.",
-    "count": {
-      "one": "Aparece em {count} resposta",
-      "other": "Aparece em {count} respostas"
-    },
-    "simplest": "mais simples",
     "kind": {
       "json": "JSON",
       "page": "dados na página",
@@ -133,21 +116,14 @@
       "one": "com {count} cookie",
       "other": "com {count} cookies"
     },
-    "see": "Ver o pedido"
+    "see": "Ver a requisição"
   },
   "compare": {
-    "left": "Primeiro pedido",
-    "right": "Segundo pedido",
-    "choose": "Escolher outro",
-    "swap": "Trocar os lados",
-    "pick_left": "Clique no primeiro pedido, como o do navegador.",
-    "pick_right": "Agora clique no segundo, como o do seu script.",
-    "gone": "Um deles não está mais lá. Escolha outro.",
-    "show": {
-      "one": "Mostrar {count} igual",
-      "other": "Mostrar {count} iguais"
-    },
-    "hide": "Mostrar só o que muda",
+    "left": "Escolha a primeira na lista",
+    "right": "Escolha a segunda na lista",
+    "choose": "Trocar",
+    "gone": "Uma delas não existe mais",
+    "hide": "Só diferenças",
     "row": {
       "status": "Status",
       "ja4": "TLS (JA4)",
@@ -155,29 +131,27 @@
       "url": "Endereço",
       "order": "Ordem",
       "size": "Resposta"
-    }
+    },
+    "same": {
+      "one": "Mostrar {count} igual",
+      "other": "Mostrar {count} iguais"
+    },
+    "different": {
+      "one": "{count} diferença",
+      "other": "{count} diferenças"
+    },
+    "body": "Corpo {number}",
+    "absent": "ausente"
   },
   "rules": {
     "add": "Nova regra",
     "form": "Regra",
-    "edit": "Editar",
     "remove": "Remover",
-    "off": "desligada",
     "hits": {
       "one": "{count} vez",
       "other": "{count} vezes"
     },
-    "empty": "Nenhuma regra ainda",
-    "empty_detail": "Uma regra bloqueia, muda, atrasa ou responde pedidos que passam pela captura. O primeiro botão ao lado de um pedido aberto cria uma para ele.",
-    "note": "Valem enquanto a captura está ligada. As contagens recomeçam com ela.",
-    "kind": {
-      "block": "Bloquear",
-      "header": "Cabeçalho",
-      "file": "Arquivo",
-      "status": "Status",
-      "delay": "Atraso",
-      "dns": "DNS"
-    },
+    "note": "Valem com a captura ligada",
     "title": {
       "block": "Bloquear",
       "header": "Trocar um cabeçalho",
@@ -187,9 +161,9 @@
       "dns": "Mandar um host para outro lugar"
     },
     "match": {
-      "name": "Quais pedidos",
+      "name": "Quais requisições",
       "example": "*.png, ads.example.net, /api/*",
-      "hint": "Hosts, caminhos ou endereços inteiros, com * para qualquer coisa. Vírgula entre vários."
+      "hint": "* vale por qualquer texto; vírgula separa vários"
     },
     "value": {
       "header": {
@@ -219,7 +193,7 @@
       }
     },
     "mistake": {
-      "match": "Para quais pedidos?",
+      "match": "Diga quais requisições",
       "header": "Escreva como nome: valor.",
       "file": "Falta o caminho completo, como /home/voce/config.json.",
       "status": "Um número de 200 a 599.",
@@ -231,7 +205,8 @@
     "curl": "cURL",
     "python": "Python",
     "go": "Go",
-    "answer": "Resposta"
+    "answer": "Resposta",
+    "address": "URL"
   },
   "phases": {
     "connect": "conexão",
@@ -249,7 +224,8 @@
     "title": "{name} fechou",
     "detail": "Guardar o perfil para continuar depois?",
     "keep": "Guardar",
-    "discard": "Descartar"
+    "discard": "Descartar",
+    "short": "fechou; guardar?"
   },
   "browsers": {
     "clean": "Abrir limpo",
@@ -257,13 +233,15 @@
     "capture": "Capturar",
     "direct": "Direto",
     "terminal": "Terminal",
-    "terminal_detail": "Um terminal com os comandos capturados",
     "system": "do sistema",
     "downloaded": "baixado pelo plugin",
-    "missing": "ainda não está aqui",
+    "missing": "não baixado",
     "other": "Outro",
-    "other_detail": "programa e opções",
-    "uncaptured": "sem captura"
+    "uncaptured": "sem captura",
+    "captured": "com captura",
+    "get": "Obter",
+    "open": "Abrir",
+    "choose": "Escolher"
   },
   "profile": {
     "cookies": "Cookies",
@@ -272,18 +250,14 @@
     "edit": "Editar",
     "discard": "Descartar",
     "sure": "Descartar mesmo?",
-    "cancel": "Cancelar",
-    "state": {
-      "open": "aberto",
-      "asking": "fechou",
-      "interrupted": "interrompido"
-    }
+    "interrupted": "interrompido",
+    "used": "usado há {time}"
   },
   "cookies": {
     "title": "Cookies de {name}",
-    "empty": "Nenhum cookie ainda",
-    "detail": "Eles vêm do que foi capturado. Um perfil sem captura não tem nenhum aqui.",
-    "header": "Copiar cabeçalho"
+    "empty": "Nenhum cookie capturado",
+    "header": "Copiar cabeçalho",
+    "more": "São {count} ao todo"
   },
   "form": {
     "title": "Perfil",
@@ -296,7 +270,7 @@
     "binary_hint": "O caminho completo. Se o nome for de um Firefox, recebe as opções do Firefox; qualquer outro, as do Chromium.",
     "flags": "Opções",
     "flags_example": "--window-size=1280,800 --mute-audio",
-    "flags_hint": "Vão depois das do plugin. Aspas mantêm os espaços.",
+    "flags_hint": "",
     "proxy": "Proxy",
     "proxy_example": "http://usuario:senha@203.0.113.7:8080",
     "proxy_hint": "Vazio sai direto. SOCKS só funciona sem captura.",
@@ -320,7 +294,7 @@
     "sure": "Confirmar?",
     "as_browser": "Como navegador",
     "as_curl": "Como curl",
-    "no_session": "Sem sessão",
+    "no_session": "Sem cookies",
     "session": "Cookies: {name}",
     "repeat": "Enviar várias vezes e medir",
     "copy": "Copiar como código",
@@ -334,9 +308,8 @@
     "import": "Importar",
     "clipboard": "Colar",
     "file": "/caminho/arquivo.har",
-    "import_detail": "Um comando curl, um HAR ou um OpenAPI em JSON.",
     "remove": "Remover",
-    "empty": "Nada salvo ainda. Salve uma requisição, ou importe.",
+    "empty": "Nada salvo",
     "environment_name": "Nome, e Enter",
     "environment_hint": "As variáveis dele, como base, entram em {{base}}.",
     "no_environment": "Sem variáveis",
@@ -345,7 +318,6 @@
     "body_example": "{\"nome\": \"valor\"}",
     "timeout": "Sem resposta em 50 segundos",
     "sending": "Esperando a resposta…",
-    "nothing": "A resposta aparece aqui",
     "redirects": {
       "one": "{count} redirecionamento",
       "other": "{count} redirecionamentos"
@@ -367,75 +339,55 @@
     "unknown": "Isto não é um comando curl, nem um HAR, nem um OpenAPI em JSON.",
     "tab": {
       "answer": "Resposta",
-      "received": "Cabeçalhos dela",
-      "headers": "Cabeçalhos a enviar",
-      "body": "Corpo a enviar"
+      "received": "Cabeçalhos",
+      "headers": "Enviar: cabeçalhos",
+      "body": "Enviar: corpo"
     },
-    "nothing_detail": "O que é enviado sai deste computador, com o curl.",
-    "tab_short": {
-      "answer": "Resposta",
-      "received": "Recebidos",
-      "headers": "A enviar",
-      "body": "Corpo"
-    },
-    "trim": "Achar quais cabeçalhos e cookies são necessários. Envia um pedido para cada.",
+    "trim": "Achar os cabeçalhos e cookies necessários",
     "trimming": "Tentando sem cada cabeçalho e cookie… {count} enviados",
     "refused": "O site começou a recusar depois de {count} pedidos. Tente mais tarde.",
     "needs": "Precisa de: {names}",
     "needs_nothing": "Não precisa de nenhum cabeçalho nem cookie",
-    "cookies": "cookies do perfil",
     "drop": {
       "one": "Tirar o outro",
       "other": "Tirar os outros {count}"
     },
-    "no_proxy": "Sem proxy"
+    "no_proxy": "Sem proxy",
+    "cookies": "cookies do perfil",
+    "import_detail": "curl, HAR ou OpenAPI em JSON"
   },
   "tools": {
-    "ready": "Prontas",
-    "ready_detail": "a do sistema vem antes; depois container; depois baixar",
-    "missing": "Faltando",
-    "missing_detail": "o resto funciona sem elas",
-    "change": "Trocar",
     "get": "Obter",
-    "folder": "O que é baixado fica só na pasta do plugin.",
     "mitmproxy": {
-      "use": "Captura",
-      "without": "Sem ele não há captura",
-      "needed": "A captura precisa do mitmproxy"
+      "without": "Necessário para o tráfego",
+      "needed": "O tráfego é capturado pelo mitmproxy."
     },
     "curl": {
-      "use": "Requisições, downloads",
-      "without": "Sem ele nenhuma requisição sai",
-      "needed": "O cliente HTTP precisa do curl"
+      "without": "Necessário para o cliente HTTP",
+      "needed": "O cliente HTTP e os proxies usam o curl."
     },
     "curl-impersonate": {
-      "use": "Enviar como navegador",
-      "without": "Sem ele, as requisições saem como curl",
-      "needed": "Enviar como navegador precisa do curl-impersonate"
+      "without": "Para enviar como navegador",
+      "needed": "Envia com o TLS e o HTTP/2 de um navegador."
     },
     "certutil": {
-      "use": "Capturar com Firefox e parentes",
-      "without": "Sem ele, só Chromium e parentes são capturados",
-      "needed": "Capturar o Firefox precisa do certutil"
+      "without": "Para capturar o Firefox",
+      "needed": "Põe o certificado da captura no perfil do Firefox."
     },
     "camoufox": {
-      "use": "Um Firefox contra fingerprint",
-      "without": "Ainda não está aqui",
-      "needed": "Obter o Camoufox"
+      "without": "Firefox contra fingerprint",
+      "needed": "Um Firefox contra fingerprint."
     },
     "iproute2": {
-      "use": "Portas e conexões deste computador",
-      "without": "Sem ele, Este computador não mostra nada",
-      "needed": "Ver as portas precisa do iproute2"
+      "without": "Necessário para as portas",
+      "needed": "As portas são lidas com o iproute2."
     },
     "python": {
-      "use": "Host, WebSocket e SSE",
-      "without": "Sem ele, as páginas Host, WebSocket e SSE não funcionam",
-      "needed": "Isto precisa do Python"
+      "without": "Necessário para host, WebSocket e SSE",
+      "needed": "Host, WebSocket e SSE usam o Python."
     }
   },
   "ways": {
-    "choose": "Escolha como usar:",
     "used": "em uso",
     "set": "Usar este caminho",
     "system": {
@@ -526,7 +478,7 @@
       "advice": "É a ele que os testes perguntam de onde saem. Ponha um nas configurações do plugin."
     },
     "container": {
-      "title": "O contêiner não obedeceu",
+      "title": "O container não obedeceu",
       "advice": "É o que o Podman ou o Docker respondeu."
     },
     "talk": {
@@ -549,7 +501,7 @@
     },
     "address_service": {
       "label": "Serviço de endereço",
-      "description": "Consultado para saber o endereço deste computador enquanto o painel está aberto, no máximo a cada dez minutos. Vazio não consulta ninguém."
+      "description": "Consultado para saber o endereço deste computador enquanto o painel ou uma janela está aberta, no máximo a cada dez minutos. Vazio não consulta ninguém."
     },
     "panel_max_height": {
       "label": "Altura do painel",
@@ -577,18 +529,14 @@
     "download": "Baixar"
   },
   "converter": {
-    "input": "Entrada",
-    "output": "Saída",
-    "steps": "Passos",
-    "example": "Cole ou escreva: um token, um link, um horário, um JSON…",
-    "hint": "O que você colar é reconhecido, e os passos aparecem sozinhos. Também dá para escolher cada um.",
-    "no_steps": "Nada a decodificar. Escolha um passo no botão acima.",
-    "add": "Mais um passo",
+    "output": "Resultado",
+    "example": "Token, link, horário, JSON…",
+    "add": "Adicionar passo",
     "remove": "Tirar este passo",
     "forget": "Esquecer estes passos",
     "guess": "Reconhecer de novo",
     "keep": "Salvar estes passos",
-    "failed": "O texto que chega aqui não serve para este passo.",
+    "failed": "o texto não serve",
     "generate": "Gerar",
     "cut": "só o começo",
     "qr": "Mostrar como QR code",
@@ -596,21 +544,6 @@
       "uuid": "UUID",
       "password": "Senha",
       "now": "Agora"
-    },
-    "kind": {
-      "json": "JSON",
-      "jwt": "JWT",
-      "curl": "cURL",
-      "link": "URL",
-      "address": "IP",
-      "color": "Cor",
-      "time": "Horário",
-      "cron": "Cron",
-      "hash": "Hash",
-      "percent": "URL codificada",
-      "html": "HTML",
-      "base64": "Base64",
-      "text": "Texto"
     },
     "step": {
       "from_base64": "Base64 → texto",
@@ -656,75 +589,47 @@
       "host": "host",
       "path": "caminho",
       "fragment": "fragmento"
-    }
-  },
-  "computer": {
-    "outside": "endereço na internet",
-    "unknown": "desconhecido",
-    "gateway": "roteador",
-    "offline": "sem rede",
-    "servers": "servidor de DNS",
-    "ports": "Portas abertas",
-    "no_ports": "Nenhuma porta aberta",
-    "reachable": "na rede",
-    "local": "só aqui",
-    "other": "de outro usuário",
-    "connections": "Conexões",
-    "no_connections": "Nada conectado agora",
-    "interfaces": "Interfaces",
-    "open": "Abrir",
-    "copy": "Copiar endereço",
-    "end": "Encerrar",
-    "sure": "Encerrar mesmo?",
-    "container": "contêiner"
+    },
+    "paste": "Colar"
   },
   "host": {
-    "look": "Ver",
-    "looking": "Olhando…",
+    "look": "Examinar",
+    "looking": "Examinando…",
     "waiting": "esperando…",
     "nothing": "nada encontrado",
-    "empty": "Escreva um host ou cole um link",
-    "empty_detail": "Responde? Por onde se chega? De quem é? O certificado vale? Leva uns 15 segundos, e aparece aos poucos.",
-    "answers": "Responde",
-    "unknown": "Não encontrado",
-    "loss": "{time} · {loss}% de perda",
+    "answers": "Resposta",
+    "loss": "{loss}% de perda",
     "by_icmp": "ping",
-    "by_tcp": "tempo para conectar, porque o ping não passa",
+    "by_tcp": "por TCP",
     "path": "Caminho",
     "hops": {
       "one": "{count} salto",
       "other": "{count} saltos"
     },
     "silent": "sem resposta",
-    "hidden": "Daqui em diante ninguém responde. É comum, e não quer dizer que falhou.",
+    "hidden": "o resto não responde",
     "ports": "Portas",
-    "open": {
-      "one": "{count} aberta",
-      "other": "{count} abertas"
-    },
-    "compare": "Comparar servidores",
+    "compare": "Comparar",
     "compare_detail": "Pergunta também ao 1.1.1.1, ao 8.8.8.8 e ao 9.9.9.9",
     "certificate": {
       "title": "Certificado",
-      "name": "Para",
-      "issuer": "De",
-      "version": "Versão",
-      "over": "vencido"
+      "over": "vencido",
+      "ends": "vence em {time}",
+      "problem": "Problema"
     },
-    "owner": {
-      "title": "Dono da rede",
-      "name": "Nome",
-      "network": "Rede"
-    }
+    "address": "Endereço",
+    "network": "Rede",
+    "protocol": "Protocolo",
+    "none_open": "nenhuma",
+    "closed": "{ports} fechadas"
   },
   "proxies": {
     "add": "Adicionar",
     "paste": "Colar lista",
     "paste_detail": "Um por linha: host:porta, host:porta:usuário:senha, ou um endereço, com um nome antes ou não",
-    "try_all": "Testar todos",
+    "try_all": "Testar",
     "try": "Testar",
     "trying": "testando…",
-    "tried": "testados há {time}",
     "added": {
       "one": "{count} novo.",
       "other": "{count} novos."
@@ -737,8 +642,8 @@
       "name": "Nome",
       "address": "Endereço",
       "exit": "Sai em",
-      "time": "Resposta",
-      "users": "Em uso por"
+      "time": "Tempo",
+      "users": "Usado por"
     },
     "short": {
       "password": "senha",
@@ -751,18 +656,16 @@
       "refused": "Não deu para conectar ao proxy.",
       "timeout": "Nada chegou em 15 segundos."
     },
-    "exit": "Sai pelo endereço {address}",
     "copy": "Copiar com a senha",
     "edit": "Editar",
     "remove": "Remover",
     "sure": "Remover mesmo?",
     "empty": "Nenhum proxy salvo",
-    "empty_detail": "Salve os seus aqui, veja quais respondem e de onde saem, e escolha um no perfil ou na requisição.",
     "form": {
       "title": "Proxy",
       "name": "Nome",
       "name_example": "br-1",
-      "name_hint": "Aparece nos perfis e nas requisições",
+      "name_hint": "",
       "address": "Endereço",
       "address_example": "http://usuario:senha@198.51.100.7:8080",
       "address_hint": "http, https, socks4 ou socks5. Também aceita host:porta:usuário:senha."
@@ -772,31 +675,31 @@
       "address": "Falta o host, ou a porta"
     },
     "more": {
-      "one": "mais {count}, que os testes e as listas de escolha também têm",
-      "other": "mais {count}, que os testes e as listas de escolha também têm"
-    }
+      "one": "mais {count}",
+      "other": "mais {count}"
+    },
+    "problem_name": "Problema"
   },
   "containers": {
-    "all": "Todos",
-    "running": "Rodando",
-    "stopped": "Parados",
+    "running": "rodando",
+    "stopped": "parado",
     "filter": "Filtrar",
-    "failed": "saiu com {code}",
+    "failed": "saiu com erro {code}",
     "paused": "pausado",
-    "stopped_one": "parado",
     "terminal": "Terminal",
     "restart": "Reiniciar",
     "stop": "Parar",
     "start": "Iniciar",
     "acting": "esperando…",
-    "no_log": "Nada no log",
-    "none": "Nenhum assim",
+    "none": "Nenhum com esse filtro",
     "looking": "Procurando…",
-    "refused": "O Podman ou o Docker não responde",
-    "no_engine": "Falta o Podman ou o Docker",
-    "no_engine_detail": "Instale um deles pelo sistema. O plugin não precisa de administrador para usar o Podman.",
-    "empty": "Nenhum contêiner",
-    "empty_detail": "Os que você criar no terminal aparecem aqui."
+    "no_engine": "Instale o Podman ou o Docker",
+    "empty": "Nenhum container",
+    "head": {
+      "name": "Nome",
+      "state": "Estado",
+      "ports": "Portas"
+    }
   },
   "live": {
     "wire": {
@@ -810,7 +713,7 @@
     },
     "connect": "Conectar",
     "leave": "Desconectar",
-    "headers": "Cabeçalhos · {count}",
+    "headers": "Cabeçalhos",
     "headers_example": "Authorization: Bearer {{token}}",
     "state": {
       "open": "Conectado",
@@ -818,22 +721,58 @@
       "closed": "Encerrado {reason}",
       "off": "Desconectado"
     },
-    "counts": "{received} recebidas · {sent} enviadas",
+    "counts": "recebidas: {received}, enviadas: {sent}",
     "heard": "{received} recebidas",
     "filter": "Filtrar",
     "pause": "Parar a lista; a conexão continua",
     "go": "Continuar a lista",
     "clear": "Limpar",
-    "quiet": "Nenhuma mensagem ainda",
-    "empty": "As mensagens aparecem aqui",
-    "empty_detail": {
-      "socket": "Conecte, veja o que o servidor manda e responda embaixo. As variáveis do cliente HTTP valem aqui.",
-      "events": "Conecte e veja os eventos conforme chegam. As variáveis do cliente HTTP valem aqui."
-    },
-    "cut": "Só o começo: a mensagem é grande demais.",
+    "cut": "Cortada: longa demais para mostrar",
     "copy": "Copiar",
     "past": "Enviadas",
     "message_example": "{\"op\":\"subscribe\",\"canal\":\"precos\"}",
     "send": "Enviar"
+  },
+  "decimal": ",",
+  "home": {
+    "requests": {
+      "one": "{count} requisição",
+      "other": "{count} requisições"
+    },
+    "errors": {
+      "one": "{count} erro",
+      "other": "{count} erros"
+    },
+    "get": "Obter {tool}",
+    "see": "Abrir",
+    "clean": "{name} limpo",
+    "captured": "Com captura",
+    "direct": "Sem captura",
+    "browsers": "Todos os navegadores",
+    "answering": "{good} de {all} respondem",
+    "running": {
+      "one": "{count} rodando",
+      "other": "{count} rodando"
+    },
+    "missing": "falta {names}",
+    "saved": {
+      "one": "{count} salva",
+      "other": "{count} salvas"
+    }
+  },
+  "ports": {
+    "outside": "Internet",
+    "gateway": "roteador {address}",
+    "title": "Abertas",
+    "none": "Nenhuma aberta",
+    "other": "outro usuário",
+    "container": "container",
+    "reachable": "na rede",
+    "connections": "Conexões",
+    "open": "Abrir",
+    "copy": "Copiar endereço",
+    "end": "Encerrar",
+    "sure": "Encerrar mesmo?",
+    "looking": "Lendo…"
   }
 }

@@ -6,19 +6,17 @@ local detail = require("./detail.luau")
 local files = require("../lib/files.luau")
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
-local lit = require("../shared/lit.luau")
 local pretty = require("../lib/pretty.luau")
+local rows = require("../ui/rows.luau")
 local storage = require("../shared/storage.luau")
 local style = require("../ui/style.luau")
-local title = require("../shared/title.luau")
+local tokens = require("../shared/tokens.luau")
 local views = require("./view.luau")
 
-local LIST_SHARE = 0.46
-local ROW, PADDING, RADIUS = 46, 8, 6
-local PLACE, WHO = 34, 40 -- how high the way is, and who asked
-local NAME = 0.24 -- of the width, for the names of the facts
+local LIST_SHARE = 0.4
+local ROW, KIND = 42, 76
+local PLACE, NAME = 34, 72 -- how high the way is, and how wide the names of the facts are
 local CLOSED = '^"([{%[].*[}%]])"(,?)$' -- how the addon writes what it left out
-local CHOSEN = "primary/0.14"
 
 local M = {}
 
@@ -86,40 +84,47 @@ local function look(view: views.View)
   client.send("find")
 end
 
-local function bar(view: views.View): UiNode
+local function bar(view: views.View): { UiNode }
   local found = view.session.found
   local isLooking = found ~= nil and found.isLooking
   local result = view.state.found
-  local tried = if result and #result.tried > 0
-    then noctalia.tr("find.tried", { forms = table.concat(result.tried, ", ") })
-    else ""
+  local children: { UiNode } = {
+    kit.row("search", {
+      ui.input({
+        key = "wanted",
+        value = view.state.wanted,
+        placeholder = noctalia.tr("find.example"),
+        controlSize = "sm",
+        flexGrow = 1,
+        onChange = function(typed)
+          view.state.wanted = typed
+        end,
+        onSubmit = function()
+          look(view)
+        end,
+      }),
+      kit.button({
+        key = "find",
+        text = noctalia.tr(if isLooking then "find.looking" else "find.find"),
+        variant = "primary",
+        isEnabled = not isLooking and view.session.capture.state == "on",
+        onClick = function()
+          look(view)
+        end,
+      }),
+    }),
+  }
 
-  return kit.row("search", {
-    ui.input({
-      key = "wanted",
-      value = view.state.wanted,
-      placeholder = noctalia.tr("find.example"),
-      controlSize = "sm",
-      flexGrow = 1,
-      onChange = function(typed)
-        view.state.wanted = typed
-      end,
-      onSubmit = function()
-        look(view)
-      end,
-    }),
-    kit.button({
-      key = "find",
-      glyph = "search",
-      text = noctalia.tr(if isLooking then "find.looking" else "find.find"),
-      variant = "primary",
-      isEnabled = not isLooking and view.session.capture.state == "on",
-      onClick = function()
-        look(view)
-      end,
-    }),
-    label.quiet(tried, { key = "tried", maxWidth = view.width * 0.34 }),
-  })
+  if result and #result.tried > 0 then
+    local words = noctalia.tr("find.tried", { forms = table.concat(result.tried, ", ") })
+    table.insert(children, label.quiet(words, { key = "tried", maxWidth = view.width }))
+  end
+
+  if result and #result.places == 0 then
+    table.insert(children, kit.note("none", noctalia.tr("find.none"), view.width))
+  end
+
+  return children
 end
 
 local function choose(view: views.View, position: number, place: views.Place)
@@ -139,55 +144,30 @@ local function sharesHost(places: { views.Place }): boolean
   return true
 end
 
-local function row(view: views.View, place: views.Place, position: number, width: number, isShort: boolean): UiNode
-  local room = width - 2 * PADDING
-  local isFirst = position == 1 and place.kind == "json"
-  local share = if style.isTextLarge() then 0.54 else 0.64
-  local kind = noctalia.tr(if isFirst then "find.simplest" else `find.kind.{place.kind}`)
-  local id = `place{place.number}`
+local function item(view: views.View, place: views.Place, position: number, width: number, isShort: boolean): rows.Item
+  local kind = noctalia.tr(`find.kind.{place.kind}`)
+  local room = width - style.text(KIND) - style.SPACE.sm
 
-  return lit.on(
-    id,
-    ui.column({
-      key = id,
-      height = style.text(ROW),
-      paddingH = PADDING,
-      gap = style.GAP.mark,
-      justify = "center",
-      align = "stretch",
-      radius = style.softened(RADIUS),
-      fill = if view.state.place == position then CHOSEN else nil,
-      onClick = function()
-        choose(view, position, place)
-      end,
-    }, {
-      kit.row("top", {
+  return rows.item(
+    `place{place.number}`,
+    style.text(ROW),
+    {
+      ui.column({ key = "words", width = room, align = "start" }, {
         label.value(`{place.method} {if isShort then "" else place.host}{place.path}`, {
           key = "address",
           fontFamily = style.FONT,
           fontSize = style.TYPE.dense,
-          maxWidth = room * share,
+          maxWidth = room,
         }),
-        kit.space(),
-        label.quiet(
-          kind,
-          { key = "kind", color = if isFirst then style.ON else nil, maxWidth = room * (0.98 - share) }
-        ),
+        label.quiet(`{place.place} = {place.value}`, { key = "place", fontFamily = style.FONT, maxWidth = room }),
       }),
-      label.quiet(`{place.place} = {place.value}`, { key = "place", fontFamily = style.FONT, maxWidth = room }),
-    })
+      label.cell(style.text(KIND), "end", label.quiet(kind)),
+    },
+    view.state.place == position,
+    function()
+      choose(view, position, place)
+    end
   )
-end
-
-local function fact(key: string, words: string, width: number): UiNode
-  return ui.row({ key = key, gap = style.GAP.block, align = "center" }, {
-    label.cell(width * NAME, "start", label.quiet(noctalia.tr(`find.{key}`))),
-    label.value(words, {
-      key = "words",
-      fontSize = style.TYPE.dense,
-      maxWidth = width * (1 - NAME) - style.GAP.block,
-    }),
-  })
 end
 
 local ASKERS: { [string]: string? } =
@@ -199,96 +179,79 @@ local function askerOf(place: views.Place): string
   return if place.cookies > 0 then `{asker}, {noctalia.trp("find.cookies", place.cookies)}` else asker
 end
 
-local function one(
-  view: views.View,
-  place: views.Place,
-  width: number,
-  height: number,
-  actions: detail.Actions
-): { UiNode }
+local function one(view: views.View, place: views.Place, height: number, actions: detail.Actions): views.Part
   local shown = view.state.detail
   local isRead = shown ~= nil and shown.number == place.number
-  local taken = style.text(PLACE) + style.text(WHO) + 2 * style.CONTROL.sm + 4 * style.GAP.icon
+  local width = view.width
+  local facts: { kit.Fact } = { { name = noctalia.tr("find.type"), value = askerOf(place) } }
+
+  if place.page ~= "" then
+    table.insert(facts, 1, { name = noctalia.tr("find.page"), value = place.page })
+  end
+
+  local buttons = {
+    kit.button({
+      key = "see",
+      text = noctalia.tr("find.see"),
+      onClick = function()
+        view.update(function(state)
+          state.section, state.typed, state.group = "requests", "", "all"
+        end)
+      end,
+    }),
+  }
+  local tools = detail.tools(if isRead then shown else nil, actions)
+  local taken = style.text(PLACE) + kit.factsHeight(#facts) + 2 * style.CONTROL.sm + 4 * style.SPACE.sm
 
   return {
-    title.draw(noctalia.tr(`find.way.{place.kind}`), {
-      kit.button({
-        key = "copy",
-        glyph = "copy",
-        text = noctalia.tr("detail.copy"),
-        onClick = function()
-          noctalia.copyToClipboard(place.place, "text/plain")
-        end,
-      }),
-    }, width * 0.6),
-    label.value(place.place, {
-      key = "place",
-      fontFamily = style.FONT,
-      fontSize = style.TYPE.dense,
-      color = "primary",
-      maxWidth = width,
-      maxLines = 2,
-    }),
-    kit.code(`around{place.number}`, place.around, width, math.max(style.CONTROL.lg, height - taken)),
-    ui.column({ key = "who", gap = style.SPACE.xs, align = "start" }, {
-      fact("page", if place.page == "" then "–" else place.page, width),
-      fact("type", askerOf(place), width),
-    }),
-    kit.row(
-      "actions",
-      detail.tools(shown, actions, isRead, {
+    key = "place",
+    children = {
+      kit.title(noctalia.tr(`find.way.{place.kind}`), width, nil, {
         kit.button({
-          key = "see",
-          glyph = "eye",
-          tooltip = noctalia.tr("find.see"),
+          key = "copy",
+          text = noctalia.tr("detail.copy"),
           onClick = function()
-            view.update(function(state)
-              state.section, state.typed, state.group = "requests", "", "all"
-            end)
+            noctalia.copyToClipboard(place.place, "text/plain")
           end,
         }),
-      })
-    ),
+      }),
+      label.value(place.place, {
+        key = "way",
+        fontFamily = style.FONT,
+        fontSize = style.TYPE.dense,
+        maxWidth = width,
+        maxLines = 2,
+      }),
+      kit.code(`around{place.number}`, place.around, width, math.max(style.CONTROL.lg, height - taken)),
+      kit.facts("who", width, NAME, facts),
+      kit.row("actions", table.move(tools, 1, #tools, 2, buttons)),
+    },
+    gap = style.SPACE.sm,
   }
 end
 
-function M.draw(view: views.View, height: number, actions: detail.Actions): UiNode
+function M.draw(view: views.View, height: number, actions: detail.Actions): { views.Part }
   local found = view.state.found
   local top = bar(view)
-  local room = height - style.CONTROL.sm - style.GAP.block
+  local parts: { views.Part } = { { key = "find", children = top, gap = style.SPACE.sm } }
 
   if found == nil or #found.places == 0 then
-    local name = if found == nil then "empty" else "none"
-
-    return ui.column({ key = "find", gap = style.GAP.block, align = "stretch" }, {
-      top,
-      kit.empty("zoom-question", noctalia.tr(`find.{name}`), noctalia.tr(`find.{name}_detail`), view.width, room),
-    })
+    return parts
   end
 
-  local left = math.floor(view.width * LIST_SHARE)
-  local right = view.width - left - style.GAP.block
-  local inner = room - 2 * style.GAP.card
   local isShort = sharesHost(found.places)
-  local rows: { UiNode } = {}
+  local items: { rows.Item } = {}
 
   for i, place in found.places do
-    rows[i] = row(view, place, i, kit.scrolled(style.inside(left)), isShort)
+    items[i] = item(view, place, i, view.width - tokens.SCROLL_GUTTER, isShort)
   end
 
-  local list = style.card("places", {
-    title.draw(noctalia.trp("find.count", #found.places)),
-    kit.scroll("rows", style.inside(left), inner - style.text(20) - style.GAP.block, style.GAP.mark, rows),
-  })
-  local place = found.places[view.state.place] or found.places[1]
-  local chosen = style.card("place", one(view, place, style.inside(right), inner, actions), style.GAP.icon)
-  list.props.width, list.props.height = left, room
-  chosen.props.width, chosen.props.height = right, room
+  local room = height - style.CONTROL.sm - (#top - 1) * style.text(ROW) / 2 - view.between
+  local list = math.min(rows.heightOf(items), room * LIST_SHARE // 1)
+  table.insert(top, rows.list("places", view.width, list, items))
+  table.insert(parts, one(view, found.places[view.state.place] or found.places[1], room - list, actions))
 
-  return ui.column({ key = "find", gap = style.GAP.block, align = "stretch" }, {
-    top,
-    ui.row({ key = "result", gap = style.GAP.block, align = "start" }, { list, chosen }),
-  })
+  return parts
 end
 
 return table.freeze(M)

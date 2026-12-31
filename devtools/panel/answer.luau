@@ -4,6 +4,7 @@
 local kit = require("../ui/kit.luau")
 local label = require("../shared/label.luau")
 local needs = require("../lib/needs.luau")
+local requests = require("../lib/requests.luau")
 local sessions = require("../lib/session.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
@@ -11,47 +12,19 @@ local views = require("./view.luau")
 
 local TABS: { views.Tab } = { "answer", "received", "headers", "body" }
 local PHASES = { "dns", "tcp", "tls", "wait", "receive" }
-local COLORS: { [string]: string } = {
-  dns = "secondary",
-  tcp = "tertiary",
-  tls = "error",
-  wait = "primary",
-  receive = "on_surface_variant",
-}
-local BAR, DOT, LEAST = 6, 6, 2
 local LINE = 20
+local FIRST_ERROR = 400
 
 local M = {}
 
-local function phases(own: sessions.Phases, width: number): { UiNode }
-  local total = 0
-  local parts: { UiNode }, names: { UiNode } = {}, {}
-  local gaps = (#PHASES - 1) * style.GAP.mark
-
-  for _, name in PHASES do
-    total += (own :: any)[name]
-  end
+local function phases(own: sessions.Phases): string
+  local parts: { string } = {}
 
   for i, name in PHASES do
-    local time = (own :: any)[name]
-    parts[i] = ui.box({
-      key = name,
-      width = math.max(LEAST, (width - gaps - #PHASES * LEAST) * time / math.max(1, total)),
-      height = BAR,
-      radius = style.round(BAR),
-      fill = COLORS[name],
-    })
-    names[i] = kit.row(name, {
-      ui.box({ key = "dot", width = DOT, height = DOT, radius = style.round(DOT), fill = COLORS[name] }),
-      label.quiet(noctalia.tr(`phases.{name}`), { key = "name", fontSize = style.TYPE.mini }),
-      label.value(text.duration(time), { key = "time", fontSize = style.TYPE.mini }),
-    })
+    parts[i] = `{noctalia.tr(`phases.{name}`)} {text.duration((own :: any)[name])}`
   end
 
-  return {
-    ui.row({ key = "bar", gap = style.GAP.mark, align = "center" }, parts),
-    ui.row({ key = "names", height = style.text(LINE), justify = "space_between", align = "center" }, names),
-  }
+  return table.concat(parts, ", ")
 end
 
 local function summary(view: views.View, width: number): { UiNode }
@@ -67,7 +40,7 @@ local function summary(view: views.View, width: number): { UiNode }
     return {}
   end
 
-  local facts = { text.size(own.size), `HTTP/{own.version}`, own.address }
+  local facts = { text.duration(own.total), text.size(own.size), `HTTP/{own.version}`, own.address }
 
   if own.redirects > 0 then
     table.insert(facts, noctalia.trp("client.redirects", own.redirects))
@@ -77,15 +50,17 @@ local function summary(view: views.View, width: number): { UiNode }
     table.insert(facts, noctalia.tr("client.plain"))
   end
 
-  local children: { UiNode } = {
-    ui.row({ key = "summary", gap = style.GAP.block, align = "center" }, {
-      label.value(tostring(own.status), { key = "status", fontWeight = "bold", color = style.statusColor(own.status) }),
-      label.value(text.duration(own.total), { key = "total", fontWeight = "semibold" }),
-      label.quiet(table.concat(facts, " · "), { key = "facts", maxWidth = width * 0.75 }),
+  return {
+    ui.row({ key = "summary", gap = style.SPACE.sm, align = "center" }, {
+      label.value(tostring(own.status), {
+        key = "status",
+        fontWeight = "semibold",
+        color = if own.status >= FIRST_ERROR then "error" else nil,
+      }),
+      label.quiet(table.concat(facts, ", "), { key = "facts", color = "on_surface", maxWidth = width * 0.9 }),
     }),
+    label.quiet(phases(own.phases), { key = "phases", maxWidth = width }),
   }
-
-  return table.move(phases(own.phases, width), 1, 2, 2, children)
 end
 
 local function measured(measure: sessions.Measure, width: number): UiNode
@@ -104,11 +79,28 @@ local function measured(measure: sessions.Measure, width: number): UiNode
       key = "times",
       fontWeight = "semibold",
     }),
-    label.quiet(table.concat(parts, " · "), { key = "parts", maxWidth = width * 0.7 }),
+    label.quiet(table.concat(parts, ", "), { key = "parts", maxWidth = width * 0.7 }),
   })
 end
 
 -- What the request can do without, once that was tried for the one in the editor.
+local function neededWords(draft: requests.Request, removed: { string }): string
+  local needed: { string } = {}
+
+  for _, unit in needs.units(draft) do
+    if not table.find(removed, unit) then
+      table.insert(
+        needed,
+        if unit == "session" then noctalia.tr("client.cookies") else (string.gsub(unit, "^%l+ ", ""))
+      )
+    end
+  end
+
+  return if #needed == 0
+    then noctalia.tr("client.needs_nothing")
+    else noctalia.tr("client.needs", { names = table.concat(needed, ", ") })
+end
+
 local function trimmed(view: views.View, width: number, onDrop: ({ string }) -> ()): UiNode?
   local state, sending = view.state, view.session.sending
   local asked, trim = state.trimmed, sending.trim
@@ -125,33 +117,28 @@ local function trimmed(view: views.View, width: number, onDrop: ({ string }) -> 
     return label.quiet(noctalia.tr("client.refused", { count = trim.sent }), { key = "refused", maxWidth = width })
   end
 
-  local needed: { string } = {}
+  local shown = {
+    label.value(
+      neededWords(state.book.draft, removed),
+      { key = "words", fontWeight = "semibold", maxWidth = width * 0.7, maxLines = 2 }
+    ),
+    kit.space(),
+  }
 
-  for _, unit in needs.units(state.book.draft) do
-    if not table.find(removed, unit) then
-      table.insert(
-        needed,
-        if unit == "session" then noctalia.tr("client.cookies") else (string.gsub(unit, "^%l+ ", ""))
-      )
-    end
+  if #removed > 0 then
+    table.insert(
+      shown,
+      kit.button({
+        key = "drop",
+        text = noctalia.trp("client.drop", #removed),
+        onClick = function()
+          onDrop(removed)
+        end,
+      })
+    )
   end
 
-  local words = if #needed == 0
-    then noctalia.tr("client.needs_nothing")
-    else noctalia.tr("client.needs", { names = table.concat(needed, ", ") })
-
-  return kit.row("trimmed", {
-    label.value(words, { key = "words", fontWeight = "semibold", maxWidth = width * 0.7, maxLines = 2 }),
-    kit.space(),
-    kit.button({
-      key = "drop",
-      text = noctalia.trp("client.drop", #removed),
-      isEnabled = #removed > 0,
-      onClick = function()
-        onDrop(removed)
-      end,
-    }),
-  })
+  return kit.row("trimmed", shown)
 end
 
 local function editor(view: views.View, field: "headers" | "body", width: number, height: number): UiNode
@@ -174,56 +161,54 @@ local function content(view: views.View, width: number, height: number): UiNode
   local lines = if tab == "answer" then view.state.lines else view.state.received
 
   if own == nil then
-    return kit.empty("send", noctalia.tr("client.nothing"), noctalia.tr("client.nothing_detail"), width, height)
+    return ui.column({ key = "nothing", height = height })
   end
 
   return kit.code(`{tab}{own.t}`, lines, width, height)
 end
 
+-- What the last sending told, over what is chosen of the request and its answer. All of it is `height` high.
 function M.draw(view: views.View, width: number, height: number, onDrop: ({ string }) -> ()): UiNode
-  local room = style.inside(width)
-  local top = summary(view, room)
-  local names = if style.isTextLarge() then "client.tab_short" else "client.tab"
-  local tabs: { UiNode } = {}
+  local names: { kit.View } = {}
 
   for i, tab in TABS do
-    tabs[i] = kit.choice(tab, noctalia.tr(`{names}.{tab}`), view.state.tab == tab, function()
-      view.update(function(state)
-        state.tab = tab
-      end)
-    end)
+    names[i] = { id = tab, words = noctalia.tr(`client.tab.{tab}`) }
   end
 
-  local children = table.clone(top)
-  local measure = view.session.sending.measure
-  local taken = (if #top > 0 then style.text(LINE) else 0)
-    + (if #top > 1 then BAR + style.text(LINE) + 2 * style.GAP.icon else 0)
+  local children: { UiNode } = {
+    kit.views("tabs", names, view.state.tab, function(id)
+      view.update(function(state)
+        state.tab = id :: views.Tab
+      end)
+    end),
+  }
+  local top = summary(view, width)
+  local taken = style.CONTROL.sm + #top * (style.text(LINE) + style.GAP.icon)
+  table.move(top, 1, #top, 2, children)
 
-  if measure or view.session.sending.state == "measuring" then
+  local measure = view.session.sending.measure
+  local isMeasuring = view.session.sending.state == "measuring"
+
+  if measure or isMeasuring then
     taken += style.text(LINE) + style.GAP.icon
     table.insert(
       children,
-      if measure and view.session.sending.state ~= "measuring"
-        then measured(measure, room)
+      if measure and not isMeasuring
+        then measured(measure, width)
         else label.quiet(noctalia.tr("client.measuring"), { key = "measuring" })
     )
   end
 
-  local trim = trimmed(view, room, onDrop)
+  local trim = trimmed(view, width, onDrop)
 
   if trim then
     taken += style.CONTROL.sm + style.GAP.icon
     table.insert(children, trim)
   end
 
-  table.insert(children, ui.row({ key = "tabs", align = "center" }, tabs))
-  taken += style.CONTROL.sm + 2 * style.GAP.icon + 2 * style.GAP.card
-  table.insert(children, content(view, room, math.max(style.CONTROL.lg, height - taken)))
+  table.insert(children, content(view, width, math.max(style.CONTROL.lg, height - taken - style.GAP.icon)))
 
-  local card = style.card("answer", children, style.GAP.icon)
-  card.props.height = height
-
-  return card
+  return ui.column({ key = "answer", width = width, gap = style.GAP.icon, align = "stretch" }, children)
 end
 
 return table.freeze(M)
