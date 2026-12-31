@@ -1,7 +1,6 @@
 --!strict
--- How full something is, drawn as in the Monitor plugin: blocks, bars, ticks or a tube.
+-- How full something is, in blocks, as the Monitor plugin draws it.
 
-local looks = require("../lib/look.luau")
 local palette = require("./palette.luau")
 local style = require("./style.luau")
 
@@ -11,8 +10,7 @@ export type Limit = { from: number, color: string }
 export type Level = { share: number, color: string, width: number, height: number, limit: Limit? }
 
 local GAP, RADIUS = 2, 1.5
-local BLOCK_PITCH, TICK_PITCH = 9, 5
-local BAR = 6
+local PITCH = 9
 local LIMIT_ALPHA = 0.28
 
 local M = {}
@@ -22,7 +20,9 @@ local function trackAt(level: Level, place: number): string
   return if limit and place > limit.from then palette.alpha(limit.color, LIMIT_ALPHA) else style.TRACK
 end
 
-local function blocks(level: Level, count: number): UiNode
+-- `blocks` is how many, or nil for as many as fit.
+function M.level(level: Level, blocks: number?): UiNode
+  local count = blocks or math.max(level.width // PITCH, 1)
   local size = (level.width - (count - 1) * GAP) / count
   local filled = math.round(level.share * count)
   local radius = style.softened(RADIUS)
@@ -38,44 +38,6 @@ local function blocks(level: Level, count: number): UiNode
   end
 
   return ui.row({ key = "blocks", width = level.width, height = level.height, gap = GAP, align = "center" }, nodes)
-end
-
-function M.bar(share: number, color: string, width: number, height: number): UiNode
-  return ui.progress({
-    key = "bar",
-    progress = math.clamp(share, 0, 1),
-    fill = color,
-    track = style.TRACK,
-    width = width,
-    height = height,
-    radius = style.round(height),
-  })
-end
-
--- It fills from below. An empty one still shows a dot.
-function M.tube(share: number, color: string, width: number, height: number): UiNode
-  local radius = style.round(width)
-
-  return ui.column({ width = width, height = height, radius = radius, fill = style.TRACK, justify = "end" }, {
-    ui.box({
-      width = width,
-      height = math.max(math.round(height * math.clamp(share, 0, 1)), width),
-      radius = radius,
-      fill = color,
-    }),
-  })
-end
-
--- In the style of the settings. Every style takes the same height.
-function M.level(kind: looks.Meter, level: Level, count: number?): UiNode
-  if kind == "bars" then
-    local bar = M.bar(level.share, level.color, level.width, BAR)
-    return ui.row({ key = "bars", width = level.width, height = level.height, align = "center" }, { bar })
-  elseif kind == "ticks" then
-    return blocks(level, math.max(level.width // TICK_PITCH, 1))
-  end
-
-  return blocks(level, count or math.max(level.width // BLOCK_PITCH, 1))
 end
 
 return table.freeze(M)

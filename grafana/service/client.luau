@@ -1,5 +1,6 @@
 --!strict
--- HTTP to Grafana: authentication, a queue per connection, deadlines, a size limit and error kinds.
+-- HTTP to Grafana, only to read: a request without a body is a GET, and the only body that leaves is a query.
+-- Authentication, a queue per connection, deadlines, a size limit and error kinds.
 -- An answer that arrives after its deadline is dropped.
 
 local turns = require("../shared/turns.luau")
@@ -10,14 +11,13 @@ type Connection = types.Connection
 
 export type Options = {
   path: string,
-  method: string?,
-  body: any?, -- a table is sent as JSON
+  body: any?, -- a table is sent as JSON, and only to QUERY_PATH
   timeoutMs: number?,
   isAnonymous: boolean?,
 }
 
--- error: transport, timeout, offline, cancelled, auth, forbidden, notfound, server, client, too_big,
--- bad_json, secret_missing or internal.
+-- error: refused (it could write), transport, timeout, offline, cancelled, auth, forbidden, notfound, server, client,
+-- too_big, bad_json, secret_missing or internal.
 export type Response = { ok: boolean, status: number, data: any?, error: string?, message: string? }
 
 export type OnResponse = (Response) -> ()
@@ -40,6 +40,7 @@ type Job = {
   onResponse: OnResponse,
 }
 
+local QUERY_PATH = "/api/ds/query"
 local MAX_PARALLEL = 4
 local MAX_BYTES = 8 * 1024 * 1024
 local DEFAULT_TIMEOUT_MS = 15000
@@ -110,7 +111,7 @@ local function buildRequest(job: Job): HttpRequest
 
   local request: HttpRequest = {
     url = `{connection.url}{options.path}`,
-    method = options.method or (if job.body then "POST" else "GET"),
+    method = if job.body then "POST" else "GET",
     headers = headers,
     body = job.body,
     follow_redirects = true,
@@ -198,6 +199,11 @@ function M.request(client: Client, connection: Connection, secret: string?, opti
   end
 
   local body = options.body
+
+  if body ~= nil and options.path ~= QUERY_PATH then
+    onResponse(failure("refused"))
+    return
+  end
 
   if type(body) == "table" then
     body = noctalia.json.encode(body)

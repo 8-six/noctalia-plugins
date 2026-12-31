@@ -19,10 +19,9 @@ local function numberSetting(path: string, low: number, high: number): number
   return math.clamp(tonumber(noctalia.getSetting(path)) or 1, low, high)
 end
 
--- `ownTextScale` is a text size of the plugin's own settings.
-function M.follow(ownTextScale: number?)
+function M.follow()
   cornerScale = numberSetting("shell.corner_radius_scale", 0, MAX_CORNER_SCALE)
-  textScale = (ownTextScale or 1) * numberSetting("accessibility.font_scale", 0.5, 2.5)
+  textScale = numberSetting("accessibility.font_scale", 0.5, 2.5)
   uiScale = numberSetting("accessibility.ui_scale", 0.25, 4)
   local hasMotion = noctalia.getSetting("shell.animation.enabled") ~= false
   motionSpeed = if hasMotion then numberSetting("shell.animation.speed", 0.1, 10) else 0

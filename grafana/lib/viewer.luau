@@ -9,6 +9,7 @@ local types = require("./types.luau")
 
 export type Viewer = {
   id: string, -- one per widget instance
+  isBar: boolean, -- without a card in its settings, it shows the one the user chose in the panel
   references: { string }, -- card ids or titles, as in the settings
   cards: { types.Card }, -- cards[i] is references[i]; a missing card leaves false
   config: types.PublishedConfig?,
@@ -51,7 +52,8 @@ local function resolve(self: Viewer)
   local hasChanged = false
 
   for i, reference in self.references do
-    local card = cardlib.resolve(self.config, reference)
+    local pinned = if self.isBar and reference == "" and self.config then self.config.layout.bar else nil
+    local card = cardlib.resolve(self.config, pinned or reference)
     hasChanged = hasChanged or before[i] ~= (if card then card.id else "")
     self.cards[i] = card or (false :: any)
 
@@ -68,6 +70,7 @@ end
 function M.new(kind: string, references: { string }, onChange: () -> ()): Viewer
   local self: Viewer = {
     id = `{kind}-{noctalia.nowMs() % 100000}-{math.random(1000, 9999)}`,
+    isBar = kind == "bar",
     references = references,
     cards = {},
     config = noctalia.state.get(keys.CONFIG),

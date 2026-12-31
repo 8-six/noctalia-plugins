@@ -214,7 +214,7 @@ local function charted(props: Props, model: Model, reveal: number): UiNode
     state = props.chart,
     events = props.events,
     moment = props.moment,
-    hasAxis = look.hasAxis and chartHeight >= AXIS_MIN_HEIGHT,
+    hasAxis = chartHeight >= AXIS_MIN_HEIGHT,
   }
 
   local drawn = if model.kind == "barchart" then columnchart.draw(chartProps) else chart.draw(chartProps)

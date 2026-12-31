@@ -2,6 +2,7 @@
 -- The panel: which screen shows, how it moves in, and what the host's callbacks do.
 
 local add = require("./add.luau")
+local alerts = require("./alerts.luau")
 local cardView = require("./card.luau")
 local cardlib = require("../lib/card.luau")
 local cardstates = require("../lib/cardstates.luau")
@@ -50,11 +51,12 @@ local FOCUS_MAX_AGE_MS = 5000
 local SLIDE = 2 * style.SPACE.lg
 -- Forms keep one height, so the panel does not jump from one tab to the next. A long one scrolls.
 local FORM_HEIGHT = 780
-local FREE: { [string]: boolean? } = { grid = true, detail = true, options = true } -- as tall as what they show
+local FREE: { [string]: boolean? } = { grid = true, detail = true, options = true, alerts = true } -- as tall as what they show
 -- How deep each screen is: going deeper slides from the right, coming back from the left.
 local DEPTH: { [string]: number? } = {
   grid = 0,
   detail = 1,
+  alerts = 1,
   options = 1,
   add = 1,
   connections = 2,
@@ -96,9 +98,8 @@ end
 local function openLink(self: Panel, card: Card)
   local url = findUrl(self, card)
 
-  if url and string.match(url, "^https?://") then
-    noctalia.runAsync({ "xdg-open", url })
-    panel.close()
+  if url then
+    context.openUrl(url)
   end
 end
 
@@ -218,7 +219,8 @@ local function cardActions(self: Panel): cardView.Actions
 end
 
 local function headerGap(self: Panel): number
-  local isScrollNext = SCROLLS[self.view] and chrome.warning(self) == nil
+  local hasPills = self.view == "grid" and alerts.firing(self) > 0
+  local isScrollNext = SCROLLS[self.view] and not hasPills and chrome.warning(self) == nil
   return if isScrollNext then style.SPACE.md - tokens.SCROLL_INSET.y else style.SPACE.md
 end
 
@@ -231,11 +233,20 @@ local function gridRoom(self: Panel): number
     taken += kit.BANNER_HEIGHT + style.SPACE.md
   end
 
+  if alerts.firing(self) > 0 then
+    taken += alerts.pillsHeight(self) + style.CARD_GAP
+  end
+
   if self.source == "compact" and self.snack then
     taken += kit.BANNER_HEIGHT + style.SPACE.md
   end
 
   return self.maxHeight - taken
+end
+
+local function pageRoom(self: Panel): number
+  local warning = if chrome.warning(self) then kit.BANNER_HEIGHT + style.SPACE.md else 0
+  return self.maxHeight - chrome.height() - headerGap(self) - warning
 end
 
 local function drawGrid(self: Panel, actions: cardView.Actions): UiNode
@@ -246,14 +257,24 @@ local function drawGrid(self: Panel, actions: cardView.Actions): UiNode
 
   local revealKey = if isRevealing then self.revealKey else nil
   local nodes = grid.draw(self, plan, actions)
+  local pills = if alerts.firing(self) > 0 then alerts.pills(self, grid.width(self)) else nil
 
-  if self.source == "compact" and not self.isScrolling then
-    return ui.column({ key = "whole", flexGrow = 1, gap = self.look.gap }, nodes)
+  if self.source == "compact" and pills then
+    table.insert(nodes, 1, pills)
+    pills = nil
   end
 
-  local cards = kit.scroll("grid", grid.width(self), self.look.gap, nodes, revealKey)
+  if self.source == "compact" and not self.isScrolling then
+    return ui.column({ key = "whole", flexGrow = 1, gap = style.CARD_GAP }, nodes)
+  end
 
-  return ui.column({ key = "home", flexGrow = 1, gap = 0 }, { cards, grid.drawEnd(self) })
+  local cards = kit.scroll("grid", grid.width(self), style.CARD_GAP, nodes, revealKey)
+
+  local home = ui.column({ key = "home", flexGrow = 1, gap = 0 }, { cards, grid.drawEnd(self) })
+
+  return if pills
+    then ui.column({ key = "alarmed", flexGrow = 1, gap = style.CARD_GAP - tokens.SCROLL_INSET.y }, { pills, home })
+    else home
 end
 
 local function translated(key: string): () -> string
@@ -328,6 +349,15 @@ local function screens(self: Panel, actions: cardView.Actions): { [string]: Scre
     end,
   }
 
+  known.alerts = {
+    title = translated("alerts.title"),
+    draw = function()
+      local node, isLong = alerts.page(self, pageRoom(self), actions)
+      self.isScrolling = isLong
+      return node
+    end,
+  }
+
   known.detail = {
     title = function()
       local card = detail.card(self)
@@ -354,7 +384,6 @@ end
 local function readShell(self: Panel)
   context.readLook(self)
   motion.readShell(self.animator)
-  self.animator.isEnabled = self.animator.isEnabled and self.look.isAnimated
 end
 
 -- The new screen fades in while it slides from the side it is on.
@@ -373,7 +402,7 @@ end
 
 -- The height of the content, or nil to follow what it shows.
 local function heightOf(self: Panel): number?
-  local isScrolling = self.view == "grid" and self.isScrolling
+  local isScrolling = (self.view == "grid" or self.view == "alerts") and self.isScrolling
 
   if isScrolling or (self.look.panelHeight == "fixed" and self.view ~= "grid") then
     return self.maxHeight
@@ -465,6 +494,13 @@ local function takeFocus(self: Panel, request: any)
     or type(request) ~= "table"
     or noctalia.nowMs() - (tonumber(request.t) or 0) > FOCUS_MAX_AGE_MS
   then
+    return
+  end
+
+  if request.alert then
+    noctalia.state.set(keys.FOCUS, nil)
+    self.alertId = request.alert
+    context.go(self, "alerts")
     return
   end
 
@@ -560,12 +596,19 @@ end
 local function watchService(self: Panel)
   noctalia.state.watch(keys.CONFIG, function(config)
     self.config = config
+    context.mark(self)
     followCards(self)
     context.invalidate(self)
   end)
 
   noctalia.state.watch(keys.STATUS, function(status)
     self.status = status
+    context.invalidate(self)
+  end)
+
+  noctalia.state.watch(keys.ALERTS, function(value)
+    self.alerts = value
+    context.mark(self)
     context.invalidate(self)
   end)
 
@@ -642,6 +685,7 @@ function M.new(source: context.Source, isExpanded: boolean, width: number): App
   local actions = cardActions(self)
   local known = screens(self, actions)
   local seconds, theme = 0, palette.stamp()
+  context.mark(self)
   watchService(self)
   lit.start(function()
     context.invalidate(self)

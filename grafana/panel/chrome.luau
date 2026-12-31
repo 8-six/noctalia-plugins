@@ -2,6 +2,7 @@
 -- What surrounds the screens: the header with its messages, and warnings.
 -- The compact panel has no header and shows its messages below.
 
+local alerts = require("./alerts.luau")
 local arrange = require("./arrange.luau")
 local context = require("./context.luau")
 local kit = require("../ui/kit.luau")
@@ -55,6 +56,11 @@ end
 -- Only what can be used now: without cards, the screen has its own button to begin.
 local function homeButtons(self: Panel, hasCards: boolean): { UiNode }
   local buttons: { UiNode } = {}
+  local bell = alerts.bell(self)
+
+  if bell then
+    table.insert(buttons, bell)
+  end
 
   if hasCards then
     table.insert(

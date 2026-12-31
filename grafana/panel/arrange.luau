@@ -34,16 +34,16 @@ function M.isActive(self: Panel): boolean
   return self.source ~= "compact" and (self.board.isArranging or M.saved(self) ~= nil)
 end
 
-local function lookOf(self: Panel): board.Look
+local function lookOf(): board.Look
   return {
-    gap = self.look.gap,
-    row = (summary.tileHeight(self) + self.look.gap) / TILE_ROWS,
-    corner = style.radius(self.look.corner),
+    gap = style.CARD_GAP,
+    row = (summary.tileHeight() + style.CARD_GAP) / TILE_ROWS,
+    corner = style.radius(style.RADIUS.xl),
   }
 end
 
 -- The cells the cards already take in the usual layout, so that arranging begins with what is on screen.
-function M.fromRows(self: Panel, singles: { Card }, rows: { layout.Row }, heights: { number }): bento.Places
+function M.fromRows(singles: { Card }, rows: { layout.Row }, heights: { number }): bento.Places
   local ids: { string } = {}
 
   for i, card in singles do
@@ -51,11 +51,11 @@ function M.fromRows(self: Panel, singles: { Card }, rows: { layout.Row }, height
   end
 
   local places = bento.line(ids, TILE_ROWS)
-  local look = lookOf(self)
+  local look = lookOf()
   local y = bento.rows(places)
 
   for r, row in rows do
-    local h = math.max(CHART.h, math.round((heights[r] + look.gap) / look.row))
+    local h = math.max(CHART.h, math.round((heights[r] + style.CARD_GAP) / look.row))
     local x = 0
 
     for _, placed in row.cards do
@@ -124,7 +124,7 @@ function M.plan(self: Panel, cards: { Card }, start: bento.Places, width: number
     items[i] = itemOf(self, card, singles, actions)
   end
 
-  return board.plan(self.board, items, start, lookOf(self), width)
+  return board.plan(self.board, items, start, lookOf(), width)
 end
 
 local function put(self: Panel, places: bento.Places?)

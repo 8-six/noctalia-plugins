@@ -29,6 +29,18 @@ export type Runtime = {
   model: types.Model?,
 }
 
+-- What the service knows about the alerts of a connection.
+export type Watch = {
+  nextAt: number,
+  failures: number,
+  isFetching: boolean,
+  hasRead: boolean, -- once, so that what comes next is news
+  firing: { [string]: types.Alert? }, -- at the last reading
+  list: { types.Alert },
+  normal: number,
+  problem: string?,
+}
+
 export type App = {
   version: string,
   config: types.Config,
@@ -45,7 +57,9 @@ export type App = {
   templating: { [string]: Timed<any>? }, -- "<connection>/<dashboard>" to its variables
   variableOptions: { [string]: Timed<{ string }>? },
   syncing: { [string]: boolean? },
-  trash: { card: Card, index: number?, at: number }?,
+  trash: { card: Card, index: number?, isInBar: boolean, at: number }?,
+  watches: { [string]: Watch? }, -- by connection
+  isPast: { [string]: boolean? }, -- cards over the limit they chose
   secrets: secrets.Vault,
   client: client.Client,
   turns: turns.Turns,
@@ -72,6 +86,8 @@ function M.new(version: string, queue: turns.Turns): App
     templating = {},
     variableOptions = {},
     syncing = {},
+    watches = {},
+    isPast = {},
     secrets = secrets.new(),
     client = client.new(queue),
     turns = queue,
@@ -216,6 +232,19 @@ function M.publishLoading(app: App)
   end
 
   noctalia.state.set(keys.LOADING, loading)
+end
+
+-- Is this panel on the screen, by its last heartbeat?
+function M.isOpen(app: App, source: string): boolean
+  return (app.openUntil[source] or 0) > noctalia.nowMs()
+end
+
+-- Stops asking a connection until the user looks at it, so that its account is not locked.
+function M.pause(app: App, connectionId: string, kind: string)
+  if app.authStopped[connectionId] == nil and M.findConnection(app, connectionId) then
+    app.authStopped[connectionId] = kind
+    M.publishConfig(app)
+  end
 end
 
 -- Writes config.json and tells everyone. A failure stays visible as the panel's warning.

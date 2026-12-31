@@ -69,6 +69,7 @@ local function normalizeCard(raw: any): types.Card
   raw.connection = util.asText(raw.connection) or ""
   raw.size = if type(raw.size) == "table" then raw.size else nil
   raw.bodyHeight = tonumber(raw.bodyHeight)
+  raw.warn = if raw.warn == "warning" or raw.warn == "critical" then raw.warn else nil
   raw.look = if type(raw.look) == "table" then raw.look else nil
 
   return raw
@@ -123,6 +124,7 @@ local function normalize(raw: any): Config
       order = normalizeOrder(cards, layout.order),
       places = bento.normalize(layout.places),
       widePlaces = bento.normalize(layout.widePlaces),
+      bar = util.asText(layout.bar),
     },
   }
 end

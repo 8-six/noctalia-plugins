@@ -50,7 +50,7 @@ end
 
 -- Forgets what depended on the old settings and fetches its cards again.
 local function resetRuntime(app: App, id: string)
-  app.authStopped[id] = nil
+  app.authStopped[id], app.watches[id] = nil, nil
   app.datasources[id] = nil
 
   for _, card in app.config.cards do

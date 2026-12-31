@@ -2,10 +2,13 @@
 -- [[widget]] One or two card values in the bar, in the style of the shell's own system monitor.
 -- Click opens the card, middle click refreshes it and right click opens it in full.
 
+local alarm = require("./ui/alarm.luau")
+local alertlib = require("./lib/alerts.luau")
 local cardlib = require("./lib/card.luau")
 local chart = require("./ui/chart.luau")
 local fixedCell = require("./ui/cell.luau")
 local headline = require("./ui/headline.luau")
+local keys = require("./lib/keys.luau")
 local looks = require("./lib/look.luau")
 local meter = require("./ui/meter.luau")
 local palette = require("./ui/palette.luau")
@@ -20,11 +23,10 @@ type Part = { value: headline.Headline?, state: types.CardState? }
 -- As the designs of the Monitor widget.
 local ICON, ICON_GAP, GAP = 15, 6, 10
 local BLOCKS, BLOCKS_WIDTH, BLOCK_HEIGHT = 6, 40, 10
-local TUBE_WIDTH, TUBE_HEIGHT = 6, 24
-local UNDERLINE_WIDTH, UNDERLINE_HEIGHT, UNDERLINE_ICON = 26, 4, 16
 local SPARK_WIDTH, SPARK_HEIGHT = 40, 16
 local VERTICAL_FONT = style.TYPE.mini
 local HOVER_INTERVAL_MS = 5000
+local MOST_ALERTS = 3 -- in the tooltip
 -- A tooltip has room for a few words.
 local FAILURES: { [string]: string? } = {
   auth = "login",
@@ -43,9 +45,10 @@ if viewer.setting("card2", "") ~= "" then
   table.insert(seriesIndexes, math.max(1, viewer.setting("series2", 1) // 1))
 end
 
-local display: string = viewer.setting("display", "blocks")
+local isGraph = viewer.setting("display", "blocks") == "graph"
 local look = looks.read()
 local isHovered = false
+local alerts: types.Alerts? = noctalia.state.get(keys.ALERTS)
 local view: viewer.Viewer
 
 local function spark(value: headline.Headline, color: string): UiNode?
@@ -64,34 +67,27 @@ local function spark(value: headline.Headline, color: string): UiNode?
   })
 end
 
-local function icon(size: number, color: string): UiNode
-  return ui.glyph({ name = viewer.setting("glyph", "chart-line"), size = size, color = color })
-end
-
 -- The small drawing before the number, as the "display" setting asks.
 local function readout(value: headline.Headline, index: number): { UiNode }
-  local accent = palette.severity(value.severity, palette.resource(index, look.palette))
+  local accent = palette.severity(value.severity, palette.resource(index, look.colors))
   local share = value.progress
 
-  if display == "graph" then
+  if isGraph then
     local line = spark(value, accent)
     return if line then { line } else {}
-  elseif share == nil or display == "text" then
+  elseif share == nil then
     return {}
-  elseif display == "gauge" then
-    return { meter.tube(share, accent, TUBE_WIDTH, TUBE_HEIGHT) }
-  elseif display == "underline" then
-    local bar = meter.bar(share, accent, UNDERLINE_WIDTH, UNDERLINE_HEIGHT)
-    return if viewer.setting("show_glyph", true)
-      then {
-        ui.column({ gap = style.SPACE.xs, align = "center" }, { icon(UNDERLINE_ICON, "on_surface_variant"), bar }),
-      }
-      else { bar }
   end
 
   local level: meter.Level = { share = share, color = accent, width = BLOCKS_WIDTH, height = BLOCK_HEIGHT }
 
-  return { meter.level(look.meter, level, BLOCKS) }
+  return { meter.level(level, BLOCKS) }
+end
+
+-- What fits in a vertical bar: "24.1 K req/s" is "24.1K", because the number alone would be another value.
+local function narrow(content: string): string
+  local number, scale = string.match(content, "^(%S+) (%S+)")
+  return if number and scale then number .. scale else content
 end
 
 local function cell(part: Part, index: number, isVertical: boolean): UiNode
@@ -100,6 +96,7 @@ local function cell(part: Part, index: number, isVertical: boolean): UiNode
 
   if value then
     content = if viewer.setting("show_unit", true) then value.full else value.number
+    content = if isVertical then narrow(content) else content
 
     if viewer.setting("threshold_colors", true) then
       color = value.color
@@ -184,6 +181,22 @@ local function oldRows(list: { Part }): { TooltipRow }
   return {}
 end
 
+local function alertRows(): { TooltipRow }
+  local rows: { TooltipRow } = {}
+
+  if alerts == nil then
+    return rows
+  end
+
+  for _, alert in alerts.list do
+    if alert.state == "firing" and #rows < MOST_ALERTS then
+      table.insert(rows, { key = alert.name, value = text.age(alert.since) })
+    end
+  end
+
+  return rows
+end
+
 local function tooltip(list: { Part }): { TooltipRow }
   local config = view.config
   local title = noctalia.tr("title")
@@ -213,6 +226,10 @@ local function tooltip(list: { Part }): { TooltipRow }
     table.insert(rows, row)
   end
 
+  for _, row in alertRows() do
+    table.insert(rows, row)
+  end
+
   for _, button in { "click", "middle", "right" } do
     table.insert(rows, { key = noctalia.tr(`widget.button.{button}`), value = noctalia.tr(`widget.action.{button}`) })
   end
@@ -220,13 +237,26 @@ local function tooltip(list: { Part }): { TooltipRow }
   return rows
 end
 
+-- In place of the icon: how many alerts fire.
+local function bell(known: types.Alerts): UiNode
+  local color = alarm.worst(known)
+
+  return ui.row({ key = "bell", gap = style.SPACE.xs, align = "center" }, {
+    ui.glyph({ name = alarm.BELL, size = ICON, color = color }),
+    ui.label({ text = tostring(alertlib.count(known, "firing")), fontWeight = "bold", color = color }),
+  })
+end
+
 local function paint()
   local isVertical = barWidget.isVertical()
   local list = parts()
   local children: { UiNode } = {}
 
-  if viewer.setting("show_glyph", true) and (isVertical or display ~= "underline") then
-    table.insert(children, icon(ICON, palette.severity(worstSeverity(list), "on_surface_variant")))
+  if viewer.setting("show_alerts", true) and alertlib.count(alerts, "firing") > 0 then
+    table.insert(children, bell(alerts :: types.Alerts))
+  elseif viewer.setting("show_glyph", true) then
+    local color = palette.severity(worstSeverity(list), "on_surface_variant")
+    table.insert(children, ui.glyph({ name = viewer.setting("glyph", "chart-line"), size = ICON, color = color }))
   end
 
   local label = viewer.setting("label", "")
@@ -248,7 +278,7 @@ local function paint()
 end
 
 function update()
-  style.follow(1)
+  style.follow()
   look = looks.read()
   local wait = viewer.tick(view)
   noctalia.setUpdateInterval(if isHovered then math.min(wait, HOVER_INTERVAL_MS) else wait)
@@ -275,6 +305,12 @@ function onRightClick()
   viewer.openPanel(view, true)
 end
 
-style.follow(1)
+style.follow()
 view = viewer.new("bar", references, paint)
+
+noctalia.state.watch(keys.ALERTS, function(value)
+  alerts = value
+  paint()
+end)
+
 paint()

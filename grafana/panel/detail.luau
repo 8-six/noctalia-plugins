@@ -6,10 +6,12 @@ local cardlib = require("../lib/card.luau")
 local context = require("./context.luau")
 local interaction = require("../lib/interaction.luau")
 local kit = require("../ui/kit.luau")
+local limits = require("../lib/limits.luau")
 local looks = require("../lib/look.luau")
 local picker = require("./picker.luau")
 local preview = require("./preview.luau")
 local style = require("../ui/style.luau")
+local text = require("../ui/text.luau")
 local types = require("../lib/types.luau")
 
 type Panel = context.Panel
@@ -155,6 +157,69 @@ local function rangeBar(self: Panel, view: View): { UiNode }
   return bar
 end
 
+-- `isShort` leaves the words to the tooltip.
+local function toggle(key: string, glyph: string, isOn: boolean, hint: string, isShort: boolean, run: () -> ()): UiNode
+  return ui.button({
+    key = key,
+    text = if isShort then nil else noctalia.tr(`detail.{key}`),
+    glyph = glyph,
+    variant = if isOn then "secondary" else "outline",
+    controlSize = "sm",
+    fontSize = style.TYPE.dense,
+    tooltip = hint,
+    onClick = run,
+  })
+end
+
+local function pin(self: Panel, card: types.Card, isOn: boolean)
+  context.send(self, "card.pin", { id = card.id, isOn = isOn }, function(reply)
+    if not reply.ok then
+      context.sayFailure(self, reply)
+    elseif isOn then
+      context.say(self, noctalia.tr("detail.pinned"))
+    end
+  end)
+end
+
+local function warn(self: Panel, card: types.Card, limit: types.Limit?)
+  context.send(self, "card.update", { id = card.id, patch = { warn = limit or "" } })
+end
+
+-- What the card does outside the panel: its value in the bar, and a notification at its limit.
+local function choices(self: Panel, card: types.Card, isShort: boolean): { UiNode }
+  local isPinned = self.config ~= nil and self.config.layout.bar == card.id
+  local buttons = {
+    toggle(
+      "pin",
+      if isPinned then "pin-filled" else "pin",
+      isPinned,
+      noctalia.tr("detail.pin_hint"),
+      isShort,
+      function()
+        pin(self, card, not isPinned)
+      end
+    ),
+  }
+  local state = self.states[card.id]
+  local model = if state then state.model else nil
+  local steps = if model then model.thresholds else nil
+  local limit = card.warn or limits.available(steps)[1]
+
+  if limit then
+    local isOn = card.warn ~= nil
+    local value = text.value(limits.valueOf(steps, limit), if model then model.unit else nil, nil)
+    local hint = noctalia.tr(if isOn then "detail.warn_on" else "detail.warn_hint", { value = value })
+    table.insert(
+      buttons,
+      toggle("warn", if isOn then "bell-filled" else "bell", isOn, hint, isShort, function()
+        warn(self, card, if isOn then nil else limit)
+      end)
+    )
+  end
+
+  return buttons
+end
+
 function M.draw(self: Panel, actions: cardView.Actions, tools: Tools): UiNode
   local view, card = views[self], M.card(self)
 
@@ -164,6 +229,12 @@ function M.draw(self: Panel, actions: cardView.Actions, tools: Tools): UiNode
   end
 
   local bar = rangeBar(self, view)
+
+  local isShort = #view.zooms > 0 and not self.isExpanded
+
+  for _, button in choices(self, card, isShort) do
+    table.insert(bar, button)
+  end
 
   if tools.hasValue(card) then
     table.insert(
@@ -180,7 +251,6 @@ function M.draw(self: Panel, actions: cardView.Actions, tools: Tools): UiNode
     end
 
     -- The way back from a range needs the room of the words in the small panel.
-    local isShort = #view.zooms > 0 and not self.isExpanded
     local label = noctalia.tr("menu.open")
     table.insert(
       bar,

@@ -220,7 +220,7 @@ local function headline(props: Props, source: Entry, tween: readouts.Tween): UiN
   local children = {
     readouts.number(source.value, source.unit, model.decimals, color, style.TYPE.header, tween, "last"),
   }
-  local delta = if props.look.hasDelta then readouts.delta(source.first, source.value) else nil
+  local delta = readouts.delta(source.first, source.value)
 
   if delta then
     table.insert(children, delta)

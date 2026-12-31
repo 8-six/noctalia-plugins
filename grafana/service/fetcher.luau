@@ -2,6 +2,7 @@
 -- Decides when each card is fetched. A card is fetched only while something shows it; failures wait
 -- longer each time, and a refused login pauses its connection so the account is not locked.
 
+local alerts = require("./alerts.luau")
 local apps = require("./app.luau")
 local cache = require("./cache.luau")
 local cardlib = require("../lib/card.luau")
@@ -10,6 +11,7 @@ local pipeline = require("./pipeline.luau")
 local timerange = require("../lib/timerange.luau")
 local turns = require("../shared/turns.luau")
 local types = require("../lib/types.luau")
+local warnings = require("./warnings.luau")
 
 type App = apps.App
 type Card = types.Card
@@ -18,6 +20,7 @@ type Failure = { read error: string?, read message: string?, read var: string? }
 
 local MAX_STARTS_PER_TICK = 6
 local SUBSCRIPTION_MS = 95000 -- three missed heartbeats
+local UNSEEN_MS = 60000 -- between two readings of a card that only has a limit to watch
 local MANUAL_WINDOW_MS = 15000
 local FIRST_RETRY_SECONDS, MAX_RETRY_SECONDS = 30, 900
 local DEFAULT_MIN_REFRESH_SECONDS = 10
@@ -47,11 +50,7 @@ local function recordFailure(app: App, card: Card, runtime: Runtime, failure: Fa
   end
 
   runtime.nextAt = math.huge
-
-  if app.authStopped[card.connection] == nil and apps.findConnection(app, card.connection) then
-    app.authStopped[card.connection] = kind
-    apps.publishConfig(app)
-  end
+  apps.pause(app, card.connection, kind)
 end
 
 local function recordSuccess(runtime: Runtime, result: pipeline.Result)
@@ -87,6 +86,7 @@ local function fetch(app: App, card: Card)
 
     if result.model then
       recordSuccess(runtime, result)
+      warnings.check(app, card, result.model)
     else
       recordFailure(app, card, runtime, result)
     end
@@ -126,7 +126,12 @@ local function isPanelOpen(app: App, now: number): boolean
   return false
 end
 
--- One pass over the grid: starts the cards that are due and visible.
+-- A card that nothing shows is read only for the limit it watches.
+local function isWanted(app: App, card: Card, runtime: Runtime, now: number): boolean
+  return (app.subscribers[card.id] or 0) > now or (card.warn ~= nil and now - (runtime.fetchedAt or 0) >= UNSEEN_MS)
+end
+
+-- One pass over the grid: starts the cards that are due and wanted.
 function M.tick(app: App)
   local now = noctalia.nowMs()
   client.tick(app.client, now)
@@ -139,14 +144,10 @@ function M.tick(app: App)
     end
 
     local runtime = apps.runtimeOf(app, id)
-    local isShown = isAnyOpen or (app.subscribers[id] or 0) > now
-    local card = if isShown
-        and not runtime.isFetching
-        and now >= runtime.nextAt
-      then cardlib.find(app.config.cards, id)
-      else nil
+    local isDue = not runtime.isFetching and now >= runtime.nextAt
+    local card = if isDue then cardlib.find(app.config.cards, id) else nil
 
-    if card then
+    if card and (isAnyOpen or isWanted(app, card, runtime, now)) then
       started += 1
       queue(app, card)
     end
@@ -173,6 +174,10 @@ function M.refresh(app: App, id: string?)
     end
   end
 
+  if isEvery then
+    alerts.refresh(app, 0)
+  end
+
   if hasResumed then
     apps.publishConfig(app)
   end
@@ -188,7 +193,7 @@ function M.heartbeat(app: App, value: any): boolean
   local hasJustOpened = false
 
   if value.open ~= nil then
-    local wasOpen = (app.openUntil[value.id] or 0) > now
+    local wasOpen = apps.isOpen(app, value.id)
     app.openUntil[value.id] = if value.open then now + SUBSCRIPTION_MS else 0
     hasJustOpened = value.open and not wasOpen
   end
@@ -207,6 +212,7 @@ end
 -- After suspend the network may still be coming back.
 function M.resume(app: App)
   local at = noctalia.nowMs() + RESUME_DELAY_MS
+  alerts.refresh(app, RESUME_DELAY_MS)
 
   for _, runtime in app.runtime do
     runtime.failures = 0

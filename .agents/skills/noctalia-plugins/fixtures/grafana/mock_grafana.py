@@ -2,6 +2,7 @@
 """A deterministic stand-in for the Grafana HTTP API, for the headless test container.
 
 A panel's query text picks the data: "latency", "energy", "slow", "broken" and so on (see QUERIES).
+GET /mock/<name> picks what the alert rules answer (see RULES). Every request is in /out/mock_grafana.log.
 """
 
 import base64
@@ -201,9 +202,61 @@ DASHBOARDS = {
 }
 
 
+def rule(name, state, minutes, folder, group, instance=None, summary=None, severity=None, panel_id=None):
+    """One rule as Grafana 12 answers it, with one instance unless it is normal."""
+    at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - minutes * 60))
+    own = {"severity": severity} if severity else {}
+    notes = {"summary": summary} if summary else {}
+    if panel_id:
+        notes |= {"__dashboardUid__": "ops", "__panelId__": str(panel_id)}
+    labels = {"alertname": name, "grafana_folder": folder, **own, **(instance or {})}
+    alert = {"labels": labels, "annotations": notes, "activeAt": at, "value": ""}
+    uid = name.lower().replace(" ", "-")
+    known = {"state": state, "name": name, "uid": uid, "type": "alerting", "labels": own, "annotations": notes}
+    alerts = [] if state == "inactive" else [{**alert, "state": "Alerting" if state == "firing" else "Pending"}]
+    return folder, group, {**known, "alerts": alerts}
+
+
+LATENCY = (
+    "Production",
+    "API",
+    {"service": "api"},
+    "The p95 latency of the API is over 135 ms for more than 5 minutes.",
+)
+QUEUE = ("Production", "Queues", {"queue": "exports"}, "The exports queue is almost full.")
+CALM = [rule(f"Check {i}", "inactive", 0, "Production", "Other") for i in range(1, 15)]
+# What the alert rules answer: the rules, or the status of an error.
+RULES = {
+    "firing": lambda: [
+        rule("High latency", "firing", 12, *LATENCY, "warning", 1),
+        rule("Stuck queue", "firing", 3, *QUEUE, "critical", 3),
+        rule("High memory", "pending", 0.7, "Production", "Hosts", {"host": "web-1"}),
+        *CALM,
+    ],
+    "one": lambda: [rule("High latency", "firing", 12, *LATENCY, "warning", 1), *CALM],
+    "many": lambda: [
+        rule(f"Alert number {i}", "firing", i, "Production", "Hosts", {"host": f"web-{i}"}) for i in range(1, 26)
+    ],
+    "calm": lambda: CALM,
+    "forbidden": lambda: 403,
+    "missing": lambda: 404,
+    "expired": lambda: 401,
+    "down": lambda: 500,
+}
+
+
+def rules_answer(found):
+    groups = {}
+    for folder, group, entry in found:
+        groups.setdefault((folder, group), []).append(entry)
+    return {
+        "status": "success",
+        "data": {"groups": [{"name": g, "file": f, "folderUid": f, "rules": r} for (f, g), r in groups.items()]},
+    }
+
+
 class Handler(BaseHTTPRequestHandler):
-    def log_message(self, *_args):
-        pass
+    rules = "firing"
 
     def reply(self, body, status=200):
         data = json.dumps(body).encode()
@@ -223,8 +276,14 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == "/api/health":
             return self.reply({"database": "ok", "version": "13.0.1"})
+        if url.path.startswith("/mock/"):
+            Handler.rules = url.path.rsplit("/", 1)[1]
+            return self.reply({"rules": Handler.rules})
         if not self.authorized():
             return None
+        if url.path == "/api/prometheus/grafana/api/v1/rules":
+            found = RULES[Handler.rules]()
+            return self.reply({"message": "No"}, found) if isinstance(found, int) else self.reply(rules_answer(found))
         if url.path == "/api/user":
             return self.reply({"login": "admin", "name": "Admin"})
         if url.path == "/api/frontend/settings":
@@ -253,6 +312,8 @@ class Handler(BaseHTTPRequestHandler):
         request = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         if not self.authorized():
             return None
+        if self.path != "/api/ds/query":
+            return self.reply({"message": "The plugin only reads"}, 405)
         start, end = int(request["from"]), int(request["to"])
         results = {q["refId"]: answer(q, start, end) for q in request["queries"]}
         return self.reply({"results": results}, 400 if all("error" in r for r in results.values()) else 200)

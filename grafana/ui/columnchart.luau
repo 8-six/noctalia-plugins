@@ -64,7 +64,7 @@ function M.color(model: Model, index: number, look: looks.Look): string
   local columns = model.columns
   local group = if columns then columns.groups[index] else nil
 
-  return palette.series(index, if group then group.color else nil, model.colors, look.palette)
+  return palette.series(index, if group then group.color else nil, model.colors, look.colors)
 end
 
 -- One label every few columns, so they never touch, each centered under its own column.
@@ -151,7 +151,7 @@ local function buildPlot(props: Props, columns: ColumnsModel): Plot
 
   local isOnePerCategory = columns.isStacked or #columns.groups == 1 or props.state.focus ~= nil
   local hasRoom = step >= style.text(VALUE_MIN_STEP) and height >= VALUED_MIN_HEIGHT
-  local hasValues = props.look.hasColumnValues and isOnePerCategory and hasRoom
+  local hasValues = isOnePerCategory and hasRoom
 
   if hasValues then
     scale = withValueRoom(scale, columns, props.state.focus, height)
@@ -177,9 +177,7 @@ local function plotOf(props: Props, columns: ColumnsModel): Plot
     props.height,
     tostring(props.hasAxis),
     props.state.focus or 0,
-    look.columnRadius,
-    tostring(look.hasColumnValues),
-    look.palette,
+    look.colors,
     palette.stamp(),
     style.stamp(),
   }, ":")
@@ -201,7 +199,7 @@ local function addBar(layers: { UiNode }, props: Props, plot: Plot, bar: Bar)
 
   -- A box rounds its four corners. The end of a column goes on under what comes before it, so only
   -- its far corners show: the next segment or the edge of the plot covers the others.
-  local radius = if bar.isEnd then math.min(style.radius(props.look.columnRadius), bar.width / 3, height) else 0
+  local radius = if bar.isEnd then math.min(style.radius(style.RADIUS.sm), bar.width / 3, height) else 0
   local isDown = bar.to < bar.from
   local isOnLine = bar.from == 0 and plot.scale.low < 0 -- the zero line is inside the plot
   local extra = if isOnLine then 0 else radius
@@ -444,7 +442,7 @@ function M.draw(props: Props): UiNode
     table.insert(layers, band(plot, pointed, false))
   end
 
-  plotlib.append(layers, plotlib.grid(props.look, plot.ticks, plot.marks, plot.width, plot.height))
+  plotlib.append(layers, plotlib.grid(plot.ticks, plot.marks, plot.width, plot.height))
   plotlib.append(layers, ticksOf(plot))
   local rise = ui.row({
     key = "rise",

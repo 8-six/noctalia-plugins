@@ -104,6 +104,8 @@ export type Source = {
   importedAt: number?,
 }
 
+export type Limit = "warning" | "critical"
+
 export type CardSize = { compact: number?, wide: number? }
 
 export type Card = {
@@ -122,6 +124,7 @@ export type Card = {
   look: { [string]: any }?, -- how its chart looks, where it differs from the settings
   colors: ("theme" | "grafana")?,
   aliases: { string }?,
+  warn: Limit?, -- tells when a value passes this limit, also with the panel closed
 }
 
 export type SecretStore = "keyring" | "file" | "external"
@@ -146,6 +149,7 @@ export type Layout = {
   order: { string },
   places: bento.Places?, -- once the user arranged the cards freely
   widePlaces: bento.Places?,
+  bar: string?, -- the card of the bar widgets that name none
 }
 
 export type Config = {
@@ -164,6 +168,32 @@ export type PublishedConfig = {
   warning: string?,
   defaultBackend: SecretStore,
   rev: number,
+}
+
+export type AlertState = "firing" | "pending"
+
+-- A rule of Grafana that is not normal.
+export type Alert = {
+  id: string,
+  connection: string,
+  uid: string?,
+  name: string,
+  state: AlertState,
+  isMild: boolean, -- a warning, by its labels
+  count: number, -- of instances
+  subject: string?, -- what the first instance is about
+  since: number?, -- in ms
+  summary: string?,
+  place: string, -- folder and group
+  labels: { string }, -- "name=value"
+  dashboardUid: string?,
+  panelId: number?,
+}
+
+export type Alerts = {
+  list: { Alert },
+  normal: number,
+  problems: { [string]: string }, -- connection id to the error of its last reading
 }
 
 export type Status = { cards: number, errors: number, busy: number, isOffline: boolean, warning: string? }

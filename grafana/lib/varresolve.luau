@@ -4,6 +4,7 @@
 -- pure part: what is missing, in which order, what to ask and how to read the answer.
 
 local interpolate = require("./interpolate.luau")
+local sqlguard = require("./sqlguard.luau")
 local types = require("./types.luau")
 local util = require("./util.luau")
 
@@ -21,7 +22,6 @@ type DatasourceRef = { uid: string?, type: string? }
 
 local MAX_DEPTH = 20
 local QUERY_FIELDS = table.freeze({ "rawSql", "query", "expr", "rawQuery" })
-local SQL_SOURCES = table.freeze({ "postgres", "mysql", "mssql", "clickhouse", "oracle", "sqlite", "duckdb" })
 local REFERENCE_PATTERNS = table.freeze({ "%${([%w_]+)", "%[%[([%w_]+)", "%$([%w_]+)" })
 local TEMP_REF = "tempvar"
 
@@ -165,10 +165,8 @@ end
 
 -- Which kind of variable query we can run on this data source.
 function M.kind(dsType: string?): string?
-  for _, name in SQL_SOURCES do
-    if string.find(dsType or "", name, 1, true) then
-      return "sql"
-    end
+  if sqlguard.isSql(dsType) then
+    return "sql"
   end
 
   return if string.find(dsType or "", "prometheus", 1, true) then "prometheus" else nil
@@ -227,6 +225,12 @@ function M.request(
   toMs: number
 ): (Request?, string?)
   if kind == "sql" then
+    local problem = sqlguard.problem(text)
+
+    if problem then
+      return nil, problem
+    end
+
     return sqlRequest(text, datasource, fromMs, toMs), nil
   end
 

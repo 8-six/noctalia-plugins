@@ -1,6 +1,7 @@
 --!strict
 -- One card of the grid: frame, title, what Grafana changed, and its body.
 
+local alarm = require("../ui/alarm.luau")
 local body = require("../ui/body.luau")
 local cards = require("../lib/card.luau")
 local context = require("./context.luau")
@@ -60,7 +61,7 @@ local CONNECTION_ERRORS: { [string]: boolean } = {
   no_connection = true,
 }
 
-local FILLS: { [string]: string? } = { soft = "surface_container/0.5" }
+local MARK_FILL = 0.08 -- of a card with an alert
 local PUSHED_OPACITY = 0.35 -- a card that will go to the next row
 
 local M = { DRAG_TYPE = "grafana-card" }
@@ -68,8 +69,8 @@ local M = { DRAG_TYPE = "grafana-card" }
 local memos: { [Panel]: { [string]: Memo? } } = setmetatable({}, { __mode = "k" }) :: any
 
 -- What a card needs besides its body.
-function M.chrome(card: Card, look: looks.Look): number
-  return HEADER + (if card.source.notice then NOTICE else 0) + look.padding
+function M.chrome(card: Card): number
+  return HEADER + (if card.source.notice then NOTICE else 0) + style.CARD_PADDING
 end
 
 -- Does the card draw something that moves by the clock (a skeleton or a spinner)?
@@ -131,8 +132,8 @@ local function actionRow(self: Panel, card: Card, slot: Slot, opacity: number): 
   )
 end
 
--- Age of the data, a spinner while it loads, and a warning when what you see is old.
-local function statusParts(self: Panel, state: CardState): { UiNode }
+-- Age of the data, a spinner while it loads, and a warning when what you see is old. An alert matters more than the age.
+local function statusParts(state: CardState, alert: types.Alert?): { UiNode }
   local parts: { UiNode } = {}
   local hasFailed = state.status == "error" and state.model ~= nil
   local isOld = state.isStale or hasFailed
@@ -157,13 +158,15 @@ local function statusParts(self: Panel, state: CardState): { UiNode }
     )
   end
 
-  if state.fetchedAt and state.model and (self.look.hasAge or isOld) then
+  if alert then
+    table.insert(parts, alarm.mark(alert))
+  elseif state.fetchedAt and state.model and isOld then
     table.insert(
       parts,
       ui.label({
         text = text.age(state.fetchedAt),
         fontSize = style.TYPE.mini,
-        color = if isOld then palette.warning() else "on_surface_variant",
+        color = palette.warning(),
       })
     )
   end
@@ -171,8 +174,8 @@ local function statusParts(self: Panel, state: CardState): { UiNode }
   return parts
 end
 
-local function status(self: Panel, state: CardState?, opacity: number): UiNode
-  local parts: { UiNode } = if state then statusParts(self, state) else {}
+local function status(state: CardState?, alert: types.Alert?, opacity: number): UiNode
+  local parts: { UiNode } = if state then statusParts(state, alert) else {}
   local hasFailed = state ~= nil and state.status == "error" and not state.isLoading
 
   return ui.row({
@@ -188,11 +191,10 @@ local function status(self: Panel, state: CardState?, opacity: number): UiNode
 end
 
 local function header(self: Panel, card: Card, slot: Slot, state: CardState?, hover: number): UiNode
-  local width = slot.width - self.look.padding * 2
-  local isShown = self.look.cardActions == "always"
+  local width = slot.width - style.CARD_PADDING * 2
   -- Arranging has its own buttons.
-  local shown = if self.board.isArranging then 0 elseif isShown then 1 else hover
-  local corner = { status(self, state, 1 - shown), actionRow(self, card, slot, shown) }
+  local shown = if self.board.isArranging then 0 else hover
+  local corner = { status(state, self.marks[card.id], 1 - shown), actionRow(self, card, slot, shown) }
 
   local taken = if shown > 0 then ACTIONS_WIDTH else style.text(AGE_WIDTH)
 
@@ -205,7 +207,7 @@ local function header(self: Panel, card: Card, slot: Slot, state: CardState?, ho
   })
 
   return ui.row(
-    { key = "header", width = slot.width, height = HEADER, paddingH = self.look.padding, align = "center" },
+    { key = "header", width = slot.width, height = HEADER, paddingH = style.CARD_PADDING, align = "center" },
     {
       stack.new(width, ICON, {
         ui.row({ key = "title", height = ICON, align = "center" }, { title }),
@@ -263,7 +265,7 @@ local function noticeBar(self: Panel, card: Card, notice: types.Notice, width: n
   end
 
   return ui.row(
-    { key = "notice", width = width, height = NOTICE, paddingH = math.max(0, self.look.padding - style.SPACE.sm) },
+    { key = "notice", width = width, height = NOTICE, paddingH = math.max(0, style.CARD_PADDING - style.SPACE.sm) },
     {
       ui.row({
         flexGrow = 1,
@@ -304,7 +306,7 @@ local function share(self: Panel, card: Card)
   local model = if state then state.model else nil
   local column = context.cardUi(self, card.id).chart.column
 
-  if model == nil or model.kind ~= "timeseries" or not self.look.isCrosshairShared then
+  if model == nil or model.kind ~= "timeseries" then
     return
   end
 
@@ -347,7 +349,7 @@ local function bodyOf(self: Panel, card: Card, slot: Slot, state: CardState?, ac
     state = state,
     width = slot.width,
     height = height,
-    padding = self.look.padding,
+    padding = style.CARD_PADDING,
     look = looks.forCard(self.look, card.look),
     chart = context.cardUi(self, id).chart,
     events = chartEvents(self, card, if state then state.model else nil, actions),
@@ -360,7 +362,7 @@ local function bodyOf(self: Panel, card: Card, slot: Slot, state: CardState?, ac
   })
 end
 
--- The card has the outline of the panel itself, unless the settings say otherwise.
+-- The card has the outline of the panel itself.
 local function outline(self: Panel, id: string, hover: number, glow: number): (string, number)
   if glow > 0.01 then
     return palette.alpha("primary", glow), math.max(style.FOCUS_BORDER, self.outline.width)
@@ -370,7 +372,13 @@ local function outline(self: Panel, id: string, hover: number, glow: number): (s
     return "primary", math.max(style.LINE, self.outline.width)
   end
 
-  if self.look.hasOutline and style.hasCardBorders() then
+  local alert = self.marks[id]
+
+  if alert then
+    return alarm.color(alert), math.max(style.LINE, self.outline.width)
+  end
+
+  if style.hasCardBorders() then
     return self.outline.color, self.outline.width
   end
 
@@ -386,15 +394,16 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
     table.insert(children, noticeBar(self, card, notice, slot.width))
   end
 
-  local height = slot.height - M.chrome(card, self.look)
+  local height = slot.height - M.chrome(card)
 
   table.insert(children, bodyOf(self, card, slot, state, actions, height))
 
+  local alert = self.marks[card.id]
   local color, width = outline(self, card.id, hover, glow)
-  local fill: string? = if self.look.background == "filled" then style.cardFill() else FILLS[self.look.background]
+  local fill = if alert then palette.alpha(alarm.color(alert), MARK_FILL) else style.cardFill()
   local canOpen = self.look.cardOpen ~= "none" and not self.board.isArranging
 
-  if canOpen and context.isPointed(context.cardUi(self, card.id)) then
+  if canOpen and not alert and context.isPointed(context.cardUi(self, card.id)) then
     local lit = style.cardLit()
     fill = lit.fill
     color = if self.cursor == card.id or glow > 0.01 then color else lit.border or color
@@ -406,7 +415,7 @@ local function frame(self: Panel, card: Card, slot: Slot, actions: Actions, hove
     height = slot.height,
     gap = 0,
     align = "start",
-    radius = style.radius(self.look.corner),
+    radius = style.radius(style.RADIUS.xl),
     fill = fill,
     border = color,
     borderWidth = width,
@@ -433,6 +442,7 @@ end
 local function signatureOf(self: Panel, card: Card, slot: Slot, hover: number, glow: number): { any }
   local state = self.states[card.id]
   local chart = context.cardUi(self, card.id).chart
+  local alert = self.marks[card.id]
   local model, moment = if state then state.model else nil, momentFor(self, card.id)
   local ghost = if model and moment and model.kind == "timeseries" then interaction.columnAt(model, moment) else nil
 
@@ -458,6 +468,8 @@ local function signatureOf(self: Panel, card: Card, slot: Slot, hover: number, g
     slot.isQuiet,
     style.stamp(),
     self.cursor == card.id,
+    alert or false,
+    if alert then text.since(alert.since) else "",
   }
 end
 
@@ -518,6 +530,11 @@ function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
     motion.enter(animator, `at:{id}:y`, slot.y, slot.y, motion.SPATIAL)
   end
 
+  -- Out of the rows it stands still, and begins from its place when it is back.
+  if slot.isFree then
+    motion.forget(animator, `at:{id}:`)
+  end
+
   local x = motion.value(animator, `at:{id}:x`, slot.x, motion.SPATIAL) - slot.x
   local y = motion.value(animator, `at:{id}:y`, slot.y, motion.SPATIAL) - slot.y
   local layers = { memoized(self, card, slot, actions, hover, glow) }
@@ -530,9 +547,9 @@ function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
       index = slot.place,
       width = slot.width,
       height = slot.height,
-      chrome = M.chrome(card, self.look),
+      chrome = M.chrome(card),
       unit = slot.unit,
-      gap = self.look.gap,
+      gap = style.CARD_GAP,
     }, hover)
 
   table.move(edges, 1, #edges, #layers + 1, layers)
@@ -540,7 +557,7 @@ function M.draw(self: Panel, card: Card, slot: Slot, actions: Actions): UiNode
   return ui.dropZone({
     key = `card-{id}`,
     accepts = { M.DRAG_TYPE },
-    radius = self.look.corner, -- the host puts the corner scale on this one
+    radius = style.RADIUS.xl, -- the host puts the corner scale on this one
     value = tostring(slot.index),
     width = slot.width,
     height = slot.height,

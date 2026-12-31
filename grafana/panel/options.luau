@@ -1,6 +1,7 @@
 --!strict
 -- What is set once in a while: columns, the size of the panel, connections and the plugin's settings.
 
+local alerts = require("./alerts.luau")
 local context = require("./context.luau")
 local grid = require("./grid.luau")
 local keys = require("../lib/keys.luau")
@@ -128,11 +129,14 @@ function M.draw(self: Panel): UiNode
     padding = SPACE.lg,
     radius = style.radius(style.RADIUS.xl),
     fill = style.cardFill(),
-    border = if self.look.hasOutline and style.hasCardBorders() then "outline_variant" else nil,
+    border = if style.hasCardBorders() then "outline_variant" else nil,
     align = "stretch",
   }, {
     columnsLine(self, width),
     sizeLine(self, width),
+    link("alerts", "bell", noctalia.tr("alerts.title"), alerts.status(self), width, function()
+      alerts.open(self)
+    end),
     link("connections", "plug-connected", noctalia.tr("conn.title"), connectionNames(self), width, function()
       context.go(self, "connections")
     end),

@@ -49,6 +49,12 @@ local function duration(seconds: number): string
   return noctalia.tr("dur.d", { n = seconds // DAY })
 end
 
+-- How long ago, in the few words that fit beside something else.
+function M.since(moment: number?): string
+  local seconds = util.ageSeconds(noctalia.nowMs(), moment)
+  return if seconds then duration(seconds) else ""
+end
+
 function M.age(fetchedAt: number?): string
   local seconds = util.ageSeconds(noctalia.nowMs(), fetchedAt)
 

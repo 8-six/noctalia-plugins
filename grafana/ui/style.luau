@@ -5,30 +5,21 @@
 local shell = require("../shared/shell.luau")
 local tokens = require("../shared/tokens.luau")
 
-type Sizes = {
-  header: number, -- one of several numbers
-  title: number, -- of a screen
-  body: number?, -- nil at the normal size, which leaves the prop out: the shell's own size applies
-  caption: number,
-  dense: number, -- what stands beside a value
-  mini: number, -- axes, legends and hints
-}
-
 local SPACE, TYPE = tokens.SPACE, tokens.TYPE
-
-local SIZES: { [string]: number? } = {
-  header = TYPE.header,
-  title = TYPE.title,
-  body = TYPE.body,
-  caption = TYPE.caption,
-  dense = TYPE.dense,
-  mini = TYPE.mini,
-}
 
 local M = {
   SPACE = table.freeze({ xs = SPACE.xs, sm = SPACE.sm, md = SPACE.md, lg = SPACE.lg, xl = 2 * SPACE.md }),
-  TYPE = (table.clone(SIZES) :: any) :: Sizes, -- under the text scale of the plugin's settings
+  TYPE = table.freeze({
+    header = TYPE.header, -- one of several numbers
+    title = TYPE.title, -- of a screen
+    body = nil :: number?, -- the shell's own size, which leaves the prop out
+    caption = TYPE.caption,
+    dense = TYPE.dense, -- what stands beside a value
+    mini = TYPE.mini, -- axes, legends and hints
+  }),
   RADIUS = tokens.RADIUS,
+  CARD_GAP = tokens.CARD_GAP,
+  CARD_PADDING = tokens.CARD_PADDING,
   TRACK = shell.TRACK,
   LINE = tokens.LINE,
   FOCUS_BORDER = tokens.FOCUS_BORDER,
@@ -50,21 +41,9 @@ local M = {
 
 local hasInputBorders = true
 
-M.TYPE.body = nil
-
--- `ownTextScale` is the text size of the plugin's settings.
-function M.follow(ownTextScale: number)
-  shell.follow(ownTextScale)
+function M.follow()
+  shell.follow()
   hasInputBorders = noctalia.getSetting("shell.input_borders") ~= false
-  local sizes: { [string]: number? } = M.TYPE :: any
-
-  for name, size in SIZES do
-    sizes[name] = math.floor(size * ownTextScale * 2 + 0.5) / 2
-  end
-
-  if ownTextScale == 1 then
-    M.TYPE.body = nil
-  end
 end
 
 function M.hasInputBorders(): boolean

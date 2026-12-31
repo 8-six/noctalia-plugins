@@ -101,11 +101,11 @@ local function troublesOf(self: Panel, config: types.PublishedConfig): { [string
   return found
 end
 
-local function chromeOf(self: Panel, row: layout.Row): number
+local function chromeOf(row: layout.Row): number
   local most = 0
 
   for _, placed in row.cards do
-    most = math.max(most, cardView.chrome(placed.card, self.look))
+    most = math.max(most, cardView.chrome(placed.card))
   end
 
   return most
@@ -134,16 +134,16 @@ end
 local function summaryHeight(self: Panel, singles: { Card }): number
   return if self.source == "compact"
     then summary.linesHeight(self, singles)
-    else summary.tilesHeight(self, M.width(self), #singles)
+    else summary.tilesHeight(M.width(self), #singles)
 end
 
 -- The same cards on the free grid, which begins with the rows until the user moves something.
 local function freely(self: Panel, config: types.PublishedConfig, plan: Plan, actions: cardView.Actions): Plan
-  local start = arrange.saved(self) or arrange.fromRows(self, plan.singles, plan.rows, plan.heights)
+  local start = arrange.saved(self) or arrange.fromRows(plan.singles, plan.rows, plan.heights)
   local banners = 0
 
   for _ in plan.troubles do
-    banners += kit.BANNER_HEIGHT + self.look.gap
+    banners += kit.BANNER_HEIGHT + style.CARD_GAP
   end
 
   local free = arrange.plan(self, inOrder(config), start, M.width(self), actions)
@@ -164,27 +164,26 @@ local function usual(self: Panel, room: number): Plan
   local rows = layout.rows(others, {
     columns = M.columns(self),
     isWide = self.isExpanded,
-    rowHeight = if isCompact then COMPACT_BODY else look.rowHeight,
+    rowHeight = if isCompact then COMPACT_BODY else layout.ROW_HEIGHT,
     isStacked = isCompact,
     fillsAlone = #singles > 0, -- its neighbors may have gone to the summary
-    fillsRows = look.fillsRows,
     draft = if self.sizing then self.sizing.draft else nil,
   })
   local troubles = troublesOf(self, config)
   local bodies = table.create(#rows) :: { number }
   local chromes = table.create(#rows) :: { number }
-  local taken = math.max(0, #rows - 1) * look.gap + (if isCompact then style.CONTROL.sm + look.gap else 0)
+  local taken = math.max(0, #rows - 1) * style.CARD_GAP + (if isCompact then style.CONTROL.sm + style.CARD_GAP else 0)
 
   if #singles > 0 then
-    taken += summaryHeight(self, singles) + look.gap
+    taken += summaryHeight(self, singles) + style.CARD_GAP
   end
 
   for _ in troubles do
-    taken += kit.BANNER_HEIGHT + look.gap
+    taken += kit.BANNER_HEIGHT + style.CARD_GAP
   end
 
   for r, row in rows do
-    bodies[r], chromes[r] = row.body, chromeOf(self, row)
+    bodies[r], chromes[r] = row.body, chromeOf(row)
     taken += chromes[r]
   end
 
@@ -219,7 +218,7 @@ function M.plan(self: Panel, room: number, actions: cardView.Actions): Plan
 
   if self.source ~= "compact" then
     -- For the arrows.
-    self.places = if plan.free then plan.free.places else arrange.fromRows(self, plan.singles, plan.rows, plan.heights)
+    self.places = if plan.free then plan.free.places else arrange.fromRows(plan.singles, plan.rows, plan.heights)
   end
 
   return plan
@@ -254,7 +253,7 @@ local function dropAtEnd(self: Panel, count: number, width: number, height: numb
     width = width,
     height = height,
     hitSlop = DROP_REACH,
-    radius = self.look.corner, -- the host puts the corner scale on this one
+    radius = style.RADIUS.xl, -- the host puts the corner scale on this one
     onDrop = function(payload, value)
       context.send(self, "layout.move", { id = payload, to = tonumber(value) })
     end,
@@ -262,7 +261,7 @@ local function dropAtEnd(self: Panel, count: number, width: number, height: numb
 end
 
 local function drawRows(self: Panel, plan: Plan, actions: cardView.Actions): { UiNode }
-  local gap = self.look.gap
+  local gap = style.CARD_GAP
   local width = M.width(self)
   local unit = (width + gap) / layout.UNITS
   local count = if self.config then #self.config.cards else 0

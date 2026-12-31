@@ -4,7 +4,6 @@
 local axis = require("./axis.luau")
 local cell = require("./cell.luau")
 local interaction = require("../lib/interaction.luau")
-local looks = require("../lib/look.luau")
 local palette = require("./palette.luau")
 local stack = require("../shared/stack.luau")
 local style = require("./style.luau")
@@ -120,16 +119,14 @@ local function caption(key: string, label: string, width: number, align: "start"
   return cell.new(key, width, align, props, style.text(CAPTION_HEIGHT))
 end
 
-function M.grid(look: looks.Look, ticks: { Tick }, marks: { Mark }, plotWidth: number, plotHeight: number): { UiNode }
+function M.grid(ticks: { Tick }, marks: { Mark }, plotWidth: number, plotHeight: number): { UiNode }
   local layers: { UiNode } = {}
   local room = longestLabel(ticks)
 
   for i, tick in ticks do
-    if look.hasGrid then
-      local fill = if i == 1 then "outline_variant/0.9" else "outline_variant/0.4"
-      local line = ui.box({ key = `grid{i}`, width = plotWidth, height = style.LINE, fill = fill })
-      table.insert(layers, stack.at(0, tick.y, line))
-    end
+    local fill = if i == 1 then "outline_variant/0.9" else "outline_variant/0.4"
+    local line = ui.box({ key = `grid{i}`, width = plotWidth, height = style.LINE, fill = fill })
+    table.insert(layers, stack.at(0, tick.y, line))
 
     local y = math.clamp(
       tick.y - style.text(CAPTION_HEIGHT) / 2,

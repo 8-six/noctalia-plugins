@@ -34,6 +34,7 @@ local PLAIN_FIELDS = table.freeze({
   "look",
   "colors",
   "connection",
+  "warn",
 })
 
 local NOT_FOUND: types.Reply = { ok = false, error = "not_found" }
@@ -103,7 +104,9 @@ function M.update(app: App, args: any, reply: ReplyFn)
     return
   end
 
+  local limit = card.warn
   applyPatch(card, util.asTable(args.patch))
+  app.isPast[card.id] = if card.warn == limit then app.isPast[card.id] else nil
   apps.schedule(app, card.id)
   local saved = apps.save(app)
   reply({ ok = saved, error = if saved then nil else "save_failed", cards = { card.id } })
@@ -147,6 +150,19 @@ function M.preview(app: App, args: any, reply: ReplyFn)
   end)
 end
 
+-- Shows the card in the bar widgets that name none, or gives them back the first one: { id, isOn }.
+function M.pin(app: App, args: any, reply: ReplyFn)
+  local card = cardlib.find(app.config.cards, args.id)
+
+  if card == nil then
+    reply(NOT_FOUND)
+    return
+  end
+
+  app.config.layout.bar = if args.isOn then card.id else nil
+  reply({ ok = apps.save(app) })
+end
+
 function M.delete(app: App, args: any, reply: ReplyFn)
   local card = cardlib.find(app.config.cards, args.id)
 
@@ -163,8 +179,10 @@ function M.delete(app: App, args: any, reply: ReplyFn)
   end
 
   table.remove(app.config.cards, table.find(app.config.cards, card))
-  app.trash = { card = card, index = index, at = noctalia.nowMs() }
-  app.runtime[card.id] = nil
+  local isInBar = app.config.layout.bar == card.id
+  app.trash = { card = card, index = index, isInBar = isInBar, at = noctalia.nowMs() }
+  app.config.layout.bar = if isInBar then nil else app.config.layout.bar
+  app.runtime[card.id], app.isPast[card.id] = nil, nil
   app.subscribers[card.id] = nil
   cache.remove(card.id)
   apps.publishCard(app, card.id)
@@ -184,6 +202,7 @@ function M.restore(app: App, args: any, reply: ReplyFn)
   local order = app.config.layout.order
   table.insert(app.config.cards, trash.card)
   table.insert(order, math.min(trash.index or math.huge, #order + 1), trash.card.id)
+  app.config.layout.bar = if trash.isInBar then trash.card.id else app.config.layout.bar
   apps.schedule(app, trash.card.id)
   apps.save(app)
   reply({ ok = true, cards = { trash.card.id } })
@@ -199,6 +218,7 @@ function M.duplicate(app: App, args: any, reply: ReplyFn)
 
   local copy = util.deepCopy(card)
   copy.id = util.newId("c-", apps.takenIds(app))
+  copy.warn = nil -- one notification is enough
   importer.add(app, copy)
   apps.save(app)
   reply({ ok = true, cards = { copy.id } })

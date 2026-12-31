@@ -157,9 +157,8 @@ function onFrameTick(deltaMs: any)
 end
 
 local function followShell()
-  style.follow(look.textScale)
+  style.follow()
   motion.readShell(animator)
-  animator.isEnabled = animator.isEnabled and look.isAnimated
 end
 
 function update()

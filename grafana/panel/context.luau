@@ -1,6 +1,7 @@
 --!strict
 -- What every screen of the panel shares. The compact and the expanded panel each run their own copy.
 
+local alertlib = require("../lib/alerts.luau")
 local bento = require("../shared/bento.luau")
 local board = require("../shared/board.luau")
 local cardstates = require("../lib/cardstates.luau")
@@ -46,6 +47,9 @@ export type Panel = {
   shownView: string?,
   config: types.PublishedConfig?,
   status: types.Status?,
+  alerts: types.Alerts?,
+  marks: { [string]: types.Alert? }, -- by the card that shows what the alert watches
+  alertId: string?, -- chosen in the page of alerts
   followed: cardstates.CardStates,
   states: { [string]: types.CardState? }, -- of `followed`
   queue: cmd.Queue,
@@ -134,19 +138,14 @@ function M.readLook(self: Panel)
     M.invalidate(self)
   end
 
-  style.follow(self.look.textScale)
-  local color, width = self.look.outlineColor, self.look.outlineWidth
+  style.follow()
+
+  local color = tostring(noctalia.getSetting("shell.panel.border_color") or "")
 
   self.outline = {
-    color = if color ~= "" and color ~= looks.PANEL_OUTLINE
-      then color
-      else tostring(noctalia.getSetting("shell.panel.border_color") or ""),
-    width = if width > 0 then width else tonumber(noctalia.getSetting("shell.panel.border_width")) or style.LINE,
+    color = if color ~= "" then color else "outline_variant",
+    width = tonumber(noctalia.getSetting("shell.panel.border_width")) or style.LINE,
   }
-
-  if self.outline.color == "" then
-    self.outline.color = "outline_variant"
-  end
 
   local room = screen.room(style.uiScale())
   self.maxHeight = room.height - PADDING
@@ -199,6 +198,18 @@ function M.findConnection(self: Panel, id: string?): types.Connection?
   end
 
   return nil
+end
+
+-- Call when the alerts or the cards change.
+function M.mark(self: Panel)
+  self.marks = alertlib.byCard(self.alerts, if self.config then self.config.cards else {})
+end
+
+function M.openUrl(url: string)
+  if string.match(url, "^https?://") then
+    noctalia.runAsync({ "xdg-open", url })
+    panel.close()
+  end
 end
 
 -- Scrolls to a card. The cards above it may still change height, so it holds for a moment.
@@ -357,6 +368,8 @@ function M.new(source: Source, isExpanded: boolean, width: number): Panel
     view = "grid",
     config = noctalia.state.get(keys.CONFIG),
     status = noctalia.state.get(keys.STATUS),
+    alerts = noctalia.state.get(keys.ALERTS),
+    marks = {},
     followed = followed,
     states = followed.byId,
     queue = cmd.new(source),

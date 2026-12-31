@@ -8,7 +8,9 @@ local kit = require("../ui/kit.luau")
 local picker = require("./picker.luau")
 local preview = require("./preview.luau")
 local sources = require("./sources.luau")
+local sqlguard = require("../lib/sqlguard.luau")
 local style = require("../ui/style.luau")
+local text = require("../ui/text.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
@@ -25,7 +27,6 @@ local FORM_WIDTH = 640 -- beside the preview, in the large panel
 local EDITOR_HEIGHT, WIDE_EDITOR_HEIGHT = 110, 220
 local PREVIEW_HEIGHT, WIDE_PREVIEW_HEIGHT = preview.STAGE_BODY, 260
 local QUARTERS = 4
-local SQL_TYPES = table.freeze({ "postgres", "mysql", "mssql", "sqlite", "clickhouse", "oracle", "snowflake" })
 
 local M = {}
 
@@ -75,7 +76,7 @@ local function drawResult(self: Panel, form: Form, width: number, isWide: boolea
 
   if not form.hasRun then
     local title, hint = noctalia.tr("query.preview"), noctalia.tr("query.preview_hint")
-    return kit.empty("chart-line", title, hint, nil, width, if isWide then nil else preview.heightOf(self.look, height))
+    return kit.empty("chart-line", title, hint, nil, width, if isWide then nil else preview.heightOf(height))
   end
 
   return preview.stage(self, {
@@ -106,16 +107,8 @@ local function sourceFields(self: Panel, form: Form, half: number): UiNode
   })
 end
 
-local function isSql(form: Form): boolean
-  local kind = string.lower(tostring(util.asTable(form.fields.datasource).type))
-
-  for _, name in SQL_TYPES do
-    if string.find(kind, name, 1, true) then
-      return true
-    end
-  end
-
-  return false
+local function typeOf(form: Form): string?
+  return util.asText(util.asTable(form.fields.datasource).type)
 end
 
 local function validate(form: Form): boolean
@@ -127,6 +120,9 @@ local function validate(form: Form): boolean
 
   if util.trim(form.fields.query or "") == "" then
     problems.query = noctalia.tr("query.need_query")
+  elseif sqlguard.isSql(typeOf(form)) then
+    local problem = sqlguard.problem(form.fields.query)
+    problems.query = if problem then text.errorTitle(problem) else nil
   end
 
   form.problems = problems
@@ -145,7 +141,7 @@ end
 
 local function editor(self: Panel, form: Form, width: number, height: number): UiNode
   local isTimeseries = form.fields.type == "timeseries"
-  local isSqlSource = isSql(form)
+  local isSqlSource = sqlguard.isSql(typeOf(form))
   local placeholder = noctalia.tr(
     if not isSqlSource then "query.query_ph" elseif isTimeseries then "query.sql_time_ph" else "query.sql_ph"
   )

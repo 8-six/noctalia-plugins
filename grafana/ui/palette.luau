@@ -2,7 +2,10 @@
 -- Colors at draw time. Series and thresholds keep Grafana's names in the model; here they become
 -- theme roles, or Grafana's own colors when the card asks for them.
 
+local looks = require("../lib/look.luau")
 local thresholds = require("../lib/thresholds.luau")
+
+type Colors = looks.Colors
 
 type Pair = { dark: { string }, light: { string } }
 
@@ -12,40 +15,30 @@ local HEX = "^#%x%x%x%x%x%x"
 local WARNING_ON_DARK, WARNING_ON_LIGHT = "#F2B457", "#9A6200"
 
 -- The roles come from the theme, in the order the Monitor plugin uses them. Red is left out: in a series it would read as an alarm.
-local PALETTES: { [string]: Pair? } = {
-  theme = {
-    dark = {
-      "primary",
-      "tertiary",
-      "secondary",
-      "#4FC3C7",
-      "#F0A35E",
-      "#B79CF2",
-      "#8CC265",
-      "#EF8FB5",
-      "#6FA8F5",
-      "#D8C45A",
-    },
-    light = {
-      "primary",
-      "tertiary",
-      "secondary",
-      "#00797E",
-      "#A85B00",
-      "#6A4BC4",
-      "#3F7A1D",
-      "#B0356E",
-      "#1E63C4",
-      "#7A6A00",
-    },
+local PALETTE: Pair = {
+  dark = {
+    "primary",
+    "tertiary",
+    "secondary",
+    "#4FC3C7",
+    "#F0A35E",
+    "#B79CF2",
+    "#8CC265",
+    "#EF8FB5",
+    "#6FA8F5",
+    "#D8C45A",
   },
-  cool = {
-    dark = { "#6FA8F5", "#4FC3C7", "#B79CF2", "#7FD6A4", "#8FB8D8", "#9A8CF0", "#5FD0E6", "#A9C7A0" },
-    light = { "#1E63C4", "#00797E", "#6A4BC4", "#1F7A4D", "#44708F", "#4B3FB5", "#006F8E", "#4F7A42" },
-  },
-  warm = {
-    dark = { "#F0A35E", "#EF8FB5", "#E8C95A", "#F08A6B", "#D9A6E0", "#C9B48A", "#F5B8A0", "#E07FA0" },
-    light = { "#A85B00", "#B0356E", "#7A6A00", "#B0421F", "#8A3F96", "#75603A", "#9C4A2E", "#A02C55" },
+  light = {
+    "primary",
+    "tertiary",
+    "secondary",
+    "#00797E",
+    "#A85B00",
+    "#6A4BC4",
+    "#3F7A1D",
+    "#B0356E",
+    "#1E63C4",
+    "#7A6A00",
   },
 }
 local ROLES = table.freeze({ "primary", "tertiary", "secondary" })
@@ -155,8 +148,8 @@ function M.stamp(): string
 end
 
 -- Does the user want fewer colors than the ones Grafana fixed?
-local function isPlain(paletteName: string): boolean
-  return paletteName == "single" or paletteName == "neutral"
+local function isPlain(choice: Colors): boolean
+  return choice ~= "resources"
 end
 
 -- One color fading into the card. Neighbors are far apart, because they are the ones read together.
@@ -203,21 +196,20 @@ local function distinct(colors: { string }): { string }
   return kept
 end
 
-local function seriesColors(name: string): { string }
+local function seriesColors(choice: Colors): { string }
   local isDark = noctalia.isDarkMode()
   local primary = noctalia.getColor("primary") or "#A0A0FF"
   local ink = noctalia.getColor("on_surface") or (if isDark then "#FFFFFF" else "#000000")
-  local key = `{name}:{M.stamp()}`
+  local key = `{choice}:{M.stamp()}`
   local known = built[key]
 
   if known then
     return known
   end
 
-  local pair = PALETTES[name]
-  local colors = if pair
-    then distinct(if isDark then pair.dark else pair.light)
-    else mono(if name == "neutral" then ink else primary)
+  local colors = if choice == "resources"
+    then distinct(if isDark then PALETTE.dark else PALETTE.light)
+    else mono(if choice == "neutral" then ink else primary)
 
   for i = 1, #colors do
     table.insert(colors, M.mix(colors[i], ink, SECOND_ROUND))
@@ -241,34 +233,30 @@ local function readable(color: string): string
 end
 
 -- The color of a series: the one Grafana fixed, or its place in the palette.
-function M.series(index: number, name: string?, mode: string, paletteName: string): string
-  local fixed = if name and not isPlain(paletteName) then grafanaColor(name) else nil
+function M.series(index: number, name: string?, mode: string, choice: Colors): string
+  local fixed = if name and not isPlain(choice) then grafanaColor(name) else nil
 
   if fixed then
     return readable(fixed)
   end
 
-  if mode == "grafana" and not isPlain(paletteName) then
+  if mode == "grafana" and not isPlain(choice) then
     return readable(GRAFANA_SERIES[(index - 1) % #GRAFANA_SERIES + 1])
   end
 
-  local colors = seriesColors(paletteName)
+  local colors = seriesColors(choice)
 
   return colors[(index - 1) % #colors + 1]
 end
 
 -- The color of a value that has none of its own.
-function M.accent(paletteName: string): string
-  if paletteName == "neutral" then
-    return "on_surface"
-  end
-
-  return if paletteName == "theme" or paletteName == "single" then "primary" else seriesColors(paletteName)[1]
+function M.accent(choice: Colors): string
+  return if choice == "neutral" then "on_surface" else "primary"
 end
 
 -- The color of one of the values of a summary.
-function M.resource(index: number, paletteName: string): string
-  return if paletteName == "theme" then ROLES[(index - 1) % #ROLES + 1] else M.accent(paletteName)
+function M.resource(index: number, choice: Colors): string
+  return if choice == "resources" then ROLES[(index - 1) % #ROLES + 1] else M.accent(choice)
 end
 
 -- A color without the alpha it came with ("outline/0.5", "#11223344").

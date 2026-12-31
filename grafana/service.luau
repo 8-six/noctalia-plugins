@@ -2,6 +2,7 @@
 -- [[service]] The only entry that talks to Grafana and writes to disk. It keeps config.json, fetches
 -- cards while something shows them, and answers the other entries through noctalia.state.
 
+local alerts = require("./service/alerts.luau")
 local apps = require("./service/app.luau")
 local cache = require("./service/cache.luau")
 local cardlib = require("./lib/card.luau")
@@ -16,7 +17,7 @@ local syncer = require("./service/syncer.luau")
 local text = require("./ui/text.luau")
 local turns = require("./shared/turns.luau")
 
-local VERSION = "2.12.0"
+local VERSION = "3.0.0"
 local TICK_MS = 1000
 local SYNC_SCAN_MS = 60000
 
@@ -107,10 +108,21 @@ function update()
 
   lastTick = now
   fetcher.tick(app)
+  alerts.tick(app)
 
   if now - lastSyncScan > SYNC_SCAN_MS then
     lastSyncScan = now
     syncer.all(app, false)
+  end
+end
+
+-- A click on the notification of an alert.
+function onAlert(_action: string, context: any)
+  noctalia.state.set(keys.FOCUS, { alert = tostring(context or ""), t = noctalia.nowMs() })
+
+  -- An open panel hears the state, and would close here.
+  if not apps.isOpen(app, "panel") and not apps.isOpen(app, "expanded") then
+    noctalia.togglePanel(keys.PANEL_ID)
   end
 end
 

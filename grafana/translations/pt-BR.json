@@ -70,8 +70,8 @@
     "columns_detail": "Cartões lado a lado",
     "large": "Painel grande",
     "large_detail": "Mais cartões de uma vez",
-    "appearance": "Aparência",
-    "appearance_detail": "Cores, cartões, legenda e linhas"
+    "appearance": "Configurações do plugin",
+    "appearance_detail": "Aparência, alertas e atualização"
   },
   "card": {
     "no_data": "Sem dados",
@@ -303,7 +303,12 @@
       "order": "Mín. deve ser menor",
       "moment": "Como now-6h ou 2025-01-31",
       "before": "Precisa ser depois do início"
-    }
+    },
+    "warn": "Avisar",
+    "warn_none": "Não",
+    "warn_warning": "Atenção",
+    "warn_critical": "Crítico",
+    "warn_hint": "Quando um valor passar deste limite do Grafana, também com o painel fechado."
   },
   "sync": {
     "mode_auto": "Atualizar",
@@ -384,7 +389,10 @@
     "dashboard_v2": "Este dashboard usa um formato que o plugin ainda não lê",
     "save_failed": "Não foi possível salvar o config.json",
     "library": "Não foi possível ler o painel de biblioteca",
-    "var_detail": "“{name}”: {reason}. Escolha um valor em Editar cartão."
+    "var_detail": "“{name}”: {reason}. Escolha um valor em Editar cartão.",
+    "sql_write": "Só consultas de leitura: SELECT, WITH, SHOW, EXPLAIN ou DESCRIBE",
+    "sql_several": "Um comando por vez",
+    "refused": "Recusado: este plugin só lê"
   },
   "var": {
     "no_values": "a consulta dela não trouxe valores",
@@ -408,7 +416,7 @@
     },
     "card": {
       "label": "Cartão",
-      "description": "Id do cartão (c-…) ou título. Vazio usa o primeiro cartão."
+      "description": "Id do cartão (c-…) ou título. Vazio usa o cartão escolhido no painel, ou o primeiro."
     },
     "series": {
       "label": "Série",
@@ -424,13 +432,10 @@
     },
     "display": {
       "label": "Exibição",
-      "description": "Um medidor como no plugin Monitor, um mini gráfico ou só o texto.",
+      "description": "Um medidor como no plugin Monitor, ou um mini gráfico.",
       "options": {
         "blocks": "Blocos",
-        "gauge": "Tubos",
-        "underline": "Barra sob o ícone",
-        "graph": "Gráfico",
-        "text": "Texto"
+        "graph": "Gráfico"
       }
     },
     "show_glyph": {
@@ -468,59 +473,6 @@
       "label": "Mostrar título",
       "description": "Título do cartão e idade dos dados acima do gráfico."
     },
-    "card_outline": {
-      "label": "Contorno nos cartões",
-      "description": "Dá a cada cartão o mesmo contorno do painel. A opção de bordas dos cartões do shell também o desliga."
-    },
-    "card_outline_width": {
-      "label": "Espessura do contorno",
-      "description": "Em pixels. 0 segue o painel."
-    },
-    "card_outline_color": {
-      "label": "Cor do contorno",
-      "description": "O padrão segue o painel."
-    },
-    "card_background": {
-      "label": "Fundo dos cartões",
-      "description": "Quanto os cartões se destacam do painel.",
-      "options": {
-        "filled": "Cheio",
-        "soft": "Suave",
-        "clear": "Nenhum"
-      }
-    },
-    "card_radius": {
-      "label": "Cantos dos cartões",
-      "description": "Em pixels, sob a escala de cantos do shell. -1 segue os cartões do shell."
-    },
-    "card_gap": {
-      "label": "Espaço entre os cartões",
-      "description": "Em pixels. -1 segue o shell."
-    },
-    "card_padding": {
-      "label": "Espaço dentro dos cartões",
-      "description": "Em pixels. -1 segue os cartões do shell."
-    },
-    "show_card_age": {
-      "label": "Mostrar a idade dos dados",
-      "description": "Dados velhos sempre são marcados."
-    },
-    "card_actions": {
-      "label": "Botões do cartão",
-      "description": "Quando os botões do cartão aparecem.",
-      "options": {
-        "hover": "Com o ponteiro em cima",
-        "always": "Sempre"
-      }
-    },
-    "text_scale": {
-      "label": "Tamanho do texto",
-      "description": "1 é o tamanho normal."
-    },
-    "animations": {
-      "label": "Animações",
-      "description": "Também segue a opção de animações do shell."
-    },
     "panel_height": {
       "label": "Altura do painel",
       "description": "Ajustar cresce com os cartões e os encolhe no limite de altura, para não rolar enquanto couberem. Seguir mantém o tamanho deles e rola depois do limite.",
@@ -534,24 +486,6 @@
       "label": "Limite de altura",
       "description": "Em pixels. Depois dele, o painel rola."
     },
-    "row_height": {
-      "label": "Altura dos cartões",
-      "description": "Altura do conteúdo de um cartão médio, em pixels. Os baixos e os altos acompanham."
-    },
-    "fill_rows": {
-      "label": "Preencher as linhas",
-      "description": "O último cartão da linha ocupa o espaço que sobra. Um cartão sozinho mantém a largura."
-    },
-    "palette": {
-      "label": "Cores dos gráficos",
-      "description": "Para os cartões com as cores do tema.",
-      "options": {
-        "theme": "Tema",
-        "cool": "Frias",
-        "warm": "Quentes",
-        "mono": "Uma cor"
-      }
-    },
     "line_style": {
       "label": "Linhas",
       "description": "Como as amostras são ligadas.",
@@ -560,10 +494,6 @@
         "linear": "Retas",
         "step": "Degraus"
       }
-    },
-    "line_width": {
-      "label": "Espessura das linhas",
-      "description": "Em pixels."
     },
     "line_fill": {
       "label": "Preenchimento",
@@ -574,26 +504,6 @@
         "all": "Todas"
       }
     },
-    "fill_opacity": {
-      "label": "Opacidade do preenchimento",
-      "description": "De 0 a 0,8."
-    },
-    "show_grid": {
-      "label": "Linhas de grade",
-      "description": "Linhas nos valores do eixo."
-    },
-    "show_axis": {
-      "label": "Eixos",
-      "description": "Valores e horários em volta do gráfico. É sobre os horários que se arrasta um intervalo."
-    },
-    "show_thresholds": {
-      "label": "Limites",
-      "description": "Os limites definidos no Grafana, em gráficos, medidores e barras."
-    },
-    "show_points": {
-      "label": "Pontos",
-      "description": "Marca cada amostra quando há espaço entre elas."
-    },
     "legend": {
       "label": "Legenda",
       "description": "Um gráfico de uma série só mostra o valor no lugar.",
@@ -603,13 +513,8 @@
         "hidden": "Escondida"
       }
     },
-    "legend_rows": {
-      "label": "Linhas da legenda",
-      "description": "No máximo. O gráfico sempre mantém a parte dele no cartão."
-    },
     "legend_value": {
       "label": "Valor na legenda",
-      "description": "Some quando isso deixa mais séries aparecerem.",
       "options": {
         "last": "Último",
         "min": "Menor",
@@ -626,10 +531,6 @@
         "none": "Nada"
       }
     },
-    "shared_crosshair": {
-      "label": "Cursor compartilhado",
-      "description": "Os outros gráficos de tempo marcam o mesmo momento."
-    },
     "chart_click": {
       "label": "Clique no gráfico",
       "description": "Fixar mantém os valores na tela e compara outros momentos com eles.",
@@ -638,17 +539,8 @@
         "open": "O mesmo que no cartão"
       }
     },
-    "column_radius": {
-      "label": "Cantos das colunas",
-      "description": "Em pixels, sob a escala de cantos do shell. -1 segue o shell."
-    },
-    "show_column_values": {
-      "label": "Valores nas colunas",
-      "description": "Escritos sobre as colunas largas o bastante."
-    },
     "pie_style": {
       "label": "Proporções",
-      "description": "Como um gráfico de pizza é desenhado.",
       "options": {
         "donut": "Rosca",
         "bar": "Barra"
@@ -656,20 +548,11 @@
     },
     "gauge_style": {
       "label": "Medidores",
-      "description": "O arco mostra as pontas da escala.",
       "options": {
         "level": "Nível",
         "arc": "Arco",
         "ring": "Anel"
       }
-    },
-    "show_sparkline": {
-      "label": "Histórico nos números",
-      "description": "Uma linha pequena do período sob os valores."
-    },
-    "show_change": {
-      "label": "Variação no período",
-      "description": "A porcentagem ao lado dos valores."
     },
     "layout": {
       "label": "Painel",
@@ -678,15 +561,6 @@
         "summary": "Valores primeiro",
         "grid": "Grade",
         "compact": "Compacto"
-      }
-    },
-    "meter": {
-      "label": "Medidores",
-      "description": "O quanto algo está cheio.",
-      "options": {
-        "blocks": "Blocos",
-        "bars": "Barras",
-        "ticks": "Traços"
       }
     },
     "chart": {
@@ -718,10 +592,29 @@
     "shortcuts": {
       "label": "Atalhos de teclado",
       "description": "Para ir de um cartão a outro, abrir e organizar. O README tem todos."
+    },
+    "alerts": {
+      "label": "Alertas do Grafana",
+      "description": "As regras de alerta de cada conexão, lidas uma vez por minuto.",
+      "options": {
+        "notify": "Mostrar e notificar",
+        "show": "Só mostrar",
+        "off": "Desligados"
+      }
+    },
+    "show_alerts": {
+      "label": "Mostrar alertas",
+      "description": "Um sino e quantos alertas estão disparando ficam no lugar do ícone."
     }
   },
   "detail": {
-    "zoom_out": "Intervalo anterior"
+    "zoom_out": "Intervalo anterior",
+    "pin": "Na barra",
+    "warn": "Avisar",
+    "pin_hint": "Mostrar este valor nos widgets da barra sem cartão definido",
+    "pinned": "Na barra, nos widgets sem cartão definido",
+    "warn_hint": "Avisar quando passar de {value}, também com o painel fechado",
+    "warn_on": "Avisa quando passar de {value}"
   },
   "arrange": {
     "add": "Adicionar cartão",
@@ -731,5 +624,45 @@
     "done": "Concluir",
     "undo": "Desfazer",
     "reset_done": "Disposição padrão de volta"
+  },
+  "alerts": {
+    "title": "Alertas",
+    "see": "Ver",
+    "see_all": "Ver todos",
+    "began": "{name}",
+    "ended": "{name}: voltou ao normal",
+    "began_many": {
+      "one": "{count} alerta novo",
+      "other": "{count} alertas novos"
+    },
+    "ended_many": {
+      "one": "{count} alerta terminou",
+      "other": "{count} alertas terminaram"
+    },
+    "firing_count": {
+      "one": "{count} disparando",
+      "other": "{count} disparando"
+    },
+    "normal_count": {
+      "one": "{count} normal",
+      "other": "{count} normais"
+    },
+    "firing": "Disparando",
+    "pending": "Pendentes",
+    "normal": "Normais",
+    "none": "Nenhum alerta",
+    "off": "Alertas desligados",
+    "off_hint": "Ligue nas configurações do plugin.",
+    "unread": "Não deu para ler os alertas",
+    "since": "Disparou",
+    "pending_since": "Pendente",
+    "since_value": "{age} ({time})",
+    "instances": "Casos",
+    "rule": "Regra",
+    "labels": "Marcas"
+  },
+  "warn": {
+    "past": "{value}, passou do limite",
+    "back": "{value}, voltou ao normal"
   }
 }

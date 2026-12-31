@@ -10,6 +10,7 @@ return table.freeze({
   STATUS = "service.status",
   CONFIG = "service.config",
   CARD_PREFIX = "card.",
+  ALERTS = "service.alerts",
   LOADING = "service.loading", -- { [card id] = true }
   ACK_PREFIX = "service.ack.",
 
@@ -18,5 +19,5 @@ return table.freeze({
   HEARTBEAT = "cmd.heartbeat", -- { id, cards, open?, refresh?, t }
 
   PREVIEW = "service.preview", -- { token, state }: unsaved changes, drawn
-  FOCUS = "panel.focus", -- { id, edit?, detail?, t }: which card the panel should show
+  FOCUS = "panel.focus", -- { id?, edit?, detail?, alert?, t }: the card, or the alert ("" for the list)
 })

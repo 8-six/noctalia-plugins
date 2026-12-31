@@ -1,6 +1,8 @@
 --!strict
 -- [[launcher_provider]] "gf": finds cards and shows their current value. A Grafana link imports it.
 
+local alarm = require("./ui/alarm.luau")
+local alertlib = require("./lib/alerts.luau")
 local cardlib = require("./lib/card.luau")
 local cmd = require("./lib/cmd.luau")
 local headline = require("./ui/headline.luau")
@@ -8,7 +10,7 @@ local keys = require("./lib/keys.luau")
 local text = require("./ui/text.luau")
 local types = require("./lib/types.luau")
 
-local BASE_SCORE, PREFIX_BONUS, IMPORT_SCORE = 50, 10, 100
+local BASE_SCORE, PREFIX_BONUS, IMPORT_SCORE, ALERT_SCORE, ACTION_SCORE = 50, 10, 100, 80, 20
 local ORDER_WEIGHT = 0.01
 local MAX_VALUES = 3
 local DEFAULT_GLYPH = "chart-line"
@@ -62,6 +64,59 @@ local function result(card: types.Card, position: number, wanted: string): Launc
   }
 end
 
+-- Firing alerts stand before the cards.
+local function alertResults(config: types.PublishedConfig, wanted: string): { LauncherResult }
+  local alerts: types.Alerts? = noctalia.state.get(keys.ALERTS)
+  local list: { LauncherResult } = {}
+
+  for position, alert in if alerts then alerts.list else {} do
+    local searched = string.lower(`{alert.name} {alert.subject or ""}`)
+
+    if alert.state == "firing" and string.find(searched, wanted, 1, true) then
+      local card = alertlib.cardOf(alert, config.cards)
+      local state = if card then noctalia.state.get(`{keys.CARD_PREFIX}{card.id}`) else nil
+      local parts = { alert.subject or alert.place, alarm.value(alert, state) or "", text.age(alert.since) }
+
+      if parts[2] == "" then
+        table.remove(parts, 2)
+      end
+
+      table.insert(list, {
+        id = `alert:{alert.id}`,
+        title = alert.name,
+        subtitle = table.concat(parts, " · "),
+        glyph = alarm.glyph(alert),
+        score = ALERT_SCORE - position * ORDER_WEIGHT,
+      })
+    end
+  end
+
+  return list
+end
+
+local function actionResults(config: types.PublishedConfig, wanted: string): { LauncherResult }
+  local list: { LauncherResult } = {}
+
+  local function add(id: string, title: string, detail: string, glyph: string)
+    if string.find(string.lower(title), wanted, 1, true) then
+      table.insert(
+        list,
+        { id = id, title = title, subtitle = detail, glyph = glyph, score = ACTION_SCORE - #list * ORDER_WEIGHT }
+      )
+    end
+  end
+
+  if #config.cards > 0 then
+    add("refresh", noctalia.tr("panel.refresh_all"), noctalia.trp("panel.cards", #config.cards), "refresh")
+  end
+
+  for _, connection in config.connections do
+    add(`web:{connection.url}`, noctalia.tr("menu.open"), connection.name, "external-link")
+  end
+
+  return list
+end
+
 local function results(typed: string): { LauncherResult }
   local url = string.match(typed, "^%s*(https?://%S+)")
 
@@ -91,7 +146,7 @@ local function results(typed: string): { LauncherResult }
   end
 
   local wanted = string.lower(typed)
-  local list: { LauncherResult } = {}
+  local list = alertResults(config, wanted)
 
   for position, id in config.layout.order do
     local card = cardlib.find(config.cards, id)
@@ -100,6 +155,10 @@ local function results(typed: string): { LauncherResult }
     if found then
       table.insert(list, found)
     end
+  end
+
+  for _, action in actionResults(config, wanted) do
+    table.insert(list, action)
   end
 
   if #list == 0 then
@@ -126,10 +185,20 @@ function onActivate(id: string)
     return
   end
 
-  local cardId = string.match(id, "^card:(.+)$")
+  local page = string.match(id, "^web:(https?://.+)$")
 
-  if cardId then
-    noctalia.state.set(keys.FOCUS, { id = cardId, t = noctalia.nowMs() })
+  if page then
+    noctalia.runAsync({ "xdg-open", page })
+    return
+  elseif id == "refresh" then
+    queue.send("card.refresh", { id = "all" })
+    return
+  end
+
+  local cardId, alertId = string.match(id, "^card:(.+)$"), string.match(id, "^alert:(.+)$")
+
+  if cardId or alertId then
+    noctalia.state.set(keys.FOCUS, { id = cardId, alert = alertId, t = noctalia.nowMs() })
   end
 
   noctalia.togglePanel(keys.PANEL_ID)

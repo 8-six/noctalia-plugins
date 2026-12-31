@@ -18,7 +18,7 @@ local function card(id: string, extra: { [string]: any }?): any
 end
 
 local function options(extra: { [string]: any }?): layout.Options
-  local result: any = { columns = 2, isWide = false, rowHeight = 184, fillsRows = true }
+  local result: any = { columns = 2, isWide = false, rowHeight = 184 }
 
   for name, value in extra or {} do
     result[name] = value
@@ -45,12 +45,6 @@ local cards = { card("a"), card("b"), card("c", { span = 2 }), card("d") }
 check("spans become twelfths", shape(layout.rows(cards, options())), { { 6, 6 }, { 12 }, { 6 } })
 check("three columns", shape(layout.rows(cards, options({ columns = 3 }))), { { 4, 8 }, { 8, 4 } })
 
-local holed = { card("a"), card("b"), card("c", { span = 3 }) }
-check(
-  "without filling, the hole stays",
-  shape(layout.rows(holed, options({ columns = 3, fillsRows = false }))),
-  { { 4, 4 }, { 12 } }
-)
 check("one column", shape(layout.rows({ card("a") }, options({ columns = 1 }))), { { 12 } })
 
 check("a card alone can fill its row", shape(layout.rows({ card("a") }, options({ fillsAlone = true }))), { { 12 } })

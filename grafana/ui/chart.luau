@@ -44,7 +44,7 @@ type Plot = {
 
 type Stroke = { index: number, color: string, opacity: number, fill: number }
 
-local SPARK_WIDTH = 2
+local LINE_WIDTH, FILL = 2, 0.16
 local DAY_MS = 86400000
 local ANTIALIAS = 0.5
 local MIN_PAD, MAX_PAD, PAD_EXTRA = 0.06, 0.18, 0.04 -- the host's own margin inside ui.graph
@@ -54,7 +54,6 @@ local DIMMED = 0.18
 -- ui.graph only draws curves: more samples in between make them look straight or stepped.
 local EXTRA: { [string]: number? } = { smooth = 1, linear = 4, step = 8 }
 local MAX_SAMPLES = 1024
-local MIN_POINT_STEP, POINT_EXTRA, MAX_POINTS = 7, 3, 160
 local MIN_TOOLTIP_HEIGHT = 60
 
 local M = {}
@@ -63,12 +62,12 @@ local plots: { [Model]: { [string]: Plot? }? } = setmetatable({}, { __mode = "k"
 
 function M.color(model: Model, index: number, look: looks.Look): string
   local series = model.series and model.series[index]
-  return palette.series(index, if series then series.color else nil, model.colors, look.palette)
+  return palette.series(index, if series then series.color else nil, model.colors, look.colors)
 end
 
 -- ui.graph keeps a margin above and below its values; this is where it draws `fraction`.
-local function drawnY(fraction: number, height: number, lineWidth: number): number
-  local pad = (lineWidth / 2 + ANTIALIAS * 2 + 1) / height + PAD_EXTRA
+local function drawnY(fraction: number, height: number): number
+  local pad = (LINE_WIDTH / 2 + ANTIALIAS * 2 + 1) / height + PAD_EXTRA
   pad = math.min(MAX_PAD, math.max(pad, MIN_PAD))
 
   return height * (1 - (pad + fraction * (1 - 2 * pad)))
@@ -130,13 +129,12 @@ end
 
 local function buildPlot(props: Props): Plot
   local model, focus = props.model, props.state.focus
-  local lineWidth = props.look.lineWidth
   local scale = scaleOf(model, focus)
   local height = props.height - (if props.hasAxis then plotlib.footer() else 0)
 
   local ticks = if props.hasAxis
     then plotlib.ticks(scale, model.unit, function(fraction)
-      return drawnY(fraction, height, lineWidth)
+      return drawnY(fraction, height)
     end)
     else {}
 
@@ -167,11 +165,8 @@ local function plotOf(props: Props): Plot
     props.state.focus or 0,
     look.lineStyle,
     look.chart,
-    look.lineWidth,
     look.fill,
-    look.fillOpacity,
-    tostring(look.hasPoints),
-    look.palette,
+    look.colors,
     palette.stamp(),
     style.stamp(),
   }, ":")
@@ -191,7 +186,7 @@ local function strokeOf(props: Props, index: number, isAlone: boolean): Stroke
     index = index,
     color = M.color(props.model, index, look),
     opacity = if isLit then 1 else DIMMED,
-    fill = if isFilled then look.fillOpacity else 0,
+    fill = if isFilled then FILL else 0,
   }
 end
 
@@ -218,31 +213,14 @@ local function styled(values: { number }, lineStyle: string): { number }
   return result
 end
 
--- Marks on the samples, when they are far enough apart to be told from the line.
-local function points(layers: { UiNode }, props: Props, plot: Plot, line: Line, stroke: Stroke, key: string)
-  local step = plot.width / math.max(1, props.model.buckets - 1)
-
-  if not props.look.hasPoints or step < MIN_POINT_STEP or #layers + #line.values > MAX_POINTS then
-    return
-  end
-
-  for i, value in line.values do
-    local y = drawnY(value, plot.height, props.look.lineWidth)
-    local mark = plotlib.dot(line.x + (i - 1) * step, y, props.look.lineWidth + POINT_EXTRA, stroke.color, `{key}.{i}`)
-    mark.props.opacity = stroke.opacity
-    table.insert(layers, mark)
-  end
-end
-
 -- Where a line stops for lack of data: rounded ends, and a shade over the hole when it stands alone.
-local function gap(layers: { UiNode }, props: Props, plot: Plot, lines: { Line }, j: number, stroke: Stroke)
+local function gap(layers: { UiNode }, plot: Plot, lines: { Line }, j: number, stroke: Stroke)
   local line, following = lines[j], lines[j + 1]
 
   if following == nil then
     return
   end
 
-  local lineWidth = props.look.lineWidth
   local from = line.x + line.width
 
   if #plot.lines == 1 then
@@ -258,8 +236,8 @@ local function gap(layers: { UiNode }, props: Props, plot: Plot, lines: { Line }
   local ends = { { from, line.values[#line.values] }, { following.x, following.values[1] } }
 
   for side, place in ends do
-    local y = drawnY(place[2], plot.height, lineWidth)
-    local mark = plotlib.dot(place[1], y, lineWidth + 1, stroke.color, `end{stroke.index}.{j}.{side}`)
+    local y = drawnY(place[2], plot.height)
+    local mark = plotlib.dot(place[1], y, LINE_WIDTH + 1, stroke.color, `end{stroke.index}.{j}.{side}`)
     mark.props.opacity = stroke.opacity
     table.insert(layers, mark)
   end
@@ -270,11 +248,11 @@ local function seriesLines(layers: { UiNode }, props: Props, plot: Plot, stroke:
 
   for j, line in lines do
     local key = `line{stroke.index}.{j}`
-    gap(layers, props, plot, lines, j, stroke)
+    gap(layers, plot, lines, j, stroke)
 
     if #line.values < 2 then
-      local y = drawnY(line.values[1], plot.height, look.lineWidth)
-      local mark = plotlib.dot(line.x, y, look.lineWidth * 2, stroke.color, key)
+      local y = drawnY(line.values[1], plot.height)
+      local mark = plotlib.dot(line.x, y, LINE_WIDTH * 2, stroke.color, key)
       mark.props.opacity = stroke.opacity
       table.insert(layers, mark)
       continue
@@ -285,7 +263,7 @@ local function seriesLines(layers: { UiNode }, props: Props, plot: Plot, stroke:
       local heights = table.create(#line.values) :: { number }
 
       for i, value in line.values do
-        heights[i] = plot.height - drawnY(value, plot.height, look.lineWidth)
+        heights[i] = plot.height - drawnY(value, plot.height)
       end
 
       local columns = histogram.draw(heights, line.width, plot.height, stroke.color)
@@ -300,12 +278,11 @@ local function seriesLines(layers: { UiNode }, props: Props, plot: Plot, stroke:
       height = plot.height,
       values = styled(line.values, look.lineStyle),
       color = stroke.color,
-      lineWidth = look.lineWidth,
+      lineWidth = LINE_WIDTH,
       fillOpacity = stroke.fill,
       opacity = stroke.opacity,
     })
     table.insert(layers, stack.at(line.x, 0, graph))
-    points(layers, props, plot, line, stroke, key)
   end
 end
 
@@ -362,8 +339,8 @@ local function readingsAt(props: Props, column: number, pinned: number?): { plot
   return readings
 end
 
-local function heightOf(props: Props, plot: Plot, value: number): number
-  return drawnY(plotlib.fractionOf(plot.scale, value), plot.height, props.look.lineWidth)
+local function heightOf(plot: Plot, value: number): number
+  return drawnY(plotlib.fractionOf(plot.scale, value), plot.height)
 end
 
 local function nearestTo(props: Props, plot: Plot, readings: { plotlib.Reading }): number?
@@ -376,7 +353,7 @@ local function nearestTo(props: Props, plot: Plot, readings: { plotlib.Reading }
   end
 
   for _, reading in readings do
-    local distance = math.abs(heightOf(props, plot, reading.value) - y * plot.height)
+    local distance = math.abs(heightOf(plot, reading.value) - y * plot.height)
 
     if distance < closest then
       found, closest = reading.index, distance
@@ -417,7 +394,7 @@ local function readLayers(props: Props, plot: Plot, column: number, pinned: numb
 
   for _, reading in readings do
     local size = if reading.index == nearest then DOT + 2 else DOT
-    local y = heightOf(props, plot, reading.value)
+    local y = heightOf(plot, reading.value)
     table.insert(layers, plotlib.dot(x, y, size, reading.color, `reading{reading.index}`))
   end
 
@@ -498,18 +475,15 @@ local function controls(props: Props, plot: Plot, events: interaction.Events): {
 end
 
 function M.draw(props: Props): UiNode
-  local plot, look = plotOf(props), props.look
-  local layers = plotlib.grid(look, plot.ticks, plot.moments, plot.width, plot.height)
+  local plot = plotOf(props)
+  local layers = plotlib.grid(plot.ticks, plot.moments, plot.width, plot.height)
 
-  if look.hasThresholds then
-    plotlib.append(
-      layers,
-      plotlib.thresholds(props.model, plot.scale, plot.width, function(fraction)
-        return drawnY(fraction, plot.height, look.lineWidth)
-      end)
-    )
-  end
-
+  plotlib.append(
+    layers,
+    plotlib.thresholds(props.model, plot.scale, plot.width, function(fraction)
+      return drawnY(fraction, plot.height)
+    end)
+  )
   table.insert(
     layers,
     ui.row({
@@ -585,7 +559,7 @@ function M.spark(
       height = props.height,
       values = values,
       color = props.color,
-      lineWidth = SPARK_WIDTH,
+      lineWidth = LINE_WIDTH,
       fillOpacity = props.fill,
     })
     table.insert(layers, stack.at(segment.at * step, 0, graph))

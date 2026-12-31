@@ -14,9 +14,9 @@ host.getSetting = function(path: string): any
   return settings[path]
 end
 
-local function under(values: { [string]: any }, ownTextScale: number?)
+local function under(values: { [string]: any })
   settings = values
-  style.follow(ownTextScale or 1)
+  style.follow()
 end
 
 under({})
@@ -37,9 +37,6 @@ check("the UI scale is left to the host", { style.radius(style.RADIUS.md), style
 check("the font scale of a text is left to the host", style.TYPE.title, 16)
 check("room for text follows the font scale", style.text(20), 30)
 check("the scale of the interface comes from the shell", style.uiScale(), 1.5)
-
-under({}, 1.2)
-check("the plugin's own text scale names every size", { style.TYPE.body or 0, style.TYPE.caption }, { 17, 15.5 })
 
 under({ ["shell.panel.transparency_mode"] = "glass", ["shell.card_borders"] = false })
 check("cards are as see-through as the shell's", style.cardFill(), "surface_container/0.65")

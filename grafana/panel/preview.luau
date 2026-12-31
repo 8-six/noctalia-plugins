@@ -23,8 +23,8 @@ local HEADER = style.CONTROL.lg
 
 local M = { MAX_BODY = 300, STAGE_BODY = 200, STAGE_PADDING = style.SPACE.lg }
 
-function M.heightOf(look: looks.Look, bodyHeight: number): number
-  return HEADER + bodyHeight + look.padding
+function M.heightOf(bodyHeight: number): number
+  return HEADER + bodyHeight + style.CARD_PADDING
 end
 
 local function chartEvents(self: Panel, props: Props): interaction.Events
@@ -48,7 +48,7 @@ local function chartEvents(self: Panel, props: Props): interaction.Events
 end
 
 function M.draw(self: Panel, props: Props): UiNode
-  local preview, width, padding = self.preview, props.width, props.look.padding
+  local preview, width, padding = self.preview, props.width, style.CARD_PADDING
   local cardUi = context.cardUi(self, "preview")
   local headerRow = {
     ui.label({
@@ -68,14 +68,14 @@ function M.draw(self: Panel, props: Props): UiNode
     )
   end
 
-  local hasOutline = props.look.hasOutline and style.hasCardBorders()
+  local hasOutline = style.hasCardBorders()
 
   return ui.column({
     key = "preview",
     width = width,
-    height = M.heightOf(props.look, props.height),
+    height = M.heightOf(props.height),
     align = "start",
-    radius = style.radius(props.look.corner),
+    radius = style.radius(style.RADIUS.xl),
     fill = style.cardFill(),
     border = if hasOutline then self.outline.color else "outline_variant/0.18",
     borderWidth = if hasOutline then self.outline.width else style.LINE,
@@ -107,7 +107,7 @@ function M.stage(self: Panel, props: Props, width: number, isBeside: boolean): U
   return ui.row({
     key = "stage",
     width = width,
-    height = if isBeside then nil else M.heightOf(props.look, M.STAGE_BODY),
+    height = if isBeside then nil else M.heightOf(M.STAGE_BODY),
     align = "center",
     justify = "center",
     radius = style.radius(style.RADIUS.xl),

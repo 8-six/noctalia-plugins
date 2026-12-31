@@ -44,6 +44,7 @@ local HANDLERS: { [string]: Entry? } = {
   ["card.apply"] = writes(cards.applySync),
   ["card.dismiss"] = writes(cards.dismissSync),
   ["card.syncNow"] = writes(cards.syncNow),
+  ["card.pin"] = writes(cards.pin),
   ["card.preview"] = reads(cards.preview),
   ["card.refresh"] = reads(function(app, args, reply)
     fetcher.refresh(app, args.id)

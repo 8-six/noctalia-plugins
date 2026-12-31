@@ -1,6 +1,7 @@
 --!strict
 -- The cards of a single value, as the Monitor plugin shows its resources: a tile for each, or a line in the compact panel.
 
+local alarm = require("../ui/alarm.luau")
 local cards = require("../lib/card.luau")
 local cell = require("../ui/cell.luau")
 local chart = require("../ui/chart.luau")
@@ -24,11 +25,13 @@ local SPACE, TYPE = style.SPACE, style.TYPE
 local TITLE, VALUE, FOOT = 18, 24, 34
 local METER, SPARK_FILL = 12, 0.16
 local TILE_WIDTH = 150 -- the least that a title and its detail need
+local MARK_FILL, MARK_LIT = 0.1, 0.18 -- of a tile with an alert
 local LINE, LINE_METER = 18, 10
 local VALUE_WIDTH = 88
 local MOST_VALUES = 12 -- of one card
 local SINGLE: { [string]: boolean? } = { stat = true, gauge = true, bargauge = true }
 local SCALED: { [string]: boolean? } = { gauge = true, bargauge = true }
+local TITLE_PART = 0.62 -- beside a detail
 local DETAIL_LEAST = 130 -- width of a tile that has room for more than its title
 
 local M = {}
@@ -63,21 +66,6 @@ function M.split(self: Panel, list: { Card }): Split
   return split
 end
 
--- The value to look at first: the worst one, or the fullest when none is wrong.
-local function worst(values: { headline.Headline }, isScaled: boolean): headline.Headline?
-  local found = values[1]
-
-  for _, value in values do
-    local isFuller = isScaled and value.severity == found.severity and (value.progress or 0) > (found.progress or 0)
-
-    if value.severity > found.severity or isFuller then
-      found = value
-    end
-  end
-
-  return found
-end
-
 local function shareOf(value: headline.Headline?, isScaled: boolean): number?
   return if value and isScaled then value.progress else nil
 end
@@ -92,7 +80,7 @@ local function tileFoot(self: Panel, value: headline.Headline?, isScaled: boolea
   if value and share then
     local level: meter.Level =
       { share = share, color = palette.severity(value.severity, color), width = width, height = METER }
-    return ui.row({ key = "foot", height = height, align = "end" }, { meter.level(self.look.meter, level) })
+    return ui.row({ key = "foot", height = height, align = "end" }, { meter.level(level) })
   end
 
   local segments = if value then value.segments else nil
@@ -120,7 +108,7 @@ end
 local function tileWords(self: Panel, card: Card, value: headline.Headline?, count: number, inner: number): { UiNode }
   local detail = if value and count > 1
     then ui.label({ text = value.name, fontSize = TYPE.dense, color = "on_surface_variant", maxLines = 1 })
-    else (if value and self.look.hasDelta then readouts.delta(value.first, value.value) else nil)
+    else (if value then readouts.delta(value.first, value.value) else nil)
   local hasDetail = detail ~= nil and inner >= DETAIL_LEAST and not style.isTextLarge()
   local words = {
     ui.label({
@@ -128,12 +116,16 @@ local function tileWords(self: Panel, card: Card, value: headline.Headline?, cou
       fontSize = TYPE.caption,
       fontWeight = "semibold",
       maxLines = 1,
-      maxWidth = if hasDetail then inner * 0.62 else inner,
+      maxWidth = if hasDetail or self.marks[card.id] then inner * TITLE_PART else inner,
     }),
     ui.spacer({ flexGrow = 1 }),
   }
 
-  if detail and hasDetail then
+  local alert = self.marks[card.id]
+
+  if alert then
+    table.insert(words, alarm.mark(alert))
+  elseif detail and hasDetail then
     table.insert(words, detail)
   end
 
@@ -145,20 +137,22 @@ function M.tile(self: Panel, card: Card, index: number, size: Size, open: Open):
   local look, state = self.look, self.states[card.id]
   local values = headline.list(state, MOST_VALUES)
   local isScaled = SCALED[kindOf(self, card)] == true
-  local value = worst(values, isScaled)
-  local inner = width - 2 * look.padding
+  local value = headline.worst(values, isScaled)
+  local inner = width - 2 * style.CARD_PADDING
+  local alert = self.marks[card.id]
   local canOpen = look.cardOpen ~= "none" and not self.board.isArranging
   local node = ui.column({
     key = `tile:{card.id}`,
     width = width,
     height = height,
     gap = SPACE.sm,
-    padding = look.padding,
-    radius = style.radius(look.corner),
-    fill = style.cardFill(),
+    padding = style.CARD_PADDING,
+    radius = style.radius(style.RADIUS.xl),
+    fill = if alert then palette.alpha(alarm.color(alert), MARK_FILL) else style.cardFill(),
     border = if self.cursor == card.id
       then "primary"
-      elseif look.hasOutline and style.hasCardBorders() then self.outline.color
+      elseif alert then alarm.color(alert)
+      elseif style.hasCardBorders() then self.outline.color
       else nil,
     borderWidth = self.outline.width,
     clip = true,
@@ -184,34 +178,36 @@ function M.tile(self: Panel, card: Card, index: number, size: Size, open: Open):
     }),
     tileFoot(self, value, isScaled, {
       width = inner,
-      height = FOOT + height - M.tileHeight(self),
-      color = palette.resource(index, look.palette),
+      height = FOOT + height - M.tileHeight(),
+      color = palette.resource(index, look.colors),
     }),
   })
 
-  return if canOpen then lit.on(`tile:{card.id}`, node, style.cardLit()) else node
+  local pointed: lit.Look = if alert then { fill = palette.alpha(alarm.color(alert), MARK_LIT) } else style.cardLit()
+
+  return if canOpen then lit.on(`tile:{card.id}`, node, pointed) else node
 end
 
-function M.tileHeight(self: Panel): number
-  return 2 * self.look.padding + style.text(TITLE) + style.text(VALUE) + FOOT + 2 * SPACE.sm
+function M.tileHeight(): number
+  return 2 * style.CARD_PADDING + style.text(TITLE) + style.text(VALUE) + FOOT + 2 * SPACE.sm
 end
 
-local function perRow(self: Panel, width: number, count: number): number
-  local gap = self.look.gap
+local function perRow(width: number, count: number): number
+  local gap = style.CARD_GAP
   return math.clamp((width + gap) // (style.text(TILE_WIDTH) + gap), 1, count)
 end
 
-function M.tilesHeight(self: Panel, width: number, count: number): number
+function M.tilesHeight(width: number, count: number): number
   if count == 0 then
     return 0
   end
 
-  local rows = math.ceil(count / perRow(self, width, count))
-  return rows * M.tileHeight(self) + (rows - 1) * self.look.gap
+  local rows = math.ceil(count / perRow(width, count))
+  return rows * M.tileHeight() + (rows - 1) * style.CARD_GAP
 end
 
 function M.tiles(self: Panel, list: { Card }, width: number, open: Open): UiNode
-  local gap, most = self.look.gap, perRow(self, width, #list)
+  local gap, most = style.CARD_GAP, perRow(width, #list)
   local rows: { UiNode } = {}
 
   for first = 1, #list, most do
@@ -221,17 +217,25 @@ function M.tiles(self: Panel, list: { Card }, width: number, open: Open): UiNode
     for i = first, first + count - 1 do
       table.insert(
         nodes,
-        M.tile(self, list[i], i, { width = (width - (count - 1) * gap) / count, height = M.tileHeight(self) }, open)
+        M.tile(self, list[i], i, { width = (width - (count - 1) * gap) / count, height = M.tileHeight() }, open)
       )
     end
 
     table.insert(rows, ui.row({ key = `tiles{first}`, gap = gap }, nodes))
   end
 
-  return ui.column({ key = "summary", width = width, height = M.tilesHeight(self, width, #list), gap = gap }, rows)
+  return ui.column({ key = "summary", width = width, height = M.tilesHeight(width, #list), gap = gap }, rows)
 end
 
-type Line = { card: Card, name: string, detail: string, value: headline.Headline?, share: number?, color: string }
+type Line = {
+  card: Card,
+  name: string,
+  detail: string,
+  value: headline.Headline?,
+  share: number?,
+  color: string,
+  alert: types.Alert?,
+}
 
 local function linesOf(self: Panel, list: { Card }): { Line }
   local lines: { Line } = {}
@@ -239,7 +243,7 @@ local function linesOf(self: Panel, list: { Card }): { Line }
   for i, card in list do
     local values = headline.list(self.states[card.id], MOST_VALUES)
     local isScaled = SCALED[kindOf(self, card)] == true
-    local color = palette.resource(i, self.look.palette)
+    local color = palette.resource(i, self.look.colors)
     local title = cards.title(card)
 
     if #values == 0 then
@@ -255,6 +259,7 @@ local function linesOf(self: Panel, list: { Card }): { Line }
         value = value,
         share = shareOf(value, isScaled),
         color = palette.severity(value.severity, color),
+        alert = if isOne then self.marks[card.id] else nil,
       })
     end
   end
@@ -268,7 +273,7 @@ end
 
 function M.linesHeight(self: Panel, list: { Card }): number
   local lines = linesOf(self, list)
-  local height = 2 * self.look.padding + math.max(#lines - 1, 0) * SPACE.md
+  local height = 2 * style.CARD_PADDING + math.max(#lines - 1, 0) * SPACE.md
 
   for _, line in lines do
     height += lineHeight(line)
@@ -277,13 +282,15 @@ function M.linesHeight(self: Panel, list: { Card }): number
   return if #lines > 0 then height else 0
 end
 
-local function drawLine(self: Panel, line: Line, index: number, width: number, open: Open): UiNode
+local function drawLine(line: Line, index: number, width: number, open: Open): UiNode
   local value, share = line.value, line.share
   local children = {
     ui.row({ key = "words", height = style.text(LINE), gap = SPACE.sm, align = "center" }, {
       ui.label({ text = line.name, fontSize = TYPE.caption, fontWeight = "medium", maxLines = 1 }),
       ui.spacer({ flexGrow = 1 }),
-      ui.label({ text = line.detail, fontSize = TYPE.dense, color = "on_surface_variant", maxLines = 1 }),
+      if line.alert
+        then alarm.mark(line.alert)
+        else ui.label({ text = line.detail, fontSize = TYPE.dense, color = "on_surface_variant", maxLines = 1 }),
       cell.new("value", style.text(VALUE_WIDTH), "end", {
         text = if value then value.full else "–",
         fontSize = TYPE.caption,
@@ -295,7 +302,7 @@ local function drawLine(self: Panel, line: Line, index: number, width: number, o
 
   if share then
     local level: meter.Level = { share = share, color = line.color, width = width, height = LINE_METER }
-    table.insert(children, meter.level(self.look.meter, level))
+    table.insert(children, meter.level(level))
   end
 
   local node = ui.column({
@@ -312,11 +319,10 @@ local function drawLine(self: Panel, line: Line, index: number, width: number, o
 end
 
 function M.lines(self: Panel, list: { Card }, width: number, open: Open): UiNode
-  local look = self.look
   local nodes: { UiNode } = {}
 
   for i, line in linesOf(self, list) do
-    nodes[i] = drawLine(self, line, i, width - 2 * look.padding, open)
+    nodes[i] = drawLine(line, i, width - 2 * style.CARD_PADDING, open)
   end
 
   return ui.column({
@@ -324,10 +330,10 @@ function M.lines(self: Panel, list: { Card }, width: number, open: Open): UiNode
     width = width,
     height = M.linesHeight(self, list),
     gap = SPACE.md,
-    padding = look.padding,
-    radius = style.radius(look.corner),
+    padding = style.CARD_PADDING,
+    radius = style.radius(style.RADIUS.xl),
     fill = style.cardFill(),
-    border = if look.hasOutline and style.hasCardBorders() then self.outline.color else nil,
+    border = if style.hasCardBorders() then self.outline.color else nil,
     borderWidth = self.outline.width,
   }, nodes)
 end

@@ -17,7 +17,6 @@ export type Options = {
   columns: number, -- how many cards of span 1 share a row
   isWide: boolean, -- the expanded panel keeps its own widths
   rowHeight: number, -- body of a card of medium height
-  fillsRows: boolean,
   fillsAlone: boolean?, -- also a card with a row for itself
   isStacked: boolean?, -- one card in each row, whatever it asks for
   draft: Draft?,
@@ -36,7 +35,7 @@ local MIN_BODY, MAX_BODY, BODY_STEP = 72, 1200, 8
 local FIT_BODY = 112 -- the least a row shrinks to on its own
 local SHARES: { [string]: number? } = { sm = 0.5, md = 1, lg = 1.63 }
 
-local M = { UNITS = UNITS, MIN_UNITS = MIN_UNITS, MIN_BODY = MIN_BODY, FIT_BODY = FIT_BODY }
+local M = { ROW_HEIGHT = 184, UNITS = UNITS, MIN_UNITS = MIN_UNITS, MIN_BODY = MIN_BODY, FIT_BODY = FIT_BODY }
 
 function M.clampUnits(units: number): number
   return math.clamp(math.floor(units + 0.5), MIN_UNITS, UNITS)
@@ -95,7 +94,7 @@ end
 local function fill(row: Row, options: Options)
   local least = if options.fillsAlone then 1 else 2
 
-  if not options.fillsRows or #row.cards < least or row.used >= UNITS then
+  if #row.cards < least or row.used >= UNITS then
     return
   end
 

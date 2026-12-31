@@ -9,12 +9,15 @@ local grid = require("./grid.luau")
 local interpolate = require("../lib/interpolate.luau")
 local kit = require("../ui/kit.luau")
 local layout = require("../lib/layout.luau")
+local limits = require("../lib/limits.luau")
 local looks = require("../lib/look.luau")
 local picker = require("./picker.luau")
 local preview = require("./preview.luau")
 local query = require("../lib/query.luau")
 local sources = require("./sources.luau")
+local sqlguard = require("../lib/sqlguard.luau")
 local style = require("../ui/style.luau")
+local text = require("../ui/text.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
 
@@ -93,6 +96,7 @@ local function patchOf(card: Card): any
     bodyHeight = card.bodyHeight or "",
     look = table.clone(card.look or {}),
     colors = card.colors or "theme",
+    warn = card.warn or "",
     connection = card.connection,
     vars = vars,
     query = if isQuery then query.textFromTarget(card.source.upstream.spec.targets[1]) else nil,
@@ -136,17 +140,30 @@ function M.isDirty(self: Panel): boolean
   return form ~= nil and not util.deepEqual(form.patch, form.saved)
 end
 
+-- A reference, or the name of the data source in an old dashboard.
+local function datasourceOf(form: Form, card: Card): any
+  local spec = card.source.upstream.spec
+  return form.patch.datasource or util.asTable(spec.targets[1]).datasource or spec.datasource
+end
+
 local function problemsOf(self: Panel, form: Form): cardform.Problems
   local card, overrides, range = context.findCard(self, form.id), form.patch.overrides, form.patch.range
   local spec: any = if card then card.source.upstream.spec else {}
 
-  return cardform.problems({
+  local problems = cardform.problems({
     decimals = overrides.decimals,
     min = overrides.min,
     max = overrides.max,
     from = range.from,
     to = range.to,
   }, spec.min, spec.max, noctalia.nowMs())
+  local typed = form.patch.query
+
+  if card and typed and sqlguard.isSql(util.asTable(datasourceOf(form, card)).type) then
+    problems.query = sqlguard.problem(typed)
+  end
+
+  return problems
 end
 
 local function save(self: Panel, form: Form)
@@ -218,7 +235,7 @@ local function tabsOf(self: Panel, form: Form, card: Card): { kit.Option }
   local wrong: { [string]: boolean } = {}
 
   for name in problemsOf(self, form) do
-    wrong[if name == "from" or name == "to" then "data" else "chart"] = true
+    wrong[if name == "from" or name == "to" or name == "query" then "data" else "chart"] = true
   end
 
   local tabs: { kit.Option } = {
@@ -280,6 +297,33 @@ local function kindOf(form: Form, card: Card): string
   return if own ~= "" then own else card.source.upstream.spec.type
 end
 
+-- The limits come from Grafana, so a panel without them has nothing to choose.
+local function warnField(self: Panel, form: Form, width: number): UiNode?
+  local state = self.states[form.id]
+  local model = if state then state.model else nil
+  local options: { kit.Option } = { { value = "", label = noctalia.tr("edit.warn_none") } }
+
+  if model == nil then
+    return nil
+  end
+
+  for _, limit in limits.available(model.thresholds) do
+    local value = text.value(limits.valueOf(model.thresholds, limit), model.unit, nil)
+    table.insert(options, 2, { value = limit, label = `{noctalia.tr(`edit.warn_{limit}`)} · {value}` })
+  end
+
+  if #options == 1 then
+    return nil
+  end
+
+  local control = kit.select("warn", options, form.patch.warn, "", function(value)
+    form.patch.warn = value
+    context.invalidate(self)
+  end)
+
+  return kit.field(noctalia.tr("edit.warn"), control, noctalia.tr("edit.warn_hint"), nil, width)
+end
+
 -- What it shows: the kind of chart and how its numbers read.
 local function chartTab(self: Panel, form: Form, card: Card, inner: number): { UiNode }
   local spec = card.source.upstream.spec
@@ -301,7 +345,16 @@ local function chartTab(self: Panel, form: Form, card: Card, inner: number): { U
     table.insert(last, kit.field(noctalia.tr("edit.columns"), toggle, nil, nil, half))
   end
 
-  return {
+  local rows = { last }
+  local warning = warnField(self, form, half)
+
+  if warning and kind == "barchart" then
+    table.insert(rows, { warning })
+  elseif warning then
+    table.insert(last, warning)
+  end
+
+  local fields = {
     kit.field(
       noctalia.tr("edit.type"),
       picker.types(kind, function(value)
@@ -313,8 +366,13 @@ local function chartTab(self: Panel, form: Form, card: Card, inner: number): { U
       kit.field(noctalia.tr("edit.unit"), unit, nil, nil, quarter),
       numberField(self, form, "decimals", spec.decimals, quarter),
     }),
-    kit.columns(last),
   }
+
+  for _, row in rows do
+    table.insert(fields, kit.columns(row))
+  end
+
+  return fields
 end
 
 local function labels(prefix: string, values: { string }): { kit.Option }
@@ -539,12 +597,13 @@ end
 
 local function queryField(self: Panel, form: Form, width: number): UiNode
   local isStale = form.patch.query ~= form.shownQuery
+  local problem = problemsOf(self, form).query
 
   local function run()
     changed(self, form)
   end
 
-  local input = kit.editor(`query{self.revision}`, form.patch.query, "", EDITOR_HEIGHT, false, function(value)
+  local input = kit.editor(`query{self.revision}`, form.patch.query, "", EDITOR_HEIGHT, problem ~= nil, function(value)
     form.patch.query = value
     context.invalidate(self)
   end, run)
@@ -552,20 +611,18 @@ local function queryField(self: Panel, form: Form, width: number): UiNode
   local hint = noctalia.tr(if isStale then "query.stale" else "query.submit_hint")
 
   return ui.column({ key = "query", width = width, gap = style.SPACE.sm, align = "stretch" }, {
-    kit.field(noctalia.tr("query.query"), input, nil, nil, width),
+    kit.field(noctalia.tr("query.query"), input, nil, if problem then text.errorTitle(problem) else nil, width),
     ui.row({ key = "run", gap = style.SPACE.sm, align = "center" }, {
       kit.caption(hint, if isStale then "tertiary" else nil),
       ui.spacer({ flexGrow = 1 }),
-      kit.button("run", noctalia.tr("query.run"), "player-play", "outline", run, isStale),
+      kit.button("run", noctalia.tr("query.run"), "player-play", "outline", run, isStale and problem == nil),
     }),
   })
 end
 
 local function datasourceField(self: Panel, form: Form, card: Card, width: number): UiNode
-  local spec = card.source.upstream.spec
   local known = sources.of(self, form.patch.connection)
-  local target = util.asTable(spec.targets[1])
-  local current = sources.find(known, form.patch.datasource or target.datasource or spec.datasource)
+  local current = sources.find(known, datasourceOf(form, card))
 
   local control = sources.select(self, known, current, function(source)
     form.patch.datasource = source
@@ -696,16 +753,15 @@ local function drawPreview(self: Panel, form: Form, card: Card, width: number, i
   local options: layout.Options = {
     columns = grid.columns(self),
     isWide = self.isExpanded,
-    rowHeight = look.rowHeight,
-    fillsRows = look.fillsRows,
+    rowHeight = layout.ROW_HEIGHT,
   }
 
   local room = if isWide then width - 2 * preview.STAGE_PADDING else width
-  local step = (room + look.gap) / layout.UNITS
+  local step = (room + style.CARD_GAP) / layout.UNITS
 
   return preview.stage(self, {
     title = util.asText(patch.overrides.title) or cardlib.title(card),
-    width = step * layout.widthOf(draft, options) - look.gap,
+    width = step * layout.widthOf(draft, options) - style.CARD_GAP,
     height = layout.body(draft, options),
     look = look,
   }, width, isWide)

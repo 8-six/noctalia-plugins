@@ -3,6 +3,7 @@
 
 local card = require("./card.luau")
 local interpolate = require("./interpolate.luau")
+local sqlguard = require("./sqlguard.luau")
 local types = require("./types.luau")
 local util = require("./util.luau")
 local varresolve = require("./varresolve.luau")
@@ -174,6 +175,12 @@ function M.build(
 
     local context: interpolate.Context = { vars = effective.vars, dsType = source.type, builtins = builtins }
     local query = interpolate.deep(target, context)
+    local problem = sqlguard.problemOf(query, source.type)
+
+    if problem then
+      return nil, { kind = problem }
+    end
+
     query.datasource = { uid = source.uid, type = source.type }
     query.refId = target.refId or string.char(string.byte("A") + i - 1)
     query.intervalMs = intervalMs

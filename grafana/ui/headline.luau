@@ -135,4 +135,19 @@ function M.list(state: types.CardState?, limit: number): { Headline }
   return list
 end
 
+-- The value to look at first: the worst one, or the fullest when none is wrong.
+function M.worst(values: { Headline }, isScaled: boolean): Headline?
+  local found = values[1]
+
+  for _, value in values do
+    local isFuller = isScaled and value.severity == found.severity and (value.progress or 0) > (found.progress or 0)
+
+    if value.severity > found.severity or isFuller then
+      found = value
+    end
+  end
+
+  return found
+end
+
 return table.freeze(M)

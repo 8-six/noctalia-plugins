@@ -157,12 +157,12 @@ end
 -- One value: the number on top and its history below, on a base line.
 local function hero(model: Model, item: ItemModel, box: Box): UiNode
   local color = itemColor(model, item, "on_surface")
-  local accent = if color == "on_surface" then palette.accent(box.look.palette) else color
+  local accent = if color == "on_surface" then palette.accent(box.look.colors) else color
   local inner = box.width - 2 * box.padding
   local headline = {
     M.number(item.value, model.unit, model.decimals, color, style.TYPE.header, box.tween, "stat1"),
   }
-  local delta = if box.look.hasDelta then M.delta(item.first, item.value) else nil
+  local delta = M.delta(item.first, item.value)
 
   if delta then
     table.insert(headline, delta)
@@ -170,7 +170,7 @@ local function hero(model: Model, item: ItemModel, box: Box): UiNode
 
   local layers: { UiNode } = {}
   local sparkHeight = box.height - style.text(HERO_LINE) - style.SPACE.sm
-  local hasRoom = box.look.hasSpark and sparkHeight >= MIN_SPARK
+  local hasRoom = sparkHeight >= MIN_SPARK
   local spark = if hasRoom then sparkOf(model, item, inner, sparkHeight, box.reveal, accent, box.look) else nil
 
   if spark then
@@ -193,9 +193,9 @@ end
 -- One of several values, with its history below.
 local function tile(model: Model, item: ItemModel, index: number, width: number, height: number, box: Box): UiNode
   local color = itemColor(model, item, "on_surface")
-  local accent = if color == "on_surface" then palette.accent(box.look.palette) else color
+  local accent = if color == "on_surface" then palette.accent(box.look.colors) else color
   local sparkHeight = height - style.text(TILE_TEXT)
-  local spark = if box.look.hasSpark and sparkHeight >= MIN_SPARK
+  local spark = if sparkHeight >= MIN_SPARK
     then sparkOf(model, item, width, sparkHeight - GAP, box.reveal, accent, box.look)
     else nil
   local layers: { UiNode } = {}
@@ -307,7 +307,7 @@ function M.stat(model: Model, box: Box): UiNode
   return grid(#items, box, style.text(TILE_WIDTH), style.text(TILE_HEIGHT), function(index, width, height)
     -- Without a history to draw, a tall tile would be mostly empty.
     local segments: { types.Segment } = items[index].segments or {}
-    local hasHistory = box.look.hasSpark and #segments > 0
+    local hasHistory = #segments > 0
     local shown = if hasHistory then height else math.min(height, MAX_TILE_HEIGHT)
 
     return tile(model, items[index], index, width, shown, box)
@@ -345,7 +345,7 @@ end
 -- The threshold colors around the gauge, each over the part of the scale it holds.
 local function bands(layers: { UiNode }, model: Model, item: ItemModel, size: number, sweep: number, box: Box)
   local start = if box.look.gauge == "arc" then ARC_START else 0
-  local accent = palette.accent(box.look.palette)
+  local accent = palette.accent(box.look.colors)
   local low, high = item.lo or 0, item.hi or 100
   local steps = model.thresholds or {}
 
@@ -398,10 +398,10 @@ end
 local function dial(model: Model, item: ItemModel, index: number, size: number, box: Box, hasLimits: boolean): UiNode
   local isArc = box.look.gauge == "arc"
   local sweep, start = if isArc then ARC_SHARE else 1, if isArc then ARC_START else 0
-  local accent = palette.accent(box.look.palette)
+  local accent = palette.accent(box.look.colors)
   local color = itemColor(model, item, accent)
   local progress = box.tween(`ring{index}`, share(item), motion.SLOW_EFFECT)
-  local hasBands = box.look.hasThresholds and size >= RING_MIN and #(model.thresholds or {}) > 1
+  local hasBands = size >= RING_MIN and #(model.thresholds or {}) > 1
   local inner = if hasBands then size - 2 * (BAND_THICKNESS + BAND_SPACE) else size
   local offset = (size - inner) / 2
   local layers: { UiNode } = {}
@@ -478,11 +478,11 @@ end
 
 -- A value over its history and a level, as the Monitor plugin draws a resource.
 local function levelCell(model: Model, item: ItemModel, index: number, width: number, height: number, box: Box): UiNode
-  local color = itemColor(model, item, palette.accent(box.look.palette))
+  local color = itemColor(model, item, palette.accent(box.look.colors))
   local isNamed = #(model.items or {}) > 1
   local nameHeight = if isNamed then style.text(RING_LABEL) else 0
   local sparkHeight = height - nameHeight - style.text(HERO_LINE) - BAR_HEIGHT - 2 * style.SPACE.md
-  local spark = if box.look.hasSpark and sparkHeight >= MIN_SPARK
+  local spark = if sparkHeight >= MIN_SPARK
     then sparkOf(model, item, width, sparkHeight, box.reveal, color, box.look)
     else nil
   local children: { UiNode } = {}
@@ -515,12 +515,12 @@ local function levelCell(model: Model, item: ItemModel, index: number, width: nu
 
   table.insert(
     children,
-    meter.level(box.look.meter, {
+    meter.level({
       share = box.tween(`level{index}`, share(item), motion.SLOW_EFFECT),
       color = color,
       width = width,
       height = BAR_HEIGHT,
-      limit = if box.look.hasThresholds then limitOf(model, item) else nil,
+      limit = limitOf(model, item),
     })
   )
 
@@ -562,7 +562,7 @@ local function donutThickness(size: number): number
 end
 
 local function sliceColor(model: Model, items: { ItemModel }, i: number, box: Box): string
-  local color = palette.series(i, items[i].color, model.colors, box.look.palette)
+  local color = palette.series(i, items[i].color, model.colors, box.look.colors)
   local picked = box.state.hint or box.state.focus
 
   -- The slices overlap, so a faded one must stay opaque.
@@ -741,7 +741,7 @@ local function sliceParts(
   box: Box
 ): { UiNode }
   local isPicked = isPickedSlice(box, index)
-  local color = palette.series(index, item.color, model.colors, box.look.palette)
+  local color = palette.series(index, item.color, model.colors, box.look.colors)
 
   local children = {
     ui.box({
@@ -871,9 +871,9 @@ function M.pie(model: Model, box: Box): UiNode
 end
 
 local function bar(model: Model, item: ItemModel, index: number, width: number, box: Box): UiNode
-  local accent = palette.accent(box.look.palette)
+  local accent = palette.accent(box.look.colors)
   local color = itemColor(model, item, accent)
-  local limit = if box.look.hasThresholds then limitOf(model, item) else nil
+  local limit = limitOf(model, item)
 
   return ui.column(
     { key = `bar{index}`, width = width, height = style.text(ROW_HEIGHT), gap = style.SPACE.xs, justify = "center" },
@@ -893,7 +893,7 @@ local function bar(model: Model, item: ItemModel, index: number, width: number, 
           color = if color == accent then "on_surface" else color,
         }),
       }),
-      meter.level(box.look.meter, {
+      meter.level({
         share = box.tween(`bar{index}`, share(item), motion.SLOW_EFFECT),
         color = color,
         width = width,
