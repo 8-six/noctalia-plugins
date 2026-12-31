@@ -1,14 +1,38 @@
-# The service runs the neko program and asks the room who is in it; the widget and the panel draw what it publishes.
+# The service runs the browser in Podman or Docker and asks it who is there; the widget and the panel draw what it
+# publishes. One of the two engines is needed. pkexec, tailscale and nvidia-smi are used when they are there.
 id = "8-six/neko"
 name = "Neko"
-version = "0.1.0"
+version = "0.2.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
 icon = "cat"
 description = "A browser to share, from your shell: start it, send the invitation and see who is watching."
 tags = ["bar", "network", "panel", "service", "utility"]
-dependencies = ["neko", "xdg-open"]
+dependencies = ["podman", "sh", "xdg-open"]
+
+[[setting]]
+key = "browser"
+type = "select"
+label_key = "settings.browser.label"
+description_key = "settings.browser.description"
+default = "firefox"
+options = [
+  { value = "firefox", label_key = "settings.browser.firefox" },
+  { value = "google-chrome", label_key = "settings.browser.google_chrome" },
+  { value = "chromium", label_key = "settings.browser.chromium" },
+  { value = "brave", label_key = "settings.browser.brave" },
+  { value = "microsoft-edge", label_key = "settings.browser.microsoft_edge" },
+  { value = "vivaldi", label_key = "settings.browser.vivaldi" },
+  { value = "opera", label_key = "settings.browser.opera" },
+  { value = "tor-browser", label_key = "settings.browser.tor_browser" },
+  { value = "ungoogled-chromium", label_key = "settings.browser.ungoogled_chromium" },
+  { value = "waterfox", label_key = "settings.browser.waterfox" },
+  { value = "xfce", label_key = "settings.browser.xfce" },
+  { value = "kde", label_key = "settings.browser.kde" },
+  { value = "remmina", label_key = "settings.browser.remmina" },
+  { value = "vlc", label_key = "settings.browser.vlc" },
+]
 
 [[setting]]
 key = "browsers"
@@ -16,6 +40,55 @@ type = "string_list"
 label_key = "settings.browsers.label"
 description_key = "settings.browsers.description"
 default = []
+
+[[setting]]
+key = "save_logins"
+type = "bool"
+label_key = "settings.save_logins.label"
+description_key = "settings.save_logins.description"
+default = false
+
+[[setting]]
+key = "guest_control"
+type = "bool"
+label_key = "settings.guest_control.label"
+description_key = "settings.guest_control.description"
+default = false
+
+[[setting]]
+key = "guest_password"
+type = "string"
+label_key = "settings.guest_password.label"
+description_key = "settings.guest_password.description"
+default = ""
+secret = true
+
+[[setting]]
+key = "admin_password"
+type = "string"
+label_key = "settings.admin_password.label"
+description_key = "settings.admin_password.description"
+default = ""
+secret = true
+
+[[setting]]
+key = "tailscale"
+type = "select"
+label_key = "settings.tailscale.label"
+description_key = "settings.tailscale.description"
+default = "auto"
+options = [
+  { value = "auto", label_key = "settings.tailscale.auto" },
+  { value = "on", label_key = "settings.tailscale.on" },
+  { value = "off", label_key = "settings.tailscale.off" },
+]
+
+[[setting]]
+key = "invite_message"
+type = "string"
+label_key = "settings.invite_message.label"
+description_key = "settings.invite_message.description"
+default = ""
 
 [[setting]]
 key = "open_after_start"
@@ -35,13 +108,6 @@ options = [
   { value = "always", label_key = "settings.confirm_close.always" },
   { value = "never", label_key = "settings.confirm_close.never" },
 ]
-
-[[setting]]
-key = "invite_message"
-type = "string"
-label_key = "settings.invite_message.label"
-description_key = "settings.invite_message.description"
-default = ""
 
 [[setting]]
 key = "notifications"
@@ -88,6 +154,70 @@ label_key = "settings.show_speed.label"
 description_key = "settings.show_speed.description"
 default = true
 visible_when = { key = "show_people", values = ["true"] }
+
+[[setting]]
+key = "engine"
+type = "select"
+label_key = "settings.engine.label"
+description_key = "settings.engine.description"
+default = "auto"
+options = [
+  { value = "auto", label_key = "settings.engine.auto" },
+  { value = "podman", label_key = "settings.engine.podman" },
+  { value = "docker", label_key = "settings.engine.docker" },
+]
+advanced = true
+
+[[setting]]
+key = "gpu"
+type = "select"
+label_key = "settings.gpu.label"
+description_key = "settings.gpu.description"
+default = "auto"
+options = [
+  { value = "auto", label_key = "settings.gpu.auto" },
+  { value = "nvidia", label_key = "settings.gpu.nvidia" },
+  { value = "off", label_key = "settings.gpu.off" },
+]
+advanced = true
+
+[[setting]]
+key = "http_port"
+type = "int"
+label_key = "settings.http_port.label"
+description_key = "settings.http_port.description"
+default = 8080
+min = 1024
+max = 65535
+advanced = true
+
+[[setting]]
+key = "https_port"
+type = "int"
+label_key = "settings.https_port.label"
+description_key = "settings.https_port.description"
+default = 8443
+min = 1
+max = 65535
+advanced = true
+
+[[setting]]
+key = "webrtc_port"
+type = "int"
+label_key = "settings.webrtc_port.label"
+description_key = "settings.webrtc_port.description"
+default = 59000
+min = 1024
+max = 65535
+advanced = true
+
+[[setting]]
+key = "environment"
+type = "string_map"
+label_key = "settings.environment.label"
+description_key = "settings.environment.description"
+default = {}
+advanced = true
 
 [[service]]
 id = "service"

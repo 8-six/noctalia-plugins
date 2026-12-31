@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""fake SCENARIO: puts the pretended room into a state. `fake serve` is the room itself, with its numbers."""
+"""fake SCENARIO: puts the pretended computer into a state. `fake serve` is the room itself, with its numbers.
+
+Under the names podman, docker, tailscale and pkexec it stands in for those programs.
+"""
 
 import http.server
 import json
@@ -9,68 +12,113 @@ import subprocess
 import sys
 import time
 
+BIN = pathlib.Path("/usr/local/bin")
 FILE = pathlib.Path("/run/fake/neko.json")
-CONF = pathlib.Path.home() / ".config/neko/neko.conf"
-STATE = pathlib.Path.home() / ".local/state/neko/state.json"
+DATA = pathlib.Path.home() / ".local/state/noctalia/plugins/data/8-six/neko"
+UFW = pathlib.Path("/etc/ufw/ufw.conf")
+HOST = "desktop.tail1a2b.ts.net"
 PEOPLE = ["ana-k3x9a", "bia-lima-p0q2z", "caio-m4n5b"]
 CROWD = [f"visita-{number:02}-x{number}" for number in range(1, 15)]
+TOOLS = ["podman", "docker", "tailscale", "pkexec"]
+LAYERS = [f"{number * 7919:012x}" for number in range(3, 15)]
 
 SCENARIOS = {
     "closed": {"open": False},
+    "saved": {"open": False, "volumes": ["neko-firefox", "neko-google-chrome"]},
+    "first": {"open": False, "images": False},  # downloads for some seconds
     "lost": {"open": False, "lost": True},
     "open": {"people": PEOPLE},
     "empty": {},
     "crowd": {"people": CROWD},
-    "alone": {"local": True},
-    "update": {"people": PEOPLE, "update": "available, run neko update"},
-    "failing": {"open": False, "error": "tailscale serve already uses this port: 8443; choose another https_port"},
-    "missing": {"open": False},
+    "alone": {"tailnet": False},
+    "update": {"people": PEOPLE, "update": True},
+    "firewall": {"people": PEOPLE, "ufw": True},
+    "docker": {"people": PEOPLE, "tools": ["docker", "tailscale", "pkexec"]},
+    "local": {"tools": ["podman", "pkexec"]},  # without Tailscale
+    "docker-off": {"open": False, "tools": ["docker", "pkexec"], "docker": "off"},
+    "docker-denied": {"open": False, "tools": ["docker", "tailscale", "pkexec"], "docker": "denied"},
+    "dismissed": {"open": False, "tools": ["docker", "pkexec"], "docker": "denied", "answers": False},
+    "operator": {"open": False, "operator": False},
+    "port": {"open": False, "taken": True},
+    "broken": {"open": False, "breaks": True},
+    "missing": {"open": False, "tools": []},
 }
 
 
-def save(room: dict) -> None:
-    """In one step, since the room reads it at any time."""
+def load() -> dict:
+    return json.loads(FILE.read_text())
+
+
+def save(state: dict) -> None:
+    """In one step, since others read it at any time."""
     new = FILE.with_suffix(".new")
-    new.write_text(json.dumps(room))
+    new.write_text(json.dumps(state))
     new.replace(FILE)
 
 
-def write_state(room: dict) -> None:
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    urls = ["http://localhost:8080"]
-    notes = []
-    if room.get("local"):
-        notes = ["Only this computer can connect: not connected to a tailnet; run tailscale up"]
-    else:
-        urls.insert(0, "https://desktop.tail1a2b.ts.net:8443")
-    image = "nvidia-" + room["image"] if room.get("nvidia", True) else room["image"]
-    state = {"image": f"ghcr.io/m1k1o/neko/{image}:3", "image_id": "1", "uses_nvidia": room.get("nvidia", True)}
-    STATE.write_text(json.dumps({**state, "urls": urls, "notes": notes, "served": []}))
+def serve(isOpen: bool) -> None:
+    subprocess.run(["pkill", "-f", "fake serve"], check=False)
+    if isOpen:
+        subprocess.Popen(["fake", "serve"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, start_new_session=True)
 
 
 def change(name: str) -> None:
-    room = {"image": "firefox", "open": True, "since": time.time() - 7900, **SCENARIOS[name]}
+    state = {
+        "open": True,
+        "since": time.time() - 7900,
+        "tools": TOOLS,
+        "images": True,
+        "tailnet": True,
+        "operator": True,
+        "docker": "ready",
+        "answers": True,
+        "volumes": [],
+        "served": {},
+        **SCENARIOS[name],
+    }
     FILE.parent.mkdir(exist_ok=True)
-    save(room)
-    CONF.parent.mkdir(parents=True, exist_ok=True)
-    CONF.write_text("image firefox\nadmin_password made-up-admin\nuser_password made-up-guest\n")
-    if room["open"] or room.get("lost"):
-        write_state(room)
-    else:
-        STATE.unlink(missing_ok=True)
-    subprocess.run(["pkill", "-f", "fake serve"], check=False)
-    subprocess.Popen(["fake", "serve"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, start_new_session=True)
+    save(state)
+    for tool in TOOLS:
+        (BIN / tool).unlink(missing_ok=True)
+        if tool in state["tools"]:
+            (BIN / tool).symlink_to("fake")
+    UFW.parent.mkdir(exist_ok=True)
+    UFW.write_text(f"ENABLED={'yes' if state.get('ufw') else 'no'}\n")
+    write_room(state)
+    serve(state["open"] or state.get("taken", False))
+
+
+def write_room(state: dict) -> None:
+    (DATA / "private").mkdir(parents=True, exist_ok=True)
+    room = DATA / "room.json"
+    if not (state["open"] or state.get("lost")):
+        room.unlink(missing_ok=True)
+        return
+    isShared = state["tailnet"] and "tailscale" in state["tools"]
+    alone = "tailscale_off" if "tailscale" in state["tools"] else "tailscale_missing"
+    room.write_text(json.dumps({
+        "engine": "podman" if "podman" in state["tools"] else "docker",
+        "image": "firefox",
+        "reference": "ghcr.io/m1k1o/neko/firefox:3",
+        "imageId": "0" if state.get("update") else "1",
+        "usesNvidia": False,
+        "savesLogins": False,
+        "httpPort": 8080,
+        "webrtcPort": 59000,
+        "isBlocked": state.get("ufw", False),
+        "stamp": "",
+        **({"shared": f"https://{HOST}:8443"} if isShared else {"alone": alone}),
+    }))
+    users = {"admin_password": "made-up-admin", "user_password": "made-up-guest"}
+    (DATA / "private/neko.yaml").write_text(json.dumps({"member": {"multiuser": users}}))
 
 
 class Room(http.server.BaseHTTPRequestHandler):
     def do_GET(self) -> None:
-        room = json.loads(FILE.read_text())
-        if not room["open"]:
-            self.connection.close()
-            return
-        now = time.time() - room["since"]
-        lines = [f"process_start_time_seconds {room['since']}", "neko_capture_pipelines_active 1"]
-        for number, person in enumerate(room.get("people", []), 1):
+        state = load()
+        now = time.time() - state["since"]
+        lines = [f"process_start_time_seconds {state['since']}", "neko_capture_pipelines_active 1"]
+        for number, person in enumerate(state.get("people", []), 1):
             sent = 9e5 / number * (now + 2 * math.sin(now / 3))
             lines.append(f'neko_webrtc_bytes_sent{{session_id="{person}",transport="ice"}} {sent:e}')
             lines.append(f'neko_webrtc_connection_state{{session_id="{person}"}} 5')
@@ -82,8 +130,106 @@ class Room(http.server.BaseHTTPRequestHandler):
         pass
 
 
-if __name__ == "__main__":
-    if sys.argv[1] == "serve":
+def pull(tool: str, state: dict) -> None:
+    if tool == "podman":
+        print("Trying to pull ghcr.io/m1k1o/neko/firefox:3...\nGetting image source signatures", flush=True)
+    for layer in LAYERS:
+        time.sleep(1)
+        print(f"Copying blob sha256:{layer * 5}" if tool == "podman" else f"{layer}: Pull complete", flush=True)
+    save({**state, "images": True})
+
+
+def run(state: dict) -> None:
+    if state.get("breaks"):
+        save({**state, "container": "exited"})
+    else:
+        time.sleep(2)
+        save({**state, "open": True, "since": time.time()})
+        serve(True)
+    print("0123456789ab")
+
+
+def container(tool: str, words: list[str]) -> str | int:
+    """What the engine prints, or the code it ends with."""
+    state = load()
+    if tool == "docker" and state["docker"] != "ready":
+        off = "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?"
+        denied = "permission denied while trying to connect to the docker API at unix:///var/run/docker.sock"
+        print(off if state["docker"] == "off" else denied, file=sys.stderr)
+        return 1
+    match words:
+        case ["info", *_]:
+            return "true" if tool == "podman" else "29.1.3"
+        case ["ps", *_]:
+            return "running" if state["open"] else state.get("container", "")
+        case ["image", *_]:
+            return "1 []" if state["images"] else 1
+        case ["pull", *_]:
+            pull(tool, state)
+        case ["run", "--rm", *_]:
+            return '{"policies": {}}'
+        case ["run", *_]:
+            run(state)
+        case ["logs", *_]:
+            return "INF starting neko server\nFTL unable to start pipeline error=no-element"
+        case ["stop", *_]:
+            time.sleep(2)
+            save({**state, "open": False})
+            serve(False)
+        case ["volume", "ls", *_]:
+            return "\n".join(state["volumes"])
+        case ["volume", "rm", name]:
+            save({**state, "volumes": [known for known in state["volumes"] if known != name]})
+        case ["volume", "inspect", name]:
+            return 0 if name in state["volumes"] else 1
+    return 0
+
+
+def tailscale(words: list[str]) -> str | int:
+    state = load()
+    match words:
+        case ["status", *_]:
+            own = {"DNSName": f"{HOST}.", "TailscaleIPs": ["127.0.0.1"]}
+            backend = "Running" if state["tailnet"] else "Stopped"
+            return json.dumps({"BackendState": backend, "CertDomains": [HOST], "TUN": True, "Self": own})
+        case ["debug", *_]:
+            return json.dumps({"OperatorUser": "root", "NetfilterMode": 1})
+        case ["serve", "status", *_]:
+            return "{}"
+        case ["serve", *_] if not state["operator"]:
+            print("sending serve config: Access denied: serve config denied", file=sys.stderr)
+            return 1
+    return 0
+
+
+def pkexec(words: list[str]) -> int:
+    time.sleep(4)  # somebody types a password
+    state = load()
+    if not state["answers"]:
+        return 126
+    if words[0] == "systemctl":
+        save({**state, "docker": "denied"})
+    elif words[0] == "chown":
+        save({**state, "docker": "ready"})
+    elif words[0] == "tailscale":
+        save({**state, "operator": True})
+    return 0
+
+
+def main() -> int:
+    name, words = pathlib.Path(sys.argv[0]).name, sys.argv[1:]
+    if name == "fake" and words == ["serve"]:
         http.server.ThreadingHTTPServer.allow_reuse_address = True
         http.server.ThreadingHTTPServer(("127.0.0.1", 8080), Room).serve_forever()
-    change(sys.argv[1])
+    if name == "fake":
+        change(words[0])
+        return 0
+    answer = pkexec(words) if name == "pkexec" else tailscale(words) if name == "tailscale" else container(name, words)
+    if isinstance(answer, int):
+        return answer
+    print(answer)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

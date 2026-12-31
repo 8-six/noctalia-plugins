@@ -1,48 +1,48 @@
 --!strict
--- [[service]] The only entry that runs the neko program. It reads the file that `neko up` leaves, asks the room on this
--- computer who is connected, and publishes what the others show.
+-- [[service]] The only entry that runs a container. It opens and closes the room, asks it who is connected, and
+-- publishes what the others show.
 
 local client = require("./lib/client.luau")
-local conf = require("./lib/conf.luau")
+local clock = require("./shared/clock.luau")
+local commands = require("./service/commands.luau")
+local doctor = require("./service/doctor.luau")
+local engine = require("./service/engine.luau")
+local flow = require("./shared/flow.luau")
 local images = require("./lib/images.luau")
 local keys = require("./lib/keys.luau")
 local log = require("./lib/log.luau")
+local opening = require("./service/opening.luau")
+local options = require("./lib/options.luau")
+local permissions = require("./service/permissions.luau")
+local plan = require("./lib/plan.luau")
+local registry = require("./service/registry.luau")
 local room = require("./lib/room.luau")
 
-local TICK_MS = 1000
-local OPEN_MS, CLOSED_MS = 2000, 10000
+local OPEN_MS, CLOSED_MS = 2000, 10000 -- between two questions to the room, by whether the panel shows the answer
 local UPDATE_MS = 30 * 60 * 1000 -- between two questions to the registry, which only an open panel asks
-local ANSWER_MS = 60000
-local EXIT = "neko%-exit (%d+)" -- the last line of a stream, since nothing else tells that it ended
-
--- Where `go install` puts the program, which the session of the shell may not have in its PATH.
-local FALLBACK = "~/go/bin/neko"
-
-local stateFile = `{conf.folder(noctalia.getenv("XDG_STATE_HOME"), noctalia.expandPath("~/.local/state"))}/state.json`
-local confFile = `{conf.folder(noctalia.getenv("XDG_CONFIG_HOME"), noctalia.expandPath("~/.config"))}/neko.conf`
+local PUBLISH_MS = 30 -- several lines at once are shown together
 
 local current = room.empty("starting")
 local isPanelOpen = false
 local isAsking = false
 local failures = 0 -- of the room to answer, in a row
 local countedAt = 0 -- when the numbers of `current` were read
-local nextAt = 0
 local nextUpdateAt = 0
-local opensNext = false -- the page, once the room that was started answers
+local isDue = false
+local timer: clock.Timer? = nil
 
 local function publish()
   noctalia.state.set(keys.ROOM, current)
 end
 
--- nil when it is not installed.
-local function program(): string?
-  if noctalia.commandExists("neko") then
-    return "neko"
+local function publishSoon()
+  if not isDue then
+    isDue = true
+    clock.after(PUBLISH_MS, function()
+      isDue = false
+      publish()
+    end)
   end
-
-  local path = noctalia.expandPath(FALLBACK)
-
-  return if noctalia.fileExists(path) then path else nil
 end
 
 local function notifiesOf(what: "people" | "work"): boolean
@@ -52,11 +52,9 @@ local function notifiesOf(what: "people" | "work"): boolean
 end
 
 -- On this computer the page needs no tailnet.
-local function open()
-  local url = current.urls[#current.urls]
-
-  if url then
-    noctalia.runAsync({ "xdg-open", url })
+local function enter()
+  if current.record then
+    noctalia.runAsync({ "xdg-open", room.localUrl(current.record) })
   end
 end
 
@@ -76,20 +74,30 @@ end
 -- What the service knows and the room does not say.
 local function replace(found: room.Room)
   found.work, found.workImage, found.workedAt = current.work, current.workImage, current.workedAt
-  found.lines, found.problem = current.lines, current.problem
-  found.diagnosis, found.isDiagnosing = current.diagnosis, current.isDiagnosing
+  found.step, found.lines, found.problem = current.step, current.lines, current.problem
+  found.checks, found.isChecking, found.saved = current.checks, current.isChecking, current.saved
   found.update = if found.state == "on" and found.image == current.image then current.update else nil
   current = found
   publish()
+end
 
-  if opensNext and current.work == nil and current.state == "on" then
-    opensNext = false
-    open()
+local function hasEngine(): boolean
+  return noctalia.commandExists("podman") or noctalia.commandExists("docker")
+end
+
+local ask: () -> ()
+
+local function askLater()
+  if timer then
+    clock.cancel(timer)
   end
+
+  timer = clock.after(if isPanelOpen then OPEN_MS else CLOSED_MS, ask)
 end
 
 local function off(isLost: boolean)
-  local found = room.empty("off", conf.read(confFile, noctalia.readFile :: any).image)
+  local image: any = noctalia.getConfig("browser")
+  local found = room.empty(if hasEngine() then "off" else "missing", image)
   found.isLost = isLost
   replace(found)
 end
@@ -97,14 +105,16 @@ end
 local function onAnswer(found: room.Room, response: HttpResponse)
   isAsking = false
 
+  -- A busy room may miss one question.
   if not response.ok then
     failures += 1
 
-    -- A busy room may miss one question.
     if failures > 1 or current.state ~= "on" then
       off(true)
-    else
-      nextAt = 0
+
+      if timer and not isPanelOpen then
+        clock.cancel(timer) -- nothing brings it back by itself
+      end
     end
 
     return
@@ -124,111 +134,146 @@ local function onAnswer(found: room.Room, response: HttpResponse)
   replace(found)
 end
 
-local function ask()
-  nextAt = noctalia.nowMs() + (if isPanelOpen then OPEN_MS else CLOSED_MS)
+-- With no room there is nothing to ask again.
+function ask()
+  local record = opening.record()
 
-  if program() == nil then
-    replace(room.empty("missing"))
-    return
-  end
-
-  local content = noctalia.readFile(stateFile)
-  local found = if content then room.of((noctalia.json.decode(content))) else nil
-
-  if found == nil then
+  if record == nil then
     off(false)
-  elseif not isAsking then
-    isAsking = noctalia.http({ url = `{found.urls[#found.urls]}/metrics` }, function(response)
+  elseif not isAsking and current.work == nil then
+    local found = room.of(record) :: room.Room
+    isAsking = noctalia.http({ url = `http://127.0.0.1:{record.httpPort}/metrics` }, function(response)
       onAnswer(found, response)
     end)
+    askLater()
+  else
+    askLater()
   end
 end
 
 local function askUpdate()
-  local path = program()
+  local record = current.record
 
   if noctalia.getConfig("check_updates") == false then
     current.update = nil
-    return
-  end
-
-  if path and current.state == "on" and noctalia.nowMs() >= nextUpdateAt then
+  elseif record and noctalia.nowMs() >= nextUpdateAt then
     nextUpdateAt = noctalia.nowMs() + UPDATE_MS
-    noctalia.runAsync({ path, "status" }, function(result)
-      if result.exitCode == 0 then
-        current.update = room.update(result.stdout)
+    flow.run(function()
+      local isDone, newer = pcall(registry.update, record)
+
+      if isDone and current.record and current.record.imageId == record.imageId then
+        current.update = newer
         publish()
       end
-    end, ANSWER_MS)
+    end)
   end
 end
 
-local function finish(work: room.Work, code: number)
-  current.work, current.workImage = nil, nil
+local task: commands.Task = {
+  step = function(step)
+    current.step = step
+    publishSoon()
+  end,
+  line = function(line)
+    room.append(current, line)
+    publishSoon()
+  end,
+}
 
-  if code ~= 0 then
-    opensNext = false
-    current.problem = room.problem(current.lines)
-    log.warn(`{work} ended with {code}`)
+local function notifyEnd(work: room.Work)
+  if (work == "up" or work == "update") and notifiesOf("work") then
+    local hasFailed = current.problem ~= nil
+    local notify = if hasFailed then noctalia.notifyError else noctalia.notify
+    notify(noctalia.tr("title"), noctalia.tr(if hasFailed then "finished.failed" else "finished.done"))
   end
-
-  if notifiesOf("work") and work ~= "down" then
-    local words = noctalia.tr(if code == 0 then "finished.done" else "finished.failed")
-    local notify = if code == 0 then noctalia.notify else noctalia.notifyError
-    notify(noctalia.tr("title"), words)
-  end
-
-  nextUpdateAt = 0
-  ask()
 end
 
--- The first start downloads some gigabytes, so it needs a stream, and that takes a line for the shell. Every word of it
--- is from this file or from lib/images.luau.
-local function run(work: room.Work, image: images.Image?, line: string)
-  if current.work or program() == nil then
+-- One at a time: they all change the same container.
+local function run(work: room.Work, image: images.Image?, body: () -> ())
+  if current.work then
     return
   end
 
   current.work, current.workImage = work, if image then image.id else nil
-  current.workedAt, current.lines, current.problem = noctalia.nowMs(), {}, nil
-
-  opensNext = work == "up" and current.state ~= "on" and noctalia.getConfig("open_after_start") == true
-
-  local name = if noctalia.commandExists("neko") then "neko" else '"$HOME/go/bin/neko"'
-  local command = string.gsub(line, "%f[%w]neko%f[%W]", name)
-
-  local isAccepted = noctalia.runStream(`\{ {command}; } 2>&1; echo "neko-exit $?"`, function(output)
-    local code = string.match(output, EXIT)
-
-    if code then
-      finish(work, tonumber(code) or 1)
-    else
-      room.append(current, output)
-      publish()
-    end
-  end)
-
-  if not isAccepted then
-    current.work, current.workImage = nil, nil
-  end
-
+  current.workedAt, current.step = noctalia.nowMs(), nil
+  current.lines, current.problem = {}, nil
   publish()
+
+  flow.run(function()
+    local isDone, raised = pcall(body)
+    local wasCancelled = false
+
+    if not isDone then
+      current.problem = commands.problemOf(raised)
+      wasCancelled = current.problem == nil
+      log.warn(`{work}: {if current.problem then current.problem.cause else "cancelled"}`)
+    end
+
+    current.work, current.workImage, current.step = nil, nil, nil
+    failures, nextUpdateAt = 0, 0
+
+    if not wasCancelled then
+      notifyEnd(work)
+    end
+
+    ask()
+  end)
 end
 
-local function doctor()
-  local path = program()
+local function open(image: images.Image, wantsNewest: boolean)
+  local entersNext = current.state ~= "on" and noctalia.getConfig("open_after_start") == true
 
-  if path == nil or current.isDiagnosing then
+  run(if wantsNewest then "update" else "up", image, function()
+    opening.open(task, image, wantsNewest)
+
+    if entersNext then
+      local record = opening.record()
+
+      if record then
+        noctalia.runAsync({ "xdg-open", room.localUrl(record) })
+      end
+    end
+  end)
+end
+
+local function check()
+  if current.isChecking then
     return
   end
 
-  current.isDiagnosing = noctalia.runAsync({ path, "doctor" }, function(result)
-    current.isDiagnosing = false
-    current.diagnosis = room.diagnosis(result.stdout)
-    publish()
-  end, ANSWER_MS)
+  current.isChecking = true
   publish()
+
+  flow.run(function()
+    local isDone, checks, saved = pcall(doctor.check, current.state == "on")
+    current.isChecking = false
+
+    if isDone then
+      current.checks, current.saved = checks, saved
+    else
+      log.error(tostring(checks))
+    end
+
+    publish()
+  end)
 end
+
+local FIXES: { [string]: ((own: options.Options) -> ())? } = {
+  docker_off = function(own)
+    engine.ready(task, own.engine)
+  end,
+  docker_access = function(own)
+    engine.ready(task, own.engine)
+  end,
+  operator = function()
+    permissions.allowServe(task)
+  end,
+  firewall = function(own)
+    local record = opening.record()
+    permissions.allowVideo(task, if record then record.webrtcPort else own.webrtcPort)
+    opening.unblock()
+  end,
+}
 
 local COMMANDS: { [string]: ((value: string?) -> ())? } = {
   refresh = function()
@@ -240,70 +285,94 @@ local COMMANDS: { [string]: ((value: string?) -> ())? } = {
     local image = images.find(value) or images.find(current.image)
 
     if image then
-      run("up", image, `neko up --image {image.id}`)
+      open(image, false)
     end
-  end,
-  down = function()
-    run("down", nil, "neko down")
   end,
   update = function()
     local image = images.find(current.image)
 
     if image then
-      run("update", image, `neko update && neko up --image {image.id}`)
+      open(image, true)
     end
   end,
-  open = open,
-  logs = function()
-    local isInPath = noctalia.commandExists("neko")
-    noctalia.runInTerminal(if isInPath then "neko logs --follow" else '"$HOME/go/bin/neko" logs --follow')
+  down = function()
+    run("down", nil, function()
+      opening.close(task)
+    end)
   end,
-  doctor = doctor,
+  cancel = commands.cancel,
+  open = enter,
+  check = check,
+  fix = function(value)
+    local fix = FIXES[value or ""]
+
+    if fix then
+      run("fix", nil, function()
+        fix(options.read(noctalia.getConfig))
+        check()
+      end)
+    end
+  end,
+  forget = function(value)
+    local image = images.find(value)
+
+    -- The volume of an open room is in use.
+    if image and not (current.state == "on" and current.image == image.id) then
+      run("forget", image, function()
+        engine.removeVolume(engine.ready(task, options.read(noctalia.getConfig).engine), plan.volume(image))
+        check()
+      end)
+    end
+  end,
+  logs = function()
+    local record = current.record or opening.record()
+    local name = if record then record.engine elseif noctalia.commandExists("podman") then "podman" else "docker"
+    noctalia.runInTerminal(`{name} logs --follow {plan.CONTAINER}`)
+  end,
   dismiss = function()
     current.problem = nil
     publish()
   end,
 }
 
-local function onCommand(command: client.Command)
-  local handle = COMMANDS[command.op]
-
-  if handle then
-    handle(command.value)
-  end
-end
-
 local function onPanel(isOpen: boolean?)
   isPanelOpen = isOpen == true
 
   if isPanelOpen then
-    current.diagnosis = nil
+    current.checks = nil
     ask()
     askUpdate()
   end
 end
 
 function update()
-  if noctalia.nowMs() >= nextAt then
-    ask()
-  end
+  clock.tick()
 end
 
 function onResume()
   ask()
 end
 
+function onConfigChanged()
+  ask()
+end
+
 -- `noctalia msg plugin 8-six/neko:service all up`, `down` or `refresh`.
-function onIpc(event: string)
+function onIpc(event: string, payload: string?)
   if event == "up" or event == "down" or event == "refresh" then
-    client.send(event)
+    client.send(event, payload)
   else
     log.warn(`unknown event {event}`)
   end
 end
 
-noctalia.setUpdateInterval(TICK_MS)
-noctalia.state.watch(keys.COMMAND, onCommand)
+noctalia.state.watch(keys.COMMAND, function(command: client.Command)
+  local handle = COMMANDS[command.op]
+
+  if handle then
+    handle(command.value)
+  end
+end)
 noctalia.state.watch(keys.PANEL_OPEN, onPanel)
 publish()
 ask()

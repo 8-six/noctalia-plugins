@@ -1,8 +1,7 @@
 --!strict
--- The panel while neko works: what it does, for how long, and what it prints.
+-- The panel while the service works: what it does, for how long, and what the programs print.
 
 local label = require("../shared/label.luau")
-local room = require("../lib/room.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local tokens = require("../shared/tokens.luau")
@@ -11,7 +10,6 @@ local views = require("./view.luau")
 local MARK, GLYPH = 44, 24
 local LINE, PADDING, ROWS = 17, 8, 9
 local FONT, SIZE = "monospace", 10.5
-local PULLING = { "^Trying to pull", "^Getting image", "^Copying", "^Writing manifest", "^Storing" }
 
 local M = {}
 
@@ -24,7 +22,6 @@ function M.console(lines: { string }, width: number, rows: number): UiNode
       key = `line{i}`,
       fontFamily = FONT,
       fontSize = SIZE,
-      color = if string.find(line, "^neko: ") then "error" else nil,
       maxWidth = width - 2 * PADDING - tokens.SCROLL_GUTTER,
       maxLines = 4,
     })
@@ -44,18 +41,6 @@ function M.console(lines: { string }, width: number, rows: number): UiNode
   })
 end
 
-local function isPulling(current: room.Room): boolean
-  local last = current.lines[#current.lines] or ""
-
-  for _, mark in PULLING do
-    if string.find(last, mark) then
-      return true
-    end
-  end
-
-  return false
-end
-
 function M.draw(view: views.View): { UiNode }
   local current = view.room
   local width = style.inside(view.width)
@@ -64,7 +49,7 @@ function M.draw(view: views.View): { UiNode }
   local title = if current.workImage
     then noctalia.tr(`work.{current.work}_image`, { browser = text.image(current.workImage) })
     else text.state(current)
-  local step = if current.work == "down" then "closing" elseif isPulling(current) then "pulling" else "waiting"
+  local step = current.step or "checking"
 
   local children: { UiNode } = {
     ui.row({ key = "now", gap = style.SPACE.md, align = "center" }, {
@@ -91,6 +76,23 @@ function M.draw(view: views.View): { UiNode }
 
   if #current.lines > 0 then
     table.insert(children, M.console(current.lines, width, ROWS))
+  end
+
+  if current.step == "pulling" then
+    table.insert(
+      children,
+      ui.button({
+        key = "cancel",
+        text = noctalia.tr("cancel"),
+        variant = "outline",
+        controlSize = "sm",
+        contentAlign = "center",
+        fontSize = style.TYPE.dense,
+        onClick = function()
+          view.handlers.send("cancel")
+        end,
+      })
+    )
   end
 
   return { style.card("working", children) }

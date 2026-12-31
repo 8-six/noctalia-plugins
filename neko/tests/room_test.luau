@@ -16,22 +16,28 @@ neko_webrtc_connection_state{session_id="caio-g5h6i"} 1
 ]]
 
 local STATE = {
-  image = "ghcr.io/m1k1o/neko/nvidia-google-chrome:3",
-  uses_nvidia = true,
-  urls = { "https://desktop.example.ts.net:8443", "http://localhost:8080", "file:///etc/passwd" },
-  notes = { "GPU off: a reason" },
+  engine = "podman",
+  image = "google-chrome",
+  reference = "ghcr.io/m1k1o/neko/nvidia-google-chrome:3",
+  imageId = "1",
+  usesNvidia = true,
+  savesLogins = false,
+  httpPort = 8080,
+  webrtcPort = 59000,
+  isBlocked = false,
+  stamp = "NEKO_TOKEN=made-up",
 }
 
 local found = room.of(STATE) :: room.Room
-testing.check("the image has no registry, version or GPU", found.image, "google-chrome")
-testing.check("an address that is not a page is left out", #found.urls, 2)
-testing.check("the first address is for others", room.shared(found), "https://desktop.example.ts.net:8443")
-testing.check("a file that only has old pages is no room", room.of({ image = "", urls = {} }), nil)
+local record = found.record :: room.Record
+testing.check("the room has its browser", found.image, "google-chrome")
+testing.check("other plugins do not see the environment", record.stamp, "")
+testing.check("this computer has an address of its own", room.localUrl(record), "http://localhost:8080")
+testing.check("a file without a room is no room", room.of({}), nil)
+testing.check("a browser that does not exist is no room", room.of({ image = "netscape", stamp = "" }), nil)
 testing.check("a file that is not an object is no room", room.of("x"), nil)
 
-local alone = room.of({ image = "x/firefox:3", urls = { "http://localhost:8080" } }) :: room.Room
-testing.check("this computer's address is not for others", room.shared(alone), nil)
-
+local alone = room.of(STATE) :: room.Room
 testing.check("the numbers are of Neko", room.count(found, METRICS), true)
 local people = found.people :: { room.Person }
 testing.check("who left is not there", #people, 2)
@@ -47,10 +53,6 @@ testing.check("a speed is per second", (later.people :: { room.Person })[1].spee
 testing.check("nobody is new", room.arrived(later, found), {})
 testing.check("everybody is new in an empty room", room.arrived(found, room.empty("on")), { "ana-lima", "bia" })
 
-testing.check("an update to download", room.update("x\nUpdate: available, run neko update\n"), "available")
-testing.check("an update to restart into", room.update("x\nUpdate: downloaded, run neko up\n"), "downloaded")
-testing.check("no answer is no update", room.update("x\nUpdate: unknown, no route\n"), nil)
-
 local working = room.empty("off")
 room.append(working, "\27[1mTrying\27[0m to pull\r")
 room.append(working, "   ")
@@ -58,43 +60,6 @@ testing.check("a line has no colors, and an empty one is left out", working.line
 
 room.append(working, "Copying blob sha256:0123456789abcdef0123")
 testing.check("a digest is short", working.lines[2], "Copying blob sha256:0123456789ab")
-
-local cases = {
-  { "neko: not installed: podman", "podman" },
-  { "neko: lock /x: another neko command is running; wait for it to finish", "locked" },
-  { "neko: tailscale serve already uses this port: 8443; choose another https_port", "port" },
-  { "neko: /x/neko.conf:4: gpu: invalid value", "conf" },
-  { "neko: podman pull: exit status 125", "download" },
-  { "neko: neko stopped while starting; see neko logs", "start" },
-  { "neko: no image for arm64: opera", "architecture" },
-  { "neko: not connected to a tailnet; run tailscale up", "tailscale" },
-  { "neko: something else", "unknown" },
-}
-
-for _, case in cases do
-  testing.check(`"{case[1]}" is {case[2]}`, room.problem({ "Copying blob", case[1] }).cause, case[2])
-end
-
-testing.check("without a line of neko, the last one tells", room.problem({ "a", "b" }).line, "b")
-
-local diagnosis = room.diagnosis([[
-Podman     ok
-neko.conf  ok
-NVIDIA     no NVIDIA device
-in Podman
-Ports      http_port: in use
-
-ufw needs this rule once, which only root can check:
-  pkexec ufw allow in on tailscale0 to any port 59000 proto udp
-]])
-testing.check("each check has a line", #diagnosis.checks, 4)
-testing.check("a reason can go on in the next line", diagnosis.checks[3].detail, "no NVIDIA device in Podman")
-testing.check(
-  "the GPU is optional",
-  { diagnosis.checks[3].isOptional, diagnosis.checks[4].isOptional },
-  { true, false }
-)
-testing.check("the rule is a command", diagnosis.fix, "pkexec ufw allow in on tailscale0 to any port 59000 proto udp")
 
 testing.check("two words give two letters", room.initials("ana-lima"), "AL")
 testing.check("a number tells people apart", room.initials("guest-02"), "G02")

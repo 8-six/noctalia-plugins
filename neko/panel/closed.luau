@@ -84,10 +84,12 @@ function M.page(view: views.View): { UiNode }
   }
 
   if isOpen then
+    local record = view.room.record
+    local change = if record and record.savesLogins then "closed.change_saved" else "closed.change"
     table.insert(
       children,
       1,
-      label.quiet(noctalia.tr("closed.change"), { key = "warning", maxWidth = view.width, maxLines = 3 })
+      label.quiet(noctalia.tr(change), { key = "warning", maxWidth = view.width, maxLines = 3 })
     )
   end
 

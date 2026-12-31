@@ -44,11 +44,20 @@ function M.detail(current: room.Room): string
     table.insert(parts, noctalia.tr("stage.since", { time = time }))
   end
 
-  if current.usesNvidia then
+  if current.record and current.record.usesNvidia then
     table.insert(parts, "NVIDIA")
   end
 
   return if #parts > 0 then table.concat(parts, " · ") else noctalia.tr("state.on")
+end
+
+-- Why nobody else can enter.
+function M.alone(record: room.Record?): string
+  if record == nil or record.alone == nil then
+    return noctalia.tr("invite.alone_detail")
+  end
+
+  return noctalia.string.trim(`{noctalia.tr(`reason.{record.alone}`)} {record.aloneLine or ""}`)
 end
 
 -- Without the port, which does not fit on a screen with a scale.

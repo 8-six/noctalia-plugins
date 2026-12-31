@@ -14,6 +14,24 @@
     "failed": "Não deu certo. O painel diz por quê."
   },
   "settings": {
+    "browser": {
+      "label": "Navegador",
+      "description": "O que já vem escolhido ao abrir o painel, e que o atalho inicia",
+      "firefox": "Firefox",
+      "google_chrome": "Chrome",
+      "chromium": "Chromium",
+      "brave": "Brave",
+      "microsoft_edge": "Edge",
+      "vivaldi": "Vivaldi",
+      "opera": "Opera",
+      "tor_browser": "Tor",
+      "ungoogled_chromium": "Ungoogled Chromium",
+      "waterfox": "Waterfox",
+      "xfce": "Xfce",
+      "kde": "KDE",
+      "remmina": "Remmina",
+      "vlc": "VLC"
+    },
     "browsers": {
       "label": "Navegadores que aparecem primeiro",
       "description": "Nomes como “firefox”, “chrome”, “edge”, “kde” ou “vlc”, na sua ordem. Vazio mostra os mais usados."
@@ -28,6 +46,59 @@
       "people": "Com alguém assistindo",
       "always": "Sempre",
       "never": "Nunca"
+    },
+    "save_logins": {
+      "label": "Guardar logins e histórico",
+      "description": "Quem controla o navegador pode usar as contas conectadas nele. Desligado, toda sala começa limpa."
+    },
+    "guest_control": {
+      "label": "Convidados assumem o controle",
+      "description": "Desligado, um admin libera dentro da sala"
+    },
+    "admin_password": {
+      "label": "Senha de admin",
+      "description": "Vazio usa uma que o plugin criou. Vale a partir da próxima abertura."
+    },
+    "guest_password": {
+      "label": "Senha de convidado",
+      "description": "A que vai no convite. Vazio usa uma que o plugin criou."
+    },
+    "tailscale": {
+      "label": "Convidar pelo Tailscale",
+      "description": "Sem ele, só este computador consegue entrar",
+      "auto": "Quando estiver conectado",
+      "on": "Sempre, ou não abre",
+      "off": "Nunca"
+    },
+    "engine": {
+      "label": "Motor de contêineres",
+      "description": "É preciso ter um dos dois",
+      "auto": "Podman, ou então Docker",
+      "podman": "Podman",
+      "docker": "Docker"
+    },
+    "gpu": {
+      "label": "Desenhar com a GPU",
+      "description": "Só placas NVIDIA, e navegadores que têm versão para elas",
+      "auto": "Quando funcionar",
+      "nvidia": "Sempre, ou não abre",
+      "off": "Nunca"
+    },
+    "http_port": {
+      "label": "Porta da página",
+      "description": "Neste computador"
+    },
+    "https_port": {
+      "label": "Porta para os outros",
+      "description": "No endereço do convite"
+    },
+    "webrtc_port": {
+      "label": "Porta do vídeo",
+      "description": "UDP, para quem entra pelo Tailscale"
+    },
+    "environment": {
+      "label": "Opções do Neko",
+      "description": "Variáveis como NEKO_DESKTOP_SCREEN, com o valor 1920x1080@60. A página do Neko lista todas."
     },
     "invite_message": {
       "label": "Texto do convite",
@@ -87,11 +158,18 @@
     "down": "Fechando a sala",
     "update": "Atualizando",
     "up_image": "Abrindo o {browser}",
-    "update_image": "Atualizando o {browser}"
+    "update_image": "Atualizando o {browser}",
+    "fix": "Pedindo a permissão",
+    "forget": "Apagando os logins",
+    "forget_image": "Apagando os logins do {browser}"
   },
   "step": {
+    "checking": "verificando este computador",
+    "permission": "esperando a sua senha",
     "pulling": "baixando a imagem, o que pode levar minutos",
+    "preparing": "preparando o navegador",
     "waiting": "esperando o navegador",
+    "publishing": "liberando para a sua tailnet",
     "closing": "salvando e parando"
   },
   "time": {
@@ -123,7 +201,8 @@
       "one": "Mais {count}",
       "other": "Mais {count}"
     },
-    "change": "Trocar reinicia a sala. As pessoas precisam entrar de novo, e o que está aberto no navegador se perde sem “persist yes”."
+    "change": "Trocar reinicia a sala. As pessoas precisam entrar de novo, e o que está aberto no navegador se perde.",
+    "change_saved": "Trocar reinicia a sala. As pessoas precisam entrar de novo. Os logins continuam salvos."
   },
   "invite": {
     "title": "Copiar convite",
@@ -131,7 +210,7 @@
     "link": "Copiar link",
     "message": "Entre no meu navegador compartilhado: {link}\nSenha: {password}",
     "alone": "Só este computador consegue entrar",
-    "alone_detail": "Para convidar alguém, a sala precisa do Tailscale. A engrenagem mostra o que falta."
+    "alone_detail": "Para convidar alguém, a sala precisa do Tailscale."
   },
   "people": {
     "title": "Assistindo",
@@ -156,71 +235,128 @@
       "title": "Copiar a senha de admin",
       "detail": "Quem a tem assume o controle"
     },
-    "conf": {
-      "title": "Abrir o neko.conf",
-      "detail": "Senhas, GPU, portas, logins salvos"
-    },
     "apply": {
-      "title": "Aplicar o neko.conf",
+      "title": "Aplicar as configurações",
       "detail": "Reinicia a sala se algo mudou"
     },
     "logs": {
       "title": "Acompanhar os logs",
       "detail": "Em um terminal"
+    },
+    "settings": {
+      "title": "Configurações",
+      "detail": "Logins, senhas, Tailscale, GPU, portas"
     }
   },
   "checks": {
     "title": "Diagnóstico",
     "running": "Verificando este computador…",
-    "podman": "Podman",
-    "neko_conf": "Configuração",
-    "nvidia": "GPU NVIDIA",
+    "engine": "Contêineres",
+    "gpu": "GPU NVIDIA",
     "tailscale": "Tailscale",
-    "ports": "Portas",
-    "firewall": "O firewall precisa desta regra uma vez, ou a página abre com a tela preta. Se você já a tem, não há nada a fazer.",
-    "copy": "Copiar o comando"
+    "firewall": "Firewall",
+    "ports": "Portas"
   },
   "missing": {
-    "title": "O neko não está instalado",
-    "detail": "A página dele tem o comando que instala. Ele também precisa do Podman.",
-    "button": "Ver como instalar"
+    "title": "É preciso ter Podman ou Docker",
+    "detail": "O navegador roda em um contêiner. O Podman é a melhor escolha, porque dispensa administrador.",
+    "button": "Ver como instalar o Podman"
   },
   "problem": {
-    "podman": {
-      "title": "O Podman não está pronto",
-      "advice": "Instale o Podman 4.3 ou mais novo e use com o seu usuário, sem sudo."
+    "engine_missing": {
+      "title": "Falta o motor de contêineres",
+      "advice": "As configurações pedem um que não está instalado. Instale, ou escolha outro."
     },
-    "locked": {
-      "title": "O neko está ocupado",
-      "advice": "Outro comando está em andamento, talvez em um terminal. Espere ele terminar."
+    "engine_failed": {
+      "title": "O motor de contêineres falhou",
+      "advice": "Ele respondeu com o erro abaixo."
     },
-    "port": {
-      "title": "Uma porta está ocupada",
-      "advice": "Escolha outra no neko.conf, que a engrenagem abre."
+    "podman_root": {
+      "title": "O Podman roda como root",
+      "advice": "Use o Podman 4.3 ou mais novo com o seu usuário, ou escolha o Docker nas configurações."
     },
-    "conf": {
-      "title": "O neko.conf tem um erro",
-      "advice": "A linha abaixo diz onde. A engrenagem abre o arquivo."
+    "docker_off": {
+      "title": "O Docker está parado",
+      "advice": "Abrir a sala inicia o Docker, com a sua senha."
+    },
+    "docker_access": {
+      "title": "O seu usuário não pode usar o Docker",
+      "advice": "Abrir a sala libera o acesso até o Docker reiniciar, com a sua senha."
+    },
+    "denied": {
+      "title": "A permissão não foi dada",
+      "advice": "Nada mudou. Tente de novo quando quiser digitar a senha."
+    },
+    "settings": {
+      "title": "Uma configuração tem um erro",
+      "advice": "Corrija nas configurações, que a engrenagem abre."
     },
     "architecture": {
       "title": "Não existe para este computador",
       "advice": "Este navegador não tem imagem para o seu processador. Escolha outro."
     },
-    "start": {
-      "title": "O navegador não abriu",
-      "advice": "Tente de novo. Se repetir, os logs dizem mais, e “gpu off” no neko.conf pode ajudar."
+    "gpu": {
+      "title": "A GPU não está disponível",
+      "advice": "As configurações pedem sempre a GPU. Escolha “Quando funcionar” para abrir sem ela."
+    },
+    "port": {
+      "title": "Uma porta está ocupada",
+      "advice": "Feche esse programa, ou escolha outra porta nas configurações."
     },
     "download": {
       "title": "O download falhou",
       "advice": "Confira a conexão e o espaço livre, e tente de novo."
+    },
+    "start": {
+      "title": "O navegador não abriu",
+      "advice": "Tente de novo. Se repetir, os logs, na engrenagem, dizem mais, e desligar a GPU pode ajudar."
     },
     "tailscale": {
       "title": "O problema está no Tailscale",
       "advice": "O diagnóstico, na engrenagem, mostra o que falta."
     },
     "unknown": {
-      "title": "O neko parou com um erro",
+      "title": "Algo falhou",
       "advice": "Foi isto que ele disse:"
     }
+  },
+  "cancel": "Cancelar",
+  "fix": {
+    "docker_off": "Iniciar o Docker",
+    "docker_access": "Liberar o Docker",
+    "operator": "Liberar",
+    "firewall": "Liberar"
+  },
+  "firewall": {
+    "title": "O vídeo pode não chegar"
+  },
+  "saved": {
+    "title": "Logins salvos",
+    "forget": "Esquecer",
+    "sure": "Apagar",
+    "keep": "Manter",
+    "in_use": "em uso"
+  },
+  "reason": {
+    "variable": "{name} pertence a outra opção, ou não é um nome válido.",
+    "same_passwords": "O admin e o convidado têm a mesma senha, e todo convidado seria admin.",
+    "port": "Outro programa usa a porta {port}.",
+    "taken": "O Tailscale já serve outra coisa na porta {port}.",
+    "funnel": "A porta {port} está aberta para toda a internet pelo Tailscale Funnel.",
+    "silent": "A sala não respondeu em um minuto.",
+    "stopped": "O contêiner parou enquanto iniciava.",
+    "firewall": "O ufw fecha a porta do vídeo para a sua tailnet, e as pessoas veriam a tela preta.",
+    "gpu_image": "Este navegador não tem versão para placas NVIDIA.",
+    "gpu_device": "Os contêineres não alcançam a placa. O NVIDIA Container Toolkit dá esse acesso.",
+    "gpu_driver": "Nenhum driver NVIDIA responde neste computador.",
+    "gpu_unwanted": "Desligada nas configurações.",
+    "tailscale_unwanted": "O Tailscale está desligado nas configurações do plugin.",
+    "tailscale_missing": "Para convidar alguém, instale o Tailscale e entre na sua conta.",
+    "tailscale_off": "Para convidar alguém, conecte o Tailscale e abra a sala de novo.",
+    "tailscale_https": "A sua tailnet não tem certificados HTTPS. Ative em login.tailscale.com, na parte de DNS.",
+    "tailscale_interface": "O Tailscale está sem interface de rede, então o vídeo não tem por onde entrar.",
+    "tailscale_access": "O seu usuário não pode mudar o que o Tailscale serve.",
+    "tailscale_failed": "O Tailscale não aceitou o endereço.",
+    "tailscale_kept": "A sala fechou, mas o Tailscale manteve o endereço dela. Abrir ou fechar uma sala tenta de novo."
   }
 }

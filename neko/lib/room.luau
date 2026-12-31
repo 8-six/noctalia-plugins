@@ -1,21 +1,37 @@
 --!strict
--- The shared browser, from what neko wrote about it, what its commands print and what the room itself counts.
+-- The shared browser: what the service publishes about it, and what the room itself counts.
 
 local images = require("./images.luau")
+local plan = require("./plan.luau")
+local tailnet = require("./tailnet.luau")
 
 export type State = "starting" | "missing" | "off" | "on"
 export type Update = "available" | "downloaded"
-export type Work = "up" | "down" | "update"
+export type Work = "up" | "down" | "update" | "fix" | "forget"
+export type Step =
+  "checking"
+  | "permission" -- the dialog of polkit is open
+  | "pulling"
+  | "preparing"
+  | "waiting"
+  | "publishing"
+  | "closing"
 export type Cause =
-  "podman"
-  | "locked"
-  | "port"
-  | "conf"
+  "engine_missing"
+  | "engine_failed"
+  | "podman_root"
+  | "docker_off"
+  | "docker_access"
+  | "denied"
+  | "settings"
   | "architecture"
-  | "start"
+  | "gpu"
+  | "port"
   | "download"
+  | "start"
   | "tailscale"
   | "unknown"
+export type Problem = { cause: Cause, line: string }
 
 export type Person = {
   id: string,
@@ -24,52 +40,50 @@ export type Person = {
   speed: number, -- bytes a second
 }
 
-export type Check = { name: string, isOk: boolean, isOptional: boolean, detail: string }
-export type Diagnosis = { checks: { Check }, fix: string? } -- `fix` is a command that only root can run
+-- What polkit has to allow.
+export type Fix = "docker_off" | "docker_access" | "operator" | "firewall"
+export type Check = {
+  name: "engine" | "gpu" | "tailscale" | "firewall" | "ports",
+  isOk: boolean,
+  isOptional: boolean, -- the room opens without it
+  detail: string,
+  fix: Fix?,
+}
+
+-- Kept on the disk while the room is open, so that a new shell knows it.
+export type Record = {
+  engine: plan.EngineName,
+  image: string,
+  reference: string,
+  imageId: string,
+  usesNvidia: boolean,
+  savesLogins: boolean,
+  httpPort: number,
+  webrtcPort: number,
+  shared: string?, -- the address for others
+  alone: tailnet.Reason?, -- why there is none
+  aloneLine: string?, -- what Tailscale said
+  isBlocked: boolean, -- the firewall may stop the video
+  stamp: string, -- what the container was started with; only on the disk
+}
 
 export type Room = {
   state: State,
   isLost: boolean, -- it was open and does not answer
-  image: string, -- that runs, or the one of neko.conf
-  usesNvidia: boolean,
-  urls: { string }, -- the one for others first, and this computer's last
-  notes: { string }, -- of neko, in English
+  image: string, -- that runs, or the one of the settings
+  record: Record?, -- of an open room
   startedAt: number?, -- in seconds since 1970
   people: { Person }?, -- nil when the room does not say
   update: Update?,
   work: Work?,
+  step: Step?,
   workImage: string?,
   workedAt: number, -- when it began, in milliseconds
-  lines: { string }, -- of the last command
-  problem: { cause: Cause, line: string }?,
-  diagnosis: Diagnosis?,
-  isDiagnosing: boolean,
-}
-
--- What neko says, the most telling first.
-local CAUSES: { { mark: string, cause: Cause } } = {
-  { mark = "not installed: podman", cause = "podman" },
-  { mark = "rootless Podman", cause = "podman" },
-  { mark = "another neko command", cause = "locked" },
-  { mark = "already uses this port", cause = "port" },
-  { mark = "address already in use", cause = "port" },
-  { mark = "Tailscale Funnel", cause = "port" },
-  { mark = "no image for", cause = "architecture" },
-  { mark = "neko.conf", cause = "conf" },
-  { mark = "podman pull", cause = "download" },
-  { mark = "did not answer in time", cause = "start" },
-  { mark = "stopped while starting", cause = "start" },
-  { mark = "tailscale", cause = "tailscale" },
-  { mark = "tailnet", cause = "tailscale" },
-}
-
--- What `neko doctor` checks. Without the optional ones the room still opens.
-local CHECKS: { [string]: "needed" | "optional" | nil } = {
-  Podman = "needed",
-  ["neko.conf"] = "needed",
-  NVIDIA = "optional",
-  Tailscale = "optional",
-  Ports = "needed",
+  lines: { string }, -- of the last commands
+  problem: Problem?,
+  checks: { Check }?,
+  isChecking: boolean,
+  saved: { string }, -- the browsers with saved logins
 }
 
 local CONNECTED = 5 -- of neko_webrtc_connection_state
@@ -84,67 +98,41 @@ function M.empty(state: State, image: string?): Room
     state = state,
     isLost = false,
     image = if known then known.id else images.DEFAULT,
-    usesNvidia = false,
-    urls = {},
-    notes = {},
+    record = nil,
     startedAt = nil,
     people = nil,
     update = nil,
     work = nil,
+    step = nil,
     workImage = nil,
     workedAt = 0,
     lines = {},
     problem = nil,
-    diagnosis = nil,
-    isDiagnosing = false,
+    checks = nil,
+    isChecking = false,
+    saved = {},
   }
 end
 
-local function strings(value: any): { string }
-  local found: { string } = {}
-
-  if type(value) == "table" then
-    for _, item in value :: { any } do
-      if type(item) == "string" then
-        table.insert(found, item)
-      end
-    end
-  end
-
-  return found
-end
-
--- `raw` is the file that `neko up` leaves and `neko down` deletes. nil when it has no room, as after a failed start.
+-- `raw` comes from the disk, where anyone can edit it. nil when no room is open.
 function M.of(raw: any): Room?
-  if type(raw) ~= "table" or type(raw.image) ~= "string" then
+  if type(raw) ~= "table" or type(raw.stamp) ~= "string" or images.find(raw.image) == nil then
+    return nil
+  elseif raw.engine ~= "podman" and raw.engine ~= "docker" or type(raw.httpPort) ~= "number" then
     return nil
   end
 
-  local urls: { string } = {}
-
-  for _, url in strings(raw.urls) do
-    if string.find(url, "^https?://[%w%.%-]+:%d+$") then
-      table.insert(urls, url)
-    end
-  end
-
-  if #urls == 0 then
-    return nil
-  end
-
-  local id = string.match(raw.image, "/([%w%-]+):[^/]*$") or ""
-  local found = M.empty("on", (string.gsub(id, "^nvidia%-", "")))
-  found.usesNvidia = raw.uses_nvidia == true
-  found.urls, found.notes = urls, strings(raw.notes)
+  local found = M.empty("on", raw.image)
+  local record: Record = table.clone(raw)
+  record.stamp = "" -- has the environment, which is not for every plugin to read
+  found.record = record
 
   return found
 end
 
--- The address for others. nil when only this computer can open the room.
-function M.shared(room: Room): string?
-  local first = room.urls[1]
-
-  return if first and string.find(first, "^https://") then first else nil
+-- The address on this computer.
+function M.localUrl(record: Record): string
+  return `http://localhost:{record.httpPort}`
 end
 
 -- Reads the numbers of the room, in the format of Prometheus. False when they are not of Neko.
@@ -214,17 +202,6 @@ function M.arrived(room: Room, earlier: Room): { string }
   return found
 end
 
--- From what `neko status` printed.
-function M.update(output: string): Update?
-  local words = string.match(output, "\nUpdate: ([^\n]*)") or ""
-
-  if string.find(words, "^available") then
-    return "available"
-  end
-
-  return if string.find(words, "^downloaded") then "downloaded" else nil
-end
-
 -- One more line of a command, as a terminal would show it.
 function M.append(room: Room, raw: string)
   local line = string.gsub(string.gsub(raw, "\27%[[%d;?]*%a", ""), "%c", "")
@@ -237,52 +214,6 @@ function M.append(room: Room, raw: string)
   if #room.lines > MAX_LINES then
     table.remove(room.lines, 1)
   end
-end
-
--- What ended a command, from the line that neko prints last.
-function M.problem(lines: { string }): { cause: Cause, line: string }
-  local line = ""
-
-  for _, candidate in lines do
-    line = string.match(candidate, "^neko: (.*)$") or line
-  end
-
-  if line == "" then
-    line = lines[#lines] or ""
-  end
-
-  for _, known in CAUSES do
-    if string.find(line, known.mark, 1, true) then
-      return { cause = known.cause, line = line }
-    end
-  end
-
-  return { cause = "unknown", line = line }
-end
-
--- From what `neko doctor` printed: a check in each line, and what only root can do after an empty one.
-function M.diagnosis(output: string): Diagnosis
-  local checks: { Check } = {}
-
-  for line in string.gmatch((string.match(output, "^(.-)\n\n") or output), "[^\n]+") do
-    local name, words = string.match(line, "^(%S+)%s+(.*)$")
-    local kind = if name then CHECKS[name] else nil
-    local last = checks[#checks]
-
-    if name and words and kind then
-      local isOk = words == "ok"
-      table.insert(checks, {
-        name = name,
-        isOk = isOk,
-        isOptional = kind == "optional",
-        detail = if isOk then "" else words,
-      })
-    elseif last then
-      last.detail ..= ` {line}`
-    end
-  end
-
-  return { checks = checks, fix = string.match(output, "\n  (pkexec ufw [^\n]+)") }
 end
 
 -- The words to send. `template` has {link} and {password} in it; nil when it asks for a password that is not known.

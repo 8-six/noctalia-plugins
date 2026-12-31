@@ -4,7 +4,6 @@
 local images = require("../lib/images.luau")
 local label = require("../shared/label.luau")
 local people = require("./people.luau")
-local room = require("../lib/room.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local tile = require("./tile.luau")
@@ -94,7 +93,8 @@ local function stage(view: views.View): UiNode
 end
 
 local function invitation(view: views.View): UiNode
-  local shared = room.shared(view.room)
+  local record = view.room.record
+  local shared = if record then record.shared else nil
   local handlers = view.handlers
 
   if shared == nil then
@@ -102,13 +102,10 @@ local function invitation(view: views.View): UiNode
 
     return style.card("alone", {
       label.value(noctalia.tr("invite.alone"), { key = "title", fontWeight = "semibold", maxWidth = width }),
-      label.quiet(noctalia.tr("invite.alone_detail"), { key = "detail", maxWidth = width, maxLines = 3 }),
-      label.quiet(table.concat(view.room.notes, "\n"), {
-        key = "notes",
-        fontSize = style.TYPE.mini,
+      label.quiet(text.alone(record), {
+        key = "detail",
         maxWidth = width,
-        maxLines = 4,
-        visible = #view.room.notes > 0,
+        maxLines = 5,
       }),
     }, style.GAP.icon)
   end
@@ -139,35 +136,61 @@ local function invitation(view: views.View): UiNode
   })
 end
 
-local function update(view: views.View): UiNode
-  local button = 100
-  local width = style.inside(view.width) - button - style.GAP.block
+-- Something to do about the room, with its button at the end.
+local function offer(
+  key: string,
+  view: views.View,
+  title: string,
+  detail: string,
+  button: string,
+  run: () -> ()
+): UiNode
+  local room = 100
+  local width = style.inside(view.width) - room - style.GAP.block
 
-  return style.card("update", {
+  return style.card(key, {
     ui.row({ key = "line", gap = style.GAP.block, align = "center" }, {
       ui.column({ key = "words", width = width, gap = style.GAP.mark, align = "start" }, {
-        label.value(noctalia.tr("update.title"), { key = "title", fontWeight = "semibold", maxWidth = width }),
-        label.quiet(noctalia.tr("update.detail"), { key = "detail", maxWidth = width, maxLines = 2 }),
+        label.value(title, { key = "title", fontWeight = "semibold", maxWidth = width }),
+        label.quiet(detail, { key = "detail", maxWidth = width, maxLines = 4 }),
       }),
       ui.button({
-        key = "update",
-        width = button,
-        text = noctalia.tr("update.button"),
+        key = key,
+        width = room,
+        text = button,
         variant = "outline",
         controlSize = "sm",
         fontSize = style.TYPE.dense,
         contentAlign = "center",
-        onClick = function()
-          view.handlers.send(if view.room.update == "downloaded" then "up" else "update", view.room.image)
-        end,
+        onClick = run,
       }),
     }),
   })
 end
 
+local function update(view: views.View): UiNode
+  local title, detail = noctalia.tr("update.title"), noctalia.tr("update.detail")
+
+  return offer("update", view, title, detail, noctalia.tr("update.button"), function()
+    view.handlers.send(if view.room.update == "downloaded" then "up" else "update", view.room.image)
+  end)
+end
+
+local function firewall(view: views.View): UiNode
+  local title, detail = noctalia.tr("firewall.title"), noctalia.tr("reason.firewall")
+
+  return offer("firewall", view, title, detail, noctalia.tr("fix.firewall"), function()
+    view.handlers.send("fix", "firewall")
+  end)
+end
+
 function M.draw(view: views.View): { UiNode }
   local current = view.room
   local children = { stage(view), invitation(view) }
+
+  if current.record and current.record.isBlocked then
+    table.insert(children, firewall(view))
+  end
 
   if current.people and style.config().showsPeople then
     table.insert(children, people.draw(current.people, view.width, view.height))

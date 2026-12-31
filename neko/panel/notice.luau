@@ -1,5 +1,5 @@
 --!strict
--- What went wrong and what to do about it, with neko's own words last and small.
+-- What went wrong and what to do about it, with the words of the program last and small.
 
 local label = require("../shared/label.luau")
 local room = require("../lib/room.luau")
@@ -11,7 +11,7 @@ local COLOR = "error"
 
 local M = {}
 
-function M.draw(view: views.View, problem: { cause: room.Cause, line: string }): UiNode
+function M.draw(view: views.View, problem: room.Problem): UiNode
   local words = view.width - 2 * PADDING - GLYPH - CLOSE - 2 * style.GAP.icon
 
   return ui.row({
@@ -39,7 +39,10 @@ function M.draw(view: views.View, problem: { cause: room.Cause, line: string }):
         maxWidth = words,
         maxLines = 4,
       }),
-      label.quiet(problem.line, { key = "line", fontSize = style.TYPE.mini, maxWidth = words, maxLines = 4 }),
+      label.quiet(
+        problem.line,
+        { key = "line", fontSize = style.TYPE.mini, maxWidth = words, maxLines = 4, visible = problem.line ~= "" }
+      ),
     }),
     ui.button({
       key = "dismiss",

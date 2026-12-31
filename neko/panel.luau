@@ -3,7 +3,7 @@
 
 local client = require("./lib/client.luau")
 local closed = require("./panel/closed.luau")
-local conf = require("./lib/conf.luau")
+local files = require("./lib/files.luau")
 local header = require("./shared/header.luau")
 local keys = require("./lib/keys.luau")
 local label = require("./shared/label.luau")
@@ -21,48 +21,45 @@ local working = require("./panel/working.luau")
 
 local WIDTH = 400 - 2 * tokens.PANEL_PADDING -- of the manifest
 local TURN_MS, MAX_FRAME_MS = 1200, 64
-local INSTALL = "https://github.com/8-six/toolbox/tree/main/cmd/neko"
-
-local confFile = `{conf.folder(noctalia.getenv("XDG_CONFIG_HOME"), noctalia.expandPath("~/.config"))}/neko.conf`
+local INSTALL = "https://podman.io/docs/installation"
 
 local isOpen = false
 local page: views.Page? = nil
 local picked: string? = nil
 local isConfirming = false
+local forgetting: string? = nil
 local copied: views.Copy? = nil
 local angle = 0
 
 local draw: () -> ()
 
--- The passwords stay in neko.conf: only a click reads them, and only the clipboard gets them.
+-- The passwords stay in the folder of the plugin: only a click reads them, and only the clipboard gets them.
 local function words(what: views.Copy, current: room.Room): string?
-  local link = room.shared(current)
+  local link = if current.record then current.record.shared else nil
 
   if what == "link" then
     return link
-  elseif what == "fix" then
-    return if current.diagnosis then current.diagnosis.fix else nil
   end
 
-  local found = conf.read(confFile, noctalia.readFile :: any)
+  local found = files.passwords()
 
   if what == "admin" then
-    return found.adminPassword
+    return if found then found.admin else nil
   end
 
   local own = noctalia.getConfig("invite_message")
   local template = if type(own) == "string" and own ~= "" then own else noctalia.tr("invite.message")
 
-  return if link then room.invitation(template, link, found.userPassword) else nil
+  return if link then room.invitation(template, link, if found then found.guest else nil) else nil
 end
 
 local handlers: views.Handlers = {
   send = client.send,
   show = function(shown)
-    page, isConfirming = shown, false
+    page, isConfirming, forgetting = shown, false, nil
 
     if shown == "tools" then
-      client.send("doctor")
+      client.send("check")
     end
 
     draw()
@@ -81,8 +78,9 @@ local handlers: views.Handlers = {
     copied = if content and noctalia.copyToClipboard(content, "text/plain;charset=utf-8") then what else nil
     draw()
   end,
-  edit = function()
-    noctalia.openPath(confFile)
+  askForget = function(image)
+    forgetting = image
+    draw()
   end,
 }
 
@@ -160,6 +158,7 @@ function draw()
     page = page,
     picked = picked or current.image,
     isConfirming = isConfirming and (style.config().confirmsClose == "always" or #(current.people or {}) > 0),
+    forgetting = forgetting,
     copied = copied,
     angle = angle,
     handlers = handlers,
@@ -182,7 +181,7 @@ function onFrameTick(deltaMs: string)
 end
 
 function onOpen()
-  isOpen, page, picked, isConfirming, copied = true, nil, nil, false, nil
+  isOpen, page, picked, isConfirming, forgetting, copied = true, nil, nil, false, nil, nil
   noctalia.state.set(keys.PANEL_OPEN, true)
   style.follow()
   lit.clear()

@@ -4,6 +4,5 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-install -m 755 bin/* /usr/local/bin/
+install -m 755 bin/fake /usr/local/bin/fake
 fake "${NOX_SCENARIO:-open}"
-[[ ${NOX_SCENARIO:-} != missing ]] || rm /usr/local/bin/neko

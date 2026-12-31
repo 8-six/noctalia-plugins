@@ -14,6 +14,24 @@
     "failed": "It did not work. The panel says why."
   },
   "settings": {
+    "browser": {
+      "label": "Browser",
+      "description": "The one that is chosen when the panel opens, and that the shortcut starts",
+      "firefox": "Firefox",
+      "google_chrome": "Chrome",
+      "chromium": "Chromium",
+      "brave": "Brave",
+      "microsoft_edge": "Edge",
+      "vivaldi": "Vivaldi",
+      "opera": "Opera",
+      "tor_browser": "Tor",
+      "ungoogled_chromium": "Ungoogled Chromium",
+      "waterfox": "Waterfox",
+      "xfce": "Xfce",
+      "kde": "KDE",
+      "remmina": "Remmina",
+      "vlc": "VLC"
+    },
     "browsers": {
       "label": "Browsers to show first",
       "description": "Names such as “firefox”, “chrome”, “edge”, “kde” or “vlc”, in your order. Empty shows the most used."
@@ -28,6 +46,59 @@
       "people": "While somebody watches",
       "always": "Always",
       "never": "Never"
+    },
+    "save_logins": {
+      "label": "Keep logins and history",
+      "description": "Whoever controls the browser can use the accounts signed in to it. Off, every room starts clean."
+    },
+    "guest_control": {
+      "label": "Guests take control freely",
+      "description": "Off, an admin gives it to them inside the room"
+    },
+    "admin_password": {
+      "label": "Admin password",
+      "description": "Empty uses one that the plugin made. It counts from the next start."
+    },
+    "guest_password": {
+      "label": "Guest password",
+      "description": "The one of the invitation. Empty uses one that the plugin made."
+    },
+    "tailscale": {
+      "label": "Invite through Tailscale",
+      "description": "Without it, only this computer can enter",
+      "auto": "When it is connected",
+      "on": "Always, or do not open",
+      "off": "Never"
+    },
+    "engine": {
+      "label": "Container engine",
+      "description": "One of the two is needed",
+      "auto": "Podman, or else Docker",
+      "podman": "Podman",
+      "docker": "Docker"
+    },
+    "gpu": {
+      "label": "Draw with the GPU",
+      "description": "Only NVIDIA cards, and browsers that have a version for them",
+      "auto": "When it works",
+      "nvidia": "Always, or do not open",
+      "off": "Never"
+    },
+    "http_port": {
+      "label": "Port of the page",
+      "description": "On this computer"
+    },
+    "https_port": {
+      "label": "Port for others",
+      "description": "In the address of the invitation"
+    },
+    "webrtc_port": {
+      "label": "Port of the video",
+      "description": "UDP, for who enters through Tailscale"
+    },
+    "environment": {
+      "label": "Options of Neko",
+      "description": "Variables such as NEKO_DESKTOP_SCREEN, with 1920x1080@60 as the value. The page of Neko lists them."
     },
     "invite_message": {
       "label": "Invitation text",
@@ -87,11 +158,18 @@
     "down": "Closing the room",
     "update": "Updating",
     "up_image": "Opening {browser}",
-    "update_image": "Updating {browser}"
+    "update_image": "Updating {browser}",
+    "fix": "Asking for the permission",
+    "forget": "Forgetting the logins",
+    "forget_image": "Forgetting the logins of {browser}"
   },
   "step": {
+    "checking": "checking this computer",
+    "permission": "waiting for your password",
     "pulling": "downloading the image, which can take minutes",
+    "preparing": "preparing the browser",
     "waiting": "waiting for the browser",
+    "publishing": "opening it to your tailnet",
     "closing": "saving and stopping"
   },
   "time": {
@@ -123,7 +201,8 @@
       "one": "{count} more",
       "other": "{count} more"
     },
-    "change": "Changing restarts the room. People have to come in again, and what is open in the browser is lost without “persist yes”."
+    "change": "Changing restarts the room. People have to come in again, and what is open in the browser is lost.",
+    "change_saved": "Changing restarts the room. People have to come in again. The logins stay saved."
   },
   "invite": {
     "title": "Copy invitation",
@@ -131,7 +210,7 @@
     "link": "Copy link",
     "message": "Join my shared browser: {link}\nPassword: {password}",
     "alone": "Only this computer can enter",
-    "alone_detail": "To invite others, the room needs Tailscale. The gear shows what is missing."
+    "alone_detail": "To invite others, the room needs Tailscale."
   },
   "people": {
     "title": "Watching",
@@ -156,71 +235,128 @@
       "title": "Copy the admin password",
       "detail": "Whoever has it takes control"
     },
-    "conf": {
-      "title": "Open neko.conf",
-      "detail": "Passwords, GPU, ports, saved logins"
-    },
     "apply": {
-      "title": "Apply neko.conf",
-      "detail": "Restarts the room if it changed"
+      "title": "Apply the settings",
+      "detail": "Restarts the room if they changed"
     },
     "logs": {
       "title": "Follow the logs",
       "detail": "In a terminal"
+    },
+    "settings": {
+      "title": "Settings",
+      "detail": "Logins, passwords, Tailscale, GPU, ports"
     }
   },
   "checks": {
     "title": "Diagnosis",
     "running": "Checking this computer…",
-    "podman": "Podman",
-    "neko_conf": "Settings",
-    "nvidia": "NVIDIA GPU",
+    "engine": "Containers",
+    "gpu": "NVIDIA GPU",
     "tailscale": "Tailscale",
-    "ports": "Ports",
-    "firewall": "The firewall needs this rule once, or the page opens with a black screen. If you have it already, there is nothing to do.",
-    "copy": "Copy the command"
+    "firewall": "Firewall",
+    "ports": "Ports"
   },
   "missing": {
-    "title": "neko is not installed",
-    "detail": "Its page has the command that installs it. It also needs Podman.",
-    "button": "See how to install"
+    "title": "Podman or Docker is needed",
+    "detail": "The browser runs in a container. Podman is the better choice, since it needs no administrator.",
+    "button": "See how to install Podman"
   },
   "problem": {
-    "podman": {
-      "title": "Podman is not ready",
-      "advice": "Install Podman 4.3 or later, and use it as your own user, without sudo."
+    "engine_missing": {
+      "title": "The container engine is missing",
+      "advice": "The settings ask for one that is not installed. Install it, or choose another."
     },
-    "locked": {
-      "title": "neko is busy",
-      "advice": "Another command is running, maybe in a terminal. Wait for it to end."
+    "engine_failed": {
+      "title": "The container engine failed",
+      "advice": "It answered with the error below."
     },
-    "port": {
-      "title": "A port is taken",
-      "advice": "Choose another one in neko.conf, which the gear opens."
+    "podman_root": {
+      "title": "Podman runs as root",
+      "advice": "Use Podman 4.3 or later as your own user, or choose Docker in the settings."
     },
-    "conf": {
-      "title": "neko.conf has a mistake",
-      "advice": "The line below says where. The gear opens the file."
+    "docker_off": {
+      "title": "Docker is not running",
+      "advice": "Opening the room starts it, with your password."
+    },
+    "docker_access": {
+      "title": "Docker is not open to your user",
+      "advice": "Opening the room allows it until Docker restarts, with your password."
+    },
+    "denied": {
+      "title": "The permission was not given",
+      "advice": "Nothing changed. Try again when you want to type the password."
+    },
+    "settings": {
+      "title": "A setting has a mistake",
+      "advice": "Correct it in the settings, which the gear opens."
     },
     "architecture": {
       "title": "Not for this computer",
       "advice": "This browser has no image for your processor. Choose another one."
     },
-    "start": {
-      "title": "The browser did not start",
-      "advice": "Try again. If it repeats, the logs say more, and “gpu off” in neko.conf may help."
+    "gpu": {
+      "title": "The GPU is not available",
+      "advice": "The settings ask for it always. Choose “When it works” to open without it."
+    },
+    "port": {
+      "title": "A port is taken",
+      "advice": "Close that program, or choose another port in the settings."
     },
     "download": {
       "title": "The download failed",
       "advice": "Check the connection and the free space, then try again."
+    },
+    "start": {
+      "title": "The browser did not start",
+      "advice": "Try again. If it repeats, the logs behind the gear say more, and turning the GPU off may help."
     },
     "tailscale": {
       "title": "Tailscale is in the way",
       "advice": "The diagnosis behind the gear shows what is missing."
     },
     "unknown": {
-      "title": "neko stopped with an error",
+      "title": "Something failed",
       "advice": "This is what it said:"
     }
+  },
+  "cancel": "Cancel",
+  "fix": {
+    "docker_off": "Start Docker",
+    "docker_access": "Allow Docker",
+    "operator": "Allow",
+    "firewall": "Allow"
+  },
+  "firewall": {
+    "title": "The video may not arrive"
+  },
+  "saved": {
+    "title": "Saved logins",
+    "forget": "Forget",
+    "sure": "Delete",
+    "keep": "Keep",
+    "in_use": "in use"
+  },
+  "reason": {
+    "variable": "{name} belongs to another setting, or is not a valid name.",
+    "same_passwords": "The admin and the guest have the same password, so every guest would be an admin.",
+    "port": "Another program uses the port {port}.",
+    "taken": "Tailscale already serves something else on the port {port}.",
+    "funnel": "The port {port} is open to the whole internet through Tailscale Funnel.",
+    "silent": "The room did not answer within a minute.",
+    "stopped": "The container stopped while it was starting.",
+    "firewall": "ufw closes the port of the video to your tailnet, and people would see a black screen.",
+    "gpu_image": "This browser has no version for NVIDIA cards.",
+    "gpu_device": "The containers cannot reach the card. The NVIDIA Container Toolkit gives them access.",
+    "gpu_driver": "No NVIDIA driver answers on this computer.",
+    "gpu_unwanted": "Off in the settings.",
+    "tailscale_unwanted": "Tailscale is off in the settings of the plugin.",
+    "tailscale_missing": "To invite others, install Tailscale and sign in.",
+    "tailscale_off": "To invite others, connect Tailscale and open the room again.",
+    "tailscale_https": "Your tailnet has no HTTPS certificates. Turn them on at login.tailscale.com, under DNS.",
+    "tailscale_interface": "Tailscale runs without a network interface, so the video has no way in.",
+    "tailscale_access": "Your user may not change what Tailscale serves.",
+    "tailscale_failed": "Tailscale did not accept the address.",
+    "tailscale_kept": "The room is closed, but Tailscale kept its address. Opening or closing a room tries again."
   }
 }

@@ -5,7 +5,7 @@ local client = require("../lib/client.luau")
 local room = require("../lib/room.luau")
 
 export type Page = "browsers" | "tools"
-export type Copy = "link" | "invitation" | "admin" | "fix"
+export type Copy = "link" | "invitation" | "admin"
 
 export type Handlers = {
   send: (op: client.Op, value: string?) -> (),
@@ -13,7 +13,7 @@ export type Handlers = {
   pick: (image: string) -> (), -- the browser to start
   confirm: (isAsked: boolean) -> (), -- before closing a room with people in it
   copy: (what: Copy) -> (),
-  edit: () -> (), -- neko.conf
+  askForget: (image: string?) -> (), -- before the saved logins of a browser go
 }
 
 export type View = {
@@ -23,6 +23,7 @@ export type View = {
   page: Page?,
   picked: string, -- the image to start
   isConfirming: boolean,
+  forgetting: string?, -- the browser whose saved logins would go
   copied: Copy?,
   angle: number, -- of what turns while something works, in degrees
   handlers: Handlers,

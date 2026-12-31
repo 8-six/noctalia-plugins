@@ -46,6 +46,11 @@ noctalia = {
       return nil, "stub"
     end,
   },
+  string = {
+    trim = function(text: string)
+      return string.match(text, "^%s*(.-)%s*$")
+    end,
+  },
   nowMs = function()
     return NOW_MS
   end,

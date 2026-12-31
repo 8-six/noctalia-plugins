@@ -10,8 +10,11 @@ export type Op =
   | "up" -- with the name of an image; restarts a room that is open
   | "down"
   | "update" -- downloads the newest image and restarts with it
+  | "cancel" -- the download
   | "open" -- in the browser of this computer
-  | "doctor"
+  | "check" -- what this computer has
+  | "fix" -- with the name of a Fix, through polkit
+  | "forget" -- the saved logins of an image
   | "logs"
   | "dismiss" -- the last problem
 
