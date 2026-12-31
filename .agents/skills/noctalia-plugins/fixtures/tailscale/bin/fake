@@ -15,5 +15,5 @@ approval) state=NeedsMachineAuth ;;
 esac
 
 jq -n --arg scenario "$scenario" --arg state "$state" --arg exit "$exit" \
-  '{scenario: $scenario, state: $state, exit: $exit,
+  '{scenario: $scenario, account: "a1b2", state: $state, exit: $exit,
     prefs: {RouteAll: true, CorpDNS: true, ExitNodeAllowLANAccess: false, ShieldsUp: false}}' >/run/fake/tailnet.json

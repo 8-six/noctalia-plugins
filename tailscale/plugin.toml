@@ -1,15 +1,15 @@
-# The service asks the tailscale program for the state of the network and changes it; the widget and the panel draw what
-# it publishes.
+# The service asks the tailscale program for the state of the network and changes it; the widget, the panel and the
+# launcher draw what it publishes. pkexec is used when Tailscale refuses a change.
 id = "8-six/tailscale"
 name = "Tailscale"
-version = "0.1.0"
+version = "0.2.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
 icon = "grid-dots"
 description = "Your tailnet in the shell: connect, pick an exit node, and see, ping and copy the address of your devices."
-tags = ["bar", "network", "panel", "service", "utility"]
-dependencies = ["ssh", "tailscale", "xdg-open"]
+tags = ["bar", "launcher", "network", "panel", "service", "utility"]
+dependencies = ["sh", "ssh", "tailscale", "xdg-open"]
 
 [[setting]]
 key = "pinned"
@@ -66,16 +66,6 @@ label_key = "settings.ssh_user.label"
 description_key = "settings.ssh_user.description"
 default = ""
 
-[[setting]]
-key = "check_seconds"
-type = "int"
-label_key = "settings.check_seconds.label"
-description_key = "settings.check_seconds.description"
-default = 30
-min = 5
-max = 300
-advanced = true
-
 [[service]]
 id = "service"
 entry = "service.luau"
@@ -120,3 +110,10 @@ placement = "attached"
 position = "auto"
 open_near_click = true
 capture_keys = ["alt+Left"]
+
+[[launcher_provider]]
+id = "launcher"
+entry = "launcher.luau"
+prefix = "ts"
+glyph = "grid-dots"
+include_in_global_search = false

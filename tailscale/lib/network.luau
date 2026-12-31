@@ -17,6 +17,7 @@ export type Device = {
   relay: string, -- the region that is closest to it, such as "gru"
   lastSeen: number?, -- seconds
   canExit: boolean,
+  takesFiles: boolean, -- those of others do not
   isExit: boolean,
   place: string?, -- of an exit node of a provider
   routes: { string }, -- the networks behind it
@@ -32,8 +33,11 @@ export type Prefs = {
   blocksIncoming: boolean,
 }
 
-export type Problem = { cause: "denied" | "unknown", line: string }
+export type Problem = { cause: "denied" | "dismissed" | "send" | "unknown", line: string }
 export type Ping = { milliseconds: number?, relay: string?, isRunning: boolean }
+
+export type Account = { id: string, name: string, tailnet: string, isSelected: boolean }
+export type Transfer = { device: string, file: string, isSent: boolean } -- to the name of a device
 
 export type Network = {
   state: State,
@@ -44,6 +48,9 @@ export type Network = {
   exits: { Device },
   health: { string },
   prefs: Prefs?,
+  accounts: { Account },
+  hidesAccounts: boolean, -- from a user who may not change Tailscale
+  transfer: Transfer?, -- the last one
   received: number, -- bytes a second, of all devices
   sent: number,
   receivedHistory: { number }, -- the same over time, the newest last
@@ -63,6 +70,8 @@ local STATES: { [string]: State? } = {
   Running = "running",
 }
 
+local CAN_TAKE = 1 -- of the TaildropTarget of a device
+
 local DEFAULT_ROUTES: { [string]: boolean? } = { ["0.0.0.0/0"] = true, ["::/0"] = true }
 
 local HISTORY = 40 -- samples
@@ -79,6 +88,9 @@ function M.empty(state: State): Network
     exits = {},
     health = {},
     prefs = nil,
+    accounts = {},
+    hidesAccounts = false,
+    transfer = nil,
     received = 0,
     sent = 0,
     receivedHistory = {},
@@ -176,6 +188,7 @@ local function deviceOf(raw: any): Device
     relay = text(raw.Relay),
     lastSeen = M.seconds(text(raw.LastSeen)),
     canExit = raw.ExitNodeOption == true,
+    takesFiles = raw.TaildropTarget == CAN_TAKE,
     isExit = raw.ExitNode == true,
     place = placeOf(raw),
     routes = routesOf(raw),
@@ -216,6 +229,34 @@ function M.prefs(raw: any): Prefs?
     allowsLan = raw.ExitNodeAllowLANAccess == true,
     blocksIncoming = raw.ShieldsUp == true,
   }
+end
+
+-- `raw` is what `tailscale switch --list --json` printed.
+function M.accounts(raw: any): { Account }
+  local accounts: { Account } = {}
+
+  for _, account in list(raw) do
+    if type(account) == "table" and text(account.id) ~= "" then
+      local name = text(account.account)
+      table.insert(accounts, {
+        id = account.id,
+        name = if name ~= "" then name else text(account.nickname),
+        tailnet = text(account.tailnet),
+        isSelected = account.selected == true,
+      })
+    end
+  end
+
+  return accounts
+end
+
+-- What the service knows and the status does not say.
+function M.keep(network: Network, earlier: Network)
+  network.prefs = network.prefs or earlier.prefs
+  network.accounts, network.hidesAccounts = earlier.accounts, earlier.hidesAccounts
+  network.transfer = earlier.transfer
+  network.busy, network.busyValue = earlier.busy, earlier.busyValue
+  network.problem, network.pings = earlier.problem, earlier.pings
 end
 
 -- `raw` is what `tailscale status --json` printed. It has no speeds: `measure` works them out.
@@ -310,7 +351,7 @@ end
 -- What the program printed on an error, as something to act on.
 function M.problem(output: string): Problem
   local line = string.match(output, "%s*([^\n]+)") or ""
-  local isDenied = string.find(output, "Access denied", 1, true) ~= nil or string.find(output, "--operator", 1, true)
+  local isDenied = string.find(string.lower(output), "access denied", 1, true) ~= nil
 
   return { cause = if isDenied then "denied" else "unknown", line = line }
 end

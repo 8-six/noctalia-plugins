@@ -5,7 +5,7 @@ local network = require("../lib/network.luau")
 
 local MINUTE, HOUR, DAY = 60, 3600, 86400
 local KILO = 1000
-local UNITS = { "B/s", "kB/s", "MB/s", "GB/s" }
+local UNITS = { "B", "kB", "MB", "GB" }
 
 local GLYPHS: { [string]: string? } = {
   linux = "device-desktop",
@@ -94,7 +94,7 @@ function M.ping(ping: network.Ping): string
     else noctalia.tr("ping.direct", { time = time })
 end
 
-function M.speed(bytes: number): string
+function M.size(bytes: number): string
   local unit = 1
 
   while bytes >= KILO and unit < #UNITS do
@@ -105,6 +105,10 @@ function M.speed(bytes: number): string
   return if unit > 1 and bytes < 10
     then `{string.format("%.1f", bytes)} {UNITS[unit]}`
     else `{math.round(bytes)} {UNITS[unit]}`
+end
+
+function M.speed(bytes: number): string
+  return `{M.size(bytes)}/s`
 end
 
 return table.freeze(M)

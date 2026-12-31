@@ -1,6 +1,6 @@
 # Tailscale
 
-Your tailnet in the shell: connect and disconnect, pick an exit node, and see how each device is reached.
+Your tailnet in the shell: connect and disconnect, pick an exit node, send files, and see how each device is reached.
 
 ![The panel with and without an exit node, and the page of a device](docs/panel.webp)
 
@@ -9,17 +9,14 @@ Your tailnet in the shell: connect and disconnect, pick an exit node, and see ho
 | Field | Value |
 | --- | --- |
 | ID | `8-six/tailscale` |
-| Entries | Bar widget: `status`; panel: `panel`; service: `service` |
+| Entries | Bar widget: `status`; panel: `panel`; launcher: `launcher`; service: `service` |
+| Launcher Prefix | `/ts` |
 
 ## Requirements
 
-`tailscale` with its service running. To let the plugin change it without root, run this once:
-
-```sh
-sudo tailscale set --operator=$USER
-```
-
-`ssh` and `xdg-open` are for the terminal of a device and for the login.
+`tailscale`. When it refuses a change, the panel offers to allow your user: polkit asks for the password once, for each
+account of Tailscale. The panel starts the service in the same way. `ssh` and `xdg-open` are for the terminal of a device
+and for the login.
 
 ## Usage
 
@@ -34,8 +31,12 @@ noctalia msg panel-toggle 8-six/tailscale:panel
 - **Exit node** opens the ones to choose from, those of Mullvad included.
 - A click on a device shows its address and its name, to copy with another click, and the networks behind it. **Ping**
   says how long the way takes and whether it is direct, and **SSH** opens a terminal.
+- **Send**, on the page of a device, shows your downloads. A click on a file sends it with Taildrop. Tailscale allows that
+  only between your own devices.
 - "Online" is a device without traffic: Tailscale looks for a way to it only when there is some.
 - The gear has choices of Tailscale itself: the DNS, the routes of others, the local network and incoming connections.
+  Below them are the accounts, to change to another tailnet or add one.
+- In the launcher, `/ts` has the exit nodes, the accounts, SSH, and the devices by their name.
 
 ## Settings
 
@@ -46,9 +47,8 @@ noctalia msg panel-toggle 8-six/tailscale:panel
 | `show_offline` | `bool` | `true` | Has the ones that are offline among them. |
 | `show_traffic` | `bool` | `true` | Shows the block with the speeds and the graph. |
 | `main_block` | `select` | `filled` | A block that is on is `filled` with color, or `quiet`, with only an outline. |
-| `notifications` | `bool` | `true` | Tells when your exit node goes offline or the login ends, while the panel is closed. |
+| `notifications` | `bool` | `true` | Tells when your exit node goes offline, the login ends or a file was sent, while the panel is closed. |
 | `ssh_user` | `string` | empty | The user for **SSH**. Empty leaves it to `ssh`. |
-| `check_seconds` | `int` | `30` | Seconds between two checks while the panel is closed, 5 to 300. |
 
 Each `status` on a bar has its own:
 
@@ -65,3 +65,8 @@ noctalia msg plugin 8-six/tailscale:service all up
 noctalia msg plugin 8-six/tailscale:service all down
 noctalia msg plugin 8-six/tailscale:service all refresh
 ```
+
+## Notes
+
+- With the panel closed the plugin waits for Tailscale to tell of a change, and asks for nothing until then.
+- It does not take in files. On Linux they wait until you run `tailscale file get`.

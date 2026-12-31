@@ -4,8 +4,9 @@
 local label = require("../shared/label.luau")
 local network = require("../lib/network.luau")
 local style = require("../ui/style.luau")
+local views = require("./view.luau")
 
-export type Notice = { key: string, title: string, detail: string, line: string? }
+export type Notice = { key: string, title: string, detail: string, line: string?, button: UiNode? }
 
 local GLYPH, PADDING, RADIUS = 16, 10, 6
 local MAX_LINES = 5
@@ -28,6 +29,8 @@ function M.draw(notice: Notice, width: number): UiNode
     )
   end
 
+  table.insert(words, notice.button :: any)
+
   return ui.row({
     key = notice.key,
     width = width,
@@ -43,8 +46,26 @@ function M.draw(notice: Notice, width: number): UiNode
   })
 end
 
+-- What polkit can allow has a button. The rest was said, and goes away with a click.
+local function buttonOf(view: views.View, problem: network.Problem): UiNode
+  local op: any = if problem.cause == "denied" or problem.cause == "dismissed" then "allow" else "dismiss"
+
+  return ui.button({
+    key = "act",
+    text = noctalia.tr(`problem.{problem.cause}.button`),
+    variant = "outline",
+    controlSize = "sm",
+    fontSize = style.TYPE.dense,
+    enabled = view.network.busy == nil,
+    onClick = function()
+      view.handlers.send(op)
+    end,
+  })
+end
+
 -- The most urgent thing to say about the network, or nil. An exit node that is off takes the internet with it.
-function M.of(current: network.Network, width: number): UiNode?
+function M.of(view: views.View): UiNode?
+  local current, width = view.network, view.width
   local problem, exit = current.problem, network.exit(current)
 
   if problem then
@@ -52,7 +73,8 @@ function M.of(current: network.Network, width: number): UiNode?
       key = "problem",
       title = noctalia.tr(`problem.{problem.cause}.title`),
       detail = noctalia.tr(`problem.{problem.cause}.advice`),
-      line = if problem.cause == "unknown" then problem.line else nil,
+      line = if problem.cause == "unknown" or problem.cause == "send" then problem.line else nil,
+      button = buttonOf(view, problem),
     }, width)
   elseif current.state ~= "running" then
     return nil

@@ -5,6 +5,7 @@ local all = require("./all.luau")
 local chart = require("./chart.luau")
 local device = require("./device.luau")
 local exits = require("./exits.luau")
+local files = require("./files.luau")
 local header = require("../shared/header.luau")
 local label = require("../shared/label.luau")
 local link = require("../shared/link.luau")
@@ -84,13 +85,14 @@ local function switches(view: views.View): UiNode
   local isRunning = current.state == "running"
   local me = current.me
   local address = if isRunning and me then me.address else noctalia.tr("tiles.off")
+  local isComing = current.busy == "up" or current.state == "starting"
 
   local children = {
     tile({
       key = "connection",
       glyph = "grid-dots",
       title = text.state(current),
-      detail = if current.busy == "up" then current.tailnet else address,
+      detail = if isComing then current.tailnet else address,
       isOn = power.isOn(current),
       onClick = function()
         power.toggle(view)
@@ -201,32 +203,48 @@ local function top(view: views.View): UiNode
   return header.home("Tailscale", view.network.tailnet, view.width, buttons)
 end
 
-function M.draw(view: views.View): { UiNode }
+-- nil for the first one.
+local function pageOf(view: views.View): { UiNode }?
   local current = view.network
   local width = style.inside(view.width)
   local selected = network.find(current, view.selected)
-  local isRunning = current.state == "running"
 
-  if isRunning and view.page == "exits" then
+  if view.page == "exits" then
     return page(view, noctalia.tr("exit.title"), exits.choices(view, width, maxRows(view)))
-  elseif isRunning and view.page == "devices" then
+  elseif view.page == "devices" then
     return page(view, noctalia.tr("devices.title"), all.draw(view, width, maxRows(view)))
-  elseif isRunning and view.page == "device" and selected then
+  elseif view.page == "files" and selected then
+    local name = noctalia.tr("send.title", { name = selected.name })
+
+    return page(view, name, files.draw(view, width, maxRows(view)), "device")
+  elseif view.page == "device" and selected then
     return page(view, selected.name, device.details(selected, view, width))
+  end
+
+  return nil
+end
+
+function M.draw(view: views.View): { UiNode }
+  local current = view.network
+  local isRunning = current.state == "running"
+  local shown = if isRunning then pageOf(view) else nil
+
+  if shown then
+    return shown
   end
 
   local children = { top(view), switches(view) }
 
   if isRunning then
     local config = style.config()
-    local shown = network.first(current.devices, config.pinned, mostDevices(view, config), config.showsOffline)
+    local first = network.first(current.devices, config.pinned, mostDevices(view, config), config.showsOffline)
 
     if config.showsTraffic then
       table.insert(children, traffic(view))
     end
 
     if #current.devices > 0 then
-      table.insert(children, devices(view, shown))
+      table.insert(children, devices(view, first))
     end
   end
 

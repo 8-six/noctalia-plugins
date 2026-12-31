@@ -1,6 +1,7 @@
 --!strict
 -- The page with the choices of Tailscale itself, which are seldom changed.
 
+local accounts = require("./accounts.luau")
 local client = require("../lib/client.luau")
 local header = require("../shared/header.luau")
 local label = require("../shared/label.luau")
@@ -47,12 +48,15 @@ local function card(view: views.View, prefs: network.Prefs): UiNode
 end
 
 function M.page(view: views.View, prefs: network.Prefs): { UiNode }
-  return {
+  local children = {
     header.page(noctalia.tr("choices.title"), function()
       view.handlers.show(nil)
     end),
     card(view, prefs),
   }
+  table.insert(children, accounts.draw(view) :: any)
+
+  return children
 end
 
 return table.freeze(M)

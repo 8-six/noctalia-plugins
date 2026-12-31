@@ -1,7 +1,6 @@
 {
   "back": "Back",
   "copy": "Copy",
-  "copied": "Copied",
   "state": {
     "missing": "Not installed",
     "stopped_service": "Service not running",
@@ -60,17 +59,29 @@
   "problem": {
     "denied": {
       "title": "No permission to change Tailscale",
-      "advice": "Run “sudo tailscale set --operator=$USER” once in a terminal, then try again."
+      "advice": "Allow your user once. The system asks for the password, and the change goes on by itself.",
+      "button": "Allow"
     },
     "unknown": {
       "title": "Tailscale refused the change",
-      "advice": "Nothing was changed. Try again."
+      "advice": "Nothing was changed. Try again.",
+      "button": "Close"
     },
     "exit": {
       "title": "{name} is offline",
       "advice": "Without its exit node this computer has no internet. Choose another one, or none."
     },
-    "health": "Tailscale reports a problem"
+    "health": "Tailscale reports a problem",
+    "dismissed": {
+      "title": "Permission not given",
+      "advice": "The password was not entered, so nothing was changed.",
+      "button": "Try again"
+    },
+    "send": {
+      "title": "The file was not sent",
+      "advice": "Check that the device is on and that its Tailscale is open.",
+      "button": "Close"
+    }
   },
   "blocked": {
     "missing": {
@@ -79,8 +90,8 @@
     },
     "stopped_service": {
       "title": "The Tailscale service is not running",
-      "detail": "Start it in a terminal: {command}",
-      "button": "Copy the command"
+      "detail": "It starts now and with the computer. The system asks for the password.",
+      "button": "Start it"
     },
     "login": {
       "title": "Log in to your tailnet",
@@ -137,15 +148,11 @@
     },
     "notifications": {
       "label": "Notifications",
-      "description": "When your exit node goes offline or the login ends, while the panel is closed"
+      "description": "When your exit node goes offline, the login ends or a file arrives at its device, while the panel is closed"
     },
     "ssh_user": {
       "label": "User for SSH",
       "description": "Empty uses the one of this computer or of ~/.ssh/config"
-    },
-    "check_seconds": {
-      "label": "Seconds between checks",
-      "description": "While the panel is closed. Open, it is always every 2."
     },
     "glyph": {
       "label": "Icon",
@@ -167,5 +174,29 @@
     "off": "Click to connect"
   },
   "traffic": "Traffic",
-  "ssh": "Open a terminal"
+  "ssh": "Open a terminal",
+  "close": "Close",
+  "cancel": "Cancel",
+  "accounts": {
+    "title": "Accounts",
+    "add": "Add one",
+    "hidden": "Tailscale shows them only to a user who may change it."
+  },
+  "send": {
+    "button": "Send",
+    "title": "Send to {name}",
+    "running": "Sending…",
+    "done": "File sent",
+    "what": "{file} to {name}",
+    "up": "Folder above",
+    "search": "Search in this folder",
+    "empty": "No files here",
+    "unreadable": "This folder cannot be read"
+  },
+  "launcher": {
+    "exit": "Exit through {name}",
+    "up": "Connect",
+    "down": "Disconnect",
+    "account": "Use the account {name}"
+  }
 }

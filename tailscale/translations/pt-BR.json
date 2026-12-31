@@ -1,7 +1,6 @@
 {
   "back": "Voltar",
   "copy": "Copiar",
-  "copied": "Copiado",
   "state": {
     "missing": "Não instalado",
     "stopped_service": "Serviço parado",
@@ -60,17 +59,29 @@
   "problem": {
     "denied": {
       "title": "Sem permissão para mudar o Tailscale",
-      "advice": "Execute “sudo tailscale set --operator=$USER” uma vez no terminal e tente de novo."
+      "advice": "Libere seu usuário uma vez. O sistema pede a senha e a mudança continua sozinha.",
+      "button": "Liberar"
     },
     "unknown": {
       "title": "O Tailscale recusou a mudança",
-      "advice": "Nada mudou. Tente de novo."
+      "advice": "Nada mudou. Tente de novo.",
+      "button": "Fechar"
     },
     "exit": {
       "title": "{name} está offline",
       "advice": "Sem o nó de saída, este computador fica sem internet. Escolha outro, ou nenhum."
     },
-    "health": "O Tailscale relata um problema"
+    "health": "O Tailscale relata um problema",
+    "dismissed": {
+      "title": "Permissão não concedida",
+      "advice": "A senha não foi informada, então nada mudou.",
+      "button": "Tentar de novo"
+    },
+    "send": {
+      "title": "O arquivo não foi enviado",
+      "advice": "Confira se o dispositivo está ligado e com o Tailscale aberto.",
+      "button": "Fechar"
+    }
   },
   "blocked": {
     "missing": {
@@ -79,8 +90,8 @@
     },
     "stopped_service": {
       "title": "O serviço do Tailscale está parado",
-      "detail": "Inicie no terminal: {command}",
-      "button": "Copiar o comando"
+      "detail": "Ele inicia agora e junto com o computador. O sistema pede a senha.",
+      "button": "Iniciar"
     },
     "login": {
       "title": "Entre na sua tailnet",
@@ -137,15 +148,11 @@
     },
     "notifications": {
       "label": "Notificações",
-      "description": "Quando o nó de saída fica offline ou o login termina, com o painel fechado"
+      "description": "Quando o nó de saída fica offline, o login termina ou um arquivo chega ao dispositivo, com o painel fechado"
     },
     "ssh_user": {
       "label": "Usuário do SSH",
       "description": "Vazio usa o deste computador ou o do ~/.ssh/config"
-    },
-    "check_seconds": {
-      "label": "Segundos entre as consultas",
-      "description": "Com o painel fechado. Aberto, é sempre a cada 2."
     },
     "glyph": {
       "label": "Ícone",
@@ -167,5 +174,29 @@
     "off": "Clique para conectar"
   },
   "traffic": "Tráfego",
-  "ssh": "Abrir um terminal"
+  "ssh": "Abrir um terminal",
+  "close": "Fechar",
+  "cancel": "Cancelar",
+  "accounts": {
+    "title": "Contas",
+    "add": "Adicionar",
+    "hidden": "O Tailscale só as mostra a quem tem permissão para mudá-lo."
+  },
+  "send": {
+    "button": "Enviar",
+    "title": "Enviar para {name}",
+    "running": "Enviando…",
+    "done": "Arquivo enviado",
+    "what": "{file} para {name}",
+    "up": "Pasta acima",
+    "search": "Buscar nesta pasta",
+    "empty": "Nenhum arquivo aqui",
+    "unreadable": "Não dá para ler esta pasta"
+  },
+  "launcher": {
+    "exit": "Sair por {name}",
+    "up": "Conectar",
+    "down": "Desconectar",
+    "account": "Usar a conta {name}"
+  }
 }

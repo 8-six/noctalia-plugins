@@ -80,7 +80,7 @@ end
 
 local function buttons(device: network.Device, view: views.View, width: number): UiNode
   local ping = view.network.pings[device.id]
-  local children = {
+  local first = {
     button("ping", "activity-heartbeat", "Ping", ping == nil or not ping.isRunning, function()
       view.handlers.send("ping", device.address)
     end),
@@ -89,16 +89,27 @@ local function buttons(device: network.Device, view: views.View, width: number):
     end),
   }
 
+  if device.takesFiles then
+    local isFree = view.network.transfer == nil or view.network.transfer.isSent
+    table.insert(
+      first,
+      button("send", "send", noctalia.tr("send.button"), isFree, function()
+        view.handlers.show("files")
+      end)
+    )
+  end
+
+  local children: { UiNode } = { ui.row({ key = "buttons", gap = style.GAP.icon }, first) }
+
   if device.canExit then
     local words = noctalia.tr(if device.isExit then "exit.leave" else "exit.use")
     local exit = button("exit", "door-exit", words, view.network.busy == nil, function()
       view.handlers.send("exit", if device.isExit then "" else device.address)
     end)
-    exit.props.flexGrow = 2 -- its words are longer
-    table.insert(children, exit)
+    table.insert(children, ui.row({ key = "exit" }, { exit }))
   end
 
-  return ui.row({ key = "buttons", width = width, gap = style.GAP.icon }, children)
+  return ui.column({ key = "actions", width = width, gap = style.GAP.icon, align = "stretch" }, children)
 end
 
 function M.details(device: network.Device, view: views.View, width: number): UiNode

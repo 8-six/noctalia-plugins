@@ -27,6 +27,10 @@ DEVICES = [
     ("tv-sala", "tvOS", 10, 4400, "idle", {}),
     ("casa-antiga", "linux", 11, 26000, "idle", {"ExitNodeOption": True}),
 ]
+ACCOUNTS = [
+    {"id": "a1b2", "nickname": "ana", "tailnet": "ana@example.com", "account": "ana@example.com"},
+    {"id": "c3d4", "nickname": "trabalho", "tailnet": "empresa.example.com", "account": "ana@empresa.example.com"},
+]
 
 
 def stamp(minutes: int) -> str:
@@ -48,7 +52,7 @@ def device(tailnet: dict, row: tuple) -> dict:
     return {
         "ID": f"n{number}", "HostName": name, "DNSName": f"{name}.tail1a2b.ts.net.", "OS": system,
         "TailscaleIPs": [address, f"fd7a:115c:a1e0::{number}"], "Relay": "gru", "LastSeen": stamp(minutes),
-        "Online": not minutes, "Active": way != "idle", "CurAddr": "203.0.113.9:41641" if way == "direct" else "",
+        "Online": not minutes, "Active": way != "idle", "TaildropTarget": 0 if minutes else 1, "CurAddr": "203.0.113.9:41641" if way == "direct" else "",
         "RxBytes": counter(420e3 / number, start) if way != "idle" else 0,
         "TxBytes": counter(90e3 / number, start) if way != "idle" else 0,
         "ExitNode": tailnet["exit"] == address, **flags,
@@ -61,12 +65,23 @@ def status(tailnet: dict) -> dict:
         rows += [(f"servidor-{i:02}", "linux", 100 + i, 0 if i % 3 else 900, "idle", {}) for i in range(40)]
     health = ["Tailscale can't reach the configured DNS servers. Internet connectivity may be affected."]
     return {
-        "BackendState": tailnet["state"], "AuthURL": tailnet.get("url", ""),
+        "BackendState": tailnet["state"], "AuthURL": "",
         "Health": health if tailnet["scenario"] == "health" else [],
         "CurrentTailnet": {"Name": "ana@example.com", "MagicDNSSuffix": "tail1a2b.ts.net"},
         "Self": device(tailnet, ("desktop", "linux", 1, 0, "idle", {})),
         "Peer": {f"nodekey:{row[2]}": device(tailnet, row) for row in rows},
     }  # fmt: skip
+
+
+def watch() -> None:
+    """Prints an object for each change, as `tailscale debug watch-ipn` does."""
+    before = None
+    while True:
+        changed = os.path.getmtime(FILE)
+        if changed != before:
+            print("{\n\t\"State\": null\n}", flush=True)
+        before = changed
+        time.sleep(0.2)
 
 
 def main(command: str, *args: str) -> str:
@@ -76,6 +91,8 @@ def main(command: str, *args: str) -> str:
         sys.exit("failed to connect to local tailscaled; it doesn't appear to be running")
     if command == "status":
         return json.dumps(status(tailnet))
+    if args[:1] == ("watch-ipn",):
+        watch()
     if command == "debug":
         return json.dumps(tailnet["prefs"])
     if command == "ping":
@@ -85,10 +102,18 @@ def main(command: str, *args: str) -> str:
         return f"pong from {row[0]} ({args[-1]}) via {way}"
     if tailnet["scenario"] == "denied":
         sys.exit(DENIED.format(command))
+    if command == "switch" and args[0] == "--list":
+        return json.dumps([{**account, "selected": account["id"] == tailnet["account"]} for account in ACCOUNTS])
+    if command == "file":
+        time.sleep(6)
+        return ""
 
     time.sleep(0.8)
     if command == "login":
-        tailnet["url"] = "https://login.example.com/a/1a2b3c"
+        print("To authenticate, visit:\n\n\thttps://login.example.com/a/1a2b3c", flush=True)
+        time.sleep(3600)
+    elif command == "switch":
+        tailnet["account"] = args[0]
     elif command in ("up", "down"):
         tailnet["state"] = "Running" if command == "up" else "Stopped"
     elif command == "set":

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Stands in for polkit: somebody types the password, and what Tailscale refused is allowed.
+sleep 2
+fake running

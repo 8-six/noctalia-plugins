@@ -6,7 +6,6 @@ local network = require("../lib/network.luau")
 local style = require("../ui/style.luau")
 local views = require("./view.luau")
 
-local COMMAND = "sudo systemctl enable --now tailscaled"
 local MAX_LINES = 4
 
 local M = {}
@@ -30,16 +29,15 @@ local function button(view: views.View): UiNode?
       end,
     })
   elseif state == "stopped_service" then
-    local isCopied = view.copied == COMMAND
-
     return ui.button({
-      key = "copy",
-      glyph = if isCopied then "check" else "copy",
-      text = noctalia.tr(if isCopied then "copied" else "blocked.stopped_service.button"),
-      variant = "outline",
+      key = "start",
+      glyph = "player-play",
+      text = noctalia.tr("blocked.stopped_service.button"),
+      variant = "primary",
       controlSize = "sm",
+      enabled = view.network.busy == nil,
       onClick = function()
-        view.handlers.copy(COMMAND)
+        view.handlers.send("start")
       end,
     })
   end
@@ -52,7 +50,7 @@ function M.draw(view: views.View): UiNode
   local width = style.inside(view.width)
   local children = {
     label.value(noctalia.tr(`blocked.{state}.title`), { key = "title", fontWeight = "semibold", maxWidth = width }),
-    label.quiet(noctalia.tr(`blocked.{state}.detail`, { command = COMMAND }), {
+    label.quiet(noctalia.tr(`blocked.{state}.detail`), {
       key = "detail",
       maxWidth = width,
       maxLines = MAX_LINES,

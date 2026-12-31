@@ -149,4 +149,30 @@ testing.check("one chosen while offline is no loss", network.loss(through(false,
 testing.check("a login that ended", network.loss(network.empty("login"), through(true, "a")), "login")
 testing.check("a first login is no loss", network.loss(network.empty("login"), network.empty("starting")), nil)
 
+testing.check("a device that takes files", first({ TaildropTarget = 1 }).takesFiles, true)
+testing.check("a device of somebody else does not", first({ TaildropTarget = 9 }).takesFiles, false)
+
+local accounts = network.accounts({
+  { id = "a1", account = "ana@example.com", tailnet = "example.com", selected = true },
+  { id = "b2", nickname = "work", account = "" },
+  { account = "without an id" },
+})
+testing.check("the accounts that have an id", #accounts, 2)
+testing.check("the account in use", accounts[1].isSelected, true)
+testing.check("an account without a name has its nickname", accounts[2].name, "work")
+testing.check("no accounts without an answer", network.accounts(nil), {})
+
+local refusal = "Access denied: prefs write access denied\n\nUse 'sudo tailscale down'."
+testing.check("a refusal is one to allow", network.problem(refusal).cause, "denied")
+testing.check("so is that of an account", network.problem("Failed to switch: Access denied").cause, "denied")
+testing.check("another problem has its first line", network.problem("\nno such host\nmore").line, "no such host")
+
+local newer = network.of(status({}))
+local older = network.of(status({}))
+older.busy, older.accounts, older.hidesAccounts = "up", accounts, true
+network.keep(newer, older)
+testing.check("a new state keeps the work under way", newer.busy, "up")
+testing.check("a new state keeps the accounts", #newer.accounts, 2)
+testing.check("a new state keeps that they are hidden", newer.hidesAccounts, true)
+
 testing.finish()

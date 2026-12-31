@@ -5,5 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 install -m 755 bin/* /usr/local/bin/
+mkdir -p ~/Downloads/fotos
+for name in relatorio.pdf viagem.jpg musica.flac; do head -c "$((RANDOM * 90))" /dev/zero >~/Downloads/"$name"; done
 fake "${NOX_SCENARIO:-running}"
 [[ ${NOX_SCENARIO:-} != missing ]] || rm /usr/local/bin/tailscale
