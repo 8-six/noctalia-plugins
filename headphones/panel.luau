@@ -1,23 +1,22 @@
 --!strict
--- [[panel]] The headphones in use: charge, noise control and settings, with pages for the equalizer, the buttons and
--- the rest.
+-- [[panel]] The headphones in use as blocks: noise control, charge and settings, with pages for the equalizer, the
+-- buttons and the rest.
 
-local band = require("./panel/band.luau")
+local buttonsPage = require("./panel/buttons.luau")
+local charge = require("./panel/charge.luau")
 local client = require("./lib/client.luau")
 local equalizerPage = require("./panel/equalizer.luau")
 local header = require("./shared/header.luau")
 local headset = require("./lib/headset.luau")
 local keys = require("./lib/keys.luau")
-local keysPage = require("./panel/keys.luau")
 local lit = require("./shared/lit.luau")
 local morePage = require("./panel/more.luau")
 local noise = require("./panel/noise.luau")
 local notice = require("./panel/notice.luau")
 local outside = require("./panel/outside.luau")
+local pills = require("./panel/pills.luau")
 local rooms = require("./panel/room.luau")
-local segments = require("./ui/segments.luau")
 local style = require("./ui/style.luau")
-local text = require("./ui/text.luau")
 local tiles = require("./panel/tiles.luau")
 local tokens = require("./shared/tokens.luau")
 local views = require("./panel/view.luau")
@@ -25,7 +24,7 @@ local views = require("./panel/view.luau")
 local WIDTH = 400 - 2 * tokens.PANEL_PADDING -- of the manifest
 local FULL_TURN, TURN_MS = 360, 1000
 local MAX_FRAME_MS = 64 -- a long frame is a pause, not a jump
-local PAGES: { views.Page } = { "main", "equalizer", "keys", "more" }
+local PAGES: { views.Page } = { "main", "equalizer", "buttons", "more" }
 
 local isOpen = false
 local page: views.Page = "main"
@@ -124,14 +123,12 @@ local function notices(current: headset.Headset, refused: string?, width: number
   end
 
   if refused then
-    local reason = if refused == "release" or refused == "resume" then `refused.{refused}` else "refused"
-
     return notice.draw({
       key = "refused",
       glyph = "alert-circle",
       isError = true,
-      title = noctalia.tr(`{reason}.title`),
-      detail = noctalia.tr(`{reason}.detail`),
+      title = noctalia.tr("refused.title"),
+      detail = noctalia.tr("refused.detail", { setting = noctalia.tr(`setting.{refused}`) }),
     }, width)
   end
 
@@ -140,19 +137,19 @@ end
 
 -- Two pairs can be connected at once.
 local function switcher(list: { headset.Headset }, current: headset.Headset, width: number): UiNode
-  local options: { segments.Option } = {}
+  local options: { pills.Pill } = {}
 
   for i, other in list do
     local _, model = headset.brandAndModel(other.name)
-    options[i] = { value = other.address, label = model }
+    options[i] = { value = other.address, name = model }
   end
 
-  return segments.draw({
+  return pills.draw({
     key = "switcher",
-    options = options,
+    pills = options,
     picked = current.address,
-    columns = 2,
     width = width,
+    ink = "on_surface",
     onPick = function(address)
       chosen = address
       show("main")
@@ -164,13 +161,15 @@ local function top(current: headset.Headset, width: number): UiNode
   local brand, model = headset.brandAndModel(current.name)
 
   if current.status ~= "ready" then
-    return header.home(model, `{brand} · {text.status(current)}`, width, {})
+    return header.home(model, brand, width, {})
   end
 
-  -- That it is connected goes without saying: its controls are below.
   return header.home(model, brand, width, {
     header.button("release", "device-mobile", noctalia.tr("action.release"), function()
       client.release(current.address)
+    end),
+    header.button("more", "settings", noctalia.tr("page.more"), function()
+      show("more")
     end),
   })
 end
@@ -190,36 +189,41 @@ local function mainPage(view: views.View, here: { headset.Headset }): { UiNode }
   end
 
   add(top(current, view.width))
-  add(band.draw(current.state.battery, view.width))
 
   if current.status ~= "ready" then
-    add(outside.status(current, view.width, function()
+    add(outside.status(current, turn, view.width, function()
       client.resume(current.address)
     end))
+    add(charge.draw(current.state.battery, view.width))
 
     return cards
   end
 
-  add(noise.draw(view))
-  add(tiles.draw(view))
+  add(noise.hero(view))
+  add(noise.scenes(view))
+  add(charge.draw(current.state.battery, view.width))
+
+  for _, row in tiles.draw(view) do
+    add(row)
+  end
 
   return cards
 end
 
-local function cards(view: views.View, here: { headset.Headset }, refused: string?): { UiNode }
+local function cards(view: views.View, here: { headset.Headset }): { UiNode }
   local list: { UiNode }
 
   if page == "equalizer" then
     list = equalizerPage.draw(view)
-  elseif page == "keys" then
-    list = keysPage.draw(view)
+  elseif page == "buttons" then
+    list = buttonsPage.draw(view)
   elseif page == "more" then
     list = morePage.draw(view)
   else
     list = mainPage(view, here)
   end
 
-  local said = notices(view.current, refused, view.width)
+  local said = notices(view.current, view.current.refused, view.width)
 
   if said then
     local above = if page == "main" and #here > 1 then 2 else 1
@@ -230,14 +234,11 @@ local function cards(view: views.View, here: { headset.Headset }, refused: strin
 end
 
 -- As tall as what it shows or, on a screen too short for that, a page that scrolls.
-local function content(current: headset.Headset, here: { headset.Headset }, refused: string?): UiNode
-  local height = rooms.scrollHeight(page, current, question ~= nil or refused ~= nil)
+local function content(current: headset.Headset, here: { headset.Headset }): UiNode
+  local height = rooms.scrollHeight(page, current, question ~= nil or current.refused ~= nil)
 
   if height == nil then
-    return ui.column(
-      { key = page, gap = style.GAP.block, align = "stretch" },
-      cards(viewOf(current, WIDTH), here, refused)
-    )
+    return ui.column({ key = page, gap = style.GAP.block, align = "stretch" }, cards(viewOf(current, WIDTH), here))
   end
 
   local inset = tokens.SCROLL_INSET.x
@@ -251,7 +252,7 @@ local function content(current: headset.Headset, here: { headset.Headset }, refu
   }, {
     ui.scroll(
       { key = "page", flexGrow = 1, gap = style.GAP.block, align = "stretch" },
-      cards(viewOf(current, WIDTH - tokens.SCROLL_GUTTER), here, refused)
+      cards(viewOf(current, WIDTH - tokens.SCROLL_GUTTER), here)
     ),
   })
 end
@@ -263,7 +264,7 @@ function draw()
 
   local snapshot = client.snapshot()
   local current = headset.pick(snapshot.headsets, chosen)
-  panel.setNeedsFrameTick(snapshot.program == "installing" and style.motionSpeed() > 0)
+  panel.setNeedsFrameTick(outside.isBusy(snapshot, current) and style.motionSpeed() > 0)
 
   -- Without the controls there is nothing to set or to ask.
   if current == nil or current.status ~= "ready" then
@@ -272,7 +273,7 @@ function draw()
 
   panel.render(
     if current
-      then content(current, headset.here(snapshot.headsets), snapshot.refused)
+      then content(current, headset.here(snapshot.headsets))
       else ui.column(
         { key = "outside", gap = style.GAP.block, align = "stretch" },
         outside.page(snapshot, turn, WIDTH)

@@ -32,7 +32,7 @@ local ON: { [string]: string? } = {
 
 local M = {}
 
--- While the program that controls the headphones is not there. The mark says that a click has something to do.
+-- While a tool that the controls need is not there. The mark says that a click has something to do.
 function M.absent(mark: string): UiNode
   return ui.row({ key = "absent", gap = 2, align = "center" }, {
     ui.glyph({ key = "icon", name = "headphones", size = ICON, color = "on_surface_variant" }),

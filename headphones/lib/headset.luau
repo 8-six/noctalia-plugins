@@ -1,5 +1,5 @@
 --!strict
--- What headphonesd writes about each pair of headphones. The names of the fields are the ones of its JSON.
+-- What is known about a pair of headphones: what the model can do, and what the pair said.
 
 export type Status = "away" | "connecting" | "ready" | "restarting" | "released" | "failed" | "unsupported"
 export type Mode = "anc" | "transparency" | "off"
@@ -30,9 +30,14 @@ export type State = {
 
 export type Features = {
   scenes: { [string]: number? }, -- the number of levels of each
-  equalizer: { limit: number, frequencies: { number }, presets: { string } },
+  equalizer: {
+    limit: number,
+    frequencies: { number },
+    presets: { string },
+    curves: { [string]: { number }? }?, -- the gains of the presets, for a model whose presets have the same bands
+  },
   keys: { string },
-  functions: { string },
+  functions: { string }, -- of a button
   languages: { string }?,
   prompt_volumes: { number }?,
   idle_power_off: { number }?,
@@ -44,29 +49,72 @@ export type Headset = {
   name: string,
   status: Status,
   connected: boolean,
-  error: string?,
+  error: string?, -- a reason of service/link.luau
   features: Features,
   restarts: { string }, -- the settings that make them restart
   state: State,
+  refused: string?, -- the setting that they did not take, for a moment
 }
 
 local M = {}
 
--- nil for a line that is not a list of headphones.
-function M.parse(decoded: any): { Headset }?
-  if type(decoded) ~= "table" or type(decoded.headphones) ~= "table" then
-    return nil
+local FUNCTIONS: { [string]: number } = {
+  none = 0,
+  play = 1,
+  previous = 2,
+  next = 3,
+  assistant = 4,
+  volume_up = 5,
+  volume_down = 6,
+  game = 7,
+  noise = 11,
+}
+
+-- What a button can do, by the number that both models have for it.
+function M.functionCode(name: string): number?
+  return FUNCTIONS[name]
+end
+
+function M.functionName(code: number): string?
+  for name, known in FUNCTIONS do
+    if known == code then
+      return name
+    end
   end
 
-  -- The program and the plugin come from the same commit, so the rest has the shape of the types.
-  local list: { Headset } = decoded.headphones
+  return nil
+end
 
-  for _, headset in list do
-    headset.state.battery = headset.state.battery or {}
-    headset.state.keys = headset.state.keys or {}
+-- The top bit says that it charges. nil for a side that is not there.
+function M.batteryOf(encoded: number): Battery?
+  local level = bit32.band(encoded, 0x7F)
+
+  return if level > 0 and level <= 100 then { level = level, charging = encoded >= 0x80 } else nil
+end
+
+local function covers(wanted: any, found: any): boolean
+  if type(wanted) ~= "table" or type(found) ~= "table" then
+    return wanted == found
   end
 
-  return list
+  for name, value in wanted do
+    if not covers(value, found[name]) then
+      return false
+    end
+  end
+
+  return true
+end
+
+-- Whether the headphones have the value of a setting. What the value leaves open may be anything.
+function M.has(state: State, key: string, value: any): boolean
+  if key == "key" then
+    return state.keys[value.slot] == value["function"]
+  elseif key == "timer" then
+    return state.timer ~= nil and state.timer.minutes == value
+  end
+
+  return covers(value, (state :: any)[key])
 end
 
 -- Restarting headphones are gone for a moment, and come back.

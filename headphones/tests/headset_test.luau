@@ -11,13 +11,9 @@ local function address(found: headset.Headset?): string?
   return if found then found.address else nil
 end
 
-check("another line is not a list", headset.parse({ exit = 1 }), nil)
-check("text is not a list", headset.parse("starting"), nil)
-check(
-  "headphones without controls have no battery and no keys",
-  (headset.parse({ headphones = { { state = {} } } }) :: any)[1].state,
-  { battery = {}, keys = {} }
-)
+check("a side that charges", headset.batteryOf(0x80 + 15), { level = 15, charging = true })
+check("a side that is not there", { headset.batteryOf(0), headset.batteryOf(0x7F) }, {})
+check("a function of a button", headset.functionName(headset.functionCode("noise") or 0), "noise")
 
 local away, connecting, ready =
   sample.headset("a", "away"), sample.headset("b", "connecting"), sample.headset("c", "ready")
@@ -30,6 +26,18 @@ check("nothing is shown for a pair that is away", headset.pick({ away }), nil)
 
 check("LDAC restarts them", headset.needsRestart(ready, "ldac"), true)
 check("the game mode does not", headset.needsRestart(ready, "game"), false)
+
+local own: headset.State = {
+  battery = {},
+  keys = { left_tap = "play" },
+  noise = { mode = "anc", scene = "travel", level = 1 },
+  timer = { minutes = 30, left = 12 },
+}
+check("it has the mode, in any scene", headset.has(own, "noise", { mode = "anc" }), true)
+check("it has another scene", headset.has(own, "noise", { mode = "anc", scene = "wind" }), false)
+check("it has the function of a button", headset.has(own, "key", { slot = "left_tap", ["function"] = "play" }), true)
+check("it has the timer", headset.has(own, "timer", 30), true)
+check("it has no such setting", headset.has(own, "ldac", false), false)
 
 check("the brand is the first word", { headset.brandAndModel("SOUNDPEATS Capsule3 Pro+") }, {
   "SOUNDPEATS",

@@ -4,6 +4,7 @@
 local headset = require("../lib/headset.luau")
 
 local MODE_GLYPHS: { [headset.Mode]: string } = { anc = "ear-off", transparency = "ear", off = "headphones" }
+local MIDDLE = 50 -- of the balance
 local LEVELS = { "low", "medium", "high" }
 
 local M = {}
@@ -35,6 +36,17 @@ end
 
 function M.preset(curve: headset.Curve): string
   return noctalia.tr(`preset.{if curve.preset == "" then "unknown" else curve.preset}`)
+end
+
+-- "Right +50%" for 75: how much louder a side is, from the middle to the end.
+function M.balance(value: number): string
+  if value == MIDDLE then
+    return noctalia.tr("balance.middle")
+  end
+
+  local side = if value > MIDDLE then "right" else "left"
+
+  return noctalia.tr(`balance.{side}`, { percent = math.round(math.abs(value - MIDDLE) / MIDDLE * 100) })
 end
 
 function M.percent(level: number): string

@@ -1,5 +1,5 @@
 --!strict
--- Headphones for the tests, as headphonesd describes them.
+-- Headphones for the tests, as the service describes them.
 
 local headset = require("../lib/headset.luau")
 

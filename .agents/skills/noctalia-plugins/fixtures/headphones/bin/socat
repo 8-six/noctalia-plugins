@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# The real socat, with the serial port of bin/fake in the place of the one over Bluetooth.
+set -euo pipefail
+
+arguments=("$@")
+for i in "${!arguments[@]}"; do
+  [[ ${arguments[i]} != SOCKET-CONNECT:31:3:x010000f2f1f00100 ]] || arguments[i]=UNIX-CONNECT:/run/radio
+done
+exec /usr/bin/socat "${arguments[@]}"

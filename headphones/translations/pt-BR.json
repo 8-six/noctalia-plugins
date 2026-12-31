@@ -37,6 +37,12 @@
     "show_number": {
       "label": "Mostrar o número",
       "description": "A carga em porcentagem, dentro da pilha ou depois do desenho."
+    },
+    "main_block": {
+      "label": "Bloco principal",
+      "description": "Como o controle de ruído se destaca quando está ligado.",
+      "filled": "Colorido",
+      "quiet": "Só o contorno"
     }
   },
   "status": {
@@ -49,34 +55,27 @@
     "unsupported": "Sem suporte"
   },
   "outside": {
-    "away": "Ligue um deles para ver os controles",
+    "away": {
+      "title": "Nenhum fone conectado",
+      "detail": "Ligue um deles e os controles aparecem aqui."
+    },
     "missing": {
-      "title": "Falta o programa do fone",
-      "detail": "Ele controla o fone e vem com o plugin."
+      "title": "Falta uma ferramenta do Bluetooth",
+      "detail": "O plugin precisa de: {tools}. Instale e verifique de novo."
     },
     "starting": {
       "title": "Procurando fones",
       "detail": "Leva um instante."
     },
     "stopped": {
-      "title": "Os controles pararam",
-      "detail": "Eles voltam sozinhos. Se continuar assim, o log do Noctalia tem o motivo."
+      "title": "O Bluetooth não está rodando",
+      "detail": "O painel volta sozinho quando o serviço do Bluetooth iniciar."
     },
     "none": {
       "title": "Nenhum fone compatível",
       "detail": "Pareie um QCY H3 Pro ou um SOUNDPEATS Capsule3 Pro+ por Bluetooth, e ele aparece aqui."
     },
-    "install": "Instalar",
-    "installing": "Instalando",
-    "no_go": {
-      "title": "Falta o Go 1.27 ou mais novo",
-      "detail": "O plugin não traz o programa para este processador, então ele é compilado aqui. Instale o Go e tente de novo."
-    },
-    "failed": {
-      "title": "Não foi possível instalar",
-      "detail": "O Go baixa as bibliotecas, então verifique a internet. O log do Noctalia tem o motivo."
-    },
-    "building": "Leva alguns segundos."
+    "retry": "Verificar de novo"
   },
   "reason": {
     "connecting": {
@@ -93,11 +92,15 @@
     },
     "failed": {
       "title": "Os controles não respondem",
-      "detail": "O aplicativo do fone pode estar aberto em um celular. Feche-o e tente de novo."
+      "detail": "O som continua funcionando. O plugin tenta de novo sozinho."
     },
     "unsupported": {
       "title": "Este plugin não conhece o modelo",
       "detail": "O fone tem o nome de um modelo compatível, mas responde como outro. Nada foi alterado."
+    },
+    "not_found": {
+      "title": "Os controles não foram encontrados",
+      "detail": "O app do fone pode estar aberto em um celular. Feche-o e tente de novo."
     }
   },
   "resume": {
@@ -112,19 +115,10 @@
   },
   "refused": {
     "title": "O fone não aceitou a mudança",
-    "detail": "O ajuste anterior continua valendo. Tente de novo.",
-    "release": {
-      "title": "Os controles não foram liberados",
-      "detail": "Tente de novo. O log do Noctalia tem o motivo."
-    },
-    "resume": {
-      "title": "Os controles não voltaram",
-      "detail": "Verifique se o fone está ligado e feche o app dele no celular."
-    }
+    "detail": "“{setting}” continua como estava."
   },
   "action": {
-    "release": "Liberar para o celular",
-    "flatten": "Zerar"
+    "release": "Liberar para o celular"
   },
   "battery": {
     "main": "Bateria",
@@ -138,7 +132,7 @@
     "off": "Normal"
   },
   "scene": {
-    "adaptive": "Adaptativo",
+    "adaptive": "Auto",
     "noise": "Ruído",
     "travel": "Trajeto",
     "indoor": "Interior",
@@ -146,8 +140,9 @@
   },
   "noise": {
     "strength": "Intensidade",
-    "title": "Controle de ruído",
-    "scene": "Ambiente"
+    "anc": "Silencia o que está em volta",
+    "transparency": "Deixa passar o que está em volta",
+    "off": "Sem controle de ruído"
   },
   "level": {
     "low": "Baixa",
@@ -178,10 +173,14 @@
     "language": "Idioma da voz",
     "idle_power_off": "Desligar sem uso",
     "timer": "Temporizador",
-    "equalizer": "Equalizador"
+    "equalizer": "Equalizador",
+    "key": "Botões",
+    "noise": "Controle de ruído"
   },
   "equalizer": {
-    "preset": "Predefinição"
+    "presets": "Predefinições",
+    "flatten": "Zerar as bandas",
+    "unknown": "O fone não informa as bandas de uma predefinição. Mexer em uma delas começa a sua curva."
   },
   "preset": {
     "unknown": "Curva de outro aplicativo",
@@ -201,33 +200,14 @@
     "hifi": "Hi-Fi",
     "voice": "Voz"
   },
-  "slot": {
-    "minus_tap": "Volume −",
-    "plus_tap": "Volume +",
-    "minus_hold": "Segurar volume −",
-    "plus_hold": "Segurar volume +",
-    "multi_tap": "Multifunção, 1 clique",
-    "multi_double": "Multifunção, 2 cliques",
-    "multi_triple": "Multifunção, 3 cliques",
-    "multi_quadruple": "Multifunção, 4 cliques",
-    "multi_hold": "Segurar multifunção",
-    "left_tap": "Esquerdo, 1 toque",
-    "right_tap": "Direito, 1 toque",
-    "left_double": "Esquerdo, 2 toques",
-    "right_double": "Direito, 2 toques",
-    "left_triple": "Esquerdo, 3 toques",
-    "right_triple": "Direito, 3 toques",
-    "left_hold": "Segurar o esquerdo",
-    "right_hold": "Segurar o direito"
-  },
   "function": {
     "none": "Nada",
-    "play": "Tocar ou pausar",
+    "play": "Tocar/pausar",
     "previous": "Anterior",
     "next": "Próxima",
-    "volume_up": "Mais volume",
-    "volume_down": "Menos volume",
-    "noise": "Controle de ruído",
+    "volume_up": "Volume +",
+    "volume_down": "Volume −",
+    "noise": "Ruído",
     "game": "Modo jogo",
     "assistant": "Assistente"
   },
@@ -238,11 +218,6 @@
   },
   "timer": {
     "left": "Faltam {count} min"
-  },
-  "volume": {
-    "3": "Baixo",
-    "5": "Médio",
-    "8": "Alto"
   },
   "language": {
     "en": "Inglês",
@@ -269,10 +244,35 @@
   },
   "more": {
     "sound": "Som",
-    "power": "Energia"
+    "power": "Energia",
+    "about": "Sobre o fone"
   },
-  "state": {
-    "on": "Ligado",
-    "off": "Desligado"
+  "buttons": {
+    "used": "{count} de {total} em uso",
+    "off": "Toques desligados",
+    "volume": "Volume",
+    "minus": "Volume −",
+    "plus": "Volume +",
+    "multi": "Multifunção",
+    "touches": "Toques",
+    "left": "Esquerdo",
+    "right": "Direito"
+  },
+  "press": {
+    "tap": "1 vez",
+    "double": "2 vezes",
+    "triple": "3 vezes",
+    "quadruple": "4 vezes",
+    "hold": "Segurar"
+  },
+  "short": {
+    "game": "Jogo",
+    "ldac": "LDAC",
+    "two_devices": "2 aparelhos"
+  },
+  "prompt_volume": {
+    "3": "Baixo",
+    "5": "Médio",
+    "8": "Alto"
   }
 }

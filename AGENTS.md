@@ -1,5 +1,5 @@
 Plugins for [Noctalia](https://docs.noctalia.dev/noctalia/plugins/development/), one folder with its own README each, in
-strict Luau. `headphones/headphonesd` is a program in Go that its plugin runs.
+strict Luau.
 
 Skills live in `.agents/skills`. Load `luau-style` before touching a `.luau` file, `golang` before touching Go or its
 configuration, `noctalia-plugins` before changing what a plugin declares, calls or draws, and `anti-slop` before writing
@@ -9,7 +9,6 @@ anything, this file included.
 
 ```sh
 just check
-just check-go    # after a change in Go, and `just prebuild`
 ```
 
 If the change draws something, look at it in light and dark with `just up <plugin>`, then run `just nox problems`. Say
@@ -24,10 +23,6 @@ which checks you could not run.
 - Write in English. Text that users read goes to `translations/`, with `en.json` as the source.
 - Bump `version` in `plugin.toml` with every change that users receive. `grafana/service.luau` repeats it in `VERSION`.
 - CI writes `catalog.toml`. Leave it out of your commits.
-
-## Go
-
-Its only libraries are `cobra`, `golang.org/x/sys/unix` in place of `syscall`, and `godbus`. Ask before adding another.
 
 ## Security
 

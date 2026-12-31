@@ -1,221 +1,90 @@
 --!strict
--- Runs headphonesd: installs it when asked, keeps it running, reads what it writes and hands it the settings one at a time.
+-- A program that stays and takes input. The host gives a stream no way to write to it, so its input is a pipe with a
+-- name, which is gone from the disk before anything is written: only this process reaches it, through /proc.
 
-local changes = require("../lib/changes.luau")
-local client = require("../lib/client.luau")
-local headset = require("../lib/headset.luau")
-local installer = require("./installer.luau")
+local flow = require("./flow.luau")
 local log = require("../lib/log.luau")
 local shell = require("../lib/shell.luau")
 
-type Headset = headset.Headset
+export type Program = { pid: string?, isOpen: boolean }
 
-export type Runner = {
-  program: client.Program,
-  path: string, -- of the program that runs
-  isChecked: boolean, -- the program is of the source that this plugin has
-  problem: client.Problem?,
-  headsets: { Headset }, -- as the program last wrote them
-  changes: { changes.Change },
-  refused: string?,
-  refusedUntil: number,
-  startAt: number, -- math.huge while it runs or is installed
-  retryMs: number,
-  onChange: () -> (),
-}
+local START_MS, WRITE_MS = 3000, 3000
+local OWN = [[^pid |^\{"exit"]]
+local PID, EXIT = "^pid (%d+)$", '^{"exit":(%d+)}$'
 
-local PROGRAM = "headphonesd" -- in PATH
-local ERROR = "headphonesd: "
-local LOOK_MS = 5000 -- between two looks for a program that is not installed
-local FIRST_RETRY_MS, LAST_RETRY_MS = 2000, 60000
-local REFUSED_MS = 8000 -- on screen
-local SEND_MS = 40000 -- longer than the program waits for the headphones
+-- The pipe is open for reading and writing, so it never ends by itself.
+local START = [[f=$(mktemp -u "${XDG_RUNTIME_DIR:-/tmp}/headphones.XXXXXX") && mkfifo -m 600 "$f" || exit
+exec 3<>"$f"; rm "$f"
+{ %s <&3 2>&1 3>&- &
+echo "pid $!"; wait $!; printf '\n{"exit":%%d}\n' $?; }]]
+local WRITE = [[printf "$2" >"/proc/$1/fd/0"]]
 
 local M = {}
 
-function M.new(onChange: () -> ()): Runner
-  return {
-    program = "starting",
-    path = PROGRAM,
-    isChecked = false,
-    headsets = {},
-    changes = {},
-    refusedUntil = 0,
-    startAt = 0,
-    retryMs = FIRST_RETRY_MS,
-    onChange = onChange,
-  }
-end
+-- Waits until the program runs. nil when it does not. `onLine` gets the lines that match a pattern, and
+-- `event` fires when it ends.
+function M.start(event: flow.Event, command: { string }, pattern: string, onLine: (string) -> ()): Program?
+  local self: Program = { pid = nil, isOpen = true }
 
-local function onEnd(self: Runner, code: any)
-  log.warn(`{PROGRAM} ended with {code}, next try in {self.retryMs // 1000} s`)
-  self.program, self.headsets, self.changes = "stopped", {}, {}
-  self.startAt = noctalia.nowMs() + self.retryMs
-  self.retryMs = math.min(2 * self.retryMs, LAST_RETRY_MS)
-  self.onChange()
-end
+  local script = shell.filter(string.format(START, shell.words(command)), `{OWN}|{pattern}`)
 
-local function onLine(self: Runner, line: string)
-  -- Why it ends. Its other messages have the address of the headphones.
-  if string.sub(line, 1, #ERROR) == ERROR then
-    log.warn(`{line}`)
-
-    return
-  end
-
-  local decoded = noctalia.json.decode(line)
-
-  if type(decoded) == "table" and decoded.exit then
-    onEnd(self, decoded.exit)
-
-    return
-  end
-
-  local headsets = headset.parse(decoded)
-
-  if headsets then
-    self.program, self.headsets, self.retryMs = "running", headsets, FIRST_RETRY_MS
-    changes.removeDone(self.changes)
-    self.onChange()
-  end
-end
-
-function M.install(self: Runner)
-  if self.startAt == math.huge then
-    return
-  end
-
-  local before = self.program
-  self.startAt = math.huge
-  local isAccepted = installer.run(function()
-    self.program = "installing"
-    self.onChange()
-  end, function(problem)
-    self.program = if problem then before else "starting"
-    self.startAt, self.isChecked, self.problem = 0, true, problem
-    self.onChange()
-  end)
-
-  if not isAccepted then
-    self.startAt, self.isChecked, self.problem = 0, true, "failed"
-  end
-
-  self.onChange()
-end
-
-local function start(self: Runner)
-  local path = installer.find()
-
-  if path == nil then
-    self.startAt = noctalia.nowMs() + LOOK_MS
-
-    if self.program ~= "missing" then
-      self.program = "missing"
-      self.onChange()
-    end
-
-    return
-  end
-
-  if installer.isOwn(path) and not self.isChecked then
-    M.install(self)
-
-    return
-  end
-
-  self.path, self.startAt = path, math.huge
-  local isAccepted = noctalia.runStream(shell.stream({ path, "run" }), function(line)
-    onLine(self, line)
-  end)
-
-  if not isAccepted then
-    onEnd(self, "no stream")
-  end
-end
-
--- Calls `onDone` with whether the headphones did it.
-local function send(
-  self: Runner,
-  address: string,
-  action: client.Action,
-  change: changes.Change?,
-  onDone: (boolean) -> ()
-)
-  local command: { [string]: any } = { address = address, ["do"] = action }
-
-  if change then
-    command.key, command.value = change.key, change.value
-  end
-
-  local isAccepted = noctalia.runAsync({ self.path, "send", noctalia.json.encode(command) :: string }, function(result)
-    if result.exitCode ~= 0 then
-      log.warn(`{action} {if change then change.key else ""}: {result.stderr}`)
-    end
-
-    onDone(result.exitCode == 0 and not result.timedOut)
-  end, SEND_MS)
-
-  if not isAccepted then
-    onDone(false)
-  end
-end
-
-local function sendNext(self: Runner)
-  local change = changes.next(self.changes)
-
-  if change == nil then
-    return
-  end
-
-  change.isSent = true
-  send(self, change.address, "set", change, function(isDone)
-    if isDone then
-      -- What the headphones say may still be on its way, so the change stays for a moment.
-      change.isDone = true
+  local isAccepted = noctalia.runStream(script, function(line)
+    if self.pid == nil and string.find(line, PID) then
+      self.pid = string.match(line, PID)
+      flow.fire(event)
+    elseif string.find(line, EXIT) then
+      self.isOpen = false
+      flow.fire(event)
     else
-      changes.remove(self.changes, change)
-      self.refused, self.refusedUntil = change.key, noctalia.nowMs() + REFUSED_MS
+      onLine(line)
     end
+  end)
 
-    self.onChange()
-    sendNext(self)
+  if not isAccepted then
+    return nil
+  end
+
+  flow.till(event, function()
+    return self.pid ~= nil or not self.isOpen
+  end, START_MS)
+
+  return if self.pid then self else nil
+end
+
+local function octal(data: string): string
+  return (string.gsub(data, ".", function(octet)
+    return string.format("\\%03o", string.byte(octet))
+  end))
+end
+
+-- Waits until the program can read it.
+function M.write(self: Program, data: string): boolean
+  local pid = self.pid
+
+  if pid == nil or not self.isOpen then
+    return false
+  end
+
+  return flow.await(function(onDone)
+    local command = { "sh", "-c", WRITE, "sh", pid, octal(data) }
+    local isAccepted = noctalia.runAsync(command, function(result)
+      onDone(result.exitCode == 0 and not result.timedOut)
+    end, WRITE_MS)
+
+    if not isAccepted then
+      onDone(false)
+    end
   end)
 end
 
-function M.set(self: Runner, address: string, key: string, value: any)
-  changes.add(self.changes, { address = address, key = key, value = value })
-  self.refused = nil
-  self.onChange()
-  sendNext(self)
-end
-
-function M.act(self: Runner, address: string, action: client.Action)
-  self.refused = nil
-  self.onChange()
-  send(self, address, action, nil, function(isDone)
-    -- When it worked, the status of the headphones says so.
-    if not isDone then
-      self.refused, self.refusedUntil = action, noctalia.nowMs() + REFUSED_MS
-      self.onChange()
-    end
-  end)
-end
-
-function M.tick(self: Runner)
-  local now = noctalia.nowMs()
-
-  if now >= self.startAt then
-    start(self)
-  end
-
-  local isRefusedOver = self.refused ~= nil and now >= self.refusedUntil
-
-  if isRefusedOver then
-    self.refused = nil
-  end
-
-  if changes.removeDone(self.changes) or isRefusedOver then
-    self.onChange()
+-- Its shell waits for it, so the number is still of this program while it is open.
+function M.stop(self: Program)
+  if self.isOpen and self.pid then
+    noctalia.runAsync({ "sh", "-c", 'kill "$1"', "sh", self.pid }, function(result)
+      if result.exitCode ~= 0 then
+        log.info("a program had already ended")
+      end
+    end)
   end
 end
 

@@ -8,18 +8,17 @@ local sample = require("./sample.luau")
 local check = testing.check
 local features = sample.headset("a", "ready").features
 
-check("a preset starts the user's curve flat", equalizer.own({ preset = "default" }, features), { 0, 0, 0 })
-check("the user's curve is kept", equalizer.own({ preset = "custom", gains = { 1, 2, 3 } }, features), { 1, 2, 3 })
+check("a flat curve has every band", equalizer.flat(features), { preset = "custom", gains = { 0, 0, 0 } })
+check(
+  "the user's curve has its gains",
+  equalizer.gainsOf({ preset = "custom", gains = { 1, 2, 3 } }, features),
+  { 1, 2, 3 }
+)
+check("a preset that the model does not tell has none", equalizer.gainsOf({ preset = "default" }, features), nil)
 
 local gains = { 1, 2, 3 }
 check("one band changes", equalizer.withGain(gains, 2, -4), { preset = "custom", gains = { 1, -4, 3 } })
 check("and the drawn curve does not", gains, { 1, 2, 3 })
-
-local line = equalizer.line({ 0, 10, -10 }, 10, 1)
-check("the line starts at the first band", line[1], 0.5)
-check("and ends at the last", line[#line], 0)
-check("it goes through the one between", line[(#line + 1) / 2], 1)
-check("and stays inside the height it may take", math.max(table.unpack(equalizer.line({ 10, 0 }, 10, 0.5))), 0.75)
 
 check("thousands are short", equalizer.frequency(16000), "16k")
 check("the rest is whole", equalizer.frequency(125), "125")

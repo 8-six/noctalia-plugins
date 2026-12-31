@@ -4,21 +4,15 @@
 local headset = require("./headset.luau")
 local keys = require("./keys.luau")
 
--- missing: headphonesd is not installed. stopped: it ended, and the service starts it again.
-export type Program = "missing" | "installing" | "starting" | "running" | "stopped"
-export type Problem = "no_go" | "failed" -- of an installation
+-- missing: a tool of the system is not there. stopped: BlueZ does not run.
+export type Program = "missing" | "starting" | "running" | "stopped"
 
-export type Snapshot = {
-  program: Program,
-  problem: Problem?,
-  headsets: { headset.Headset },
-  refused: string?, -- the setting or the action that the headphones did not take, for a moment
-}
+export type Snapshot = { program: Program, missing: { string }, headsets: { headset.Headset } }
 
-export type Action = "set" | "release" | "resume" | "install"
+export type Action = "set" | "release" | "resume" | "retry"
 export type Command = { address: string?, action: Action, key: string?, value: any, t: number }
 
-local STARTING: Snapshot = { program = "starting", headsets = {} }
+local STARTING: Snapshot = { program = "starting", missing = {}, headsets = {} }
 
 local M = {}
 
@@ -44,8 +38,9 @@ function M.resume(address: string)
   send(address, "resume")
 end
 
-function M.install()
-  send(nil, "install")
+-- Looks for the missing tools again.
+function M.retry()
+  send(nil, "retry")
 end
 
 function M.openPanel()

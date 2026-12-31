@@ -8,15 +8,19 @@ function M.quote(word: string): string
   return `'{string.gsub(word, "'", [['\'']])}'`
 end
 
--- The command, then a line with its exit code: nothing else tells that a stream ended.
-function M.stream(command: { string }): string
+function M.words(command: { string }): string
   local words: { string } = {}
 
   for i, word in command do
     words[i] = M.quote(word)
   end
 
-  return table.concat(words, " ") .. [[ 2>&1; printf '{"exit":%d}\n' "$?"]]
+  return table.concat(words, " ")
+end
+
+-- A command whose output only keeps the lines that match. The host has room for 64 events that wait, and loses the rest.
+function M.filter(command: string, pattern: string): string
+  return `{command} | grep --line-buffered --text --extended-regexp {M.quote(pattern)}`
 end
 
 return table.freeze(M)

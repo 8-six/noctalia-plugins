@@ -25,13 +25,11 @@ You can do the same in **Settings → Plugins**.
 
 ## Develop
 
-You need [`just`](https://just.systems), [`dprint`](https://dprint.dev), `luau`, `luau-lsp`, `selene` and Python 3, plus
-Go and `golangci-lint` for the daemon of the headphones plugin. On Arch, all but `luau-lsp` are in the official
-repositories.
+You need [`just`](https://just.systems), [`dprint`](https://dprint.dev), `luau`, `luau-lsp`, `selene` and Python 3.
+On Arch, all but `luau-lsp` are in the official repositories.
 
 ```sh
-just check            # all but the Go code
-just check-go         # the daemon of the headphones plugin
+just check            # format, lint, types and tests
 just new my-plugin    # start a plugin
 just up grafana       # run it in a headless Noctalia, in podman or docker
 just nox look         # and take a picture

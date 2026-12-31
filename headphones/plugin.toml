@@ -1,15 +1,15 @@
-# The service installs and runs headphonesd, which talks to the headphones; the widget and the panel draw what it publishes and ask
-# it to act.
+# The service talks to the headphones through BlueZ, with the programs in `dependencies`. The widget and the panel draw
+# what it publishes and ask it to act. With `socat` a QCY H3 Pro is reached over the connection that carries the sound.
 id = "8-six/headphones"
 name = "Headphones"
-version = "0.8.0"
+version = "0.9.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
 icon = "headphones"
 description = "Noise cancelling, equalizer, buttons and battery of the QCY H3 Pro and the SOUNDPEATS Capsule3 Pro+."
 tags = ["audio", "bar", "hardware", "panel", "service"]
-dependencies = ["bash", "gzip", "sed", "sha256sum", "sort"]
+dependencies = ["bluetoothctl", "env", "gdbus", "grep", "mkfifo", "mktemp", "sh"]
 
 [[setting]]
 key = "low_battery"
@@ -19,6 +19,17 @@ description_key = "settings.low_battery.description"
 default = 20
 min = 0
 max = 50
+
+[[setting]]
+key = "main_block"
+type = "select"
+label_key = "settings.main_block.label"
+description_key = "settings.main_block.description"
+default = "filled"
+options = [
+  { value = "filled", label_key = "settings.main_block.filled" },
+  { value = "quiet", label_key = "settings.main_block.quiet" },
+]
 
 [[setting]]
 key = "meter"

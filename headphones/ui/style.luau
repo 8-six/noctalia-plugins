@@ -3,25 +3,14 @@
 -- configuration changes.
 
 local card = require("../shared/card.luau")
-local lit = require("../shared/lit.luau")
 local shell = require("../shared/shell.luau")
 local tokens = require("../shared/tokens.luau")
 
--- `fill` and `border` take the place of a card's own.
-export type Tile = {
-  key: string,
-  width: number,
-  height: number,
-  fill: string?,
-  border: string?,
-  tooltip: string?,
-  onClick: () -> (),
-}
+-- The colors of a block that is on.
+export type Block = { fill: string, border: string?, ink: string, mark: string }
 
 export type Meter = "blocks" | "bars" | "ticks"
 type Palette = { [string]: string } -- by side, with `main` for the whole
-
-local LIT_ACTIVE_FILL = "primary/0.28"
 
 local M = {
   SPACE = tokens.SPACE,
@@ -41,6 +30,9 @@ local M = {
   motionSpeed = shell.motionSpeed,
   inside = card.inside,
   card = card.draw,
+  border = card.border,
+  cardFill = shell.cardFill,
+  cardLit = shell.cardLit,
 }
 
 local PALETTES: { [string]: Palette? } = {
@@ -50,10 +42,12 @@ local PALETTES: { [string]: Palette? } = {
 }
 
 local meter: Meter = "blocks"
+local isQuiet = false
 local palette: Palette = PALETTES.single :: Palette
 
 function M.follow()
   shell.follow()
+  isQuiet = noctalia.getConfig("main_block") == "quiet"
   meter = noctalia.getConfig("meter") or "blocks"
   palette = PALETTES[tostring(noctalia.getConfig("colors"))] or PALETTES.single :: Palette
 end
@@ -66,28 +60,17 @@ function M.color(side: string): string
   return palette[side]
 end
 
--- A small card that is a button as a whole.
-function M.tile(tile: Tile, children: { UiNode }): UiNode
-  local node = ui.row({
-    key = tile.key,
-    width = tile.width,
-    height = tile.height,
-    gap = M.GAP.block,
-    paddingH = M.SPACE.md,
-    radius = M.radius(tokens.RADIUS.xl),
-    fill = tile.fill or shell.cardFill(),
-    border = tile.border or card.border(),
-    align = "center",
-    tooltip = tile.tooltip,
-    onClick = tile.onClick,
-  }, children)
+-- Whether the user wants the block that is on with an outline only.
+function M.isQuiet(): boolean
+  return isQuiet
+end
 
-  local look = shell.cardLit()
+function M.block(color: string): Block
+  if isQuiet then
+    return { fill = `{color}/0.12`, border = color, ink = "on_surface", mark = color }
+  end
 
-  return lit.on(`tile:{tile.key}`, node, {
-    fill = if tile.fill then LIT_ACTIVE_FILL else look.fill,
-    border = if tile.border then "primary" else look.border,
-  })
+  return { fill = color, border = nil, ink = `on_{color}`, mark = `on_{color}` }
 end
 
 return table.freeze(M)

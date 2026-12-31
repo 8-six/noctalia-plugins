@@ -1,0 +1,490 @@
+#!/usr/bin/env python3
+"""A pretended BlueZ on the system bus, with headphones that answer in their own protocol.
+
+`fake serve SCENARIO` runs it, and `fake SCENARIO` or `fake press|drain|touch|restart` changes it. As in the
+real one, a subscription to a characteristic and a scan end with the program that asked for them.
+"""
+
+import os
+import socket
+import struct
+import sys
+
+import dbus
+import dbus.mainloop.glib
+import dbus.service
+from gi.repository import GLib
+
+ADAPTER = "/org/bluez/hci0"
+DEVICE, SERVICE = "org.bluez.Device1", "org.bluez.GattService1"
+CHARACTERISTIC = "org.bluez.GattCharacteristic1"
+MANAGER, PROPERTIES = "org.freedesktop.DBus.ObjectManager", "org.freedesktop.DBus.Properties"
+FAKE = "test.Headphones"
+RADIO = "/run/radio"  # stands for the serial port of the headphones, which bin/socat opens
+
+GREETING = bytes.fromhex(
+    "0200200501000000010902aabbccddeeff8e0107040000000900000305053302060a04080100010409000000050a1c524177"
+    "110b30313233343536373839414243444546150c6a6c5f73646b5f61633639375f7075626c697368050d0110021c081100aa"
+    "bbcc11223302120003134200051500000000"
+)
+NATIVE = bytes.fromhex(
+    "04005d0000"
+    "0b015143592048332050726f020a02020c320205015b02030106030200030300030400030502038106038280038380038480"
+    "03858005010505020005030005040005050305810505828005838005848005858007010107020707037f0704000705000781"
+    "800782800783800784800785800400640000020402070605d61c524177"
+)
+
+SCENARIOS = {
+    "h3": ["h3"],
+    "capsule": ["capsule"],
+    "both": ["h3", "capsule"],
+    "away": [],
+    "none": None,
+    "low": ["capsule"],
+    "wrong": ["wrong"],
+    "busy": ["busy"],
+    "stubborn": ["stubborn"],
+    "radio": ["radio"],
+}
+
+
+def uuid(short: int) -> str:
+    return f"{short:08x}-0000-1000-8000-00805f9b34fb"
+
+
+def octets(value: bytes) -> dbus.Array:
+    return dbus.Array([dbus.Byte(octet) for octet in value], signature="y")
+
+
+def item(key: int, value: bytes) -> bytes:
+    return bytes([key, len(value)]) + value
+
+
+def items(data: bytes) -> list[tuple[int, bytes]]:
+    found = []
+    while len(data) > 2:
+        found.append((data[0], data[2 : 2 + data[1]]))
+        data = data[2 + data[1] :]
+    return found
+
+
+class Headphones:
+    """What both have: an audio side that is paired, and a control side that a scan finds."""
+
+    name, company, service, mtu = "", 0, 0, 23
+    traits: dict[int, list[str]] = {}
+    address = ""
+
+    def __init__(self) -> None:
+        self.audio = f"{ADAPTER}/dev_{self.address.replace(':', '_')}"
+        self.control = f"{ADAPTER}/dev_AA_{self.address.replace(':', '_')[3:]}"
+        self.values: dict[int, bytes] = {}
+        self.is_hidden = False
+        self.is_stubborn = False
+        self.radio: socket.socket | None = None
+        self.bluez: "Bluez"
+
+    def path(self, characteristic: int) -> str:
+        return f"{self.control}/service0001/char{characteristic:04x}"
+
+    def advertised(self) -> bytes:
+        data = bytearray(24)
+        for part, place in zip(self.address.split(":"), (12, 11, 13, 16, 15, 14)):
+            data[place] = int(part, 16)
+        return bytes(data)
+
+    def tell(self, characteristic: int, value: bytes) -> None:
+        if self.radio:
+            self.radio.send(value)
+            return
+        size = self.mtu - 3
+        for start in range(0, len(value), size):
+            self.bluez.announce(self.path(characteristic), value[start : start + size])
+
+    def read(self, characteristic: int) -> bytes:
+        return self.values.get(characteristic, b"")
+
+    def write(self, characteristic: int, data: bytes) -> None:
+        raise NotImplementedError
+
+
+class H3Pro(Headphones):
+    name, company, service = "QCY H3 Pro", 0x521C, 0xA002
+    address = "F0:F1:F2:00:00:01"
+    traits = {1: ["write-without-response"], 2: ["notify"]}
+    product = bytes.fromhex("1c524177")
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.buffer = b""
+        self.native = bytearray(NATIVE)
+        self.is_greeted = False
+        self.settings = {
+            0x17: bytes([1, 1, 2]),
+            0x22: bytes([4]) + bytes(72),
+            0x23: b"\0",
+            0x24: b"\0",
+            0x2D: b"\0",
+            0x1D: bytes([5, 8]),
+            0x1F: bytes([5, 0]),
+            0x14: bytes([0xFF, 0xFF, 0, 0]),
+            0x19: b"JL00",
+        }
+
+    def send(self, flags: int, opcode: int, payload: bytes) -> None:
+        self.tell(2, b"\xfe\xdc\xba" + struct.pack(">BBH", flags, opcode, len(payload)) + payload + b"\xef")
+
+    def write(self, characteristic: int, data: bytes) -> None:
+        self.buffer += data
+        while len(self.buffer) >= 8:
+            size = 8 + int.from_bytes(self.buffer[5:7], "big")
+            if len(self.buffer) < size:
+                return
+            message, self.buffer = self.buffer[:size], self.buffer[size:]
+            if message[3] & 0x80:
+                self.obey(message[4], message[7], message[8:-1])
+
+    def mark(self, before: bytes, value: int) -> None:
+        self.native[self.native.index(before) + len(before)] = value
+
+    def obey(self, opcode: int, serial: int, data: bytes) -> None:
+        def reply(content: bytes = b"") -> None:
+            self.send(0, opcode, bytes([0, serial]) + content)
+
+        if opcode == 0x03:
+            self.is_greeted = True
+            reply(GREETING.replace(H3Pro.product, self.product))
+        elif not self.is_greeted:
+            return
+        elif opcode == 0xC1:
+            reply(bytes(self.native))
+        elif opcode == 0xC0:
+            if not self.is_stubborn:
+                self.mark(data[-3:-1], data[-1])
+            reply(b"\0")
+        elif opcode == 0xFF:
+            key, value = items(data)[0]
+            if key == 0xFE:
+                reply(item(value[0], self.settings[value[0]]))
+                return
+            if self.is_stubborn:
+                reply()
+                return
+            self.keep(key, value)
+            if key in (0x23, 0x24) or (key == 0x22 and self.changes_spatial(value)):
+                GLib.timeout_add(100, self.bluez.restart, self)
+            else:
+                reply()
+
+    def changes_spatial(self, value: bytes) -> bool:
+        is_spatial = bytes([value[0] == 10])
+        was, self.settings[0x2D] = self.settings[0x2D], is_spatial
+        return was != is_spatial
+
+    def keep(self, key: int, value: bytes) -> None:
+        if key == 0x1D:
+            value = value[:1] + b"\x08"
+        elif key == 0x14:
+            value = value[:2] * 2
+        elif key in (0x23, 0x24) and value == b"\1":
+            self.settings[0x47 - key] = b"\0"
+        self.settings[key] = value
+
+    def press(self) -> None:
+        """A button that turns noise cancelling off."""
+        self.settings[0x17] = bytes([2, 0, 0])
+        self.send(0x80, 0xFF, bytes.fromhex("061703020000"))
+
+    def touch(self) -> None:
+        """A button that turns the game mode on, after which it asks to be read again."""
+        self.mark(b"\x02\x05", 2)
+        self.send(0xC0, 0xC4, b"\x0e\0")
+
+    def drain(self) -> None:
+        self.native[self.native.rindex(b"\x04\x00") + 2] = 14
+
+
+class Capsule(Headphones):
+    name, company, service, mtu = "SOUNDPEATS Capsule3 Pro+", 0x522C, 0xA001, 247
+    address = "F0:F1:F2:00:00:02"
+    traits = {
+        0x07: ["read"],
+        0x08: ["read", "notify"],
+        0x0B: ["read", "write-without-response"],
+        0x0D: ["read", "write-without-response"],
+        0x1001: ["write-without-response"],
+        0x1002: ["read", "notify"],
+    }
+
+    def __init__(self) -> None:
+        super().__init__()
+        tuning = [(20, -6, 1.1), (50, -1, 0.5), (220, -11, 0.6), (900, 1, 1), (2800, 5, 0.8), (8000, -6, 1.8)]
+        flat = [(hertz, 0, 1.8) for hertz in (31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)]
+        bands = b"".join(struct.pack("<Hhh", hertz, gain * 100, round(q * 100)) for hertz, gain, q in tuning + flat)
+        self.values = {
+            0x07: b"SPTS04PRO_20240501_V12",
+            0x08: bytes([82, 67, 90]),
+            0x0B: b"\0\0\0" + bands,
+            0x0D: bytes([1, 6, 2, 5, 3, 1, 4, 1, 5, 7, 6, 4, 9, 11, 10, 3]),
+        }
+        self.settings = {0x0C: 0x63, 0x09: 2, 0x10: 2}
+        self.hidden = {0x23: 1, 0x24: 0}
+
+    def packet(self, content: bytes) -> bytes:
+        return bytes([0xFF, len(content)]) + content
+
+    def read(self, characteristic: int) -> bytes:
+        if characteristic == 0x1002:
+            return self.packet(b"".join(item(key, bytes([value])) for key, value in self.settings.items()))
+        return super().read(characteristic)
+
+    def write(self, characteristic: int, data: bytes) -> None:
+        if self.is_stubborn and data[2] != 0xFE:
+            return
+        if characteristic == 0x0B:
+            self.values[0x0B] = data
+        elif characteristic == 0x0D:
+            gestures = bytearray(self.values[0x0D])
+            gestures[gestures[::2].index(data[0]) * 2 + 1] = data[1]
+            self.values[0x0D] = bytes(gestures)
+        else:
+            for key, value in items(data[2:]):
+                self.obey(key, value[0])
+
+    def obey(self, key: int, value: int) -> None:
+        if key == 0xFE:
+            if value in self.hidden:
+                self.tell(0x1002, self.packet(item(value, bytes([self.hidden[value]]))))
+        elif key in self.hidden:
+            self.hidden[key] = value
+            if value == 1:
+                self.hidden[0x47 - key] = 0
+        elif key in self.settings:
+            self.settings[key] = value
+            self.tell(0x1002, self.packet(item(key, bytes([value]))))
+
+    def press(self) -> None:
+        self.obey(0x0C, 2)
+
+    def touch(self) -> None:
+        self.obey(0x09, 1)
+
+    def drain(self) -> None:
+        self.values[0x08] = bytes([20, 0x80 | 15, 0])
+        self.tell(0x08, self.values[0x08])
+
+
+class Object(dbus.service.Object):
+    """One path of the tree. What it is comes from the interfaces that it has now."""
+
+    def __init__(self, bluez: "Bluez", path: str) -> None:
+        super().__init__(bluez.bus, path)
+        self.bluez, self.path = bluez, path
+
+    @dbus.service.method(MANAGER, out_signature="a{oa{sa{sv}}}")
+    def GetManagedObjects(self):
+        return dbus.Dictionary(self.bluez.objects, signature="oa{sa{sv}}")
+
+    @dbus.service.signal(MANAGER, signature="oa{sa{sv}}")
+    def InterfacesAdded(self, path, interfaces): ...
+
+    @dbus.service.signal(MANAGER, signature="oas")
+    def InterfacesRemoved(self, path, interfaces): ...
+
+    @dbus.service.signal(PROPERTIES, signature="sa{sv}as")
+    def PropertiesChanged(self, interface, changes, dropped): ...
+
+    @dbus.service.method(PROPERTIES, in_signature="s", out_signature="a{sv}")
+    def GetAll(self, interface):
+        return dbus.Dictionary(self.bluez.objects.get(self.path, {}).get(interface, {}), signature="sv")
+
+    @dbus.service.method("org.bluez.Adapter1", in_signature="a{sv}")
+    def SetDiscoveryFilter(self, _filter): ...
+
+    @dbus.service.method("org.bluez.Adapter1", sender_keyword="sender")
+    def StartDiscovery(self, sender=None):
+        self.bluez.scan(sender)
+
+    @dbus.service.method("org.bluez.Adapter1")
+    def StopDiscovery(self): ...
+
+    @dbus.service.method("org.bluez.AgentManager1", in_signature="os")
+    def RegisterAgent(self, _path, _capability): ...
+
+    @dbus.service.method("org.bluez.AgentManager1", in_signature="o")
+    def UnregisterAgent(self, _path): ...
+
+    @dbus.service.method(DEVICE)
+    def Connect(self):
+        self.bluez.connect(self.path)
+
+    @dbus.service.method(DEVICE)
+    def Disconnect(self):
+        self.bluez.disconnect(self.bluez.owner(self.path))
+
+    @dbus.service.method(CHARACTERISTIC, in_signature="a{sv}", out_signature="ay")
+    def ReadValue(self, _options):
+        return octets(self.bluez.owner(self.path).read(int(self.path[-4:], 16)))
+
+    @dbus.service.method(CHARACTERISTIC, in_signature="aya{sv}")
+    def WriteValue(self, value, _options):
+        owner = self.bluez.owner(self.path)
+        if len(value) > owner.mtu - 3:
+            raise dbus.exceptions.DBusException("too long", name="org.bluez.Error.InvalidValueLength")
+        owner.write(int(self.path[-4:], 16), bytes(value))
+
+    @dbus.service.method(CHARACTERISTIC, sender_keyword="sender")
+    def StartNotify(self, sender=None):
+        self.bluez.subscribers.setdefault(self.path, set()).add(sender)
+        GLib.idle_add(lambda: self.bluez.change(self.path, CHARACTERISTIC, Notifying=True))
+
+    @dbus.service.method(CHARACTERISTIC, sender_keyword="sender")
+    def StopNotify(self, sender=None):
+        self.bluez.subscribers.get(self.path, set()).discard(sender)
+
+    @dbus.service.method(FAKE, in_signature="s")
+    def Do(self, name):
+        self.bluez.do(str(name))
+
+
+class Bluez:
+    def __init__(self, scenario: str) -> None:
+        self.bus = dbus.SystemBus()
+        self.objects: dict[str, dict] = {}
+        self.exported: dict[str, Object] = {}
+        self.subscribers: dict[str, set[str]] = {}
+        self.pairs: list[Headphones] = []
+        self.root = Object(self, "/")
+        self.add("/org/bluez", "org.bluez.AgentManager1", {})
+        self.add(ADAPTER, "org.bluez.Adapter1", {"Address": "F0:F1:F2:00:00:00", "Alias": "desktop", "Powered": True})
+        self.bus.add_signal_receiver(self.leave, "NameOwnerChanged", "org.freedesktop.DBus")
+        self.name = dbus.service.BusName("org.bluez", self.bus)
+        self.do(scenario)
+
+    def leave(self, name: str, _old: str, new: str) -> None:
+        """What a program asked for ends with it."""
+        if not new:
+            for path, people in self.subscribers.items():
+                if name in people:
+                    people.discard(name)
+                    self.change(path, CHARACTERISTIC, Notifying=bool(people))
+
+    def do(self, name: str) -> None:
+        if name in ("press", "touch", "drain", "restart"):
+            for pair in self.pairs:
+                getattr(pair, name, lambda pair=pair: self.restart(pair))()
+            return
+        for pair in self.pairs:
+            self.disconnect(pair)
+            self.remove(pair.audio)
+        self.pairs.clear()
+        wanted = SCENARIOS[name]
+        if wanted is None:
+            return
+        for kind in wanted or ["h3"]:
+            pair = Capsule() if kind == "capsule" else H3Pro()
+            pair.bluez = self
+            pair.is_hidden = kind == "busy"
+            pair.is_stubborn = kind == "stubborn"
+            if kind == "wrong":
+                pair.product = bytes.fromhex("1c529999")
+            if kind == "radio":
+                self.serve(pair)
+            if name == "low":
+                pair.values[0x08] = bytes([20, 14, 0x80 | 60])
+            self.pairs.append(pair)
+            known = {"Adapter": dbus.ObjectPath(ADAPTER), "Address": pair.address, "Name": pair.name, "Paired": True}
+            self.add(pair.audio, DEVICE, {**known, "Alias": pair.name, "Connected": bool(wanted)})
+
+    def serve(self, pair: Headphones) -> None:
+        """The headphones answer on their serial port, and a scan does not find them."""
+        pair.is_hidden = True
+        if os.path.exists(RADIO):
+            os.unlink(RADIO)
+        port = socket.socket(socket.AF_UNIX)
+        port.bind(RADIO)
+        port.listen()
+
+        def hear(source: socket.socket, _condition: int) -> bool:
+            data = source.recv(4096)
+            if data:
+                pair.write(1, data)
+            else:
+                pair.radio = None
+            return bool(data)
+
+        def welcome(_source: socket.socket, _condition: int) -> bool:
+            pair.radio = port.accept()[0]
+            GLib.io_add_watch(pair.radio, GLib.IO_IN, hear)
+            return True
+
+        GLib.io_add_watch(port, GLib.IO_IN, welcome)
+
+    def owner(self, path: str) -> Headphones:
+        return next(pair for pair in self.pairs if path.startswith((pair.control, pair.audio)))
+
+    def add(self, path: str, interface: str, known: dict) -> None:
+        if path not in self.exported:
+            self.exported[path] = Object(self, path)
+        self.objects[path] = {interface: dbus.Dictionary(known, signature="sv")}
+        self.root.InterfacesAdded(path, self.objects[path])
+
+    def remove(self, path: str) -> None:
+        gone = self.objects.pop(path, None)
+        if gone:
+            self.root.InterfacesRemoved(path, list(gone))
+
+    def change(self, path: str, interface: str, **changes) -> None:
+        if path in self.objects:
+            self.objects[path][interface].update(changes)
+            self.exported[path].PropertiesChanged(interface, changes, dbus.Array([], signature="s"))
+
+    def announce(self, path: str, value: bytes) -> None:
+        if self.subscribers.get(path):
+            self.exported[path].PropertiesChanged(CHARACTERISTIC, {"Value": octets(value)}, dbus.Array([], signature="s"))
+
+    def scan(self, _sender: str) -> None:
+        for pair in self.pairs:
+            if not pair.is_hidden and self.objects[pair.audio][DEVICE]["Connected"] and pair.control not in self.objects:
+                data = dbus.Dictionary({dbus.UInt16(pair.company): octets(pair.advertised())}, signature="qv")
+                known = {"Address": pair.control[-17:].replace("_", ":"), "Name": pair.name, "Alias": pair.name}
+                known |= {"Adapter": dbus.ObjectPath(ADAPTER), "Paired": False, "Connected": False}
+                known |= {"ServicesResolved": False, "RSSI": dbus.Int16(-50), "ManufacturerData": data}
+                GLib.timeout_add(400, lambda pair=pair, known=known: self.add(pair.control, DEVICE, known))
+
+    def connect(self, path: str) -> None:
+        pair = self.owner(path)
+        self.change(pair.control, DEVICE, Connected=True)
+        service = f"{pair.control}/service0001"
+        self.add(service, SERVICE, {"Device": dbus.ObjectPath(pair.control), "UUID": uuid(pair.service), "Primary": True})
+        for short, flags in pair.traits.items():
+            known = {"Service": dbus.ObjectPath(service), "UUID": uuid(short), "MTU": dbus.UInt16(pair.mtu)}
+            known["Notifying"] = False
+            self.add(pair.path(short), CHARACTERISTIC, {**known, "Flags": dbus.Array(flags, signature="s")})
+        self.change(pair.control, DEVICE, ServicesResolved=True)
+
+    def disconnect(self, pair: Headphones) -> None:
+        self.change(pair.control, DEVICE, Connected=False, ServicesResolved=False)
+        for short in pair.traits:
+            self.subscribers.pop(pair.path(short), None)
+            self.remove(pair.path(short))
+        self.remove(f"{pair.control}/service0001")
+        self.remove(pair.control)
+
+    def restart(self, pair: Headphones) -> bool:
+        self.disconnect(pair)
+        self.change(pair.audio, DEVICE, Connected=False)
+        if pair.radio:
+            pair.radio.shutdown(socket.SHUT_RDWR)
+        pair.is_greeted = False
+        GLib.timeout_add(2500, lambda: self.change(pair.audio, DEVICE, Connected=True))
+        return False
+
+
+if __name__ == "__main__":
+    dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+    if sys.argv[1] == "serve":
+        bluez = Bluez(sys.argv[2])
+        GLib.MainLoop().run()
+    else:
+        dbus.Interface(dbus.SystemBus().get_object("org.bluez", "/"), FAKE).Do(sys.argv[1])

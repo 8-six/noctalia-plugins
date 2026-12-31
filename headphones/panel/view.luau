@@ -3,7 +3,7 @@
 
 local headset = require("../lib/headset.luau")
 
-export type Page = "main" | "equalizer" | "keys" | "more"
+export type Page = "main" | "equalizer" | "buttons" | "more"
 export type Setting = { key: string, value: any }
 
 export type View = {

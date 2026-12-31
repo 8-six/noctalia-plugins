@@ -37,6 +37,12 @@
     "show_number": {
       "label": "Show the number",
       "description": "The charge in percent, in the battery or after the drawing."
+    },
+    "main_block": {
+      "label": "Main block",
+      "description": "How the noise control stands out while it is on.",
+      "filled": "In color",
+      "quiet": "Only an outline"
     }
   },
   "status": {
@@ -49,34 +55,27 @@
     "unsupported": "Not supported"
   },
   "outside": {
-    "away": "Turn one on to see its controls",
+    "away": {
+      "title": "No headphones connected",
+      "detail": "Turn one of them on and its controls show up here."
+    },
     "missing": {
-      "title": "The headphones program is missing",
-      "detail": "It controls the headphones and comes with the plugin."
+      "title": "A Bluetooth tool is missing",
+      "detail": "The plugin needs: {tools}. Install it and check again."
     },
     "starting": {
       "title": "Looking for headphones",
-      "detail": "This takes a moment."
+      "detail": "It takes a moment."
     },
     "stopped": {
-      "title": "The controls stopped",
-      "detail": "They come back by themselves. If this goes on, the log of Noctalia has the reason."
+      "title": "Bluetooth is not running",
+      "detail": "The panel comes back by itself once the Bluetooth service starts."
     },
     "none": {
       "title": "No supported headphones",
       "detail": "Pair a QCY H3 Pro or a SOUNDPEATS Capsule3 Pro+ over Bluetooth, and it shows up here."
     },
-    "install": "Install",
-    "installing": "Installing",
-    "no_go": {
-      "title": "Go 1.27 or newer is missing",
-      "detail": "No program for this processor comes with the plugin, so it is built here. Install Go and try again."
-    },
-    "failed": {
-      "title": "It could not be installed",
-      "detail": "Go downloads the libraries, so check the internet connection. The log of Noctalia has the reason."
-    },
-    "building": "This takes a few seconds."
+    "retry": "Check again"
   },
   "reason": {
     "connecting": {
@@ -93,11 +92,15 @@
     },
     "failed": {
       "title": "The controls do not answer",
-      "detail": "The app of the headphones may be open on a phone. Close it and try again."
+      "detail": "The sound still works. The plugin tries again by itself."
     },
     "unsupported": {
       "title": "Not a model this plugin knows",
       "detail": "The headphones have the name of a supported model, but answer as another one. Nothing was changed."
+    },
+    "not_found": {
+      "title": "The controls were not found",
+      "detail": "The app of the headphones may be open on a phone. Close it and try again."
     }
   },
   "resume": {
@@ -112,19 +115,10 @@
   },
   "refused": {
     "title": "The headphones did not take the change",
-    "detail": "They keep the previous setting. Try again.",
-    "release": {
-      "title": "The controls were not released",
-      "detail": "Try again. The log of Noctalia has the reason."
-    },
-    "resume": {
-      "title": "The controls did not come back",
-      "detail": "Check that the headphones are on, and close their app on the phone."
-    }
+    "detail": "“{setting}” stays as it was."
   },
   "action": {
-    "release": "Release to the phone",
-    "flatten": "Reset"
+    "release": "Release to the phone"
   },
   "battery": {
     "main": "Battery",
@@ -146,8 +140,9 @@
   },
   "noise": {
     "strength": "Strength",
-    "title": "Noise control",
-    "scene": "Environment"
+    "anc": "Silences what is around you",
+    "transparency": "Lets in what is around you",
+    "off": "No noise control"
   },
   "level": {
     "low": "Low",
@@ -178,10 +173,14 @@
     "language": "Language of the voice",
     "idle_power_off": "Turn off when idle",
     "timer": "Sleep timer",
-    "equalizer": "Equalizer"
+    "equalizer": "Equalizer",
+    "key": "Buttons",
+    "noise": "Noise control"
   },
   "equalizer": {
-    "preset": "Preset"
+    "presets": "Presets",
+    "flatten": "Flatten the bands",
+    "unknown": "The headphones do not tell the bands of a preset. Moving one of them starts your own curve."
   },
   "preset": {
     "unknown": "Curve of another app",
@@ -201,33 +200,14 @@
     "hifi": "Hi-Fi",
     "voice": "Voice"
   },
-  "slot": {
-    "minus_tap": "Volume −",
-    "plus_tap": "Volume +",
-    "minus_hold": "Hold volume −",
-    "plus_hold": "Hold volume +",
-    "multi_tap": "Multifunction, 1 press",
-    "multi_double": "Multifunction, 2 presses",
-    "multi_triple": "Multifunction, 3 presses",
-    "multi_quadruple": "Multifunction, 4 presses",
-    "multi_hold": "Hold multifunction",
-    "left_tap": "Left, 1 touch",
-    "right_tap": "Right, 1 touch",
-    "left_double": "Left, 2 touches",
-    "right_double": "Right, 2 touches",
-    "left_triple": "Left, 3 touches",
-    "right_triple": "Right, 3 touches",
-    "left_hold": "Hold left",
-    "right_hold": "Hold right"
-  },
   "function": {
     "none": "Nothing",
-    "play": "Play or pause",
+    "play": "Play/pause",
     "previous": "Previous",
     "next": "Next",
-    "volume_up": "Volume up",
-    "volume_down": "Volume down",
-    "noise": "Noise control",
+    "volume_up": "Volume +",
+    "volume_down": "Volume −",
+    "noise": "Noise",
     "game": "Game mode",
     "assistant": "Assistant"
   },
@@ -238,11 +218,6 @@
   },
   "timer": {
     "left": "{count} min left"
-  },
-  "volume": {
-    "3": "Low",
-    "5": "Medium",
-    "8": "High"
   },
   "language": {
     "en": "English",
@@ -269,10 +244,35 @@
   },
   "more": {
     "sound": "Sound",
-    "power": "Power"
+    "power": "Power",
+    "about": "About"
   },
-  "state": {
-    "on": "On",
-    "off": "Off"
+  "buttons": {
+    "used": "{count} of {total} in use",
+    "off": "Touches are off",
+    "volume": "Volume",
+    "minus": "Volume −",
+    "plus": "Volume +",
+    "multi": "Multifunction",
+    "touches": "Touches",
+    "left": "Left",
+    "right": "Right"
+  },
+  "press": {
+    "tap": "Once",
+    "double": "Twice",
+    "triple": "3 times",
+    "quadruple": "4 times",
+    "hold": "Hold"
+  },
+  "short": {
+    "game": "Game",
+    "ldac": "LDAC",
+    "two_devices": "2 devices"
+  },
+  "prompt_volume": {
+    "3": "Low",
+    "5": "Medium",
+    "8": "High"
   }
 }

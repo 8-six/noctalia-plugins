@@ -9,7 +9,7 @@ RUN if [ -s /tmp/extra-ca.crt ]; then \
 
 RUN pacman -Syu --noconfirm --needed \
       noctalia sway grim wtype wf-recorder ffmpeg mesa dbus libsecret \
-      noto-fonts jq python \
+      noto-fonts jq python bluez-utils python-dbus python-gobject socat \
     && pacman -Scc --noconfirm
 
 # sway ships with cap_sys_nice, which an unprivileged container refuses to exec.
