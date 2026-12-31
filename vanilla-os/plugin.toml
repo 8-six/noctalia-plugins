@@ -2,7 +2,7 @@
 # what it publishes and ask it to act.
 id = "8-six/vanilla-os"
 name = "Vanilla OS"
-version = "0.9.0"
+version = "0.10.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -26,18 +26,6 @@ type = "bool"
 label_key = "settings.notifications.label"
 description_key = "settings.notifications.description"
 default = true
-
-[[setting]]
-key = "meter"
-type = "select"
-label_key = "settings.meter.label"
-description_key = "settings.meter.description"
-default = "blocks"
-options = [
-  { value = "blocks", label_key = "settings.meter.blocks" },
-  { value = "bars", label_key = "settings.meter.bars" },
-  { value = "ticks", label_key = "settings.meter.ticks" },
-]
 
 [[setting]]
 key = "colors"

@@ -62,7 +62,6 @@ In the launcher, `/vos` shows the state and the same actions.
 | --- | --- | --- | --- |
 | `check_hours` | `int` | `6` | Hours between two checks. `0` checks only when you ask. |
 | `notifications` | `bool` | `true` | One notification when the system is ready to restart and one when something fails. |
-| `meter` | `select` | `blocks` | How the panel shows that an update is running: `blocks`, `bars` or `ticks`. |
 | `colors` | `select` | `states` | `states` has one color per state, `single` uses the main color, `neutral` has none. A failure is red in all. |
 | `show_apps` | `bool` | `true` | Of the bar widget: shows the icon when only apps have an update. |
 | `design` | `select` | `count` | Of the bar widget: `count` is an icon per state with the number of updates, `dot` one icon with a dot in the color of the state. |

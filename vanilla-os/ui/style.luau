@@ -6,7 +6,6 @@ local card = require("../shared/card.luau")
 local shell = require("../shared/shell.luau")
 local tokens = require("../shared/tokens.luau")
 
-export type Meter = "blocks" | "bars" | "ticks"
 export type Colors = "states" | "single" | "neutral"
 
 local M = {
@@ -29,17 +28,11 @@ local M = {
   card = card.draw,
 }
 
-local meter: Meter = "blocks"
 local colors: Colors = "states"
 
 function M.follow()
   shell.follow()
-  meter = noctalia.getConfig("meter") or "blocks"
   colors = noctalia.getConfig("colors") or "states"
-end
-
-function M.meter(): Meter
-  return meter
 end
 
 -- The color of a state under the setting. A failure stays red, and what is quiet stays quiet.

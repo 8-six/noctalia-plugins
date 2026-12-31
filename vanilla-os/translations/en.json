@@ -120,13 +120,6 @@
       "label": "Show app updates",
       "description": "Show the icon when Flatpak apps have an update."
     },
-    "meter": {
-      "label": "Meters",
-      "description": "How the panel shows that something is running.",
-      "blocks": "Blocks",
-      "bars": "Bars",
-      "ticks": "Ticks"
-    },
     "colors": {
       "label": "Colors",
       "description": "A failure is red in all of them.",
