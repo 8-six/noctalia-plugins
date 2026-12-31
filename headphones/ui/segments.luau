@@ -1,7 +1,7 @@
 --!strict
 -- One of several, as equal parts. `ui.segmented` makes each part as wide as its text, and has one row.
 
-local label = require("./label.luau")
+local label = require("../shared/label.luau")
 local lit = require("../shared/lit.luau")
 local style = require("./style.luau")
 

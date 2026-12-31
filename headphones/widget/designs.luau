@@ -1,7 +1,7 @@
 --!strict
 -- The designs of the bar widget: an icon with the charge of the emptiest side.
 
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local meter = require("../ui/meter.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")

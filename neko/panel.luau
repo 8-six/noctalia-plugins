@@ -4,7 +4,7 @@
 local client = require("./lib/client.luau")
 local closed = require("./panel/closed.luau")
 local conf = require("./lib/conf.luau")
-local header = require("./panel/header.luau")
+local header = require("./shared/header.luau")
 local keys = require("./lib/keys.luau")
 local label = require("./shared/label.luau")
 local lit = require("./shared/lit.luau")
@@ -144,7 +144,7 @@ local function top(view: views.View): UiNode
     )
   end
 
-  return header.home(buttons)
+  return header.home(noctalia.tr("title"), noctalia.tr("subtitle"), WIDTH, buttons)
 end
 
 function draw()

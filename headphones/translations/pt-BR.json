@@ -1,4 +1,5 @@
 {
+  "back": "Voltar",
   "title": "Fones",
   "unknown": "Desconhecido",
   "settings": {
@@ -123,7 +124,6 @@
   },
   "action": {
     "release": "Liberar para o celular",
-    "back": "Voltar",
     "flatten": "Zerar"
   },
   "battery": {

@@ -2,7 +2,7 @@
 -- What this system runs and what was changed in it. It only shows: `abroot kargs` and `abroot pkg`
 -- change it.
 
-local header = require("./header.luau")
+local header = require("../shared/header.luau")
 local label = require("../shared/label.luau")
 local line = require("./line.luau")
 local snapshot = require("../lib/snapshot.luau")

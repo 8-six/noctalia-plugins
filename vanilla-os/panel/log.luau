@@ -3,7 +3,7 @@
 
 local checklist = require("./checklist.luau")
 local console = require("./console.luau")
-local header = require("./header.luau")
+local header = require("../shared/header.luau")
 local keys = require("../lib/keys.luau")
 local notice = require("./notice.luau")
 local problem = require("../lib/problem.luau")

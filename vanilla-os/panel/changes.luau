@@ -2,7 +2,7 @@
 -- The page with the packages that an update of the system changes.
 
 local changes = require("../lib/changes.luau")
-local header = require("./header.luau")
+local header = require("../shared/header.luau")
 local label = require("../shared/label.luau")
 local style = require("../ui/style.luau")
 local tokens = require("../shared/tokens.luau")

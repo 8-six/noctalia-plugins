@@ -1,7 +1,7 @@
 --!strict
 -- The page with what each button or touch does.
 
-local header = require("./header.luau")
+local header = require("../shared/header.luau")
 local line = require("./line.luau")
 local picker = require("./picker.luau")
 local style = require("../ui/style.luau")

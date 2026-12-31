@@ -1,7 +1,7 @@
 --!strict
 -- One line of a card: an icon, a title over a detail, and what can be done with it at the end.
 
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local style = require("../ui/style.luau")
 
 export type Line = {

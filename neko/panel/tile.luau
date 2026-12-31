@@ -46,7 +46,7 @@ function M.small(tile: Tile, width: number): UiNode
     padding = PADDING,
     radius = style.radius(style.RADIUS.xl),
     fill = style.cardFill(),
-    border = if style.hasCardBorders() then "outline_variant" else nil,
+    border = style.border(),
     justify = "space_between",
     align = "start",
     onClick = tile.onClick,

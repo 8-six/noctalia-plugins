@@ -3,7 +3,7 @@
 -- controls do not answer.
 
 local client = require("../lib/client.luau")
-local header = require("./header.luau")
+local header = require("../shared/header.luau")
 local headset = require("../lib/headset.luau")
 local line = require("./line.luau")
 local notice = require("./notice.luau")

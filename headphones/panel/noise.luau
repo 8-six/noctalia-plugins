@@ -2,14 +2,14 @@
 -- The three modes of noise control and, for the headphones that have them, the kinds of cancelling and their strength.
 
 local headset = require("../lib/headset.luau")
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local lit = require("../shared/lit.luau")
 local noise = require("../lib/noise.luau")
 local segments = require("../ui/segments.luau")
 local strip = require("../ui/strip.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
-local title = require("./title.luau")
+local title = require("../shared/title.luau")
 local views = require("./view.luau")
 
 local GAP = style.GAP

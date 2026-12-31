@@ -1,7 +1,7 @@
 --!strict
 -- One of several on a common track. A part shows an icon, a name or both.
 
-local label = require("./label.luau")
+local label = require("../shared/label.luau")
 local lit = require("../shared/lit.luau")
 local style = require("./style.luau")
 
@@ -50,7 +50,7 @@ local function content(strip: Strip, part: Part): { UiNode }
     nodes,
     label.value(part.name, {
       key = "name",
-      fontSize = style.DENSE,
+      fontSize = style.TYPE.dense,
       fontWeight = if isPicked then "semibold" else "normal",
       color = color,
     })

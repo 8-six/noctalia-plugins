@@ -2,9 +2,9 @@
 -- The page of the equalizer: the presets, and a curve with a knob for each band.
 
 local equalizer = require("../lib/equalizer.luau")
-local header = require("./header.luau")
+local header = require("../shared/header.luau")
 local headset = require("../lib/headset.luau")
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local picker = require("./picker.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")

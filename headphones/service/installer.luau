@@ -2,6 +2,7 @@
 -- Where headphonesd is, and how it gets there: install.sh builds it from the source that comes with the plugin.
 
 local client = require("../lib/client.luau")
+local log = require("../lib/log.luau")
 local shell = require("../lib/shell.luau")
 
 local PROGRAM = "headphonesd"
@@ -44,7 +45,7 @@ function M.run(onBuild: () -> (), onDone: (client.Problem?) -> ()): boolean
     local decoded = noctalia.json.decode(line)
 
     if type(decoded) ~= "table" then
-      noctalia.log(`headphones: install: {line}`)
+      log.warn(`install: {line}`)
     elseif decoded.isBuilding then
       onBuild()
     elseif decoded.exit then

@@ -1,4 +1,5 @@
 {
+  "back": "Voltar",
   "title": "Vanilla OS",
   "starting": "Iniciando…",
   "phase": {
@@ -177,7 +178,6 @@
   },
   "details": {
     "title": "Ajustes e detalhes",
-    "back": "Voltar",
     "none": "Nenhum",
     "kernel": "Kernel",
     "arguments": "Parâmetros do kernel",

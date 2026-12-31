@@ -1,7 +1,7 @@
 --!strict
 -- The settings at hand and the way to the pages, two tiles in a row. A setting that is on lights up.
 
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local views = require("./view.luau")

@@ -3,20 +3,22 @@
 
 local areas = require("./areas.luau")
 local checklist = require("./checklist.luau")
-local header = require("./header.luau")
+local header = require("../shared/header.luau")
 local label = require("../shared/label.luau")
-local link = require("./link.luau")
+local link = require("../shared/link.luau")
 local lit = require("../shared/lit.luau")
 local selection = require("../lib/selection.luau")
 local spinner = require("./spinner.luau")
 local style = require("../ui/style.luau")
-local title = require("./title.luau")
+local title = require("../shared/title.luau")
 
 local GAP = style.GAP
 local BOX, CHEVRON = 20, 16
 local LINE, RADIUS = 44, 8
 local INDENT = BOX + GAP.block -- of what is in an area
 local OPEN_ROWS = 5
+
+local LINK = 96 -- what the words at the end of the title take
 
 local M = {}
 
@@ -128,10 +130,11 @@ function M.draw(view: areas.View): UiNode?
     then {
       link.draw("all", noctalia.tr(if isAll then "updates.uncheck_all" else "updates.check_all"), function()
         view.handlers.choose(ids, not isAll)
-      end),
+      end, style.color("primary")),
     }
     else nil
-  local children = { title.draw(noctalia.tr(if #list > 1 then "areas.others" else `areas.{list[1].id}`), all) }
+  local words = noctalia.tr(if #list > 1 then "areas.others" else `areas.{list[1].id}`)
+  local children = { title.draw(words, all, if all then width - style.text(LINK) else nil) }
 
   for i, found in list do
     if i > 1 then

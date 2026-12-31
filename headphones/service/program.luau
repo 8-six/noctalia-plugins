@@ -5,6 +5,7 @@ local changes = require("../lib/changes.luau")
 local client = require("../lib/client.luau")
 local headset = require("../lib/headset.luau")
 local installer = require("./installer.luau")
+local log = require("../lib/log.luau")
 local shell = require("../lib/shell.luau")
 
 type Headset = headset.Headset
@@ -47,7 +48,7 @@ function M.new(onChange: () -> ()): Runner
 end
 
 local function onEnd(self: Runner, code: any)
-  noctalia.log(`headphones: {PROGRAM} ended with {code}, next try in {self.retryMs // 1000} s`)
+  log.warn(`{PROGRAM} ended with {code}, next try in {self.retryMs // 1000} s`)
   self.program, self.headsets, self.changes = "stopped", {}, {}
   self.startAt = noctalia.nowMs() + self.retryMs
   self.retryMs = math.min(2 * self.retryMs, LAST_RETRY_MS)
@@ -57,7 +58,7 @@ end
 local function onLine(self: Runner, line: string)
   -- Why it ends. Its other messages have the address of the headphones.
   if string.sub(line, 1, #ERROR) == ERROR then
-    noctalia.log(`headphones: {line}`)
+    log.warn(`{line}`)
 
     return
   end
@@ -148,7 +149,7 @@ local function send(
 
   local isAccepted = noctalia.runAsync({ self.path, "send", noctalia.json.encode(command) :: string }, function(result)
     if result.exitCode ~= 0 then
-      noctalia.log(`headphones: {action} {if change then change.key else ""}: {result.stderr}`)
+      log.warn(`{action} {if change then change.key else ""}: {result.stderr}`)
     end
 
     onDone(result.exitCode == 0 and not result.timedOut)

@@ -1,13 +1,13 @@
 --!strict
 -- The page with the settings that are rarely changed, and what to say about a problem.
 
-local header = require("./header.luau")
-local label = require("../ui/label.luau")
+local header = require("../shared/header.luau")
+local label = require("../shared/label.luau")
 local line = require("./line.luau")
 local picker = require("./picker.luau")
 local report = require("../lib/report.luau")
 local style = require("../ui/style.luau")
-local title = require("./title.luau")
+local title = require("../shared/title.luau")
 local views = require("./view.luau")
 
 local SPACE = style.SPACE

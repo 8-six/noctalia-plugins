@@ -1,7 +1,7 @@
 --!strict
 -- A name with a list to choose from at its side, or below it when the text is large.
 
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local style = require("../ui/style.luau")
 
 local SPACE = style.SPACE

@@ -3,8 +3,9 @@
 -- page took at the normal text size, and grows with the text.
 
 local headset = require("../lib/headset.luau")
+local screen = require("../shared/screen.luau")
 local style = require("../ui/style.luau")
-local tokens = require("../lib/tokens.luau")
+local tokens = require("../shared/tokens.luau")
 local views = require("./view.luau")
 
 local OUTSIDE = 80 -- the bar, the margin at the other end and the panel's padding
@@ -39,7 +40,7 @@ function M.scrollHeight(page: views.Page, current: headset.Headset, hasNotice: b
     height += NOTICE
   end
 
-  local room = math.min(style.screenHeight() - OUTSIDE, TALLEST)
+  local room = math.min(screen.size(style.uiScale()).height - OUTSIDE, TALLEST)
 
   return if height * style.textScale() > room then room else nil
 end

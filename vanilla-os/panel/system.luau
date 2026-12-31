@@ -5,9 +5,9 @@ local actions = require("../lib/actions.luau")
 local areas = require("./areas.luau")
 local changes = require("./changes.luau")
 local diagnosis = require("./diagnosis.luau")
-local header = require("./header.luau")
+local header = require("../shared/header.luau")
 local label = require("../shared/label.luau")
-local link = require("./link.luau")
+local link = require("../shared/link.luau")
 local live = require("./live.luau")
 local meter = require("../ui/meter.luau")
 local motion = require("./motion.luau")
@@ -106,7 +106,7 @@ local function ahead(view: areas.View, width: number): { UiNode }
       nodes,
       ui.row({ key = "changes", align = "center" }, {
         label.quiet(changes.summary(view.changes), { key = "summary", flexGrow = 1, maxWidth = room, maxLines = 2 }),
-        link.draw("changes", noctalia.tr("changes.show"), view.handlers.changes),
+        link.draw("changes", noctalia.tr("changes.show"), view.handlers.changes, style.color("primary")),
       })
     )
   end

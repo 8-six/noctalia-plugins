@@ -2,7 +2,7 @@
 -- The last line of the panel: the version in use, and the way back to the one in the other partition.
 
 local actions = require("../lib/actions.luau")
-local header = require("./header.luau")
+local header = require("../shared/header.luau")
 local label = require("../shared/label.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")

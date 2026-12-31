@@ -1,6 +1,7 @@
 --!strict
 -- The looks of the plugin, over what the shell scales. Call `follow` before drawing and when the configuration changes.
 
+local card = require("../shared/card.luau")
 local shell = require("../shared/shell.luau")
 local tokens = require("../shared/tokens.luau")
 
@@ -26,8 +27,7 @@ local M = {
   RADIUS = tokens.RADIUS,
   TYPE = tokens.TYPE,
   CONTROL = tokens.CONTROL,
-  -- As in the other plugins here, which are denser than the shell's cards.
-  GAP = table.freeze({ mark = 2, icon = 6, block = 10, card = 14 }),
+  GAP = card.GAP,
   TRACK = shell.TRACK,
   ON = "tertiary", -- somebody who is connected, a check that passed
 
@@ -38,7 +38,8 @@ local M = {
   uiScale = shell.uiScale,
   motionSpeed = shell.motionSpeed,
   cardFill = shell.cardFill,
-  hasCardBorders = shell.hasCardBorders,
+  border = card.border,
+  inside = card.inside,
   cardLit = shell.cardLit,
 }
 
@@ -64,7 +65,7 @@ function M.stage(): Stage
   if isQuiet then
     return {
       fill = shell.cardFill(),
-      border = if shell.hasCardBorders() then "outline_variant" else nil,
+      border = card.border(),
       ink = "on_surface",
       mark = "primary",
       button = "primary",
@@ -82,21 +83,8 @@ function M.stage(): Stage
   }
 end
 
--- What a card of this width has for its content.
-function M.inside(width: number): number
-  return width - 2 * M.GAP.card
-end
-
 function M.card(key: string, children: { UiNode }, gap: number?): UiNode
-  return ui.column({
-    key = key,
-    gap = gap or M.GAP.block,
-    padding = M.GAP.card,
-    radius = shell.radius(tokens.RADIUS.xl),
-    fill = shell.cardFill(),
-    border = if shell.hasCardBorders() then "outline_variant" else nil,
-    align = "stretch",
-  }, children)
+  return card.draw({ key = key, gap = gap }, children)
 end
 
 return table.freeze(M)

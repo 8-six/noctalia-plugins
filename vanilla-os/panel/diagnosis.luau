@@ -6,7 +6,7 @@ local problem = require("../lib/problem.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
-local title = require("./title.luau")
+local title = require("../shared/title.luau")
 
 type Fact = { key: string, value: string, detail: string?, isGood: boolean }
 

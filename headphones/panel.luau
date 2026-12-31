@@ -5,7 +5,7 @@
 local band = require("./panel/band.luau")
 local client = require("./lib/client.luau")
 local equalizerPage = require("./panel/equalizer.luau")
-local header = require("./panel/header.luau")
+local header = require("./shared/header.luau")
 local headset = require("./lib/headset.luau")
 local keys = require("./lib/keys.luau")
 local keysPage = require("./panel/keys.luau")
@@ -19,7 +19,7 @@ local segments = require("./ui/segments.luau")
 local style = require("./ui/style.luau")
 local text = require("./ui/text.luau")
 local tiles = require("./panel/tiles.luau")
-local tokens = require("./lib/tokens.luau")
+local tokens = require("./shared/tokens.luau")
 local views = require("./panel/view.luau")
 
 local WIDTH = 400 - 2 * tokens.PANEL_PADDING -- of the manifest
@@ -240,7 +240,7 @@ local function content(current: headset.Headset, here: { headset.Headset }, refu
     )
   end
 
-  local inset = tokens.SCROLL_INSET
+  local inset = tokens.SCROLL_INSET.x
 
   return ui.column({
     key = `{page}:scrolling`,

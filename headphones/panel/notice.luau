@@ -2,7 +2,7 @@
 -- A card that says what is going on and what to do about it: a question, a refused setting, or why there are no
 -- settings.
 
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local style = require("../ui/style.luau")
 
 export type Button = { key: string, label: string, isMain: boolean, onClick: () -> () }

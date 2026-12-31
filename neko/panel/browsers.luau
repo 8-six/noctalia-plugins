@@ -20,7 +20,7 @@ local function choice(image: images.Image, isChosen: boolean, width: number, onC
     gap = style.GAP.icon,
     radius = style.radius(style.RADIUS.xl),
     fill = if isChosen then "primary/0.16" else style.cardFill(),
-    border = if isChosen then "primary" elseif style.hasCardBorders() then "outline_variant" else nil,
+    border = if isChosen then "primary" else style.border(),
     align = "center",
     justify = "center",
     onClick = onClick,

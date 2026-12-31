@@ -3,7 +3,7 @@
 
 local battery = require("../lib/battery.luau")
 local headset = require("../lib/headset.luau")
-local label = require("../ui/label.luau")
+local label = require("../shared/label.luau")
 local meter = require("../ui/meter.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
