@@ -17,7 +17,7 @@ apps, your apt packages and your apx subsystems too.
 ## Requirements
 
 Vanilla OS with ABRoot 2. Everything the plugin runs is part of it: `abroot`, `vso`, `apx`, `flatpak`, `podman`,
-`pkexec`, `systemctl`, `env` and `sh`. The image does not have to be an official one.
+`pkexec`, `systemctl`, `env`, `tail` and `sh`. The image does not have to be an official one.
 
 ## Usage
 
@@ -29,11 +29,12 @@ for the panel, or run:
 noctalia msg panel-toggle 8-six/vanilla-os:panel
 ```
 
-- The panel lists the system, the Flatpak apps, the apt packages and each apx subsystem. The button updates the ones
-  that are checked. The packages and the subsystems start unchecked, since nothing says whether they have an update.
-- An update of the system downloads the new image and writes it to the partition that is not in use. You can cancel
-  until the writing starts. The panel shows the step and for how long it has run, and a line runs under the icon in the
-  bar.
+- The system has a card of its own. An update downloads the new image and writes it to the partition that is not in use.
+  You can cancel until the writing starts. The panel shows the step, how much is downloaded or written and how fast, and
+  ABRoot's log. For an update that Vanilla OS started by itself, there are only the steps and the log.
+- The second card has the Flatpak apps, the apt packages and each apx subsystem, and its button updates the ones that
+  are checked. The packages and the subsystems start unchecked, since nothing says whether they have an update. While
+  one is updated, the panel shows what it works on, and the button beside it opens the whole log, also after a failure.
 - **Restart** appears when the update is installed, and asks first.
 - The clock at the bottom goes back to the version in the other partition, B or A, and restarts the computer. Choose
   *Previous State* in the boot menu, then **Keep this version** in the panel, or the next restart returns to the newer
@@ -45,7 +46,7 @@ noctalia msg panel-toggle 8-six/vanilla-os:panel
 - The gear has the automatic updates, a setting of Vanilla OS itself, so changing it asks for your password. It also
   shows the kernel, its parameters and the packages added to or removed from the system.
 
-Alt+Left goes back from the details.
+Alt+Left goes back from the details and from a log.
 
 In the launcher, `/vos` shows the state and the same actions.
 
@@ -55,7 +56,7 @@ In the launcher, `/vos` shows the state and the same actions.
 | --- | --- | --- | --- |
 | `check_hours` | `int` | `6` | Hours between two checks. `0` checks only when you ask. |
 | `notifications` | `bool` | `true` | One notification when the system is ready to restart and one when something fails. |
-| `layout` | `select` | `list` | How the panel shows the updates: `list`, `layers` with one line for each area, `slots` with the partitions A and B, or `mosaic` with a tile for each. |
+| `progress` | `select` | `steps` | What the panel shows while the system is updated: `steps` with the time of each, `console` with the log always in sight, or `gauges` with the numbers. |
 | `meter` | `select` | `blocks` | How the panel shows that an update is running: `blocks`, `bars` or `ticks`. |
 | `colors` | `select` | `states` | `states` has one color per state, `single` uses the main color, `neutral` has none. A failure is red in all. |
 | `show_apps` | `bool` | `true` | Of the bar widget: shows the icon when only apps have an update. |
@@ -82,4 +83,5 @@ noctalia msg plugin 8-six/vanilla-os:service all update_subsystems
 - An update starts the subsystem, which keeps running after it, as with `apx`.
 - An update goes on when the shell restarts.
 - The plugin reads `/run/abroot` and `/etc/vso/config.json`, and keeps the last check and the output of its commands in
-  its data directory. ABRoot's own log is `/var/log/abroot.log.1`.
+  its data directory. ABRoot's own logs are `/var/log/abroot.log.*`. Both are read once a second, only while the panel
+  is open and something is updated.

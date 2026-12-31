@@ -1,23 +1,22 @@
 --!strict
--- What the three designs of the updates have in common. Vanilla OS has three areas that are updated in ways of their
--- own: the system, with a restart; the apps, at once; and the subsystems, of which nobody knows whether they have
--- something new.
+-- The apps, which are updated at once, and the subsystems, of which nobody knows whether they have something new.
 
 local actions = require("../lib/actions.luau")
 local checklist = require("./checklist.luau")
-local container = require("../lib/container.luau")
 local flatpak = require("../lib/flatpak.luau")
+local keys = require("../lib/keys.luau")
 local motion = require("./motion.luau")
+local progress = require("../lib/progress.luau")
 local selection = require("../lib/selection.luau")
 local snapshot = require("../lib/snapshot.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 
 export type Id = "apps" | "containers"
 export type Handlers = {
   run: (actions.Action) -> (),
   choose: (ids: { string }, isChecked: boolean) -> (),
   update: (ids: { string }) -> (),
+  log: (id: string) -> (), -- "system", "apps" or a container
   open: (Id) -> (), -- or close, when it is open
 }
 
@@ -25,6 +24,8 @@ export type View = {
   data: checklist.Data,
   choices: selection.Choices,
   opened: Id?,
+  told: keys.Progress,
+  isLogOpen: boolean, -- of the system, in its card
   canAct: boolean, -- false while a question waits for its answer
   state: motion.Motion,
   width: number,
@@ -33,23 +34,18 @@ export type View = {
 
 export type Area = {
   id: Id,
-  glyph: string,
   name: string,
   detail: string,
   hasFailed: boolean,
   rows: { checklist.Row },
   ids: { string }, -- what can start now
+  log: string?, -- the one that matters most
 }
-
-type Button = { action: actions.Action, label: string, variant: "primary" | "outline" }
 
 local NAMED = 2
-local BUTTONS: { [snapshot.Phase]: Button? } = {
-  unknown = { action = "check", label = "action.check", variant = "outline" },
-  downloading = { action = "cancel", label = "step.cancel", variant = "outline" },
-  ready = { action = "restart", label = "action.restart", variant = "primary" },
-}
-
+-- When the button of the system is not the one that matters.
+local IS_CALM: { [snapshot.Phase]: boolean? } =
+  { unsupported = true, unknown = true, current = true, downloading = true, installing = true, stopping = true }
 local M = {}
 
 local function idsOf(rows: { checklist.Row }): { string }
@@ -76,9 +72,29 @@ local function names(rows: { checklist.Row }): string
   return if #rows > NAMED then noctalia.tr("areas.more", { names = named, count = #rows - NAMED }) else named
 end
 
-local function appsDetail(apps: flatpak.Apps): string
-  if apps.updating then
+-- The app it works on, by the name that the list has for it.
+local function appUnderWay(apps: flatpak.Apps, lines: { string }): string
+  local id, count = progress.app(lines)
+  local total = if apps.updating then #apps.updating else 0
+
+  if id == nil then
     return noctalia.tr("apps.updating")
+  end
+
+  local name = id
+
+  for _, app in apps.list do
+    if string.find(app.ref, `/{id}/`, 1, true) then
+      name = app.name
+    end
+  end
+
+  return noctalia.tr("progress.app", { name = name, count = count, total = math.max(count, total) })
+end
+
+local function appsDetail(apps: flatpak.Apps, lines: { string }): string
+  if apps.updating then
+    return appUnderWay(apps, lines)
   elseif apps.hasCheckFailed then
     return noctalia.tr("apps.not_checked")
   elseif flatpak.hasFailed(apps) then
@@ -96,7 +112,7 @@ local function appsDetail(apps: flatpak.Apps): string
 end
 
 -- nil on a computer without Flatpak.
-function M.apps(data: checklist.Data): Area?
+function M.apps(data: checklist.Data, told: keys.Progress): Area?
   local apps = data.apps
 
   if apps == nil then
@@ -104,113 +120,90 @@ function M.apps(data: checklist.Data): Area?
   end
 
   local rows = checklist.apps(apps)
+  local lines = told.logs.apps
 
   return {
     id = "apps",
-    glyph = "apps",
     name = noctalia.tr("areas.apps"),
-    detail = appsDetail(apps),
+    detail = appsDetail(apps, lines or {}),
     hasFailed = apps.updating == nil and (apps.hasCheckFailed or flatpak.hasFailed(apps)),
     rows = rows,
     ids = idsOf(rows),
+    log = if lines and #lines > 0 then "apps" else nil,
   }
 end
 
-function M.hasFailed(current: container.Container): boolean
-  return current.result == "failed" and not current.isUpdating
+local function containersDetail(
+  rows: { checklist.Row },
+  failed: { checklist.Row },
+  running: checklist.Row?,
+  last: string?
+)
+  if running then
+    return `{running.name}: {last or noctalia.tr("apps.updating")}`
+  elseif #failed > 0 then
+    return `{names(failed)}: {string.lower(noctalia.tr("apps.not_updated"))}`
+  end
+
+  return names(rows)
 end
 
 -- nil without any.
-function M.containers(data: checklist.Data): Area?
+function M.containers(data: checklist.Data, told: keys.Progress): Area?
   local rows = checklist.containers(data.containers)
-  local failed: { checklist.Row }, running = {}, false
+  local failed: { checklist.Row }, running: checklist.Row? = {}, nil
 
   if #rows == 0 then
     return nil
   end
 
   for i, current in data.containers do
-    running = running or current.isUpdating
-
-    if M.hasFailed(current) then
+    if current.isUpdating then
+      running = running or rows[i]
+    elseif current.result == "failed" then
       table.insert(failed, rows[i])
     end
   end
 
-  local detail = names(rows)
-
-  if running then
-    detail = noctalia.tr("apps.updating")
-  elseif #failed > 0 then
-    detail = `{names(failed)}: {string.lower(noctalia.tr("apps.not_updated"))}`
-  end
+  local shown = running or failed[1]
+  local lines = if shown then told.logs[shown.id] else nil
 
   return {
     id = "containers",
-    glyph = "stack-2",
     name = noctalia.tr("areas.containers"),
-    detail = detail,
-    hasFailed = not running and #failed > 0,
+    detail = containersDetail(rows, failed, running, if lines then lines[#lines] else nil),
+    hasFailed = running == nil and #failed > 0,
     rows = rows,
     ids = idsOf(rows),
+    log = if shown and lines then shown.id else nil,
   }
 end
 
-function M.updateButton(view: View, ids: { string }, words: string, isMain: boolean, isEnabled: boolean): UiNode
-  return ui.button({
-    key = "update",
-    text = words,
-    glyph = "download",
-    fontSize = style.TYPE.caption,
-    variant = if isMain then "primary" else "outline",
-    controlSize = "sm",
-    contentAlign = "center",
-    enabled = isEnabled and view.canAct,
-    onClick = function()
-      if motion.takesClicks(view.state) then
-        view.handlers.update(ids)
-      end
-    end,
-  })
-end
-
--- What the system waits for from the user, other than an update that can start.
-function M.systemButton(view: View): UiNode?
-  local button = BUTTONS[view.data.current.phase]
-
-  if button == nil then
-    return nil
-  end
-
-  return ui.button({
-    key = button.action,
-    text = noctalia.tr(button.label),
-    glyph = text.actionGlyph(button.action),
-    fontSize = style.TYPE.caption,
-    variant = button.variant,
-    controlSize = "sm",
-    contentAlign = "center",
-    enabled = view.canAct and not view.data.current.isChecking,
-    onClick = function()
-      if motion.takesClicks(view.state) then
-        view.handlers.run(button.action)
-      end
-    end,
-  })
-end
-
--- The button that updates what is checked. nil when nothing can be.
-function M.main(view: View): UiNode?
+-- The button that updates what is checked. nil when nothing is.
+function M.button(view: View): UiNode?
   local data = view.data
-  local checked = selection.checked(selection.ids(data.current.phase, data.apps, data.containers), view.choices)
+  local ids = selection.ids("current", data.apps, data.containers)
+  local checked = selection.checked(ids, view.choices)
 
   if #checked == 0 then
     return nil
   end
 
-  local isMain = BUTTONS[data.current.phase] == nil
-
-  return M.updateButton(view, checked, noctalia.trp("updates.update", #checked), isMain, true)
+  return ui.button({
+    key = "update",
+    text = noctalia.trp("updates.update", #checked),
+    glyph = "download",
+    fontSize = style.TYPE.caption,
+    variant = if IS_CALM[data.current.phase] then "primary" else "outline",
+    controlSize = "sm",
+    contentAlign = "center",
+    enabled = view.canAct,
+    onClick = function()
+      if motion.takesClicks(view.state) then
+        view.handlers.update(checked)
+      end
+    end,
+  })
 end
 
 return table.freeze(M)

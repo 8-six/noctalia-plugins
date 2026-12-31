@@ -10,6 +10,7 @@ local flatpak = require("./lib/flatpak.luau")
 local flatpaks = require("./service/flatpaks.luau")
 local keys = require("./lib/keys.luau")
 local log = require("./lib/log.luau")
+local progress = require("./service/progress.luau")
 local selection = require("./lib/selection.luau")
 
 local TICK_MS = 1000
@@ -19,6 +20,7 @@ local CHECK_SCAN_MS = 60000
 local app = apps.new()
 local flatpakState = flatpaks.new()
 local containerState = containers.new()
+local progressState = progress.new()
 local nextScan = noctalia.nowMs() + FIRST_CHECK_MS
 
 -- Also `noctalia msg plugin 8-six/vanilla-os:service all <command>`.
@@ -86,6 +88,7 @@ function update()
   apps.tick(app)
   flatpaks.tick(flatpakState)
   containers.tick(containerState)
+  progress.tick(progressState, progress.sources(flatpakState.apps, containerState.list), apps.phase(app))
 
   if noctalia.nowMs() >= nextScan then
     nextScan = noctalia.nowMs() + CHECK_SCAN_MS

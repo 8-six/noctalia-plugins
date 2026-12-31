@@ -26,6 +26,10 @@ function M.containers(): { container.Container }
   return mirror.get(keys.CONTAINERS) or {}
 end
 
+function M.progress(): keys.Progress
+  return mirror.get(keys.PROGRESS) or { system = nil, logs = {} }
+end
+
 function M.send(op: string, value: string?)
   local command: Command = { op = op, value = value, t = noctalia.nowMs() }
   noctalia.state.set(keys.COMMAND, command)

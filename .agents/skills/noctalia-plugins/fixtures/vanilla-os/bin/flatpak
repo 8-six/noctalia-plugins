@@ -24,16 +24,19 @@ update() {
   for ref in "$@"; do
     [[ $ref != app/* ]] || refs+=("$ref")
   done
-  sleep 4
   while IFS=$'\t' read -r id name size; do
     if ((${#refs[@]})) && [[ " ${refs[*]} " != *" app/$id/"* ]]; then
-      printf '%s\t%s\t%s\n' "$id" "$name" "$size"
+      printf '%s\t%s\t%s\n' "$id" "$name" "$size" >&3
     elif [[ $id == *Broken* ]]; then
-      printf '%s\t%s\t%s\n' "$id" "$name" "$size"
-      echo "error: Failed to update $id" >&2
+      printf '%s\t%s\t%s\n' "$id" "$name" "$size" >&3
+      echo "Updating app/$id/x86_64/stable"
+      echo "Error: Failed to update $id: no space left on device" >&2
       status=1
+    else
+      echo "Updating app/$id/x86_64/stable"
+      sleep 2
     fi
-  done <"$apps" >"$apps.new"
+  done <"$apps" 3>"$apps.new"
   mv "$apps.new" "$apps"
   return "$status"
 }

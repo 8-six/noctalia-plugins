@@ -1,115 +1,112 @@
 --!strict
--- The card of an update under way: a bar for each of its three steps, for how long it has run, and the one button that
--- goes with the step.
+-- Design "steps": what an update does from the start to the end, with the time of each step and, under the one under
+-- way, how far it is and the last line of the log.
 
-local actions = require("../lib/actions.luau")
+local console = require("./console.luau")
 local label = require("../shared/label.luau")
-local meter = require("../ui/meter.luau")
-local motion = require("./motion.luau")
+local link = require("./link.luau")
+local progress = require("../lib/progress.luau")
 local snapshot = require("../lib/snapshot.luau")
+local spinner = require("./spinner.luau")
+local stages = require("./stages.luau")
 local style = require("../ui/style.luau")
-local text = require("../ui/text.luau")
 
-type Button = { action: actions.Action, label: string, variant: "primary" | "outline" }
-
-local GAP = style.GAP
-local GLYPH, BAR, BAR_RADIUS = 16, 6, 2
-local TIME_WIDTH = 90 -- of "2 min 14 s"
-local RESTING = 0.5 -- of the color, for the running bar when the shell does not move
-local NAMES = { "step.download", "step.install", "step.restart" }
-local STEPS: { [snapshot.Phase]: number? } = { downloading = 1, stopping = 1, installing = 2, ready = 3 }
-local BUTTONS: { [snapshot.Phase]: Button? } = {
-  downloading = { action = "cancel", label = "step.cancel", variant = "outline" },
-  ready = { action = "restart", label = "action.restart", variant = "primary" },
-}
+local MARK, GLYPH = 18, 16
+local BAR = 6
+local TIME_WIDTH = 74
+local LOG_ROWS = 9
+local INDENT = MARK + style.GAP.block
 
 local M = {}
 
-function M.has(current: snapshot.Snapshot): boolean
-  return STEPS[current.phase] ~= nil and not current.isRestarting
-end
+local GLYPHS: { [stages.Mark]: { name: string, color: string }? } = {
+  done = { name = "circle-check", color = "primary" },
+  failed = { name = "alert-triangle", color = "error" },
+  waiting = { name = "circle", color = "on_surface_variant/0.5" },
+}
 
-local function heading(current: snapshot.Snapshot, color: string, width: number): UiNode
-  local time = text.time(current)
-  local taken = if time then style.text(TIME_WIDTH) + style.SPACE.md else 0
-  local children = {
-    ui.glyph({ key = "glyph", name = text.look(current.phase).glyph, size = GLYPH, color = color }),
-    label.value(text.title(current.phase), {
-      key = "title",
-      fontWeight = "semibold",
-      flexGrow = 1,
-      maxWidth = width - GLYPH - style.SPACE.sm - taken,
-      maxLines = 2,
+local function sign(view: stages.View, mark: stages.Mark): UiNode
+  local glyph = GLYPHS[mark]
+
+  if glyph == nil then
+    return spinner.draw(view.state, MARK)
+  end
+
+  local color = if mark == "done" then stages.color(view) else glyph.color
+
+  return ui.column({ key = "mark", width = MARK, height = MARK, align = "center", justify = "center" }, {
+    ui.glyph({
+      name = glyph.name,
+      size = GLYPH,
+      color = if view.phase == "failed" and mark == "done" then "on_surface_variant" else color,
     }),
-  }
-
-  if time then
-    table.insert(children, label.quiet(time, { key = "time" }))
-  end
-
-  return ui.row({ key = "head", gap = style.SPACE.sm, align = "center" }, children)
+  })
 end
 
-local function bar(step: number, current: number, color: string, state: motion.Motion, width: number): UiNode
-  local isRunning = step == current and step < #NAMES
+local function step(view: stages.View, index: number): UiNode
+  local mark = stages.mark(view, index)
+  local isNow = mark == "running" or mark == "failed"
+  local timeWidth = style.text(TIME_WIDTH)
 
-  if isRunning and style.motionSpeed() > 0 then
-    return meter.running(motion.sweep(state), color, width, BAR)
-  end
-
-  local fill = if step > current then style.TRACK elseif isRunning then `{color}/{RESTING}` else color
-
-  return ui.box({ width = width, height = BAR, radius = style.softened(BAR_RADIUS), fill = fill })
+  return ui.row({ key = `step{index}`, width = view.width, gap = style.GAP.block, align = "center" }, {
+    sign(view, mark),
+    label.value(stages.name(view, index), {
+      key = "name",
+      flexGrow = 1,
+      color = if isNow or mark == "done" then "on_surface" else "on_surface_variant",
+      fontWeight = if isNow then "semibold" else "normal",
+      maxWidth = view.width - INDENT - timeWidth - style.GAP.block,
+    }),
+    label.cell(timeWidth, "end", label.quiet(stages.time(view, index), { key = "time" })),
+  })
 end
 
-function M.draw(current: snapshot.Snapshot, state: motion.Motion, width: number, run: (actions.Action) -> ()): UiNode?
-  local phase = current.phase
-  local at = STEPS[phase]
+-- What is known of the step under way, in line with its name.
+local function now(view: stages.View): UiNode?
+  local width = view.width - INDENT
+  local last = view.system.lines[#view.system.lines]
+  local children: { UiNode } = {}
 
-  if at == nil then
+  if snapshot.isBusy(view.phase) then
+    table.insert(children, stages.meter(view, width, BAR) :: any)
+    table.insert(children, stages.numbersLine(view, width) :: any)
+  end
+
+  if last and not view.isLogOpen and view.phase ~= "ready" then
+    local text = view.system.activity or last.text
+    table.insert(children, console.line("last", { time = nil, text = text }, width, 2))
+  end
+
+  if #children == 0 then
     return nil
   end
 
-  local color = style.color(text.look(phase).color)
-  local room = style.inside(width)
-  local part = (room - (#NAMES - 1) * GAP.icon) / #NAMES
-  local steps: { UiNode } = {}
+  return ui.row({ key = "now" }, {
+    ui.box({ key = "indent", width = INDENT, height = 1 }),
+    ui.column({ key = "about", width = width, gap = style.GAP.icon, align = "start" }, children),
+  })
+end
 
-  for i, name in NAMES do
-    steps[i] = ui.column({ key = name, width = part, gap = GAP.icon, align = "start" }, {
-      bar(i, at, color, state, part),
-      label.quiet(noctalia.tr(name), {
-        key = "name",
-        color = if i == at then "on_surface" else nil,
-        fontWeight = if i == at then "semibold" else nil,
-      }),
-    })
+function M.draw(view: stages.View): { UiNode }
+  local children: { UiNode } = {}
+
+  for index in progress.STEPS do
+    table.insert(children, step(view, index))
+
+    if index == view.system.step then
+      table.insert(children, now(view) :: any)
+    end
   end
 
-  local children = { heading(current, color, room), ui.row({ key = "steps", gap = GAP.icon }, steps) }
-  local button = BUTTONS[phase]
+  local nodes = { ui.column({ key = "steps", gap = style.GAP.icon, align = "start" }, children) }
 
-  if button then
-    table.insert(
-      children,
-      ui.button({
-        key = button.action,
-        text = noctalia.tr(button.label),
-        glyph = text.actionGlyph(button.action),
-        fontSize = style.TYPE.caption,
-        variant = button.variant,
-        controlSize = "sm",
-        contentAlign = "center",
-        onClick = function()
-          if motion.takesClicks(state) then
-            run(button.action)
-          end
-        end,
-      })
-    )
+  if view.isLogOpen then
+    table.insert(nodes, console.draw("log", view.system.lines, view.width, LOG_ROWS))
   end
 
-  return style.card({ key = "band" }, { motion.enter(state, phase, children) })
+  table.insert(nodes, link.below("log", noctalia.tr(if view.isLogOpen then "log.hide" else "log.show"), view.onLog))
+
+  return nodes
 end
 
 return table.freeze(M)

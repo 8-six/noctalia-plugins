@@ -16,7 +16,7 @@
   },
   "detail": {
     "unsupported": "Este plugin precisa do Vanilla OS 2 ou mais novo, com abroot e pkexec.",
-    "failed": "Esta versão não foi alterada. Tente de novo ou leia /var/log/abroot.log.1.",
+    "failed": "Esta versão não foi alterada. Você pode tentar de novo.",
     "previous": "Ao reiniciar, o computador volta para a versão mais nova, a menos que você mantenha esta.",
     "blocked": "As automáticas esperam até você atualizar ou reiniciar."
   },
@@ -111,14 +111,6 @@
       "label": "Notificações",
       "description": "Uma quando o sistema está pronto para reiniciar e uma quando a atualização falha."
     },
-    "layout": {
-      "label": "Atualizações",
-      "description": "Como o painel mostra o que pode ser atualizado.",
-      "list": "Lista",
-      "layers": "Camadas",
-      "slots": "Partições A e B",
-      "mosaic": "Mosaico"
-    },
     "always_show": {
       "label": "Sempre mostrar o ícone",
       "description": "Mantém o ícone na barra quando o sistema está atualizado."
@@ -126,6 +118,13 @@
     "show_apps": {
       "label": "Mostrar atualizações de aplicativos",
       "description": "Mostra o ícone quando há atualização de aplicativos Flatpak."
+    },
+    "progress": {
+      "label": "Progresso",
+      "description": "O que o painel mostra enquanto o sistema é atualizado.",
+      "steps": "Etapas",
+      "console": "Registro ao vivo",
+      "gauges": "Números"
     },
     "meter": {
       "label": "Medidores",
@@ -199,8 +198,6 @@
   },
   "updates": {
     "checking": "Procurando atualizações",
-    "title": "Atualizações",
-    "none": "Tudo atualizado",
     "count": {
       "one": "{count} atualização",
       "other": "{count} atualizações"
@@ -210,8 +207,7 @@
     "update": {
       "one": "Atualizar {count} item",
       "other": "Atualizar {count} itens"
-    },
-    "nothing": "Atualizar"
+    }
   },
   "band": {
     "cancelled": "Atualização cancelada"
@@ -234,24 +230,39 @@
   "areas": {
     "apps": "Aplicativos",
     "containers": "Subsistemas",
+    "others": "Aplicativos e subsistemas",
     "more": "{names} e mais {count}",
-    "total": "{count} · {size}",
-    "slot": {
-      "used": "Em uso",
-      "available": "Recebe a nova versão",
-      "unknown": "Versão anterior",
-      "current": "Versão anterior",
-      "downloading": "Baixando",
-      "installing": "Instalando",
-      "stopping": "Parando",
-      "ready": "Entra ao reiniciar",
-      "failed": "Não foi atualizada",
-      "previous": "Versão mais nova",
-      "switching": "Versão mais nova"
-    },
-    "tile": {
-      "updated": "Atualizado",
-      "failed": "Falhou"
-    }
+    "total": "{count} · {size}"
+  },
+  "progress": {
+    "prepare": "Preparar",
+    "download": "Baixar",
+    "write": "Gravar em {root}",
+    "finish": "Preparar a inicialização",
+    "step": "Etapa {step} de {count}",
+    "bytes": "{done} de {total}",
+    "layers": "{done} de {total} camadas",
+    "files": "{done} de {total} arquivos",
+    "speed": "{speed}/s",
+    "app": "{name} · {count} de {total}"
+  },
+  "log": {
+    "title": "Registro",
+    "show": "Ver registro",
+    "hide": "Ocultar registro",
+    "copy": "Copiar o registro",
+    "empty": "Nada aqui ainda."
+  },
+  "number": {
+    "decimal": ",",
+    "thousands": "."
+  },
+  "fact": {
+    "downloaded": "Baixado",
+    "average": "Velocidade média",
+    "layers": "Camadas",
+    "files": "Arquivos gravados",
+    "time": "Tempo nesta etapa",
+    "of": "{done} de {total}"
   }
 }

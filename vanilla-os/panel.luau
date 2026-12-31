@@ -5,41 +5,36 @@
 local actions = require("./lib/actions.luau")
 local areas = require("./panel/areas.luau")
 local band = require("./panel/band.luau")
-local checklist = require("./panel/checklist.luau")
 local client = require("./lib/client.luau")
 local container = require("./lib/container.luau")
 local details = require("./panel/details.luau")
 local header = require("./panel/header.luau")
 local keys = require("./lib/keys.luau")
-local layers = require("./panel/layers.luau")
 local lit = require("./shared/lit.luau")
+local log = require("./panel/log.luau")
 local mirror = require("./shared/mirror.luau")
-local mosaic = require("./panel/mosaic.luau")
 local motion = require("./panel/motion.luau")
+local others = require("./panel/others.luau")
 local rooms = require("./panel/room.luau")
 local schedule = require("./panel/schedule.luau")
 local selection = require("./lib/selection.luau")
-local slots = require("./panel/slots.luau")
 local snapshot = require("./lib/snapshot.luau")
-local steps = require("./panel/steps.luau")
 local style = require("./ui/style.luau")
+local system = require("./panel/system.luau")
 local text = require("./ui/text.luau")
 local tokens = require("./shared/tokens.luau")
-local updates = require("./panel/updates.luau")
 local versions = require("./panel/versions.luau")
+
+type Page = "details" | "log"
 
 local WIDTH = 400 - 2 * tokens.PANEL_PADDING -- of the manifest
 local FRESH_REQUEST_MS = 3000
 
-local DESIGNS: { [style.Layout]: ((areas.View) -> UiNode)? } = {
-  layers = layers.draw,
-  slots = slots.draw,
-  mosaic = mosaic.draw,
-}
-
 local isOpen = false
 local opened: areas.Id? = nil
-local isInDetails = false
+local page: Page? = nil
+local shownLog = log.SYSTEM
+local isLogOpen = false -- in the card of the system
 local choices: selection.Choices = {}
 local confirmation: actions.Confirmation? = nil
 local state = motion.new()
@@ -49,12 +44,12 @@ local lastTime: string? = nil
 local draw: () -> ()
 
 local function ask(view: actions.Confirmation?)
-  confirmation, isInDetails = view, false
+  confirmation, page = view, nil
   draw()
 end
 
-local function showDetails(isShown: boolean)
-  isInDetails = isShown
+local function show(shown: Page?)
+  page = shown
   draw()
 end
 
@@ -82,10 +77,8 @@ local handlers: band.Handlers = {
   end,
 }
 
-local updateHandlers: updates.Handlers = {
-  check = function()
-    run("check")
-  end,
+local areaHandlers: areas.Handlers = {
+  run = run,
   choose = function(ids, isChecked)
     choices = selection.with(choices, ids, isChecked)
     draw()
@@ -100,15 +93,18 @@ local updateHandlers: updates.Handlers = {
       end
     end
   end,
-}
-
-local areaHandlers: areas.Handlers = {
-  run = run,
-  choose = updateHandlers.choose,
-  update = updateHandlers.update,
   open = function(id)
     opened = if opened == id then nil else id
     draw()
+  end,
+  log = function(id)
+    if id == log.SYSTEM and style.progress() == "steps" then
+      isLogOpen = not isLogOpen
+      draw()
+    else
+      shownLog = id
+      show("log")
+    end
   end,
 }
 
@@ -130,7 +126,7 @@ local function top(current: snapshot.Snapshot, width: number): UiNode
     table.insert(
       buttons,
       header.button("details", "settings", noctalia.tr("details.title"), function()
-        showDetails(true)
+        show("details")
       end, canOpen)
     )
   end
@@ -138,114 +134,93 @@ local function top(current: snapshot.Snapshot, width: number): UiNode
   return header.home(noctalia.tr("title"), lastCheck, width, buttons)
 end
 
-local function cards(current: snapshot.Snapshot, width: number, rows: number): { UiNode }
-  if isInDetails and details.has(current) then
-    local automatic = schedule.draw(current, width, function(picked)
-      client.send("schedule", picked)
-    end)
+local function detailsPage(current: snapshot.Snapshot, width: number): { UiNode }
+  local automatic = schedule.draw(current, width, function(picked)
+    client.send("schedule", picked)
+  end)
 
-    return details.page(current, automatic, width, function()
-      showDetails(false)
-    end)
-  end
+  return details.page(current, automatic, width, function()
+    show(nil)
+  end)
+end
 
+local function logPage(width: number): { UiNode }
+  local sources = log.sources(client.progress(), client.containers())
+
+  return log.page(sources, shownLog, width, rooms.height(), function(id)
+    shownLog = id
+    draw()
+  end, function()
+    show(nil)
+  end)
+end
+
+local function cards(view: areas.View): { UiNode }
+  local current, width = view.data.current, view.width
   local children = { top(current, width) }
-  local canAct = confirmation == nil and not current.isRestarting
-
-  local function add(card: UiNode?)
-    if card then
-      table.insert(children, card)
-    end
-  end
-
-  local data: checklist.Data = { current = current, apps = client.apps(), containers = client.containers() }
-  local design = DESIGNS[style.layout()]
-
-  if design then
-    add(band.draw(current, confirmation, state, width, handlers))
-    add(design({
-      data = data,
-      choices = choices,
-      opened = opened,
-      canAct = canAct,
-      state = state,
-      width = width,
-      handlers = areaHandlers,
-    }))
-
-    -- The partitions say it themselves.
-    if style.layout() ~= "slots" then
-      add(versions.draw(current, width, canAct, function()
-        run("back")
-      end))
-    end
-
-    return children
-  end
-
-  local hasSteps = steps.has(current) and confirmation == nil
-
-  if hasSteps then
-    add(steps.draw(current, state, width, run))
-  else
-    add(band.draw(current, confirmation, state, width, handlers))
-  end
-
-  -- In the previous version, the band has the button that matters.
-  local isFirst = not hasSteps and current.phase ~= "previous"
-  add(updates.draw(data, choices, isFirst, confirmation ~= nil, rows, state, width, updateHandlers))
-  add(versions.draw(current, width, canAct, function()
-    run("back")
-  end))
+  table.insert(children, band.draw(current, confirmation, state, width, handlers) :: any)
+  table.insert(children, system.draw(view) :: any)
+  table.insert(children, others.draw(view) :: any)
+  table.insert(
+    children,
+    versions.draw(current, width, view.canAct, function()
+      run("back")
+    end) :: any
+  )
 
   return children
 end
 
-local function roomFor(current: snapshot.Snapshot, isPage: boolean): rooms.Room
-  local data: checklist.Data = { current = current, apps = client.apps(), containers = client.containers() }
-
-  if isPage then
-    return rooms.ofPage(current.system)
-  elseif DESIGNS[style.layout()] == nil then
-    return rooms.of(data, steps.has(current), confirmation ~= nil)
-  end
-
-  local openRows = 0
-
-  if opened == "containers" then
-    openRows = #data.containers
-  elseif opened == "apps" and data.apps then
-    openRows = #data.apps.list
-  end
-
-  return rooms.ofDesign(data, openRows, confirmation ~= nil)
+local function viewOf(current: snapshot.Snapshot, width: number): areas.View
+  return {
+    data = { current = current, apps = client.apps(), containers = client.containers() },
+    choices = choices,
+    opened = opened,
+    told = client.progress(),
+    isLogOpen = isLogOpen,
+    canAct = confirmation == nil and not current.isRestarting,
+    state = state,
+    width = width,
+    handlers = areaHandlers,
+  }
 end
 
 -- As tall as what it shows or, on a screen too short for that, a page that scrolls.
 local function content(current: snapshot.Snapshot): UiNode
-  local isPage = isInDetails and details.has(current)
-  local room = roomFor(current, isPage)
-  local height = room.scrollHeight
-  local page = if isPage then "details" else "cards"
+  local shown: Page? = if page == "details" and not details.has(current) then nil else page
+  local view = viewOf(current, WIDTH)
+  local height: number? = nil
   local opacity = 1
 
   -- The band does its own when the cards are back.
-  if isPage then
-    motion.show(state, page)
+  if shown then
+    motion.show(state, shown)
     opacity = motion.opacity(motion.entrance(state))
+  end
+
+  if shown == "log" then
+    return ui.column({ key = "log", gap = style.GAP.block, align = "stretch", opacity = opacity }, logPage(WIDTH))
+  elseif shown == "details" then
+    height = rooms.ofPage(current.system)
+  else
+    height = rooms.ofCards(view, confirmation ~= nil)
+  end
+
+  local function children(width: number): { UiNode }
+    return if shown then detailsPage(current, width) else cards(viewOf(current, width))
   end
 
   if height == nil then
     return ui.column(
-      { key = page, gap = style.GAP.block, align = "stretch", opacity = opacity },
-      cards(current, WIDTH, room.rows)
+      { key = shown or "cards", gap = style.GAP.block, align = "stretch", opacity = opacity },
+      children(WIDTH)
     )
   end
 
   local inset = tokens.SCROLL_INSET.x
 
   return ui.column({
-    key = `{page}:scrolling`,
+    key = `{shown or "cards"}:scrolling`,
     opacity = opacity,
     width = WIDTH + 2 * inset,
     height = height,
@@ -254,13 +229,18 @@ local function content(current: snapshot.Snapshot): UiNode
   }, {
     ui.scroll(
       { key = "page", flexGrow = 1, gap = style.GAP.block, align = "stretch" },
-      cards(current, WIDTH - tokens.SCROLL_GUTTER, room.rows)
+      children(WIDTH - tokens.SCROLL_GUTTER)
     ),
   })
 end
 
 -- Whether something in the panel moves by itself.
 local function isMoving(current: snapshot.Snapshot?): boolean
+  -- The page of a log only changes with the log.
+  if page == "log" then
+    return motion.isSliding(state)
+  end
+
   local apps = client.apps()
   local isUpdating = apps ~= nil and apps.updating ~= nil
 
@@ -298,8 +278,8 @@ local function takeRequest(request: client.View?)
 end
 
 function onOpen()
-  isOpen, isInDetails, choices, confirmation, state = true, false, {}, nil, motion.new()
-  opened = nil
+  isOpen, page, choices, confirmation, state = true, nil, {}, nil, motion.new()
+  opened, isLogOpen = nil, false
   noctalia.state.set(keys.PANEL_OPEN, true)
   style.follow()
   lit.clear()
@@ -322,9 +302,9 @@ function onConfigChanged()
   draw()
 end
 
--- What the arrow of the details does, or the "no" of a question.
+-- What the arrow of a page does, or the "no" of a question.
 function onKey(_chord: string, isPressed: boolean)
-  if isPressed and (confirmation or isInDetails) then
+  if isPressed and (confirmation or page) then
     ask(nil)
   end
 end
@@ -347,4 +327,5 @@ lit.start(draw)
 mirror.watch(keys.SNAPSHOT, draw)
 mirror.watch(keys.APPS, draw)
 mirror.watch(keys.CONTAINERS, draw)
+mirror.watch(keys.PROGRESS, draw)
 noctalia.state.watch(keys.PANEL_VIEW, takeRequest)

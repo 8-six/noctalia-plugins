@@ -9,7 +9,12 @@ case "$1 $2" in
     exit 1
   }
   script=$(cat)
-  sleep 4
+  echo "Reading package lists..."
+  sleep 2
+  echo "Unpacking libssl3 (3.0.22-1~deb12u2) over (3.0.20-1~deb12u2) ..."
+  sleep 2
+  echo "Setting up libssl3 (3.0.22-1~deb12u2) ..."
+  sleep 2
   [[ ! -e /run/fake/broken-packages ]] || exit 1
   grep -o 'noctalia: [a-z ]*' <<<"$script"
   ;;

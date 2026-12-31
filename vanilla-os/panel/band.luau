@@ -1,5 +1,5 @@
 --!strict
--- The card at the top: what needs the user, such as a failure, or a question before something that restarts the
+-- The card at the top: what needs the user, or a question before something that restarts the
 -- computer. With nothing to say it is not there.
 
 local actions = require("../lib/actions.luau")
@@ -20,7 +20,6 @@ type Content = {
   color: string,
   title: string,
   detail: string?,
-  note: string?,
   buttons: { Button },
   isRunning: boolean,
 }
@@ -29,10 +28,9 @@ local SPACE = style.SPACE
 local GLYPH = 16
 local RUNNING_WIDTH, RUNNING_HEIGHT = 88, 10
 local MAX_LINES = 5
-local MAX_NOTE_LINES = 3
--- What to do about the version itself is here. The other actions are in the card of updates.
+-- What to do about the version itself is here. The other actions are in the card of the system.
 local OWN: { [snapshot.Phase]: { actions.Action }? } = { previous = { "keep", "restart" } }
--- A new version and an update under way have cards of their own.
+-- The card of the system tells about these.
 local QUIET: { [snapshot.Phase]: boolean? } = {
   unknown = true,
   current = true,
@@ -41,6 +39,7 @@ local QUIET: { [snapshot.Phase]: boolean? } = {
   installing = true,
   stopping = true,
   ready = true,
+  failed = true,
 }
 
 local M = {}
@@ -145,7 +144,6 @@ local function status(current: snapshot.Snapshot, handlers: Handlers): Content?
     color = style.color(look.color),
     title = if isCancelled then noctalia.tr("band.cancelled") else text.title(phase),
     detail = text.detail(current),
-    note = if phase == "failed" and current.failure ~= "" then current.failure else nil,
     buttons = buttons(phase, handlers),
     isRunning = snapshot.isBusy(phase),
   }
@@ -198,13 +196,6 @@ function M.draw(
 
   if content.detail then
     table.insert(children, label.quiet(content.detail, { key = "detail", maxWidth = inside, maxLines = MAX_LINES }))
-  end
-
-  if content.note then
-    table.insert(
-      children,
-      label.quiet(content.note, { key = "note", color = "error", maxWidth = inside, maxLines = MAX_NOTE_LINES })
-    )
   end
 
   if #content.buttons > 0 then

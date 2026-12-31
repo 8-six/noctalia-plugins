@@ -17,6 +17,9 @@ local FINISHED = "/run/abroot/finished"
 local STOP = "/run/abroot/userStop"
 local CONFIG = "/etc/vso/config.json"
 
+local LOG_DIR, LOG_NAME = "/var/log", "^abroot%.log%.%d+$"
+local LOGS = 3
+
 local M = {}
 
 local readAt: number? = nil -- the time of the file that `schedule` is of
@@ -45,6 +48,32 @@ function M.read(): Files
     isStopRequested = noctalia.fileExists(STOP),
     finishedAt = if finished then finished.mtime else nil,
   }
+end
+
+-- ABRoot's last logs, the newest first. Every command of it starts one, so an update need not have the newest.
+function M.logs(): { string }
+  local found: { { path: string, mtime: number } } = {}
+
+  for _, name in noctalia.listDir(LOG_DIR) or {} do
+    local path = `{LOG_DIR}/{name}`
+    local info = if string.find(name, LOG_NAME) then noctalia.fileInfo(path) else nil
+
+    if info then
+      table.insert(found, { path = path, mtime = info.mtime })
+    end
+  end
+
+  table.sort(found, function(a: { path: string, mtime: number }, b: { path: string, mtime: number })
+    return a.mtime > b.mtime
+  end)
+
+  local paths: { string } = {}
+
+  for i = 1, math.min(LOGS, #found) do
+    paths[i] = found[i].path
+  end
+
+  return paths
 end
 
 function M.kernel(): string

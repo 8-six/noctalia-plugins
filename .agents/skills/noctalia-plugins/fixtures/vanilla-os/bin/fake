@@ -14,6 +14,9 @@ downloading | installing)
   sleep infinity </dev/null >/dev/null 2>&1 &
   echo -n $! >"$state/operation.lock"
   [[ $scenario == downloading ]] || touch "$state/finalizing"
+  # As VSO starts one: there is only the log.
+  printf '%s: [Stage %s] -------- ABSystemRunOperation\n' "$(date '+%Y-%m-%d %-m %H:%M:%S')" 0 \
+    "$(date '+%Y-%m-%d %-m %H:%M:%S')" "$([[ $scenario == downloading ]] && echo 3 || echo 4)" >>/var/log/abroot.log.1
   ;;
 ready) touch "$state/finished" ;;
 esac

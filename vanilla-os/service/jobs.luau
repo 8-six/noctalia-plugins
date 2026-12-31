@@ -44,6 +44,13 @@ function M.start(name: string, command: { string }): boolean
   return noctalia.runAsync(argv)
 end
 
+-- Where a job writes what it prints, also after it has ended.
+function M.output(name: string): string?
+  local path = base(name)
+
+  return if path then path .. OUTPUT else nil
+end
+
 -- Also for a job from before a restart of the shell. After one of the computer, the number can be of another program.
 function M.isRunning(name: string): boolean
   local path = base(name)

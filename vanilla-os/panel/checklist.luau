@@ -1,5 +1,5 @@
 --!strict
--- A line with a box for each update: the system, the Flatpak apps and the containers.
+-- A line with a box for each app or container.
 
 local container = require("../lib/container.luau")
 local flatpak = require("../lib/flatpak.luau")
@@ -34,7 +34,7 @@ local SIZE_WIDTH, STATE_WIDTH = 60, 150 -- of "148.0 MB" and of what became of a
 
 local WAITING = 0.45 -- the opacity of a box that has to wait for the updates under way
 
-local M = { PITCH = ROW + GAP.icon }
+local M = {}
 
 local function glyph(name: string, color: string?): UiNode
   return ui.row({ key = "icon", width = ICON, justify = "center" }, {
@@ -46,21 +46,6 @@ local function appIcon(path: string?): UiNode
   return if path and path ~= ""
     then ui.image({ key = "icon", path = path, width = ICON, height = ICON, fit = "contain" })
     else glyph("package")
-end
-
-local function systemRow(current: snapshot.Snapshot): Row
-  local version = current.version
-
-  return {
-    id = selection.SYSTEM,
-    icon = glyph("versions", style.color("primary")),
-    name = noctalia.tr("system.title"),
-    value = if version then `{version.root} → {snapshot.otherRoot(version)}` else "",
-    valueColor = style.color("primary"),
-    valueWidth = SIZE_WIDTH,
-    isUpdating = false,
-    canCheck = true,
-  }
 end
 
 local function appRow(app: flatpak.Application, updating: { string }?): Row
@@ -110,15 +95,6 @@ function M.containers(containers: { container.Container }): { Row }
   for i, current in containers do
     list[i] = containerRow(current)
   end
-
-  return list
-end
-
-function M.rows(data: Data): { Row }
-  local list = if selection.hasSystem(data.current.phase) then { systemRow(data.current) } else {}
-  local apps, containers = M.apps(data.apps), M.containers(data.containers)
-  table.move(apps, 1, #apps, #list + 1, list)
-  table.move(containers, 1, #containers, #list + 1, list)
 
   return list
 end
@@ -186,19 +162,13 @@ local function draw(
   return if row.canCheck then lit.on(row.id, node) else node
 end
 
-function M.count(data: Data): number
-  local system = if selection.hasSystem(data.current.phase) then 1 else 0
-
-  return system + (if data.apps then #data.apps.list else 0) + #data.containers
-end
-
 -- What a list as wide as `width` has for its rows while it scrolls.
-function M.insideScroll(width: number): number
+local function insideScroll(width: number): number
   return width - tokens.SCROLL_GUTTER
 end
 
 -- Rows of one height, which scroll when there are more than `maxRows`.
-function M.scrolling(children: { UiNode }, width: number, rowHeight: number, maxRows: number): UiNode
+local function scrolling(children: { UiNode }, width: number, rowHeight: number, maxRows: number): UiNode
   if #children <= maxRows then
     return ui.column({ key = "rows", gap = GAP.icon, align = "start" }, children)
   end
@@ -230,14 +200,14 @@ function M.draw(
   onCheck: (string, boolean) -> ()
 ): UiNode
   local isScrolling = #list > maxRows
-  local room = if isScrolling then M.insideScroll(width) else width
+  local room = if isScrolling then insideScroll(width) else width
   local children: { UiNode } = {}
 
   for i, row in list do
     children[i] = draw(row, choices, state, room, onCheck)
   end
 
-  return M.scrolling(children, width, ROW, maxRows)
+  return scrolling(children, width, ROW, maxRows)
 end
 
 return table.freeze(M)

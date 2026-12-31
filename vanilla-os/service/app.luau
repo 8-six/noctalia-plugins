@@ -70,7 +70,7 @@ local function abrootCommand(...: string): { string }
   return command
 end
 
-local function phase(app: App): snapshot.Phase
+function M.phase(app: App): snapshot.Phase
   return snapshot.phase({
     isSupported = app.isSupported,
     isSwitching = app.isSwitching,
@@ -85,14 +85,14 @@ local function phase(app: App): snapshot.Phase
 end
 
 local function can(app: App, action: actions.Action): boolean
-  return not app.isRestarting and actions.has(phase(app), action)
+  return not app.isRestarting and actions.has(M.phase(app), action)
 end
 
 function M.publish(app: App)
   local schedule = files.schedule()
   local startedAt, finishedAt = app.memory.startedAt, app.files.finishedAt
   local current: snapshot.Snapshot = {
-    phase = phase(app),
+    phase = M.phase(app),
     isChecking = app.isChecking,
     hasCheckFailed = app.hasCheckFailed,
     isRestarting = app.isRestarting,

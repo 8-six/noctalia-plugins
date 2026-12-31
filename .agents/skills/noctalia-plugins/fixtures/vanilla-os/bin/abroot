@@ -40,6 +40,43 @@ stop_if_asked() {
   }
 }
 
+log() { printf '%s: %s\n' "$(date '+%Y-%m-%d %-m %H:%M:%S')" "$1" >>/var/log/abroot.log.1; }
+stage() { log "[Stage $1] -------- ABSystemRunOperation"; }
+
+# The bars of ABRoot's libraries, drawn again for each step.
+download() {
+  local tick i done sizes=(29 412 734 188 96)
+  local ids=(5d1c9a7be204 a81f03c6d5e7 09be77f1a3c2 e6620d1f4b98 73c4ab5590de)
+  printf '\e[?25l'
+  for ((tick = 1; tick <= 20; tick++)); do
+    printf '\e[1G\e[2K'
+    for i in "${!ids[@]}"; do
+      done=$((sizes[i] * tick / (12 + 2 * i)))
+      ((done < sizes[i])) || done=${sizes[i]}
+      printf '\e[39m%s [%s MB/%s MB]\e[0m \e[1;39m■■\e[0m \e[97m%s%%\e[0m \n' \
+        "${ids[i]}" "$done" "${sizes[i]}" $((100 * done / sizes[i]))
+    done
+    sleep 0.5
+    stop_if_asked
+  done
+}
+
+copy() {
+  local tick files=(bin/bash lib/libc.so.6 lib/modules/6.18.4/vmlinuz share/icons/hicolor/index.theme lib/libLLVM.so.19.1)
+  for ((tick = 1; tick <= 20; tick++)); do
+    printf '\r\e[96mSyncing usr/%s \e[0m \e[97m%s\e[0m\e[90m/112480\e[0m \e[97m%s%%\e[0m' \
+      "${files[tick % 5]}" $((tick * 5624)) $((tick * 5))
+    sleep 0.4
+    [[ $scenario != failing || $tick -lt 12 ]] || {
+      echo
+      log "ABSystem.RunOperation:err(4.200000):write /part-future/usr/lib/libLLVM.so.19.1: no space left on device"
+      error "write /part-future/usr/lib/libLLVM.so.19.1: no space left on device"
+      exit 1
+    }
+  done
+  echo
+}
+
 upgrade() {
   [[ ! -e $state/operation.lock ]] || {
     error "could not create lock file: another operation is currently running"
@@ -48,15 +85,28 @@ upgrade() {
   echo -n $$ >"$state/operation.lock"
   trap 'rm -f "$state/operation.lock"' EXIT
   rm -f "$state/finalizing"
+  log "ABSystem.RunOperation:info:startingupgrade"
+  stage 0
+  stage 1
   info "Checking for system updates..."
-  sleep 8
-  stop_if_asked
+  sleep 2
+  stage 2
+  log "ABRootManager.GetFuture:info:running..."
+  stage 3
+  log "pullImageWithProgressbar:info:running..."
+  download
   touch "$state/finalizing"
-  sleep 6
-  [[ $scenario != failing ]] || {
-    error "write /part-future/usr/lib/libLLVM.so.19.1: no space left on device"
-    exit 1
-  }
+  stage 4
+  log "OciExportRootFs:info:running..."
+  copy
+  stage 5
+  stage 6
+  log "ABSystem.GenerateFutureInitramfs:info:running..."
+  sleep 3
+  stage 7
+  stage 8
+  stage 9
+  log "AtomicSwap:info:running..."
   touch "$state/finished"
   info "Upgrade completed successfully."
 }

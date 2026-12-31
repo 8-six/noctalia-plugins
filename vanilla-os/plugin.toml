@@ -9,7 +9,7 @@ license = "MIT"
 icon = "versions"
 description = "System, Flatpak, apt and apx updates of Vanilla OS in your shell: check, install, restart and go back."
 tags = ["bar", "launcher", "panel", "service", "system", "utility"]
-dependencies = ["abroot", "apx", "env", "flatpak", "podman", "pkexec", "sh", "systemctl", "vso"]
+dependencies = ["abroot", "apx", "env", "flatpak", "podman", "pkexec", "sh", "systemctl", "tail", "vso"]
 
 [[setting]]
 key = "check_hours"
@@ -28,16 +28,15 @@ description_key = "settings.notifications.description"
 default = true
 
 [[setting]]
-key = "layout"
+key = "progress"
 type = "select"
-label_key = "settings.layout.label"
-description_key = "settings.layout.description"
-default = "list"
+label_key = "settings.progress.label"
+description_key = "settings.progress.description"
+default = "steps"
 options = [
-  { value = "list", label_key = "settings.layout.list" },
-  { value = "layers", label_key = "settings.layout.layers" },
-  { value = "slots", label_key = "settings.layout.slots" },
-  { value = "mosaic", label_key = "settings.layout.mosaic" },
+  { value = "steps", label_key = "settings.progress.steps" },
+  { value = "console", label_key = "settings.progress.console" },
+  { value = "gauges", label_key = "settings.progress.gauges" },
 ]
 
 [[setting]]

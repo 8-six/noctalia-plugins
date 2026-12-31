@@ -10,6 +10,7 @@ export type Look = { glyph: string, color: string } -- the color goes through `s
 
 local SECOND_MS = 1000
 local MINUTE_MS, HOUR_MS, DAY_MS = 60000, 3600000, 86400000
+local BYTE_UNITS = { "B", "kB", "MB", "GB" }
 local SHORT_DIGEST = 12
 local NAMED_APPS = 2
 
@@ -55,6 +56,27 @@ function M.actionGlyph(action: actions.Action): string
   return ACTION_GLYPHS[action]
 end
 
+-- An amount as ABRoot says it, in the units of the language.
+function M.bytes(bytes: number): string
+  local amount, unit = bytes, 1
+
+  while amount >= 1000 and unit < #BYTE_UNITS do
+    amount /= 1000
+    unit += 1
+  end
+
+  local digits = if amount < 10 and unit > 1 then string.format("%.1f", amount) else string.format("%.0f", amount)
+
+  return `{string.gsub(digits, "%.", noctalia.tr("number.decimal"))} {BYTE_UNITS[unit]}`
+end
+
+function M.count(count: number): string
+  local digits = string.reverse(string.format("%d", count))
+  local grouped = string.gsub(digits, "(%d%d%d)(%d)", `%1{noctalia.tr("number.thousands")}%2`)
+
+  return string.reverse(grouped)
+end
+
 function M.action(action: actions.Action, phase: snapshot.Phase): string
   if action == "update" and phase == "failed" then
     return noctalia.tr("action.retry")
@@ -74,7 +96,7 @@ function M.duration(milliseconds: number): string
   return noctalia.trp("time.minutes", math.max(0, milliseconds // MINUTE_MS))
 end
 
-local function elapsed(milliseconds: number): string
+function M.elapsed(milliseconds: number): string
   local seconds, minutes = milliseconds // SECOND_MS % 60, milliseconds // MINUTE_MS % 60
 
   if milliseconds >= HOUR_MS then
@@ -89,10 +111,10 @@ end
 -- For how long an update has run, or how long it took.
 function M.time(current: snapshot.Snapshot): string?
   if current.tookMs then
-    return noctalia.tr("elapsed.took", { time = elapsed(current.tookMs) })
+    return noctalia.tr("elapsed.took", { time = M.elapsed(current.tookMs) })
   end
 
-  return if current.startedAt then elapsed(noctalia.nowMs() - current.startedAt) else nil
+  return if current.startedAt then M.elapsed(noctalia.nowMs() - current.startedAt) else nil
 end
 
 function M.lastCheck(current: snapshot.Snapshot): string

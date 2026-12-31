@@ -16,7 +16,7 @@
   },
   "detail": {
     "unsupported": "This plugin needs Vanilla OS 2 or later, with abroot and pkexec.",
-    "failed": "This version was not changed. Try again, or read /var/log/abroot.log.1.",
+    "failed": "This version was not changed. You can try again.",
     "previous": "The next restart goes back to the newer version, unless you keep this one.",
     "blocked": "Automatic updates wait until you update or restart."
   },
@@ -111,14 +111,6 @@
       "label": "Notifications",
       "description": "One when the system is ready to restart and one when an update fails."
     },
-    "layout": {
-      "label": "Updates",
-      "description": "How the panel shows what can be updated.",
-      "list": "List",
-      "layers": "Layers",
-      "slots": "Partitions A and B",
-      "mosaic": "Mosaic"
-    },
     "always_show": {
       "label": "Always show the icon",
       "description": "Keep the icon in the bar when the system is up to date."
@@ -126,6 +118,13 @@
     "show_apps": {
       "label": "Show app updates",
       "description": "Show the icon when Flatpak apps have an update."
+    },
+    "progress": {
+      "label": "Progress",
+      "description": "What the panel shows while the system is updated.",
+      "steps": "Steps",
+      "console": "Live log",
+      "gauges": "Numbers"
     },
     "meter": {
       "label": "Meters",
@@ -199,8 +198,6 @@
   },
   "updates": {
     "checking": "Looking for updates",
-    "title": "Updates",
-    "none": "Everything is up to date",
     "count": {
       "one": "{count} update",
       "other": "{count} updates"
@@ -210,8 +207,7 @@
     "update": {
       "one": "Update {count} item",
       "other": "Update {count} items"
-    },
-    "nothing": "Update"
+    }
   },
   "band": {
     "cancelled": "Update cancelled"
@@ -234,24 +230,39 @@
   "areas": {
     "apps": "Apps",
     "containers": "Subsystems",
+    "others": "Apps and subsystems",
     "more": "{names} and {count} more",
-    "total": "{count} · {size}",
-    "slot": {
-      "used": "In use",
-      "available": "Gets the new version",
-      "unknown": "Previous version",
-      "current": "Previous version",
-      "downloading": "Downloading",
-      "installing": "Installing",
-      "stopping": "Stopping",
-      "ready": "Starts at the restart",
-      "failed": "Was not updated",
-      "previous": "Newer version",
-      "switching": "Newer version"
-    },
-    "tile": {
-      "updated": "Updated",
-      "failed": "Failed"
-    }
+    "total": "{count} · {size}"
+  },
+  "progress": {
+    "prepare": "Prepare",
+    "download": "Download",
+    "write": "Write to {root}",
+    "finish": "Set up the start",
+    "step": "Step {step} of {count}",
+    "bytes": "{done} of {total}",
+    "layers": "{done} of {total} layers",
+    "files": "{done} of {total} files",
+    "speed": "{speed}/s",
+    "app": "{name} · {count} of {total}"
+  },
+  "log": {
+    "title": "Log",
+    "show": "Show the log",
+    "hide": "Hide the log",
+    "copy": "Copy the log",
+    "empty": "Nothing here yet."
+  },
+  "number": {
+    "decimal": ".",
+    "thousands": ","
+  },
+  "fact": {
+    "downloaded": "Downloaded",
+    "average": "Average speed",
+    "layers": "Layers",
+    "files": "Files written",
+    "time": "Time in this step",
+    "of": "{done} of {total}"
   }
 }
