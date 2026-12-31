@@ -5,7 +5,7 @@
 local flow = require("../shared/flow.luau")
 local gatt = require("./gatt.luau")
 local link = require("./link.luau")
-local program = require("./program.luau")
+local program = require("../shared/program.luau")
 
 export type Port = {
   write: (data: string) -> (), -- waits

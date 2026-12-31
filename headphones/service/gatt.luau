@@ -6,7 +6,7 @@ local bus = require("./bus.luau")
 local flow = require("../shared/flow.luau")
 local gvariant = require("../lib/gvariant.luau")
 local link = require("./link.luau")
-local program = require("./program.luau")
+local program = require("../shared/program.luau")
 local tree = require("../lib/tree.luau")
 
 -- Which service to reach, and how the headphones advertise it.
