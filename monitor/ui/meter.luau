@@ -8,8 +8,6 @@ export type Part = { share: number, color: UiColor }
 local HOT = 0.9
 local BLOCK_GAP = style.GAP.mark
 local BLOCK_RADIUS = 1.5
-local BAR = 6
-local TICK_PITCH = 5
 
 local M = {}
 
@@ -61,7 +59,8 @@ local function ends(count: number, parts: { Part }): { number }
   return lasts
 end
 
-local function blocks(count: number, width: number, height: number, parts: { Part }): UiNode
+-- A row of `count` blocks. The parts follow one another, as memory in use and its cache do.
+function M.level(count: number, width: number, height: number, parts: { Part }): UiNode
   local lasts = ends(count, parts)
   local size = (width - (count - 1) * BLOCK_GAP) / count
   local radius = style.softened(BLOCK_RADIUS)
@@ -81,39 +80,6 @@ local function blocks(count: number, width: number, height: number, parts: { Par
   end
 
   return ui.row({ key = "blocks", width = width, gap = BLOCK_GAP, align = "center" }, nodes)
-end
-
--- One pill per part, and one for what is free.
-local function pills(width: number, height: number, parts: { Part }): UiNode
-  local radius = style.round(height)
-  local left = width
-  local nodes: { UiNode } = {}
-
-  for i, part in parts do
-    local size = math.min(math.max(math.round(part.share * width), height), left)
-    left = math.max(left - size - BLOCK_GAP, 0)
-    nodes[i] = ui.box({ key = `part{i}`, width = size, height = height, radius = radius, fill = part.color })
-  end
-
-  if left > height then
-    table.insert(nodes, ui.box({ key = "free", width = left, height = height, radius = radius, fill = style.TRACK }))
-  end
-
-  return ui.row({ key = "pills", width = width, gap = BLOCK_GAP, align = "center" }, nodes)
-end
-
--- In the style of the settings. The parts follow one another, as memory in use and its cache do. `count` is of the
--- blocks, and every style takes the same height.
-function M.level(count: number, width: number, height: number, parts: { Part }): UiNode
-  local kind = style.meter()
-
-  if kind == "bars" then
-    return ui.row({ key = "bars", height = height, align = "center" }, { pills(width, BAR, parts) })
-  elseif kind == "ticks" then
-    return blocks(math.max(width // TICK_PITCH, 1), width, height, parts)
-  end
-
-  return blocks(count, width, height, parts)
 end
 
 return table.freeze(M)

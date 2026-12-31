@@ -57,7 +57,6 @@ function M.design(): cards.Design
   return {
     width = WIDTH,
     ids = RESOURCES,
-    meters = { "disks" },
     height = function(view)
       local lines = math.ceil(#cards.present(view, RESOURCES) / COLUMNS)
 

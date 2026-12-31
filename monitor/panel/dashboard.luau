@@ -364,7 +364,7 @@ local function setupCard(self: Dashboard, view: views.View): UiNode
   end
 
   return setup.card(
-    cards.choices(self.design, id),
+    cards.choices(id),
     self.arrangement.looks[id] or {},
     preview,
     more,

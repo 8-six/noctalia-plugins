@@ -77,8 +77,8 @@ The button at the right of the header, in every panel but the compact one, shows
 
 - Drag a card to move it, or its lower right corner to change its size. The others make room, and the panel grows with
   them until it is as tall as the screen allows.
-- Point at a card for the two buttons in the middle of it. The gear gives it a graph, meter and color of its own, in
-  place of those in the settings. The trash removes it, and **+** brings it back.
+- Point at a card for the two buttons in the middle of it. The gear gives it a graph and color of its own, in place
+  of those in the settings. The trash removes it, and **+** brings it back.
 - The disks have designs of their own there, and the choice of the main disk, which holds for every panel.
   The processes have their columns there.
 - The arrow puts back the usual layout. **Undo**, in the header, takes back that or a removal.
@@ -113,13 +113,12 @@ Each panel has its own layout, and its own columns.
 | `enter` | `select` | `details` | The same for Enter in the filter. |
 | `filter_focus` | `bool` | `true` | Opens the panel with the keyboard in the filter. |
 | `shortcuts` | `bool` | `true` | The other keys of the panels. |
-| `meter` | `select` | `blocks` | `blocks`, `bars` or `ticks`, also in the `blocks` design of the widget. |
 | `chart` | `select` | `line` | `line` or `columns`. |
 | `colors` | `select` | `resources` | `resources` for one per resource, `single` or `neutral`, also in the widget. |
 | `disk` | `string` | `/` | Where the main disk is mounted, until you choose one on the grid. The card of the disks shows its model, speed, activity and temperature. |
 | `disk_card` | `select` | `graph` | The design of the card of the disks: `graph`, `summary`, `volumes`, `space` for what is free, or `speed`. |
 | `show_graphics`, `show_network`, `show_disks` | `bool` | `true` | What the panels show. |
-| `design` | `select` | `blocks` | Of the bar widget: `blocks`, `tubes`, or `underline` for a bar under each icon. |
+| `design` | `select` | `blocks` | Of the bar widget: `blocks`, or `underline` for a bar under each icon. |
 
 ## Notes
 

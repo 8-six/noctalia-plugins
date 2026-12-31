@@ -2,7 +2,7 @@
 # end processes.
 id = "8-six/monitor"
 name = "Monitor"
-version = "0.10.0"
+version = "0.11.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
@@ -162,18 +162,6 @@ description_key = "settings.shortcuts.description"
 default = true
 
 [[setting]]
-key = "meter"
-type = "select"
-label_key = "settings.meter.label"
-description_key = "settings.meter.description"
-default = "blocks"
-options = [
-  { value = "blocks", label_key = "settings.meter.blocks" },
-  { value = "bars", label_key = "settings.meter.bars" },
-  { value = "ticks", label_key = "settings.meter.ticks" },
-]
-
-[[setting]]
 key = "chart"
 type = "select"
 label_key = "settings.chart.label"
@@ -254,7 +242,6 @@ entry = "widget.luau"
   default = "blocks"
   options = [
     { value = "blocks", label_key = "settings.design.blocks" },
-    { value = "tubes", label_key = "settings.design.tubes" },
     { value = "underline", label_key = "settings.design.underline" },
   ]
 

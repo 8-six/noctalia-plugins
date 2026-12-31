@@ -56,7 +56,6 @@
       "label": "Design",
       "description": "How the bar shows the processor, the memory and the GPU.",
       "blocks": "Blocks",
-      "tubes": "Tubes",
       "underline": "Icon and bar"
     },
     "layout": {
@@ -66,13 +65,6 @@
       "focus": "Processes first",
       "graphs": "Graphs",
       "compact": "Compact"
-    },
-    "meter": {
-      "label": "Meters",
-      "description": "How the panel shows how full something is.",
-      "blocks": "Blocks",
-      "bars": "Bars",
-      "ticks": "Ticks"
     },
     "chart": {
       "label": "Graphs",
@@ -191,7 +183,6 @@
     "back": "Back",
     "default": "As in the settings",
     "chart": "Graph",
-    "meter": "Meter",
     "color": "Color",
     "primary": "Primary",
     "secondary": "Secondary",

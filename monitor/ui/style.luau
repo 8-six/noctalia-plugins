@@ -9,11 +9,10 @@ local tokens = require("../shared/tokens.luau")
 export type Card = { key: string, width: number?, height: number?, gap: number?, isFilling: boolean? }
 
 export type List = "heat" | "plain" | "tree"
-export type Meter = "blocks" | "bars" | "ticks"
 export type Chart = "line" | "columns"
 export type DiskCard = "graph" | "summary" | "volumes" | "space" | "speed"
 -- What one card has of its own instead of the settings.
-export type Look = { list: string?, meter: string?, chart: string?, color: string?, disk_card: string? }
+export type Look = { list: string?, chart: string?, color: string?, disk_card: string? }
 export type Role = "processor" | "memory" | "graphics" | "disks" | "received" | "sent"
 type Palette = { [Role]: UiColor }
 
@@ -66,7 +65,6 @@ local PALETTES: { [string]: Palette? } = {
 
 local palette: Palette = PALETTES.resources :: Palette
 local list: List = "heat"
-local meter: Meter = "blocks"
 local chart: Chart = "line"
 local diskCard: DiskCard = "graph"
 local own: Look = {}
@@ -75,7 +73,6 @@ function M.follow()
   shell.follow()
   palette = PALETTES[tostring(noctalia.getConfig("colors"))] or PALETTES.resources :: Palette
   list = noctalia.getConfig("list") or "heat"
-  meter = noctalia.getConfig("meter") or "blocks"
   chart = noctalia.getConfig("chart") or "line"
   diskCard = noctalia.getConfig("disk_card") or "graph"
 end
@@ -101,10 +98,6 @@ end
 
 function M.list(): List
   return own.list :: List? or list
-end
-
-function M.meter(): Meter
-  return own.meter :: Meter? or meter
 end
 
 function M.chart(): Chart

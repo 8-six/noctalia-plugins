@@ -8,14 +8,13 @@ local meter = require("../ui/meter.luau")
 local sample = require("../lib/sample.luau")
 local style = require("../ui/style.luau")
 
-export type Design = "blocks" | "tubes" | "underline"
+export type Design = "blocks" | "underline"
 
 type Resource = { key: string, glyph: string, share: number, color: UiColor }
 
 local SPACE, GAP = style.SPACE, style.GAP
 local ICON = 15
 local BLOCKS, BLOCKS_WIDTH, BLOCK_HEIGHT = 6, 40, 10
-local TUBE_WIDTH, TUBE_HEIGHT, TUBE_GAP = 6, 24, 5
 local UNDERLINE_WIDTH, UNDERLINE_HEIGHT, UNDERLINE_ICON = 26, 4, 16
 
 local M = {}
@@ -52,13 +51,6 @@ local function blocks(resource: Resource): UiNode
   })
 end
 
-local function tube(resource: Resource): UiNode
-  return ui.row({ key = resource.key, gap = TUBE_GAP, align = "center" }, {
-    icon(resource, ICON),
-    meter.tube(resource.share, meter.color(resource.share, resource.color), TUBE_WIDTH, TUBE_HEIGHT),
-  })
-end
-
 local function underline(resource: Resource): UiNode
   return ui.column({ key = resource.key, width = UNDERLINE_WIDTH, gap = SPACE.xs, align = "center" }, {
     icon(resource, UNDERLINE_ICON),
@@ -89,13 +81,11 @@ end
 function M.draw(design: Design, current: sample.Sample): UiNode
   local list = resources(current)
 
-  if design == "tubes" then
-    return ui.row({ key = design, gap = GAP.card, align = "center" }, each(list, tube))
-  elseif design == "underline" then
+  if design == "underline" then
     return ui.row({ key = design, gap = GAP.block, align = "center" }, each(list, underline))
   end
 
-  return ui.row({ key = design, gap = GAP.card, align = "center" }, each(list, blocks))
+  return ui.row({ key = "blocks", gap = GAP.card, align = "center" }, each(list, blocks))
 end
 
 -- A bar at the side has no width for the designs, so it has the numbers.

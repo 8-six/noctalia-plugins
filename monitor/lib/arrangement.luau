@@ -6,7 +6,7 @@ local columns = require("./columns.luau")
 local log = require("./log.luau")
 local storage = require("../shared/storage.luau")
 
-export type Look = { list: string?, meter: string?, chart: string?, color: string?, disk_card: string? }
+export type Look = { list: string?, chart: string?, color: string?, disk_card: string? }
 export type Arrangement = {
   places: bento.Places?, -- nil until something moves
   hidden: { [string]: boolean? },
@@ -16,7 +16,6 @@ export type Arrangement = {
 
 local CHOICES: { [string]: { string } } = {
   list = { "heat", "plain", "tree" },
-  meter = { "blocks", "bars", "ticks" },
   chart = { "line", "columns" },
   disk_card = { "graph", "summary", "volumes", "space", "speed" },
   color = { "primary", "secondary", "tertiary", "on_surface" },

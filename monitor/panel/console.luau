@@ -151,7 +151,6 @@ function M.design(selection: selections.Selection): cards.Design
   return {
     width = layout.WIDTH,
     ids = { "processor", "memory", "network", "graphics", "disks", "processes" },
-    meters = { "processor", "memory", "graphics", "disks" },
     height = function(view)
       return processor.height(#view.current.processor.cores) + layout.GAP + layout.bodyHeight()
     end,

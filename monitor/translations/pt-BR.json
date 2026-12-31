@@ -56,7 +56,6 @@
       "label": "Visual",
       "description": "Como a barra mostra o processador, a memória e a GPU.",
       "blocks": "Blocos",
-      "tubes": "Tubos",
       "underline": "Ícone e barra"
     },
     "layout": {
@@ -66,13 +65,6 @@
       "focus": "Processos primeiro",
       "graphs": "Gráficos",
       "compact": "Compacto"
-    },
-    "meter": {
-      "label": "Medidores",
-      "description": "Como o painel mostra o quanto algo está cheio.",
-      "blocks": "Blocos",
-      "bars": "Barras",
-      "ticks": "Traços"
     },
     "chart": {
       "label": "Gráficos",
@@ -191,7 +183,6 @@
     "back": "Voltar",
     "default": "Como nas configurações",
     "chart": "Gráfico",
-    "meter": "Medidor",
     "color": "Cor",
     "primary": "Primária",
     "secondary": "Secundária",

@@ -42,7 +42,6 @@ function M.design(selection: selections.Selection): cards.Design
   return {
     width = WIDTH,
     ids = { "processor", "memory", "graphics", "network", "disks", "processes" },
-    meters = { "disks" },
     height = function()
       return tile.height() + layout.GAP + style.text(LIST_HEIGHT)
     end,
