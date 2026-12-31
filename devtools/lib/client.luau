@@ -1,0 +1,53 @@
+--!strict
+-- How an entry reads what the service published, and asks for a change.
+
+local flows = require("./flows.luau")
+local keys = require("./keys.luau")
+local mirror = require("../shared/mirror.luau")
+local sessions = require("./session.luau")
+
+export type Op =
+  "look" -- for the tools again
+  | "use" -- "tool way", for a tool that has several
+  | "point" -- "tool path"
+  | "get" -- "tool way": downloads the file or the image
+  | "remove" -- "tool way"
+  | "cancel" -- the download
+  | "start" -- the capture
+  | "stop"
+  | "record" -- "on" or "off"
+  | "clear"
+  | "detail" -- with the number of a flow
+  | "har"
+  | "web" -- the page of mitmproxy
+  | "terminal"
+  | "open" -- a clean browser, with its id
+  | "resume" -- with the id of a profile
+  | "close"
+  | "keep"
+  | "discard"
+  | "save" -- the profile in files.FORM
+  | "send" -- the request in files.SENDING
+  | "abort"
+  | "dismiss" -- the last problem
+
+export type Command = { op: Op, value: string?, t: number }
+
+local EMPTY = sessions.empty()
+
+local M = {}
+
+function M.session(): sessions.Session
+  return mirror.get(keys.SESSION) or EMPTY
+end
+
+function M.flows(): { flows.Flow }
+  return mirror.get(keys.FLOWS) or {}
+end
+
+function M.send(op: Op, value: string?)
+  local command: Command = { op = op, value = value, t = noctalia.nowMs() }
+  noctalia.state.set(keys.COMMAND, command)
+end
+
+return table.freeze(M)

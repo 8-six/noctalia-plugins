@@ -1,0 +1,13 @@
+[plugins]
+enabled = ["8-six/devtools"]
+
+[bar.main]
+start = ["workspaces"]
+center = ["clock"]
+end = ["devtools", "control-center"]
+
+[widget.devtools]
+type = "8-six/devtools:status"
+
+[plugin_settings."8-six/devtools"]
+address_service = "http://127.0.0.1:8000/address"

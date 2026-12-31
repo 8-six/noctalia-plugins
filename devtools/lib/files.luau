@@ -1,0 +1,36 @@
+--!strict
+-- What the plugin keeps in its data folder. PRIVATE is closed to other users: it has what was captured, the profiles
+-- and the requests, any of which can hold a password.
+
+local PRIVATE = "private"
+
+local M = {
+  PRIVATE = PRIVATE,
+  DETAIL = `{PRIVATE}/detail.json`, -- the request that is open in a panel, from bridge/bridge.py
+  PROFILES = `{PRIVATE}/profiles.json`,
+  FORM = `{PRIVATE}/form.json`, -- a profile on its way from the panel to the service
+  BOOK = `{PRIVATE}/requests.json`,
+  SENDING = `{PRIVATE}/sending.json`, -- a request on its way from the panel to the service
+  HEADERS = `{PRIVATE}/response.headers`,
+  BODY = `{PRIVATE}/response.body`,
+  AUTHORITY = "authority", -- the certificates of mitmproxy
+  TOOLS = "tools", -- what was downloaded
+  CHOICES = "tools.json",
+}
+
+function M.cookies(profile: string): string
+  return `{PRIVATE}/cookies-{profile}.json`
+end
+
+function M.profile(profile: string): string
+  return `profiles/{profile}`
+end
+
+-- nil without a data folder.
+function M.path(name: string): string?
+  local folder = noctalia.pluginDataDir()
+
+  return if folder then `{folder}/{name}` else nil
+end
+
+return table.freeze(M)

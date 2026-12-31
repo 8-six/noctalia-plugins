@@ -1,0 +1,639 @@
+--!strict
+-- [[service]] The only entry that runs programs. It captures, opens browsers, sends requests and looks for the tools
+-- each of these needs, and publishes what the others show.
+
+local browsers = require("./lib/browsers.luau")
+local capture = require("./service/capture.luau")
+local client = require("./lib/client.luau")
+local clock = require("./shared/clock.luau")
+local commands = require("./service/commands.luau")
+local files = require("./lib/files.luau")
+local flow = require("./shared/flow.luau")
+local flows = require("./lib/flows.luau")
+local keys = require("./lib/keys.luau")
+local log = require("./lib/log.luau")
+local profiles = require("./lib/profiles.luau")
+local sender = require("./service/sender.luau")
+local sessions = require("./lib/session.luau")
+local spawner = require("./service/spawner.luau")
+local storage = require("./shared/storage.luau")
+local terminal = require("./lib/terminal.luau")
+local toolbox = require("./service/toolbox.luau")
+
+local PUBLISH_MS, FLOWS_MS = 30, 300 -- what comes at once is shown together
+local WATCH_MS = 2000 -- between two looks at the browsers that are open
+local OPENED_MS = 15000 -- the most that a browser takes to show up
+local ADDRESS_MS = 10 * 60 * 1000 -- between two questions for the address
+local NOTIFICATION = "onNotification"
+
+local session = sessions.empty()
+local list: { flows.Flow } = {}
+local known: { profiles.Profile } = {}
+local isDue, areFlowsDue = false, false
+local isWatching = false
+local isStarting = false
+local nextAddressAt = 0
+local isPanelOpen, isPinnedOpen = false, false
+
+local function publishSoon()
+  if isDue then
+    return
+  end
+
+  isDue = true
+  clock.after(PUBLISH_MS, function()
+    isDue = false
+    session.profiles = {}
+
+    for i, profile in known do
+      session.profiles[i] = profiles.public(profile)
+    end
+
+    noctalia.state.set(keys.SESSION, session)
+  end)
+end
+
+local function publishFlowsSoon()
+  if areFlowsDue or not (isPanelOpen or isPinnedOpen) then
+    return
+  end
+
+  areFlowsDue = true
+  clock.after(FLOWS_MS, function()
+    areFlowsDue = false
+    noctalia.state.set(keys.FLOWS, list)
+  end)
+end
+
+local function save()
+  storage.write(files.PROFILES, known)
+  publishSoon()
+end
+
+-- Runs a piece of work, and shows what ended it.
+local function run(name: string, body: () -> ())
+  flow.run(function()
+    local isDone, raised = pcall(body)
+    local problem = if isDone then nil else commands.problemOf(raised)
+
+    if problem then
+      session.problem = problem
+      log.warn(`{name}: {problem.cause}`)
+    end
+
+    publishSoon()
+  end)
+end
+
+local function firstPort(): number
+  return tonumber(noctalia.getConfig("first_port")) or 18800
+end
+
+local function listeners(): { capture.Listener }
+  local port = firstPort()
+  local own: { capture.Listener } = {
+    { profile = profiles.TERMINAL, port = port + profiles.TERMINAL_SLOT },
+  }
+
+  for _, profile in known do
+    if profile.isCaptured and profile.state == "open" then
+      local proxy = browsers.proxy(profile.proxy)
+      table.insert(own, {
+        profile = profile.id,
+        port = port + profile.slot,
+        upstream = if proxy then `{proxy.scheme}://{proxy.host}:{proxy.port}` else nil,
+        login = if proxy and proxy.user then `{proxy.user}:{proxy.password}` else nil,
+      })
+    end
+  end
+
+  return own
+end
+
+local hearer: capture.Hearer = {
+  onFlows = function(news)
+    flows.merge(list, news)
+    session.capture.count = math.max(session.capture.count, tonumber(news[#news].number) or 0)
+    publishFlowsSoon()
+    publishSoon()
+  end,
+  onEnd = function(line)
+    session.capture.state, session.capture.startedAt = "off", nil
+
+    if line ~= "" then
+      session.problem = { cause = "capture", line = line }
+      log.warn("mitmproxy ended")
+    end
+
+    publishSoon()
+  end,
+}
+
+local function forgetFlows()
+  list, session.capture.count, session.detail = {}, 0, nil
+  noctalia.state.set(keys.FLOWS, list)
+end
+
+-- Waits until it captures. Two that ask at once share one start.
+local function ensureCapture()
+  while isStarting do
+    flow.sleep(PUBLISH_MS)
+  end
+
+  if capture.isOn() then
+    return
+  end
+
+  local runner = toolbox.runner(session, "mitmproxy")
+  local data, plugin = files.path(""), noctalia.pluginDir()
+
+  if data == nil or plugin == nil then
+    commands.fail("capture", "no data folder")
+  end
+
+  isStarting, session.capture.state = true, "starting"
+  publishSoon()
+  forgetFlows()
+
+  local isDone, raised = pcall(function()
+    capture.start(runner, {
+      data = string.sub(data :: string, 1, -2),
+      private = files.path(files.PRIVATE) or "",
+      authority = files.path(files.AUTHORITY) or "",
+      plugin = plugin :: string,
+      port = firstPort(),
+      trusted = noctalia.getConfig("trusted_authorities") or "",
+    }, hearer)
+  end)
+
+  isStarting = false
+
+  if not isDone then
+    session.capture.state = "off"
+    error(raised, 0)
+  end
+
+  session.capture.state, session.capture.isRecording = "on", true
+  session.capture.startedAt = noctalia.nowMs()
+end
+
+local function openIds(): { string }
+  local ids: { string } = {}
+
+  for _, profile in known do
+    if profile.state == "open" then
+      table.insert(ids, profile.id)
+    end
+  end
+
+  return ids
+end
+
+local function askToKeep(profile: profiles.Profile)
+  if isPanelOpen then
+    return
+  end
+
+  noctalia.notify(noctalia.tr("asking.title", { name = profile.name }), noctalia.tr("asking.detail"), {
+    actions = {
+      { id = "keep", label = noctalia.tr("asking.keep") },
+      { id = "discard", label = noctalia.tr("asking.discard") },
+    },
+    onAction = NOTIFICATION,
+    context = profile.id,
+  })
+end
+
+-- Sees which browsers are gone. Without an open one there is nothing to look at.
+local function watch()
+  local ids = openIds()
+
+  if #ids == 0 then
+    isWatching = false
+    return
+  end
+
+  local open = spawner.open(ids)
+  -- One that opened while the last look ran is not in it.
+  for _, profile in known do
+    if profile.state == "open" and not table.find(ids, profile.id) then
+      open[profile.id] = true
+    end
+  end
+
+  if profiles.reconcile(known, open, false, noctalia.nowMs()) then
+    save()
+
+    for _, profile in known do
+      if profile.state == "asking" and table.find(ids, profile.id) then
+        askToKeep(profile)
+      end
+    end
+  end
+
+  clock.after(WATCH_MS, function()
+    flow.run(watch)
+  end)
+end
+
+local function watchSoon()
+  if not isWatching then
+    isWatching = true
+    clock.after(WATCH_MS, function()
+      flow.run(watch)
+    end)
+  end
+end
+
+local function waitUntilOpen(profile: profiles.Profile)
+  local deadline = noctalia.nowMs() + OPENED_MS
+
+  repeat
+    flow.sleep(PUBLISH_MS * 10)
+
+    if spawner.open({ profile.id })[profile.id] then
+      return
+    end
+  until noctalia.nowMs() > deadline
+
+  commands.fail("browser", spawner.lastLine(profile.id))
+end
+
+local function trustOf(profile: profiles.Profile): spawner.Trust
+  if not profile.isCaptured then
+    return { key = nil, proxy = profile.proxy }
+  end
+
+  ensureCapture()
+  capture.ask("listen", listeners())
+
+  return { key = capture.key(), proxy = `http://127.0.0.1:{firstPort() + profile.slot}` }
+end
+
+local function open(profile: profiles.Profile)
+  if profile.state == "open" then
+    return
+  end
+
+  local before = profile.state
+  profile.state = "open"
+  publishSoon()
+
+  local isDone, raised = pcall(function()
+    spawner.start(profile, trustOf(profile), function(folder)
+      return if profile.browser == browsers.CUSTOM then { profile.binary } else toolbox.browser(profile.browser, folder)
+    end, function()
+      return toolbox.runner(session, "certutil")
+    end)
+    waitUntilOpen(profile)
+  end)
+
+  if not isDone then
+    profile.state = before
+    save()
+    error(raised, 0)
+  end
+
+  profile.usedAt = noctalia.nowMs()
+  save()
+  watchSoon()
+end
+
+local function discard(id: string)
+  local position = nil
+
+  for i, profile in known do
+    if profile.id == id and profile.state ~= "open" then
+      position = i
+    end
+  end
+
+  if position == nil then
+    return
+  end
+
+  table.remove(known, position)
+  save()
+  spawner.discard(id)
+
+  if capture.isOn() then
+    capture.ask("forget", id)
+  end
+end
+
+local function keep(id: string)
+  local profile = profiles.find(known, id)
+
+  if profile and profile.state ~= "open" then
+    profile.isKept, profile.state = true, "closed"
+    save()
+  end
+end
+
+-- The form of the panel. It says itself whether to open the browser next.
+local function saveForm()
+  local form = storage.read(files.FORM)
+  local given = if type(form) == "table" then profiles.restored(form.profile) else nil
+
+  if given == nil or profiles.mistake(given) then
+    return
+  end
+
+  -- The id of a new one is only of the form.
+  local profile = if form.isNew == true then nil else profiles.find(known, given.id)
+
+  if profile == nil then
+    profile = profiles.new(known, given.browser, given.isCaptured)
+    table.insert(known, profile)
+  end
+
+  local own = profile :: profiles.Profile
+  own.name, own.browser, own.binary, own.flags = given.name, given.browser, given.binary, given.flags
+  own.proxy, own.language, own.isCaptured = given.proxy, given.language, given.isCaptured
+  own.isKept = true -- somebody who fills in a form wants to find it again
+  save()
+
+  if form.opens == true then
+    open(own)
+  end
+end
+
+local function send()
+  local order = sender.order()
+
+  if order == nil or session.sending.state ~= "idle" then
+    return
+  end
+
+  local request = order.request
+  local isPlain = request.target ~= "" and not sessions.has(session, "curl-impersonate")
+
+  if isPlain then
+    request.target = ""
+  end
+
+  local runner = toolbox.runner(session, if request.target == "" then "curl" else "curl-impersonate")
+  local isMeasure = order.times > 1
+  session.sending.state = if isMeasure then "measuring" else "sending"
+  session.sending.problem, session.sending.isPlain = nil, isPlain
+  publishSoon()
+
+  local isDone, result = pcall((if isMeasure then sender.measure else sender.send) :: any, order, runner)
+  session.sending.state = "idle"
+
+  if not isDone then
+    local problem = commands.problemOf(result)
+    session.sending.problem = if problem then problem.line else nil
+    session.sending.answer = if isMeasure then session.sending.answer else nil
+  elseif isMeasure then
+    session.sending.measure = result
+  else
+    session.sending.answer, session.sending.measure = result, nil
+  end
+end
+
+local function look()
+  toolbox.look(session)
+  publishSoon()
+end
+
+local function onTool(value: string?, act: (id: string, way: string) -> ())
+  local id, way = string.match(value or "", "^(%S+) ?(.*)$")
+
+  if id and way then
+    act(id, way)
+    look()
+  end
+end
+
+local function report(work: sessions.Work)
+  session.work = work
+  publishSoon()
+end
+
+-- One at a time, since the page shows one.
+local function change(value: string?, act: (id: string, way: string) -> ())
+  if session.work then
+    return
+  end
+
+  local isDone, raised = pcall(onTool, value, act)
+  session.work = nil
+
+  if not isDone then
+    error(raised, 0)
+  end
+end
+
+local COMMANDS: { [client.Op]: (value: string?) -> () } = {
+  look = function()
+    look()
+    toolbox.versions(session)
+  end,
+  use = function(value)
+    onTool(value, toolbox.choose)
+  end,
+  point = function(value)
+    onTool(value, toolbox.point)
+  end,
+  get = function(value)
+    change(value, function(id, way)
+      toolbox.get(id, way, report)
+    end)
+  end,
+  remove = function(value)
+    change(value, function(id, way)
+      toolbox.remove(id, way, report)
+    end)
+  end,
+  cancel = function()
+    toolbox.cancel()
+  end,
+  start = function()
+    ensureCapture()
+    capture.ask("listen", listeners())
+  end,
+  stop = function()
+    capture.stop()
+  end,
+  record = function(value)
+    capture.ask("record", value == "on")
+    session.capture.isRecording = value == "on"
+  end,
+  clear = function()
+    if capture.isOn() then
+      capture.ask("clear")
+    end
+
+    forgetFlows()
+  end,
+  detail = function(value)
+    if value and capture.isOn() then
+      capture.ask("detail", value)
+      session.detail = { number = value, t = noctalia.nowMs() }
+    end
+  end,
+  har = function()
+    local name = noctalia.formatTime("capture-%Y%m%d-%H%M%S.har")
+    local path = capture.ask("har", name)
+    noctalia.copyToClipboard(tostring(path), "text/plain")
+    noctalia.notify(noctalia.tr("har.title"), noctalia.tr("har.detail", { path = tostring(path) }))
+  end,
+  web = function()
+    ensureCapture()
+    noctalia.runAsync({ "xdg-open", capture.page(firstPort()) })
+  end,
+  terminal = function()
+    ensureCapture()
+    capture.ask("listen", listeners())
+    noctalia.runInTerminal(terminal.command(firstPort() + profiles.TERMINAL_SLOT, files.path(files.AUTHORITY) or ""))
+  end,
+  open = function(value)
+    local browser, mode = string.match(value or "", "^(%S+) ?(%S*)$")
+
+    if browser then
+      local isCaptured = if mode == "" then noctalia.getConfig("capture_browsers") ~= false else mode == "capture"
+      local profile = profiles.new(known, browser, isCaptured)
+      table.insert(known, profile)
+
+      local isDone, raised = pcall(open, profile)
+
+      -- A clean one that never opened leaves nothing behind.
+      if not isDone then
+        discard(profile.id)
+        error(raised, 0)
+      end
+    end
+  end,
+  resume = function(value)
+    local profile = profiles.find(known, value)
+
+    if profile then
+      open(profile)
+    end
+  end,
+  close = function(value)
+    if profiles.find(known, value) then
+      spawner.close(value :: string)
+    end
+  end,
+  keep = function(value)
+    keep(value or "")
+  end,
+  discard = function(value)
+    discard(value or "")
+  end,
+  save = saveForm,
+  send = send,
+  abort = function()
+    sender.abort()
+  end,
+  dismiss = function()
+    session.problem = nil
+  end,
+}
+
+local function askAddress()
+  local service = noctalia.getConfig("address_service")
+
+  if type(service) ~= "string" or service == "" then
+    session.address = nil
+    publishSoon()
+  elseif noctalia.nowMs() >= nextAddressAt then
+    nextAddressAt = noctalia.nowMs() + ADDRESS_MS
+    noctalia.http({ url = service }, function(response)
+      local address = string.match(response.body or "", "^%s*([%x%.:]+)%s*$")
+      session.address = if response.status == 200 then address else nil
+      publishSoon()
+    end)
+  end
+end
+
+local function start()
+  local private = files.path(files.PRIVATE)
+
+  if private == nil then
+    log.error("no data folder")
+    return
+  end
+
+  noctalia.mkdirAll(private)
+  commands.run({ "chmod", "700", private })
+  known = profiles.list(storage.read(files.PROFILES))
+  profiles.reconcile(known, spawner.open(openIds()), true, noctalia.nowMs())
+  save()
+  look()
+
+  -- A browser that outlived the shell of the desktop has a proxy that did not.
+  for _, profile in known do
+    if profile.state == "open" and profile.isCaptured then
+      ensureCapture()
+      capture.ask("listen", listeners())
+      break
+    end
+  end
+
+  if #openIds() > 0 then
+    watchSoon()
+  end
+end
+
+function update()
+  clock.tick()
+end
+
+function onConfigChanged()
+  nextAddressAt = 0
+
+  if isPanelOpen then
+    askAddress()
+  end
+end
+
+-- An answer to the question whether to keep a profile.
+function onNotification(id: string, profile: string)
+  if id == "keep" or id == "discard" then
+    client.send(id, profile)
+  end
+end
+
+-- `noctalia msg plugin 8-six/devtools:service all start`, `stop`, `open` with a browser, or `terminal`.
+function onIpc(event: string, payload: string?)
+  if event == "start" or event == "stop" or event == "open" or event == "terminal" then
+    client.send(event, payload)
+  else
+    log.warn(`unknown event {event}`)
+  end
+end
+
+function onExit()
+  capture.stop()
+end
+
+noctalia.state.watch(keys.COMMAND, function(command: client.Command)
+  local handle = COMMANDS[command.op]
+
+  if handle then
+    run(command.op, function()
+      handle(command.value)
+    end)
+  end
+end)
+
+noctalia.state.watch(keys.PANEL_OPEN, function(isOpen)
+  isPanelOpen = isOpen == true
+
+  if isPanelOpen then
+    askAddress()
+    publishFlowsSoon()
+    run("look", look)
+  end
+end)
+
+noctalia.state.watch(keys.PINNED_OPEN, function(isOpen)
+  isPinnedOpen = isOpen == true
+  publishFlowsSoon()
+end)
+
+publishSoon()
+run("start", start)

@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""fake SCENARIO: puts the pretended computer into a state. `fake serve` is the site that the HTTP client asks.
+
+Under the names mitmweb, chromium, firefox, podman, curl-impersonate and certutil it stands in for those programs. The
+addon of the plugin is not run: this file speaks its protocol. curl is the real one.
+"""
+
+import base64
+import http.server
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+
+BIN = pathlib.Path("/usr/local/bin")
+DATA = pathlib.Path.home() / ".local/state/noctalia/plugins/data/8-six/devtools"
+PRIVATE = DATA / "private"
+STATE = pathlib.Path("/run/fake/devtools.json")
+PORT = 8000
+SCENARIOS = {
+    "shop": ["mitmweb", "chromium", "firefox", "podman", "curl_chrome146", "curl_firefox147", "curl-impersonate"],
+    "clean": ["mitmweb", "chromium", "firefox", "certutil"],
+    "missing": ["podman"],
+    "nothing": [],
+}
+SHOP = "loja.example.com"
+
+ITEMS = {
+    "total": 248,
+    "page": 1,
+    "items": [
+        {"sku": "CX-1042", "name": "Caixa de som", "price": 199.9, "stock": True},
+        {"sku": "CX-1043", "name": "Fone sem fio", "price": 349.0, "stock": False},
+        {"sku": "CX-1044", "name": "Teclado", "price": 289.0, "stock": True},
+    ],
+}
+# Method, path, status, kind, size, when it began and how long it took.
+FLOWS = [
+    ("GET", "/fones", 200, "html", 42100, 0, 184),
+    ("GET", "/api/produtos?page=1", 200, "json", 18432, 120, 96),
+    ("GET", "/api/precos?ids=1042,1043", 200, "json", 2140, 190, 61),
+    ("POST", "/eventos", 204, "", 0, 260, 38),
+    ("GET", "/app.4f1c.js", 304, "js", 0, 285, 21),
+    ("GET", "/api/estoque/1042", 200, "json", 310, 365, 72),
+    ("GET", "/api/produtos?page=2", 429, "json", 84, 470, 19),
+    ("GET", "/api/produtos?page=2", 200, "json", 18377, 610, 101),
+    ("GET", "/api/ofertas", 403, "json", 61, 680, 24),
+]
+
+
+def profile(number, name, browser, **changed):
+    return {
+        "id": f"p{number}",
+        "name": name,
+        "browser": browser,
+        "binary": "",
+        "flags": "",
+        "proxy": "",
+        "language": "",
+        "isCaptured": True,
+        "isKept": True,
+        "state": "closed",
+        "slot": number + 1,
+        "usedAt": int(time.time() * 1000) - number * 90_000_000,
+    } | changed
+
+
+PROFILES = [
+    profile(1, "loja", "chromium", state="open", language="pt-BR", proxy="http://maria:made-up@203.0.113.7:8080"),
+    profile(2, "teste-checkout", "chromium", state="asking", isKept=False),
+    profile(3, "conta-teste", "firefox", isCaptured=False),
+    profile(4, "precos", "chromium", state="open", proxy="http://198.51.100.9:3128"),
+]
+BOOK = {
+    "requests": [
+        {"id": "1", "folder": "loja", "name": "Produtos", "method": "GET", "url": "{{base}}/api/produtos?page=1"},
+        {"id": "2", "folder": "loja", "name": "Preços", "method": "GET", "url": "{{base}}/api/precos"},
+        {"id": "3", "folder": "loja", "name": "Entrar", "method": "POST", "url": "{{base}}/entrar", "body": '{"user":"maria"}'},
+        {"id": "4", "folder": "busca", "name": "Sugestões", "method": "GET", "url": "{{base}}/busca?q=fone"},
+    ],
+    "environments": [{"name": "local", "values": f"base=http://127.0.0.1:{PORT}\ntoken=made-up"}],
+    "environment": "local",
+}
+
+
+def write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value))
+
+
+def prepare(scenario):
+    for names in SCENARIOS.values():
+        for name in names:
+            (BIN / name).unlink(missing_ok=True)
+    for name in SCENARIOS[scenario]:
+        shutil.copy(BIN / "fake", BIN / name)
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps({"images": []}))
+    if scenario == "shop":
+        write(PRIVATE / "profiles.json", PROFILES)
+        write(PRIVATE / "requests.json", BOOK | {"draft": BOOK["requests"][0]})
+        write(PRIVATE / "cookies-p1.json", {SHOP: {"sid": "made-up-9f2c", "ab": "2"}, "127.0.0.1": {"sid": "made-up"}})
+        subprocess.Popen([BIN / "chromium", f"--user-data-dir={DATA}/profiles/p1/data"], start_new_session=True)
+
+
+# mitmweb with the addon
+
+
+def say(message):
+    print("@devtools " + json.dumps(message), flush=True)
+
+
+def flow(number, start):
+    method, path, status, kind, size, begin, duration = FLOWS[(number - 1) % len(FLOWS)]
+    return {
+        "number": str(number),
+        "profile": "p1",
+        "method": method,
+        "scheme": "https",
+        "host": SHOP,
+        "path": path,
+        "status": status,
+        "kind": kind,
+        "size": size,
+        "startedAt": start + begin,
+        "duration": duration,
+    }
+
+
+def detail(number):
+    one = flow(int(number), 0)
+    is_json = one["kind"] == "json"
+    text = json.dumps(ITEMS) if is_json else "<!doctype html>\n<title>Fones</title>\n<div id=app></div>\n"
+    write(
+        PRIVATE / "detail.json",
+        {
+            "number": number,
+            "request": {
+                "method": one["method"],
+                "url": f"https://{SHOP}{one['path']}",
+                "version": "HTTP/2.0",
+                "headers": [
+                    ["accept", "application/json"],
+                    ["referer", f"https://{SHOP}/fones"],
+                    ["x-client", "web/4f1c"],
+                    ["cookie", "sid=made-up-9f2c; ab=2"],
+                ],
+                "body": {"size": 0, "text": ""},
+            },
+            "response": {
+                "status": one["status"],
+                "version": "HTTP/2.0",
+                "headers": [["content-type", "application/json"], ["cache-control", "no-store"], ["x-ratelimit", "60"]],
+                "body": {"size": one["size"], "text": text},
+            },
+            "timings": {"connect": 21, "tls": 34, "wait": 71, "receive": 25},
+            "tls": {"version": "TLSv1.3"},
+        },
+    )
+
+
+def mitmweb(arguments):
+    if "--version" in arguments:
+        print("Mitmproxy: 12.3.2")
+        return
+    count = 0
+    say({"ready": base64.b64encode(b"made up").decode()})
+    for line in sys.stdin:
+        command = json.loads(line)
+        op, value = command["op"], command.get("value")
+        if op == "listen" and count == 0 and len(value) > 1:
+            count = len(FLOWS)
+            start = int(time.time() * 1000)
+            say({"flows": [flow(number, start) for number in range(1, count + 1)]})
+        elif op == "detail":
+            detail(value)
+        say({"answer": {"id": command["id"], "value": f"{PRIVATE}/{value}" if op == "har" else None}})
+
+
+# The other programs
+
+
+def browser(arguments):
+    folder = next((one for one in arguments if "/profiles/" in one), "").removeprefix("--user-data-dir=")
+    pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
+    while True:
+        time.sleep(60)
+
+
+def podman(arguments):
+    state = json.loads(STATE.read_text())
+    if arguments[0] == "images":
+        print("\n".join(state["images"]))
+    elif arguments[0] == "pull":
+        for number in range(1, 6):
+            print(f"Copying blob {number * 7919:012x} done", flush=True)
+            time.sleep(0.6)
+        STATE.write_text(json.dumps({"images": [*state["images"], arguments[1]]}))
+    elif arguments[0] == "rmi":
+        STATE.write_text(json.dumps({"images": [one for one in state["images"] if one != arguments[1]]}))
+    elif arguments[0] == "run":
+        entry = next(one for one in arguments if one.startswith("--entrypoint=")).removeprefix("--entrypoint=")
+        position = next(i for i, one in enumerate(arguments) if i and not one.startswith("--"))
+        if entry == "mitmweb":
+            mitmweb(arguments[position + 1 :])
+        elif entry == "ls":
+            print("curl_chrome146\ncurl_firefox147\ncurl_safari260")
+        else:
+            impersonate(arguments[position + 1 :])
+
+
+def impersonate(arguments):
+    """curl, without the option that only curl-impersonate knows."""
+    if "--version" in arguments:
+        print("curl 8.23.0-IMPERSONATE")
+        return
+    path = pathlib.Path(arguments[-1])
+    path.write_text(re.sub(r"(?m)^impersonate = .*\n", "", path.read_text()))
+    os.execvp("curl", ["curl", *arguments])
+
+
+class Site(http.server.BaseHTTPRequestHandler):
+    lock = threading.Lock()
+    asked = 0
+
+    def answer(self, status, content_type, body, headers=()):
+        self.send_response(status)
+        self.send_header("content-type", content_type)
+        self.send_header("content-length", str(len(body)))
+        for name, value in headers:
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        time.sleep(0.05)
+        if self.path == "/address":
+            self.answer(200, "text/plain", b"203.0.113.24")
+        elif self.path.startswith("/old"):
+            self.answer(302, "text/plain", b"", [("location", "/api/produtos")])
+        else:
+            with Site.lock:
+                Site.asked += 1
+                is_limited = "limite" in self.path and Site.asked > 16
+            status = 429 if is_limited else 200
+            self.answer(status, "application/json", json.dumps(ITEMS).encode(), [("set-cookie", "sid=made-up")])
+
+    def do_POST(self):
+        size = int(self.headers.get("content-length", 0))
+        body = {"received": self.rfile.read(size).decode(), "headers": dict(self.headers)}
+        self.answer(201, "application/json", json.dumps(body).encode())
+
+    def log_message(self, *_arguments):
+        pass
+
+
+def main():
+    name, arguments = pathlib.Path(sys.argv[0]).name, sys.argv[1:]
+    programs = {"mitmweb": mitmweb, "podman": podman, "curl-impersonate": impersonate, "certutil": lambda _: None}
+    if name in ("chromium", "firefox"):
+        browser(arguments)
+    elif name != "fake":
+        programs[name](arguments)
+    elif arguments[0] == "serve":
+        http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Site).serve_forever()
+    else:
+        prepare(arguments[0])
+
+
+main()

@@ -1,0 +1,372 @@
+{
+  "title": "Devtools",
+  "back": "Voltar",
+  "cancel": "Cancelar",
+  "dismiss": "Dispensar",
+  "address": "Saindo por",
+  "pages": {
+    "capture": "Captura",
+    "browsers": "Navegadores",
+    "browsers_detail": "limpos, ou de onde você parou",
+    "requests": "Requisições",
+    "requests_detail": "cliente HTTP",
+    "tools": "Ferramentas",
+    "tools_detail": "do que cada página precisa"
+  },
+  "header": {
+    "clear": "Limpar a lista",
+    "har": "Salvar como HAR",
+    "stop": "Encerrar a captura",
+    "pin": "Fixar ao lado do navegador",
+    "settings": "Configurações",
+    "panel": "Abrir o painel inteiro",
+    "close": "Fechar"
+  },
+  "capture": {
+    "start": "Capturar",
+    "record": "Gravar",
+    "pause": "Pausar",
+    "filter": "Filtrar: endereço, método, status",
+    "web": "Abrir a página do mitmproxy",
+    "state": {
+      "off": "desligada",
+      "starting": "iniciando…",
+      "on": "gravando há {time}",
+      "paused": "pausada"
+    }
+  },
+  "groups": {
+    "all": "Tudo",
+    "api": "API",
+    "pages": "Páginas",
+    "errors": "Erros"
+  },
+  "table": {
+    "method": "Método",
+    "status": "Est.",
+    "path": "Endereço",
+    "kind": "Tipo",
+    "size": "Tamanho",
+    "time": "Tempo",
+    "bar": "Cascata",
+    "older": "{count} mais antigos: use o filtro para achar",
+    "empty": "Nada capturado ainda",
+    "empty_detail": "Abra um navegador pela página Navegadores, ou um terminal, e o que ele pedir aparece aqui.",
+    "none": "Nada encontrado",
+    "none_detail": "Mude o filtro ou escolha outro grupo."
+  },
+  "detail": {
+    "none": "Clique em um pedido para ver",
+    "repeat": "Repetir",
+    "copy": "Copiar",
+    "body": "Corpo",
+    "headers": "Cabeçalhos",
+    "cut": "Longo demais para mostrar inteiro. Copie, ou abra o mitmweb.",
+    "binary": "Não é texto, {size}",
+    "streamed": "Grande demais para guardar, então só passou",
+    "large": "{size}, grande demais para mostrar",
+    "gone": "A captura parou, e os detalhes foram com ela"
+  },
+  "copy": {
+    "curl": "cURL",
+    "python": "Python",
+    "go": "Go",
+    "answer": "Resposta"
+  },
+  "phases": {
+    "connect": "conexão",
+    "dns": "DNS",
+    "tcp": "TCP",
+    "tls": "TLS",
+    "wait": "espera",
+    "receive": "baixar"
+  },
+  "har": {
+    "title": "HAR salvo",
+    "detail": "{path}. O caminho está na área de transferência."
+  },
+  "asking": {
+    "title": "{name} fechou",
+    "detail": "Guardar o perfil para continuar depois?",
+    "keep": "Guardar",
+    "discard": "Descartar"
+  },
+  "browsers": {
+    "clean": "Abrir limpo",
+    "profiles": "Perfis",
+    "capture": "Capturar",
+    "direct": "Direto",
+    "terminal": "Terminal",
+    "terminal_detail": "Um terminal com os comandos capturados",
+    "system": "do sistema",
+    "downloaded": "baixado pelo plugin",
+    "missing": "ainda não está aqui",
+    "other": "Outro",
+    "other_detail": "programa e opções",
+    "uncaptured": "sem captura"
+  },
+  "profile": {
+    "cookies": "Cookies",
+    "close": "Fechar",
+    "continue": "Continuar",
+    "edit": "Editar",
+    "discard": "Descartar",
+    "sure": "Descartar mesmo?",
+    "cancel": "Cancelar",
+    "state": {
+      "open": "aberto",
+      "asking": "fechou",
+      "interrupted": "interrompido"
+    }
+  },
+  "cookies": {
+    "title": "Cookies de {name}",
+    "empty": "Nenhum cookie ainda",
+    "detail": "Eles vêm do que foi capturado. Um perfil sem captura não tem nenhum aqui.",
+    "header": "Copiar cabeçalho"
+  },
+  "form": {
+    "title": "Perfil",
+    "name": "Nome",
+    "name_example": "loja",
+    "name_hint": "",
+    "browser": "Navegador",
+    "binary": "Programa",
+    "binary_example": "/opt/camoufox/camoufox-bin",
+    "binary_hint": "O caminho completo. Se o nome for de um Firefox, recebe as opções do Firefox; qualquer outro, as do Chromium.",
+    "flags": "Opções",
+    "flags_example": "--window-size=1280,800 --mute-audio",
+    "flags_hint": "Vão depois das do plugin. Aspas mantêm os espaços.",
+    "proxy": "Proxy",
+    "proxy_example": "http://usuario:senha@203.0.113.7:8080",
+    "proxy_hint": "Vazio sai direto. SOCKS só funciona sem captura.",
+    "language": "Idioma",
+    "language_example": "pt-BR",
+    "language_hint": "Vazio usa o do sistema.",
+    "capture": "Capturar o tráfego dele",
+    "save": "Salvar",
+    "open": "Salvar e abrir"
+  },
+  "mistake": {
+    "name": "Falta um nome.",
+    "binary": "Falta o caminho completo de um programa, como /opt/navegador/navegador.",
+    "proxy": "Escreva como http://host:porta, com usuario:senha@ antes do host quando tiver login.",
+    "socks": "O mitmproxy só sai por proxies HTTP. Desligue a captura para usar SOCKS."
+  },
+  "client": {
+    "send": "Enviar",
+    "sure": "Confirmar?",
+    "as_browser": "Como navegador",
+    "as_curl": "Como curl",
+    "no_session": "Sem sessão",
+    "session": "Cookies: {name}",
+    "repeat": "Enviar várias vezes e medir",
+    "copy": "Copiar como código",
+    "save": "Salvar",
+    "folder": "Pasta",
+    "name": "Nome",
+    "together": "juntas",
+    "measure": "Medir",
+    "copy_as": "Copiar como",
+    "new": "Nova",
+    "import": "Importar",
+    "clipboard": "Colar",
+    "file": "/caminho/arquivo.har",
+    "import_detail": "Um comando curl, um HAR ou um OpenAPI em JSON.",
+    "remove": "Remover",
+    "empty": "Nada salvo ainda. Salve uma requisição, ou importe.",
+    "environment_name": "Nome, e Enter",
+    "environment_hint": "As variáveis dele, como base, entram em {{base}}.",
+    "no_environment": "Sem variáveis",
+    "edit_environment": "Editar as variáveis",
+    "headers_example": "accept: application/json\nauthorization: Bearer {{token}}",
+    "body_example": "{\"nome\": \"valor\"}",
+    "timeout": "Sem resposta em 50 segundos",
+    "sending": "Esperando a resposta…",
+    "nothing": "A resposta aparece aqui",
+    "redirects": {
+      "one": "{count} redirecionamento",
+      "other": "{count} redirecionamentos"
+    },
+    "plain": "enviada com o curl comum",
+    "failed": {
+      "one": "{count} falhou",
+      "other": "{count} falharam"
+    },
+    "limited": "429 a partir da {position}ª",
+    "measured": "{times} vezes, {together} juntas",
+    "measuring": "Medindo…",
+    "missing": "Estas variáveis não têm valor: {names}",
+    "imported": {
+      "one": "{count} requisição importada",
+      "other": "{count} requisições importadas"
+    },
+    "too_large": "Maior que 1,5 MB. Importe uma parte menor.",
+    "unknown": "Isto não é um comando curl, nem um HAR, nem um OpenAPI em JSON.",
+    "tab": {
+      "answer": "Resposta",
+      "received": "Cabeçalhos dela",
+      "headers": "Cabeçalhos a enviar",
+      "body": "Corpo a enviar"
+    },
+    "nothing_detail": "O que é enviado sai deste computador, com o curl.",
+    "tab_short": {
+      "answer": "Resposta",
+      "received": "Recebidos",
+      "headers": "A enviar",
+      "body": "Corpo"
+    }
+  },
+  "tools": {
+    "ready": "Prontas",
+    "ready_detail": "a do sistema vem antes; depois container; depois baixar",
+    "missing": "Faltando",
+    "missing_detail": "o resto funciona sem elas",
+    "change": "Trocar",
+    "get": "Obter",
+    "folder": "O que é baixado fica só na pasta do plugin.",
+    "mitmproxy": {
+      "use": "Captura",
+      "without": "Sem ele não há captura",
+      "needed": "A captura precisa do mitmproxy"
+    },
+    "curl": {
+      "use": "Requisições, downloads",
+      "without": "Sem ele nenhuma requisição sai",
+      "needed": "O cliente HTTP precisa do curl"
+    },
+    "curl-impersonate": {
+      "use": "Enviar como navegador",
+      "without": "Sem ele, as requisições saem como curl",
+      "needed": "Enviar como navegador precisa do curl-impersonate"
+    },
+    "certutil": {
+      "use": "Capturar com Firefox e parentes",
+      "without": "Sem ele, só Chromium e parentes são capturados",
+      "needed": "Capturar o Firefox precisa do certutil"
+    },
+    "camoufox": {
+      "use": "Um Firefox contra fingerprint",
+      "without": "Ainda não está aqui",
+      "needed": "Obter o Camoufox"
+    }
+  },
+  "ways": {
+    "choose": "Escolha como usar:",
+    "used": "em uso",
+    "set": "Usar este caminho",
+    "system": {
+      "title": "Instalado no sistema",
+      "short": "do sistema",
+      "detail": "Pelo gerenciador de pacotes. Ele aparece aqui sozinho."
+    },
+    "container": {
+      "title": "Em container",
+      "short": "container, {engine}",
+      "detail": "{image}, no {engine}",
+      "no_engine": "Precisa do Podman ou do Docker, que não estão neste computador."
+    },
+    "path": {
+      "title": "Já tenho em outro lugar",
+      "short": "seu caminho",
+      "detail": "{path}",
+      "none": "O caminho completo do programa",
+      "example": "/caminho/{name}"
+    },
+    "download": {
+      "title": "Baixado pelo plugin",
+      "short": "baixado pelo plugin",
+      "detail": "O arquivo oficial, conferido pelo hash. Não instala nada."
+    }
+  },
+  "work": {
+    "download": "Baixando {tool}",
+    "check": "Conferindo {tool}",
+    "unpack": "Extraindo {tool}",
+    "remove": "Removendo {tool}"
+  },
+  "problem": {
+    "download": {
+      "title": "{tool} não foi baixado",
+      "advice": "Confira a conexão e tente de novo, ou use outra forma."
+    },
+    "digest": {
+      "title": "O arquivo de {tool} não é o esperado",
+      "advice": "Ele foi jogado fora. Tente mais tarde, ou use outra forma."
+    },
+    "engine": {
+      "title": "O container de {tool} não funcionou",
+      "advice": "Confira se o Podman ou o Docker está rodando e se o seu usuário pode usar."
+    },
+    "capture": {
+      "title": "A captura parou",
+      "advice": "Inicie de novo. Se parar outra vez, escolha outra forma de ter o mitmproxy em Ferramentas."
+    },
+    "ports": {
+      "title": "As portas da captura estão ocupadas",
+      "advice": "Feche o que as usa, ou mude a primeira porta nas configurações."
+    },
+    "certificate": {
+      "title": "O Firefox não recebeu o certificado",
+      "advice": "Escolha outra forma de ter o certutil em Ferramentas, ou abra o navegador sem captura."
+    },
+    "browser": {
+      "title": "O navegador não abriu",
+      "advice": "Confira as opções e o programa. O que ele disse por último está abaixo."
+    },
+    "missing": {
+      "title": "Falta {tool}",
+      "advice": "Obtenha em Ferramentas."
+    },
+    "send": {
+      "title": "A requisição não foi enviada",
+      "advice": "Confira o endereço e o proxy."
+    },
+    "unknown": {
+      "title": "Algo deu errado",
+      "advice": "Tente de novo. O log do shell tem mais."
+    }
+  },
+  "time": {
+    "minutes": "{count} min",
+    "hours": "{count} h",
+    "days": {
+      "one": "{count} dia",
+      "other": "{count} dias"
+    }
+  },
+  "settings": {
+    "capture_browsers": {
+      "label": "Capturar navegadores novos",
+      "description": "Um navegador limpo já abre com o tráfego capturado. A página muda isso para o próximo."
+    },
+    "address_service": {
+      "label": "Serviço de endereço",
+      "description": "Consultado para saber o endereço deste computador enquanto o painel está aberto, no máximo a cada dez minutos. Vazio não consulta ninguém."
+    },
+    "panel_max_height": {
+      "label": "Altura do painel",
+      "description": "Em pixels, até onde a tela tiver espaço."
+    },
+    "first_port": {
+      "label": "Primeira porta",
+      "description": "A página do mitmproxy fica nesta, o terminal na seguinte, e cada navegador em uma depois delas."
+    },
+    "trusted_authorities": {
+      "label": "Mais certificados para confiar",
+      "description": "Um arquivo PEM com as autoridades da sua empresa, para sites que o mitmproxy recusaria."
+    },
+    "glyph": {
+      "label": "Ícone",
+      "description": "O ícone na barra."
+    }
+  },
+  "offers": {
+    "use": "Usar",
+    "remove": "Remover",
+    "forget": "Esquecer",
+    "pull": "Usar em container",
+    "copy": "Copiar comando",
+    "download": "Baixar"
+  }
+}

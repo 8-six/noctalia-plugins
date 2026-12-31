@@ -1,0 +1,90 @@
+# The service runs mitmproxy, the browsers and curl; the widget and the panels draw what it publishes. Podman, Docker,
+# Flatpak, certutil and curl-impersonate are used when they are there.
+id = "8-six/devtools"
+name = "Devtools"
+version = "0.1.0"
+plugin_api = 63
+author = "8-six"
+license = "MIT"
+icon = "tools"
+description = "Capture the traffic of a browser, open clean profiles and send HTTP requests, from your shell."
+tags = ["bar", "network", "panel", "service", "utility"]
+dependencies = ["curl", "sh", "xdg-open"]
+
+[[setting]]
+key = "capture_browsers"
+type = "bool"
+label_key = "settings.capture_browsers.label"
+description_key = "settings.capture_browsers.description"
+default = true
+
+[[setting]]
+key = "address_service"
+type = "string"
+label_key = "settings.address_service.label"
+description_key = "settings.address_service.description"
+default = "https://api.ipify.org"
+
+[[setting]]
+key = "panel_max_height"
+type = "int"
+label_key = "settings.panel_max_height.label"
+description_key = "settings.panel_max_height.description"
+default = 660
+min = 480
+max = 2000
+
+[[setting]]
+key = "first_port"
+type = "int"
+label_key = "settings.first_port.label"
+description_key = "settings.first_port.description"
+default = 18800
+min = 1024
+max = 65000
+advanced = true
+
+[[setting]]
+key = "trusted_authorities"
+type = "file"
+label_key = "settings.trusted_authorities.label"
+description_key = "settings.trusted_authorities.description"
+default = ""
+advanced = true
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "status"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key = "glyph"
+  type = "glyph"
+  label_key = "settings.glyph.label"
+  description_key = "settings.glyph.description"
+  default = "tools"
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 960
+height = "content"
+max_height = 2000
+placement = "attached"
+position = "auto"
+open_near_click = true
+capture_keys = ["alt+Left"]
+
+# The capture alone, which stays open beside the browser.
+[[panel]]
+id = "pinned"
+entry = "pinned.luau"
+width = 428
+height = 640
+placement = "floating"
+position = "center_right"
+persistent = true
+dismiss_on_outside_click = false
