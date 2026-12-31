@@ -31,7 +31,8 @@ the plugin, and has a button that removes it.
 ## Usage
 
 Add `status` in **Settings → Bar**. The icon has the color of the theme while something is captured or open. A click opens
-the panel, as does the command, which also takes the name of a page: `capture`, `browsers`, `requests` or `tools`.
+the panel, as does the command, which also takes the name of a page: `capture`, `browsers`, `requests`, `converter`
+or `tools`.
 
 ```sh
 noctalia msg panel-toggle 8-six/devtools:panel browsers
@@ -57,6 +58,9 @@ noctalia msg panel-toggle 8-six/devtools:panel browsers
   cookies of a profile. It can go out up to 200 times to measure how long the answers take and when the limit comes. The
   clipboard or a file brings in a curl command, a HAR file, or an OpenAPI document in JSON. The funnel finds which headers
   and cookies a `GET`, `HEAD` or `OPTIONS` needs, by sending it without each of them, one request after the other.
+- **Convert** recognizes what you paste and decodes it: Base64, a JWT, an encoded address, a time, a schedule of cron, a
+  network, a color, a curl command. The steps can be changed and kept, `.items[].sku` picks from JSON, and the result shows
+  as a QR code too. It needs no program, and nothing that you paste leaves the panel. Only the first 30 000 letters count.
 
 What it cannot do:
 

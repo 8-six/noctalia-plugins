@@ -11,7 +11,9 @@
     "requests": "Requisições",
     "requests_detail": "cliente HTTP",
     "tools": "Ferramentas",
-    "tools_detail": "do que cada página precisa"
+    "tools_detail": "do que cada página precisa",
+    "converter": "Converter",
+    "converter_detail": "decodificar, formatar e gerar"
   },
   "header": {
     "clear": "Limpar a lista",
@@ -20,7 +22,8 @@
     "pin": "Fixar ao lado do navegador",
     "settings": "Configurações",
     "panel": "Abrir o painel inteiro",
-    "close": "Fechar"
+    "close": "Fechar",
+    "paste": "Colar"
   },
   "capture": {
     "start": "Capturar",
@@ -526,5 +529,87 @@
     "pull": "Usar em container",
     "copy": "Copiar comando",
     "download": "Baixar"
+  },
+  "converter": {
+    "input": "Entrada",
+    "output": "Saída",
+    "steps": "Passos",
+    "example": "Cole ou escreva: um token, um link, um horário, um JSON…",
+    "hint": "O que você colar é reconhecido, e os passos aparecem sozinhos. Também dá para escolher cada um.",
+    "no_steps": "Nada a decodificar. Escolha um passo no botão acima.",
+    "add": "Mais um passo",
+    "remove": "Tirar este passo",
+    "forget": "Esquecer estes passos",
+    "guess": "Reconhecer de novo",
+    "keep": "Salvar estes passos",
+    "failed": "O texto que chega aqui não serve para este passo.",
+    "generate": "Gerar",
+    "cut": "só o começo",
+    "qr": "Mostrar como QR code",
+    "make": {
+      "uuid": "UUID",
+      "password": "Senha",
+      "now": "Agora"
+    },
+    "kind": {
+      "json": "JSON",
+      "jwt": "JWT",
+      "curl": "cURL",
+      "link": "URL",
+      "address": "IP",
+      "color": "Cor",
+      "time": "Horário",
+      "cron": "Cron",
+      "hash": "Hash",
+      "percent": "URL codificada",
+      "html": "HTML",
+      "base64": "Base64",
+      "text": "Texto"
+    },
+    "step": {
+      "from_base64": "Base64 → texto",
+      "to_base64": "Texto → Base64",
+      "from_percent": "%20 → texto",
+      "to_percent": "Texto → %20",
+      "from_hex": "Hex → texto",
+      "to_hex": "Texto → hex",
+      "from_html": "&amp; → texto",
+      "to_html": "Texto → &amp;",
+      "pretty": "JSON com linhas",
+      "compact": "JSON compacto",
+      "pick": "Pegar do JSON",
+      "jwt": "Abrir o JWT",
+      "link": "Partes da URL",
+      "time": "Horário",
+      "cron": "Próximas execuções",
+      "address": "Rede do IP",
+      "color": "Formatos da cor",
+      "python": "cURL → Python",
+      "go": "cURL → Go",
+      "md5": "MD5",
+      "sha1": "SHA-1",
+      "sha256": "SHA-256"
+    },
+    "fact": {
+      "local": "aqui",
+      "utc": "UTC",
+      "unix": "Unix",
+      "unix_ms": "Unix, ms",
+      "address": "endereço",
+      "number": "número",
+      "hex": "hex",
+      "network": "rede",
+      "mask": "máscara",
+      "first": "primeiro",
+      "last": "último",
+      "broadcast": "broadcast",
+      "hosts": "hosts",
+      "rgb": "RGB",
+      "hsl": "HSL",
+      "scheme": "esquema",
+      "host": "host",
+      "path": "caminho",
+      "fragment": "fragmento"
+    }
   }
 }

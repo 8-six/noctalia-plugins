@@ -5,6 +5,7 @@ local book = require("./panel/book.luau")
 local browsers = require("./panel/browsers.luau")
 local capture = require("./panel/capture.luau")
 local client = require("./lib/client.luau")
+local converter = require("./panel/converter.luau")
 local cookies = require("./panel/cookies.luau")
 local detail = require("./panel/detail.luau")
 local files = require("./lib/files.luau")
@@ -218,6 +219,8 @@ local function page(view: views.View): UiNode
     return toolsPage.draw(view)
   elseif state.page == "requests" then
     return http.draw(view, actions)
+  elseif state.page == "converter" then
+    return converter.draw(view)
   elseif state.form then
     return form.draw(view, saveProfile)
   elseif state.cookiesOf then
@@ -249,6 +252,13 @@ local function buttons(session: sessions.Session): { UiNode }
     add("pin", "pin", true, function()
       noctalia.togglePanel(keys.PINNED_ID)
       panel.close()
+    end)
+  end
+
+  if state.page == "converter" and state.tool == nil then
+    add("paste", "clipboard", true, function()
+      converter.paste(state, noctalia.clipboardText() or "")
+      draw()
     end)
   end
 
@@ -337,7 +347,7 @@ function draw()
 end
 
 local PAGES: { [string]: views.Page? } =
-  { capture = "capture", browsers = "browsers", requests = "requests", tools = "tools" }
+  { capture = "capture", browsers = "browsers", requests = "requests", converter = "converter", tools = "tools" }
 
 -- With the name of a page: `noctalia msg panel-open 8-six/devtools:panel browsers`.
 function onOpen(context: string?)
@@ -348,6 +358,7 @@ function onOpen(context: string?)
   states.forget()
   book.load(state)
   states.readRules(state)
+  converter.load(state)
   show(PAGES[context or ""] or state.page)
   states.follow(state, draw)
 end
@@ -357,6 +368,7 @@ local function leave()
     book.keep(state)
   end
 
+  converter.leave(state)
   isOpen = false
   noctalia.state.set(keys.PANEL_OPEN, false)
 end

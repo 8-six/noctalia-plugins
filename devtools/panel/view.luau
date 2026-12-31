@@ -3,6 +3,7 @@
 
 local client = require("../lib/client.luau")
 local comparison = require("../lib/comparison.luau")
+local convert = require("../lib/convert.luau")
 local flows = require("../lib/flows.luau")
 local pretty = require("../lib/pretty.luau")
 local profiles = require("../lib/profiles.luau")
@@ -10,7 +11,7 @@ local requests = require("../lib/requests.luau")
 local rules = require("../lib/rules.luau")
 local sessions = require("../lib/session.luau")
 
-export type Page = "capture" | "browsers" | "requests" | "tools"
+export type Page = "capture" | "browsers" | "requests" | "converter" | "tools"
 export type Section = "requests" | "find" | "compare" | "rules" -- of the capture
 export type Hand = "left" | "right"
 export type Header = { string } -- its name and its value
@@ -45,6 +46,21 @@ export type Place = {
 export type Found = { tried: { string }, places: { Place } }
 export type Cookie = { host: string, name: string, value: string }
 export type Tab = "answer" | "received" | "headers" | "body"
+
+export type Converter = {
+  typed: string,
+  kind: convert.Kind,
+  revision: number, -- for the field, which takes its value once
+  steps: { convert.Step },
+  areOwn: boolean, -- the user changed the steps, so they stay at another text
+  isAdding: boolean,
+  qr: string?, -- the file of a code that shows in place of the output
+  output: string,
+  failed: number?, -- the step that could not read what it got
+  lines: { pretty.Line },
+  isCut: boolean,
+  recipes: { { convert.Step } },
+}
 
 export type State = {
   page: Page,
@@ -92,6 +108,7 @@ export type State = {
   note: string?, -- what the client has to say about the last click
   revision: number, -- a field takes its value once, so a new request needs new fields
   path: string, -- of a file to import, or of a program
+  converter: Converter,
   -- Tools
   tool: string?, -- whose ways are shown
 }

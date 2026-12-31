@@ -3,6 +3,7 @@
 
 local client = require("../lib/client.luau")
 local compare = require("./compare.luau")
+local converter = require("./converter.luau")
 local cookies = require("./cookies.luau")
 local detail = require("./detail.luau")
 local files = require("../lib/files.luau")
@@ -47,6 +48,7 @@ function M.new(): views.State
     together = 4,
     revision = 0,
     path = "",
+    converter = converter.new(),
   }
 end
 

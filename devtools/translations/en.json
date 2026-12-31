@@ -11,7 +11,9 @@
     "requests": "Requests",
     "requests_detail": "HTTP client",
     "tools": "Tools",
-    "tools_detail": "what each page needs"
+    "tools_detail": "what each page needs",
+    "converter": "Convert",
+    "converter_detail": "decode, format and generate"
   },
   "header": {
     "clear": "Clear the list",
@@ -20,7 +22,8 @@
     "pin": "Keep it beside the browser",
     "settings": "Settings",
     "panel": "Open the whole panel",
-    "close": "Close"
+    "close": "Close",
+    "paste": "Paste"
   },
   "capture": {
     "start": "Capture",
@@ -526,5 +529,87 @@
     "pull": "Use a container",
     "copy": "Copy command",
     "download": "Download"
+  },
+  "converter": {
+    "input": "Input",
+    "output": "Output",
+    "steps": "Steps",
+    "example": "Paste or type: a token, a link, a time, some JSON…",
+    "hint": "What you paste is recognized, and the steps show up by themselves. You can choose each one too.",
+    "no_steps": "Nothing to decode. Choose a step with the button above.",
+    "add": "One more step",
+    "remove": "Take this step out",
+    "forget": "Forget these steps",
+    "guess": "Recognize again",
+    "keep": "Save these steps",
+    "failed": "This step cannot read the text that reaches it.",
+    "generate": "Generate",
+    "cut": "only the beginning",
+    "qr": "Show as a QR code",
+    "make": {
+      "uuid": "UUID",
+      "password": "Password",
+      "now": "Now"
+    },
+    "kind": {
+      "json": "JSON",
+      "jwt": "JWT",
+      "curl": "cURL",
+      "link": "URL",
+      "address": "IP",
+      "color": "Color",
+      "time": "Time",
+      "cron": "Cron",
+      "hash": "Hash",
+      "percent": "Encoded URL",
+      "html": "HTML",
+      "base64": "Base64",
+      "text": "Text"
+    },
+    "step": {
+      "from_base64": "Base64 → text",
+      "to_base64": "Text → Base64",
+      "from_percent": "%20 → text",
+      "to_percent": "Text → %20",
+      "from_hex": "Hex → text",
+      "to_hex": "Text → hex",
+      "from_html": "&amp; → text",
+      "to_html": "Text → &amp;",
+      "pretty": "JSON with lines",
+      "compact": "Compact JSON",
+      "pick": "Pick from JSON",
+      "jwt": "Open the JWT",
+      "link": "Parts of the URL",
+      "time": "Time",
+      "cron": "Next runs",
+      "address": "Network of the IP",
+      "color": "Formats of the color",
+      "python": "cURL → Python",
+      "go": "cURL → Go",
+      "md5": "MD5",
+      "sha1": "SHA-1",
+      "sha256": "SHA-256"
+    },
+    "fact": {
+      "local": "here",
+      "utc": "UTC",
+      "unix": "Unix",
+      "unix_ms": "Unix, ms",
+      "address": "address",
+      "number": "number",
+      "hex": "hex",
+      "network": "network",
+      "mask": "mask",
+      "first": "first",
+      "last": "last",
+      "broadcast": "broadcast",
+      "hosts": "hosts",
+      "rgb": "RGB",
+      "hsl": "HSL",
+      "scheme": "scheme",
+      "host": "host",
+      "path": "path",
+      "fragment": "fragment"
+    }
   }
 }
