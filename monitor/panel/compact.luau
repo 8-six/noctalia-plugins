@@ -112,22 +112,15 @@ function M.draw(view: views.View): UiNode
       }),
     }),
     resources(view),
+    style.card({ key = "network", width = WIDTH }, {
+      title.draw(noctalia.tr("network"), {
+        rate.draw("received", current.network.received),
+        rate.draw("sent", current.network.sent),
+      }),
+      chart.mirrored(INSIDE, NETWORK_HEIGHT, view.history.received, view.history.sent, 0.6),
+    }),
+    apps(view),
   }
-
-  if view.hasNetwork then
-    table.insert(
-      cards,
-      style.card({ key = "network", width = WIDTH }, {
-        title.draw(noctalia.tr("network"), {
-          rate.draw("received", current.network.received),
-          rate.draw("sent", current.network.sent),
-        }),
-        chart.mirrored(INSIDE, NETWORK_HEIGHT, view.history.received, view.history.sent, 0.6),
-      })
-    )
-  end
-
-  table.insert(cards, apps(view))
 
   return ui.column({ key = "compact", width = WIDTH, gap = layout.GAP }, cards)
 end

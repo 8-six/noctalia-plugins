@@ -10,7 +10,7 @@ Personal plugins for [Noctalia](https://github.com/noctalia-dev/noctalia), laid 
 | [`8-six/vanilla-os`](vanilla-os/) | System, Flatpak, apt and apx updates of Vanilla OS: check, install, restart and go back |
 | [`8-six/neko`](neko/) | A browser to share, in Podman or Docker: start it, invite people through Tailscale and see who is watching |
 | [`8-six/headphones`](headphones/) | QCY H3 Pro and SOUNDPEATS Capsule3 Pro+: noise control, equalizer, buttons and battery |
-| [`8-six/monitor`](monitor/) | System monitor that opens from the bar: processor, memory, network, GPU, disks and processes |
+| [`8-six/monitor`](monitor/) | System monitor that opens from the bar: processor, memory, network, GPU, disks and processes, with warnings |
 
 ## Install
 

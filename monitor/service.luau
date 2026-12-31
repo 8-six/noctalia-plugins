@@ -1,5 +1,5 @@
 --!strict
--- [[service]] Samples the computer, keeps the history and ends the processes the panel asks for.
+-- [[service]] Samples the computer, keeps the history, warns, and ends the processes the panel asks for.
 
 local client = require("./lib/client.luau")
 local computer = require("./service/computer.luau")
@@ -10,12 +10,15 @@ local maindisk = require("./lib/maindisk.luau")
 local process = require("./lib/process.luau")
 local sample = require("./lib/sample.luau")
 local turns = require("./shared/turns.luau")
+local warnings = require("./service/warnings.luau")
 
 local SECOND = 1000
 local DEFAULT_INTERVAL = 2
 -- Samples between two lists of processes with the panel closed. Its first list then has something to compare with.
 local IDLE_EVERY = 5
 local LISTING_MS = 15000 -- a list that takes longer is not coming, and the next sample asks again
+
+local ASKED_MS = 15000 -- how long the launcher goes on hearing of the processes
 
 local queue = turns.new(DEFAULT_INTERVAL * SECOND)
 local machine = computer.new(maindisk.path())
@@ -26,9 +29,12 @@ local threadCount = 0
 local sampleCount = 0
 local listingUntil = 0 -- while a list is being read
 local isPanelOpen = client.isPanelOpen()
+local askedUntil = 0
+local warned = warnings.new()
 
 local function publish(current: sample.Sample?)
   if current then
+    warnings.check(warned, current)
     histories.add(history, current)
     noctalia.state.set(keys.HISTORY, history)
   end
@@ -40,7 +46,7 @@ end
 local function onProcesses(list: { process.Process }, threads: number)
   processes, threadCount = list, threads
 
-  if isPanelOpen then
+  if isPanelOpen or noctalia.nowMs() < askedUntil then
     noctalia.state.set(keys.PROCESSES, list)
   end
 end
@@ -106,6 +112,16 @@ function update()
   end
 end
 
+local function onAsked()
+  askedUntil = noctalia.nowMs() + ASKED_MS
+  noctalia.state.set(keys.PROCESSES, processes)
+end
+
+-- A click on the notification of a warning.
+function onWarning(_action: string, context: any)
+  warnings.open(tostring(context or ""))
+end
+
 -- What another disk did is not the history of this one.
 local function onDisk()
   local wanted = maindisk.path()
@@ -125,6 +141,7 @@ end
 
 noctalia.state.watch(keys.PANEL_OPEN, onPanel)
 noctalia.state.watch(keys.COMMAND, onCommand)
+noctalia.state.watch(keys.ASKED, onAsked)
 noctalia.state.watch(keys.DISK, onDisk)
 follow()
 take()

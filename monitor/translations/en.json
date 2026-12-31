@@ -79,60 +79,12 @@
       "single": "Only the main color",
       "neutral": "Neutral"
     },
-    "show_graphics": {
-      "label": "Show the GPU",
-      "description": "In the panel."
-    },
-    "show_network": {
-      "label": "Show the network",
-      "description": "In the panel."
-    },
-    "show_disks": {
-      "label": "Show the disks",
-      "description": "In the panel."
-    },
     "list": {
       "label": "List of processes",
       "description": "Its columns are set up in the panel.",
       "heat": "Tinted by use",
       "plain": "Plain",
       "tree": "Tree of apps"
-    },
-    "list_tab": {
-      "label": "Opens with",
-      "description": "What the list has when the panel opens for the first time.",
-      "auto": "Apps in the tree, processes in the others",
-      "processes": "Processes",
-      "apps": "Apps"
-    },
-    "click": {
-      "label": "Click",
-      "description": "On a row of the list."
-    },
-    "double_click": {
-      "label": "Double click",
-      "description": "On a row of the list."
-    },
-    "right_click": {
-      "label": "Right click",
-      "description": "On a row of the list."
-    },
-    "enter": {
-      "label": "Enter",
-      "description": "In the filter: on the picked row, or on the first one."
-    },
-    "action": {
-      "menu": "Open the menu",
-      "select": "Pick the row",
-      "details": "Open the details",
-      "expand": "Expand the app, in the tree",
-      "finish": "End, with a confirmation",
-      "force": "Force, with a confirmation",
-      "none": "Nothing"
-    },
-    "filter_focus": {
-      "label": "Start in the filter",
-      "description": "The panel opens ready to type."
     },
     "shortcuts": {
       "label": "Keyboard shortcuts",
@@ -161,6 +113,18 @@
       "volumes": "Volumes",
       "space": "Free space",
       "speed": "Speed"
+    },
+    "warn_disk": {
+      "label": "Warn about a disk (%)",
+      "description": "When a disk is this full. 0 turns it off."
+    },
+    "warn_memory": {
+      "label": "Warn about memory (%)",
+      "description": "When it stays this full for a minute. 0 turns it off."
+    },
+    "warn_celsius": {
+      "label": "Warn about heat (°C)",
+      "description": "When the processor or the GPU stays this hot for a minute. 0 turns it off."
     }
   },
   "cores": "Cores",
@@ -243,5 +207,13 @@
     "reading": "Reading",
     "writing": "Writing"
   },
-  "free_of": "free of {total}"
+  "free_of": "free of {total}",
+  "warn": {
+    "disk": "{path} is almost full",
+    "disk_detail": "{share} in use, {free} free",
+    "memory": "Memory is almost full",
+    "memory_detail": "{share} in use for a minute",
+    "processor": "The processor is hot",
+    "graphics": "The GPU is hot"
+  }
 }

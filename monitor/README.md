@@ -3,14 +3,14 @@
 Shows the processor, memory and GPU in the bar, and opens the processes under a tile for each resource. You can end them from
 there, or choose another of the four panels.
 
-![The panel, open from the bar, with the three designs of the widget](docs/panel.webp)
+![The panel, open from the bar, with the two designs of the widget](docs/panel.webp)
 
 ## Plugin
 
 | Field | Value |
 | --- | --- |
 | ID | `8-six/monitor` |
-| Entries | Bar widget: `status`; panels: `focus`, `panel`, `graphs`, `compact`; service: `service` |
+| Entries | Bar widget: `status`; panels: `focus`, `panel`, `graphs`, `compact`; launcher provider: `launcher`; service: `service` |
 
 ## Requirements
 
@@ -49,7 +49,7 @@ whose icon is not found counts as one in the background.
 - **Filter** looks in the name, the PID, the user and the command line, which is also the tooltip of a process.
 - **Apps** adds up the processes of each app.
 - Click a row to pick it, double click it for its details, and right click it for a menu that also copies the PID or the
-  command. The settings can change what each click does.
+  command.
 - **End** asks the picked row to close. **Force**, in the details and in the menu, stops it at once. In an app, both act
   on all the processes that the list counts beside it, which with a filter are only the ones that match.
 
@@ -98,6 +98,16 @@ Each panel has its own layout, and its own columns.
 
 ![Arranging the cards, with the pointer over the one of the processor](docs/arrange.webp)
 
+### The launcher
+
+Type `/mon` for the resources and the busiest apps, or `/mon fire` to look for one. Enter opens its details in the panel.
+
+### Warnings
+
+A notification tells when a disk is almost full, and opens the details of the disks. The memory and the temperature of the
+processor have warnings too, which are off until you give them a limit, and wait until the value stays past it for a
+minute. Each warning comes once, and again only after the value has dropped.
+
 ## Settings
 
 | Setting | Type | Default | Description |
@@ -108,16 +118,14 @@ Each panel has its own layout, and its own columns.
 | `panel_max_height` | `int` | `800` | In pixels, from 400 to 4000. Past it, the panel scrolls. |
 | `card_open` | `select` | `single` | What opens the details of a card: `single`, `double` or `none`, which leaves it to the keyboard. |
 | `list` | `select` | `heat` | The design of the list: `heat`, `plain` or `tree`. |
-| `list_tab` | `select` | `auto` | What the list opens with: `processes`, `apps`, or `auto` for apps only in the tree. |
-| `click`, `double_click`, `right_click` | `select` | `select`, `details`, `menu` | What they do on a row: `select`, `details`, `expand`, `finish`, `force` or `none`, and `menu` only for the right click. |
-| `enter` | `select` | `details` | The same for Enter in the filter. |
-| `filter_focus` | `bool` | `true` | Opens the panel with the keyboard in the filter. |
 | `shortcuts` | `bool` | `true` | The other keys of the panels. |
 | `chart` | `select` | `line` | `line` or `columns`. |
 | `colors` | `select` | `resources` | `resources` for one per resource, `single` or `neutral`, also in the widget. |
 | `disk` | `string` | `/` | Where the main disk is mounted, until you choose one on the grid. The card of the disks shows its model, speed, activity and temperature. |
 | `disk_card` | `select` | `graph` | The design of the card of the disks: `graph`, `summary`, `volumes`, `space` for what is free, or `speed`. |
-| `show_graphics`, `show_network`, `show_disks` | `bool` | `true` | What the panels show. |
+| `warn_disk` | `int` | `90` | Warns when a disk is this full, in %. `0` turns it off. |
+| `warn_memory` | `int` | `0` | The same for the memory. |
+| `warn_celsius` | `int` | `0` | The same for the temperature of the processor, in °C. |
 | `design` | `select` | `blocks` | Of the bar widget: `blocks`, or `underline` for a bar under each icon. |
 
 ## Notes
@@ -132,5 +140,5 @@ Each panel has its own layout, and its own columns.
   panel then draws in 11 ms on a server at 2.3 GHz.
 - The temperature of a disk is read only with the panel open, and never from one that turns, since that can keep it awake.
 - When a disk other than the main one passes 90%, the card of the disks says so beside its title.
-- The plugin reads `/proc`, `/sys/block` and `/sys/class/net`. It writes only the layout and the columns of each panel, and
-  the main disk, in its data folder, and does not use the network.
+- The plugin reads `/proc`, `/sys/block` and `/sys/class/net`. It writes only the layout and the columns of each panel,
+  the main disk and the warnings already given, in its data folder, and does not use the network.

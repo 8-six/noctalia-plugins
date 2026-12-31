@@ -54,7 +54,6 @@ export type Selection = {
   revision: number, -- changes with whatever the rows draw
   drawn: number, -- the last one that was refreshed
   opening: number, -- counts the times the filter started over
-  isFiltering: boolean, -- a filter that starts over takes the keyboard
 }
 
 local LIMIT = 40 -- rows to draw: more of them do not fit in the budget of a callback
@@ -78,7 +77,6 @@ function M.new(host: Host): Selection
     revision = 0,
     drawn = -1,
     opening = 0,
-    isFiltering = false,
   }
 end
 
@@ -91,15 +89,12 @@ end
 function M.reset(self: Selection)
   self.query, self.picked, self.detailed, self.confirming, self.revealed = "", nil, nil, nil, nil
   self.drag, self.view, self.trail = nil, nil, {}
-  self.isFiltering = noctalia.getConfig("filter_focus") ~= false
   self.opening += 1
 end
 
 function M.isByApp(self: Selection): boolean
-  local tab = self.tab or noctalia.getConfig("list_tab")
-
-  if tab == "apps" or tab == "processes" then
-    return tab == "apps"
+  if self.tab then
+    return self.tab == "apps"
   end
 
   return self.list == "tree"
@@ -161,7 +156,7 @@ function M.refresh(self: Selection, view: views.View): boolean
   self.all = arranged(self, view)
 
   -- The process of the details can end meanwhile, and the list comes back.
-  if self.detailed and not find(self.all, self.detailed) then
+  if self.detailed and #self.processes > 0 and not find(self.all, self.detailed) then
     self.detailed = nil
   end
 
@@ -199,7 +194,7 @@ end
 
 -- An input takes the keyboard only when it is new.
 function M.focusFilter(self: Selection)
-  self.isFiltering, self.detailed = true, nil
+  self.detailed = nil
   self.opening += 1
   change(self)
 end
@@ -247,6 +242,12 @@ function M.details(self: Selection, id: string?)
   self.detailed, self.confirming = id, nil
   self.picked = id or self.picked
   change(self)
+end
+
+-- The details of an app, for what opens the panel at them.
+function M.showApp(self: Selection, app: string)
+  self.tab, self.query = "apps", ""
+  M.details(self, app)
 end
 
 function M.canExpand(self: Selection, row: Row): boolean

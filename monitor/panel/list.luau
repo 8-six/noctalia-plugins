@@ -7,6 +7,7 @@ local format = require("../lib/format.luau")
 local gestures = require("./gesture.luau")
 local headings = require("./heading.luau")
 local label = require("../shared/label.luau")
+local menu = require("./menu.luau")
 local rows = require("../lib/rows.luau")
 local selections = require("./selection.luau")
 local stack = require("../shared/stack.luau")
@@ -198,7 +199,7 @@ local function cover(self: selections.Selection, row: Row, look: Look): UiNode
       gestures.click(self, row)
     end,
     onRightClick = function()
-      gestures.perform(self, "right_click", row)
+      menu.row(self, row)
     end,
   })
 end

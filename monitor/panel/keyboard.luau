@@ -2,7 +2,6 @@
 -- The keys of the list, by the chords in `capture_keys` of the manifest. The filter keeps the letters and Enter.
 
 local client = require("../lib/client.luau")
-local gestures = require("./gesture.luau")
 local selections = require("./selection.luau")
 
 type Keys = { [string]: ((self: selections.Selection) -> ())? }
@@ -79,7 +78,7 @@ function M.enter(self: selections.Selection)
   local row = if self.host.onEnter() then nil else selections.target(self)
 
   if row then
-    gestures.perform(self, "enter", row)
+    selections.details(self, row.id)
   end
 end
 

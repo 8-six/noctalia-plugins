@@ -36,8 +36,7 @@ local function disksHeight(view: views.View, room: number): number
   return layout.bodyHeight() - taken - layout.GAP
 end
 
--- What is missing leaves more room for the graphs of the network, or for one of the memory without it, so that the column
--- stays as tall as the list.
+-- What is missing leaves more room for the graphs of the network, so that the column stays as tall as the list.
 local function side(view: views.View, paint: cards.Paint): UiNode
   local current, history = view.current, view.history
   local room = style.text(NETWORK_HEIGHT)
@@ -51,22 +50,14 @@ local function side(view: views.View, paint: cards.Paint): UiNode
     then disks.spareHeight(current.disks.mounts)
     else disks.spareHeight({}) + style.text(DISKS_HEIGHT)
 
-  if view.hasNetwork then
-    local memoryCard = paint("memory", function()
-      return memory.draw(current.memory, history, layout.SIDE, memory.height())
-    end)
-    table.insert(nodes, memoryCard)
-    local networkCard = paint("network", function()
-      return network.draw(current.network, history, layout.SIDE, room + network.chrome())
-    end)
-    table.insert(nodes, networkCard)
-  else
-    local height = memory.height() + layout.GAP + room + network.chrome()
-    local memoryCard = paint("memory", function()
-      return memory.draw(current.memory, history, layout.SIDE, height)
-    end)
-    table.insert(nodes, memoryCard)
-  end
+  local memoryCard = paint("memory", function()
+    return memory.draw(current.memory, history, layout.SIDE, memory.height())
+  end)
+  table.insert(nodes, memoryCard)
+  local networkCard = paint("network", function()
+    return network.draw(current.network, history, layout.SIDE, room + network.chrome())
+  end)
+  table.insert(nodes, networkCard)
 
   local video = current.graphics
 

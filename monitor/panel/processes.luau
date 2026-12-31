@@ -58,7 +58,7 @@ local function filter(self: selections.Selection, width: number): UiNode
       fontSize = style.TYPE.caption,
       placeholder = noctalia.tr("filter"),
       value = self.query,
-      focus = self.isFiltering,
+      focus = true,
       onChange = function(query)
         selections.search(self, query)
       end,

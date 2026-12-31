@@ -12,6 +12,12 @@ export type Signal = "TERM" | "KILL"
 export type Target = { pid: number, start: string }
 export type Command = { targets: { Target }, name: string, signal: Signal, t: number }
 
+-- What a panel opens at: the details of a card or of an app.
+export type Focus = { card: string?, app: string?, t: number? }
+
+local ASK_MS = 5000 -- between two times that the launcher asks for the processes
+local WITH_BOTH = "focus" -- a panel with details and with the list
+
 local M = {}
 
 -- nil until the service has published for the first time.
@@ -34,6 +40,15 @@ function M.processes(): { process.Process }
   return noctalia.state.get(keys.PROCESSES) or {}
 end
 
+-- The service publishes the processes only while somebody looks at them.
+function M.askProcesses()
+  local now = noctalia.nowMs()
+
+  if now - (noctalia.state.get(keys.ASKED) or 0) >= ASK_MS then
+    noctalia.state.set(keys.ASKED, now)
+  end
+end
+
 -- Paths of images. An app without one is not in it.
 function M.icons(): { [string]: string? }
   return noctalia.state.get(keys.ICONS) or {}
@@ -50,6 +65,26 @@ end
 
 function M.isPanelOpen(): boolean
   return (noctalia.state.get(keys.PANEL_OPEN) or "") ~= ""
+end
+
+-- Opens the panel of the settings at `focus`, or another one when that one cannot show it.
+function M.show(focus: Focus)
+  local wanted = tostring(noctalia.getConfig("layout") or WITH_BOTH)
+
+  if wanted == "compact" or (focus.app and wanted == "graphs") then
+    wanted = WITH_BOTH
+  end
+
+  noctalia.state.set(keys.FOCUS, { card = focus.card, app = focus.app, t = noctalia.nowMs() })
+
+  -- An open one hears of it, and would close here.
+  if noctalia.state.get(keys.PANEL_OPEN) ~= wanted then
+    noctalia.togglePanel(keys.PANEL_PREFIX .. wanted)
+  end
+end
+
+function M.focus(): Focus?
+  return noctalia.state.get(keys.FOCUS)
 end
 
 function M.finish(row: rows.Row, signal: Signal)

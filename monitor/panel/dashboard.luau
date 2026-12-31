@@ -7,10 +7,12 @@ local bento = require("../shared/bento.luau")
 local board = require("../shared/board.luau")
 local cards = require("./cards.luau")
 local clicks = require("../shared/clicks.luau")
+local client = require("../lib/client.luau")
 local cursors = require("../shared/cursor.luau")
 local format = require("../lib/format.luau")
 local headings = require("./heading.luau")
 local keyboard = require("./keyboard.luau")
+local keys = require("../lib/keys.luau")
 local label = require("../shared/label.luau")
 local layout = require("./layout.luau")
 local lit = require("../shared/lit.luau")
@@ -47,9 +49,11 @@ export type Dashboard = {
   drawn: views.View?, -- the one of `revision`
   memos: { [string]: Memo? },
   notice: Notice?,
+  focusedAt: number, -- moment of the last focus it took
 }
 
 local NOTICE_MS = 10000
+local FOCUS_MS = 5000 -- an older one was for a panel that did not open
 local DEFAULT_GESTURE = "single"
 local LIST = "processes" -- the card that `selection` belongs to
 local BACK: { [string]: boolean? } = { ["alt+Left"] = true, ["ctrl+i"] = true, ["ctrl+k"] = true }
@@ -436,6 +440,25 @@ local function openCursor(self: Dashboard): boolean
   return true
 end
 
+-- Goes where the launcher or a notification asked.
+local function focus(self: Dashboard)
+  local wanted = client.focus()
+  local at = if wanted then wanted.t or 0 else 0
+
+  if wanted == nil or at <= self.focusedAt or noctalia.nowMs() - at > FOCUS_MS then
+    return
+  end
+
+  self.focusedAt = at
+
+  if wanted.app then
+    go(self, "home")
+    selections.showApp(self.selection, wanted.app)
+  elseif wanted.card then
+    go(self, "details", wanted.card)
+  end
+end
+
 function M.new(id: string, designOf: (selection: selections.Selection) -> cards.Design): Dashboard
   local self: Dashboard
 
@@ -480,8 +503,14 @@ function M.new(id: string, designOf: (selection: selections.Selection) -> cards.
     clicks = clicks.new(),
     revision = 0,
     memos = {},
+    focusedAt = 0,
   }
   self = created
+  noctalia.state.watch(keys.FOCUS, function()
+    if self.app.isOpen then
+      focus(self)
+    end
+  end)
   lit.start(function()
     apps.invalidate(self.app)
   end)
@@ -496,6 +525,7 @@ function M.open(self: Dashboard)
   motion.forget(self.animator, "")
   lit.clear()
   selections.reset(self.selection)
+  focus(self)
   apps.open(self.app)
 end
 

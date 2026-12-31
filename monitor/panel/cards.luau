@@ -79,11 +79,10 @@ function M.choices(id: string): { string }
   return choices
 end
 
--- The ids of what this computer has and the settings show.
+-- The ids of what this computer has.
 function M.present(view: views.View, ids: { string }): { string }
   local isMissing: { [string]: boolean? } = {
     graphics = view.current.graphics == nil,
-    network = not view.hasNetwork,
     disks = not view.hasDisks,
   }
   local present: { string } = {}

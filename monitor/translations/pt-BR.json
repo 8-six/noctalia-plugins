@@ -79,60 +79,12 @@
       "single": "Só a cor principal",
       "neutral": "Neutras"
     },
-    "show_graphics": {
-      "label": "Mostrar o vídeo",
-      "description": "No painel."
-    },
-    "show_network": {
-      "label": "Mostrar a rede",
-      "description": "No painel."
-    },
-    "show_disks": {
-      "label": "Mostrar os discos",
-      "description": "No painel."
-    },
     "list": {
       "label": "Lista de processos",
       "description": "As colunas são configuradas no painel.",
       "heat": "Tingida pelo uso",
       "plain": "Simples",
       "tree": "Árvore de apps"
-    },
-    "list_tab": {
-      "label": "Abre com",
-      "description": "O que a lista mostra na primeira vez que o painel abre.",
-      "auto": "Apps na árvore, processos nas outras",
-      "processes": "Processos",
-      "apps": "Apps"
-    },
-    "click": {
-      "label": "Clique",
-      "description": "Em uma linha da lista."
-    },
-    "double_click": {
-      "label": "Clique duplo",
-      "description": "Em uma linha da lista."
-    },
-    "right_click": {
-      "label": "Botão direito",
-      "description": "Em uma linha da lista."
-    },
-    "enter": {
-      "label": "Enter",
-      "description": "No filtro: na linha selecionada ou na primeira."
-    },
-    "action": {
-      "menu": "Abrir o menu",
-      "select": "Selecionar a linha",
-      "details": "Abrir os detalhes",
-      "expand": "Expandir o app, na árvore",
-      "finish": "Encerrar, com confirmação",
-      "force": "Forçar, com confirmação",
-      "none": "Nada"
-    },
-    "filter_focus": {
-      "label": "Começar no filtro",
-      "description": "O painel abre pronto para digitar."
     },
     "shortcuts": {
       "label": "Atalhos de teclado",
@@ -161,6 +113,18 @@
       "volumes": "Volumes",
       "space": "Espaço livre",
       "speed": "Velocidade"
+    },
+    "warn_disk": {
+      "label": "Avisar do disco (%)",
+      "description": "Quando um disco chega a esse uso. 0 desliga."
+    },
+    "warn_memory": {
+      "label": "Avisar da memória (%)",
+      "description": "Quando ela fica assim por um minuto. 0 desliga."
+    },
+    "warn_celsius": {
+      "label": "Avisar do calor (°C)",
+      "description": "Quando o processador ou a GPU fica assim por um minuto. 0 desliga."
     }
   },
   "cores": "Núcleos",
@@ -243,5 +207,13 @@
     "reading": "Leitura",
     "writing": "Gravação"
   },
-  "free_of": "livres de {total}"
+  "free_of": "livres de {total}",
+  "warn": {
+    "disk": "{path} está quase cheio",
+    "disk_detail": "{share} em uso, {free} livres",
+    "memory": "A memória está quase cheia",
+    "memory_detail": "{share} em uso há um minuto",
+    "processor": "O processador está quente",
+    "graphics": "A GPU está quente"
+  }
 }
