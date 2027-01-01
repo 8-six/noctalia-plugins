@@ -1,0 +1,119 @@
+# The service asks Claude Code for the limits and adds up its transcripts. The widget and the panel draw what it publishes.
+id = "8-six/claude-usage"
+name = "Claude usage"
+version = "0.1.0"
+plugin_api = 63
+author = "8-six"
+license = "MIT"
+icon = "sparkles"
+description = "The limits of your Claude plans in the bar, and the tokens, cost and sessions of Claude Code for each account."
+tags = ["bar", "development", "panel", "service"]
+dependencies = ["awk", "claude", "cut", "find", "grep", "head", "sed", "sh", "tr", "xargs"]
+
+[[setting]]
+key = "accounts"
+type = "string_list"
+label_key = "settings.accounts.label"
+description_key = "settings.accounts.description"
+default = []
+
+[[setting]]
+key = "minutes"
+type = "int"
+label_key = "settings.minutes.label"
+description_key = "settings.minutes.description"
+default = 5
+min = 1
+max = 60
+
+[[setting]]
+key = "color_five"
+type = "color"
+label_key = "settings.color_five.label"
+default = "primary"
+
+[[setting]]
+key = "color_week"
+type = "color"
+label_key = "settings.color_week.label"
+default = "tertiary"
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "status"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key = "design"
+  type = "select"
+  label_key = "settings.design.label"
+  description_key = "settings.design.description"
+  default = "stacked"
+  options = [
+    { value = "side", label_key = "settings.design.side" },
+    { value = "stacked", label_key = "settings.design.stacked" },
+    { value = "joined", label_key = "settings.design.joined" },
+    { value = "thin", label_key = "settings.design.thin" },
+    { value = "marked", label_key = "settings.design.marked" },
+    { value = "pill", label_key = "settings.design.pill" },
+    { value = "columns", label_key = "settings.design.columns" },
+  ]
+
+  [[widget.setting]]
+  key = "which"
+  type = "select"
+  label_key = "settings.which.label"
+  description_key = "settings.which.description"
+  default = "in_use"
+  options = [
+    { value = "in_use", label_key = "settings.which.in_use" },
+    { value = "all", label_key = "settings.which.all" },
+    { value = "one", label_key = "settings.which.one" },
+  ]
+
+  [[widget.setting]]
+  key = "account"
+  type = "string"
+  label_key = "settings.account.label"
+  description_key = "settings.account.description"
+  default = ""
+  visible_when = { key = "which", values = ["one"] }
+
+  [[widget.setting]]
+  key = "beside"
+  type = "select"
+  label_key = "settings.beside.label"
+  description_key = "settings.beside.description"
+  default = "none"
+  options = [
+    { value = "none", label_key = "settings.beside.none" },
+    { value = "percent", label_key = "settings.beside.percent" },
+    { value = "time", label_key = "settings.beside.time" },
+  ]
+
+  [[widget.setting]]
+  key = "pace"
+  type = "bool"
+  label_key = "settings.pace.label"
+  description_key = "settings.pace.description"
+  default = false
+
+  [[widget.setting]]
+  key = "glyph"
+  type = "glyph"
+  label_key = "settings.glyph.label"
+  default = "sparkles"
+  advanced = true
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 420
+height = "content"
+max_height = 1000
+placement = "attached"
+position = "auto"
+open_near_click = true

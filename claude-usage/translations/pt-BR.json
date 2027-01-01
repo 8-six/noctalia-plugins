@@ -1,0 +1,93 @@
+{
+  "decimal_separator": ",",
+  "waiting": "Lendo…",
+  "refresh": "Ler de novo",
+  "options": "Configurações",
+  "five": "5h",
+  "week": "7d",
+  "today": "hoje",
+  "seven_days": "7 dias",
+  "estimated": "estimado",
+  "lines": "linhas",
+  "others": "Outros",
+  "extra": "Uso extra",
+  "used_of": "{used} de {limit}",
+  "cached": "Mais {count} do cache",
+  "cost_of_week": "{cost} em 7 dias",
+  "lines_of_week": "{lines} em 7 dias",
+  "million": "{count} M",
+  "thousand": "{count} mil",
+  "money": {
+    "usd": "US$ {value}",
+    "eur": "€ {value}",
+    "brl": "R$ {value}"
+  },
+  "time": {
+    "days": "{count} d",
+    "day_hours": "1 d {hours} h",
+    "hours": "{hours}h{minutes}",
+    "minutes": "{count} min",
+    "now": "agora",
+    "ago": "há {time}"
+  },
+  "trouble": {
+    "missing": "O Claude Code não foi encontrado, então não há limites.",
+    "empty": "Nenhuma pasta do Claude Code aqui. Adicione a sua nas configurações.",
+    "none": "Nenhum plano conectado aqui",
+    "old": "Atualize o Claude Code para ver os limites",
+    "failed": "Não foi possível ler os limites"
+  },
+  "settings": {
+    "accounts": {
+      "label": "Contas",
+      "description": "Uma pasta por conta, como “Trabalho = ~/.claude-trabalho”. Sem nenhuma, valem ~/.claude e as de nome parecido."
+    },
+    "minutes": {
+      "label": "Ler a cada",
+      "description": "Em minutos. Com o painel aberto, lê a cada minuto."
+    },
+    "color_five": {
+      "label": "Cor de 5h"
+    },
+    "color_week": {
+      "label": "Cor de 7d"
+    },
+    "design": {
+      "label": "Desenho",
+      "description": "Como 5h e 7d aparecem.",
+      "side": "Lado a lado",
+      "stacked": "Empilhadas",
+      "joined": "Coladas",
+      "thin": "7d fina",
+      "marked": "7d marcada",
+      "pill": "Cápsula",
+      "columns": "Colunas"
+    },
+    "which": {
+      "label": "Contas",
+      "description": "Em uso é onde o Claude Code respondeu por último.",
+      "in_use": "Em uso",
+      "all": "Todas",
+      "one": "Uma"
+    },
+    "account": {
+      "label": "Nome da conta",
+      "description": "Como está no painel."
+    },
+    "beside": {
+      "label": "Ao lado",
+      "description": "Sobre as 5h.",
+      "none": "Nada",
+      "percent": "Porcentagem",
+      "time": "Tempo restante"
+    },
+    "pace": {
+      "label": "Ritmo",
+      "description": "Uma marca onde um uso constante estaria agora."
+    },
+    "glyph": {
+      "label": "Ícone"
+    }
+  },
+  "back": "Voltar"
+}

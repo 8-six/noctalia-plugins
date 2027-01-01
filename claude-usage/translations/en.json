@@ -1,0 +1,93 @@
+{
+  "decimal_separator": ".",
+  "waiting": "Reading…",
+  "refresh": "Read again",
+  "options": "Settings",
+  "five": "5h",
+  "week": "7d",
+  "today": "today",
+  "seven_days": "7 days",
+  "estimated": "estimated",
+  "lines": "lines",
+  "others": "Others",
+  "extra": "Extra usage",
+  "used_of": "{used} of {limit}",
+  "cached": "{count} more from the cache",
+  "cost_of_week": "{cost} in 7 days",
+  "lines_of_week": "{lines} in 7 days",
+  "million": "{count} M",
+  "thousand": "{count} k",
+  "money": {
+    "usd": "${value}",
+    "eur": "€{value}",
+    "brl": "R${value}"
+  },
+  "time": {
+    "days": "{count} d",
+    "day_hours": "1 d {hours} h",
+    "hours": "{hours}h{minutes}",
+    "minutes": "{count} min",
+    "now": "now",
+    "ago": "{time} ago"
+  },
+  "trouble": {
+    "missing": "Claude Code was not found, so the limits are unknown.",
+    "empty": "No folder of Claude Code here. Add yours in the settings.",
+    "none": "No plan is logged in here",
+    "old": "Update Claude Code to see the limits",
+    "failed": "The limits could not be read"
+  },
+  "settings": {
+    "accounts": {
+      "label": "Accounts",
+      "description": "One folder per account, as in “Work = ~/.claude-work”. Without any, ~/.claude and those with a name like it are used."
+    },
+    "minutes": {
+      "label": "Read every",
+      "description": "In minutes. An open panel reads every minute."
+    },
+    "color_five": {
+      "label": "Color of 5h"
+    },
+    "color_week": {
+      "label": "Color of 7d"
+    },
+    "design": {
+      "label": "Design",
+      "description": "How 5h and 7d look.",
+      "side": "Side by side",
+      "stacked": "Stacked",
+      "joined": "Joined",
+      "thin": "7d as a line",
+      "marked": "7d as a mark",
+      "pill": "Pill",
+      "columns": "Columns"
+    },
+    "which": {
+      "label": "Accounts",
+      "description": "The one in use is where Claude Code answered last.",
+      "in_use": "In use",
+      "all": "All",
+      "one": "One"
+    },
+    "account": {
+      "label": "Name of the account",
+      "description": "As it is in the panel."
+    },
+    "beside": {
+      "label": "Beside it",
+      "description": "About the 5h.",
+      "none": "Nothing",
+      "percent": "Percentage",
+      "time": "Time left"
+    },
+    "pace": {
+      "label": "Pace",
+      "description": "A mark where an even use would be by now."
+    },
+    "glyph": {
+      "label": "Icon"
+    }
+  },
+  "back": "Back"
+}

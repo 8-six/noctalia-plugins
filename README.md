@@ -12,6 +12,7 @@ Personal plugins for [Noctalia](https://github.com/noctalia-dev/noctalia), laid 
 | [`8-six/neko`](neko/) | A browser to share, in Podman or Docker: start it, invite people through Tailscale and see who is watching |
 | [`8-six/headphones`](headphones/) | QCY H3 Pro and SOUNDPEATS Capsule3 Pro+: noise control, equalizer, buttons and battery |
 | [`8-six/monitor`](monitor/) | System monitor that opens from the bar: processor, memory, network, GPU, disks and processes, with warnings |
+| [`8-six/claude-usage`](claude-usage/) | The limits of your Claude plans in the bar, and the tokens, cost and sessions of Claude Code for each account |
 | [`8-six/devtools`](devtools/) | Capture the traffic of a browser with mitmproxy, open clean profiles, talk to servers, and look at hosts, ports and containers |
 
 ## Install

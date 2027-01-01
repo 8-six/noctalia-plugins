@@ -1,0 +1,19 @@
+[theme]
+mode = "dark"
+source = "builtin"
+builtin = "Catppuccin"
+
+[plugins]
+enabled = ["8-six/claude-usage"]
+
+[bar.main]
+start = ["workspaces"]
+center = ["clock"]
+end = ["claude_all", "claude", "control-center"]
+
+[widget.claude]
+type = "8-six/claude-usage:status"
+
+[widget.claude_all]
+type = "8-six/claude-usage:status"
+which = "all"

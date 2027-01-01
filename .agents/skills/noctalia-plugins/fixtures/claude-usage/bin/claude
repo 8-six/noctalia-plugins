@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Stands in for Claude Code: it answers `get_usage` with the limits of the account whose folder it is asked for.
+read -r _request
+folder=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+echo "${CLAUDE_CONFIG_DIR:-default} $*" >>/tmp/claude-calls
+file="$folder/answer.json"
+[[ -r $file ]] || exit 1
+echo '{"type":"active_goal","value":null}'
+cat "$file"
