@@ -350,7 +350,15 @@ end
 
 -- What the program printed on an error, as something to act on.
 function M.problem(output: string): Problem
-  local line = string.match(output, "%s*([^\n]+)") or ""
+  local line = ""
+
+  for _, said in string.split(output, "\n") do
+    if string.find(said, "%S") and string.sub(said, 1, 8) ~= "Warning:" then
+      line = noctalia.string.trim(said)
+      break
+    end
+  end
+
   local isDenied = string.find(string.lower(output), "access denied", 1, true) ~= nil
 
   return { cause = if isDenied then "denied" else "unknown", line = line }

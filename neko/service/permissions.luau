@@ -3,6 +3,7 @@
 
 local commands = require("./commands.luau")
 local files = require("../lib/files.luau")
+local operator = require("../shared/operator.luau")
 local room = require("../lib/room.luau")
 local storage = require("../shared/storage.luau")
 
@@ -34,9 +35,9 @@ function M.allowDocker(task: commands.Task, socket: string)
   ask(task, { "sh", "-c", 'exec pkexec chown "$(id -u)" "$1"', "sh", socket }, "docker_access")
 end
 
--- Tailscale remembers who may change what it serves.
-function M.allowServe(task: commands.Task)
-  ask(task, { "sh", "-c", 'exec pkexec tailscale set --operator="$(id -un)"' }, "tailscale")
+-- Tailscale remembers who may change what it serves. `preferences` are those of now.
+function M.allowServe(task: commands.Task, preferences: any)
+  ask(task, operator.allow(preferences), "tailscale")
 end
 
 function M.allowVideo(task: commands.Task, port: number)

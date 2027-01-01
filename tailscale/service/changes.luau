@@ -4,15 +4,14 @@
 local flow = require("../shared/flow.luau")
 local log = require("../lib/log.luau")
 local network = require("../lib/network.luau")
+local operator = require("../shared/operator.luau")
 local program = require("../shared/program.luau")
 local programs = require("./programs.luau")
 local reader = require("./reader.luau")
 local session = require("./session.luau")
 
 local DISMISSED = 126 -- of pkexec
-local ALLOW = { "sh", "-c", 'exec pkexec tailscale set --operator="$(id -un)"' }
 local START = { "pkexec", "systemctl", "enable", "--now", "tailscaled" }
-local LOGIN = { "tailscale", "login" }
 local ANYTHING = "."
 local MAX_LINES = 6 -- of a refusal
 
@@ -110,23 +109,27 @@ function M.change(op: string, value: string?, command: { string })
   })
 end
 
--- Through polkit, which shows the command that the password is for.
-local function ask(op: string, command: { string }, after: (() -> ())?)
+local function failure(code: number, said: string): network.Problem
+  return if code == DISMISSED
+    then { cause = "dismissed", line = "" }
+    else { cause = "unknown", line = network.problem(said).line }
+end
+
+-- Through polkit, which shows the command that the password is for. `command` may have to wait for it.
+local function ask(op: string, command: () -> { string }, after: (() -> ())?)
   run({
     op = op,
     after = after,
     body = function()
-      local code, said = M.follow(command)
+      local code, said = M.follow(command())
 
-      if code == 0 then
-        return nil
-      end
-
-      return if code == DISMISSED
-        then { cause = "dismissed", line = "" }
-        else { cause = "unknown", line = network.problem(said).line }
+      return if code == 0 then nil else failure(code, said)
     end,
   })
+end
+
+local function allowing(): { string }
+  return operator.allow(programs.preferences())
 end
 
 -- Tailscale remembers the operator, for each account.
@@ -136,7 +139,7 @@ function M.allow()
   if problem and problem.cause == "dismissed" and again then
     again()
   else
-    ask("allow", ALLOW, if problem and problem.cause == "denied" then again else nil)
+    ask("allow", allowing, if problem and problem.cause == "denied" then again else nil)
   end
 end
 
@@ -147,14 +150,14 @@ local function stopLogin()
   end
 end
 
--- It waits for as long as the user takes in the browser, and other changes may come first.
+-- It waits for the user in the browser, and other changes may come first.
 function M.login()
   stopLogin()
 
   flow.run(function()
     local event = flow.event()
     local said = {}
-    local running = program.start(event, LOGIN, ANYTHING, function(line)
+    local running = program.start(event, operator.login(programs.preferences()), ANYTHING, function(line)
       local url = string.match(line, "https://%S+")
       table.insert(said, line)
 
@@ -181,7 +184,7 @@ function M.login()
     signingIn = nil
 
     if running.exitCode ~= 0 then
-      M.refuse("login", network.problem(table.concat(said, "\n")), M.login)
+      M.refuse("login", failure(running.exitCode or -1, table.concat(said, "\n")), M.login)
       session.publish()
     end
 
@@ -196,7 +199,9 @@ function M.switch(id: string)
 end
 
 function M.startService()
-  ask("start", START)
+  ask("start", function()
+    return START
+  end)
 end
 
 return table.freeze(M)

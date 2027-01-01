@@ -91,11 +91,9 @@ function M.conflict(serve: any, page: Page, earlier: { Page }): Conflict?
   return "taken"
 end
 
--- `preferences` is what `tailscale debug prefs` says, and `ufw` the file /etc/ufw/ufw.conf.
-function M.isBlocked(preferences: any, ufw: string?): boolean
-  local isActive = ufw ~= nil and string.find(`\n{ufw}`, "\n%s*ENABLED=[\"']?yes") ~= nil
-
-  return isActive and record(preferences).NetfilterMode ~= FIREWALL_OPEN
+-- Whether ufw, when it is on, decides about the tailnet. `preferences` is what `tailscale debug prefs` says.
+function M.isBlocked(preferences: any): boolean
+  return record(preferences).NetfilterMode ~= FIREWALL_OPEN
 end
 
 return table.freeze(M)

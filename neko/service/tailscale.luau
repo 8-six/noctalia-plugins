@@ -3,12 +3,12 @@
 
 local commands = require("./commands.luau")
 local files = require("../lib/files.luau")
+local operator = require("../shared/operator.luau")
 local permissions = require("./permissions.luau")
 local plan = require("../lib/plan.luau")
 local storage = require("../shared/storage.luau")
 local tailnet = require("../lib/tailnet.luau")
 
-local UFW = "/etc/ufw/ufw.conf"
 local GONE = "handler does not exist" -- the computer has another name now
 
 local isRefused = false -- to be asked for the permission again, until the shell restarts
@@ -98,6 +98,10 @@ local function serve(page: tailnet.Page): (tailnet.Reason?, string)
   return if isDenied then "tailscale_access" else "tailscale_failed", commands.lastLine(result.stderr)
 end
 
+function M.preferences(): any
+  return ask({ "tailscale", "debug", "prefs" })
+end
+
 -- As `serve`, and asks polkit when Tailscale does not let this user change it.
 function M.serve(task: commands.Task, page: tailnet.Page): (tailnet.Reason?, string)
   task.step("publishing")
@@ -105,7 +109,7 @@ function M.serve(task: commands.Task, page: tailnet.Page): (tailnet.Reason?, str
   local reason, line = serve(page)
 
   if reason == "tailscale_access" and not isRefused then
-    isRefused = not pcall(permissions.allowServe, task)
+    isRefused = not pcall(permissions.allowServe, task, M.preferences())
     task.step("publishing")
 
     if not isRefused then
@@ -116,15 +120,12 @@ function M.serve(task: commands.Task, page: tailnet.Page): (tailnet.Reason?, str
   return reason, line
 end
 
-function M.preferences(): any
-  return ask({ "tailscale", "debug", "prefs" })
-end
-
 -- The video goes straight to the port, which ufw closes. What Docker publishes does not pass through ufw.
 function M.isBlocked(engine: plan.EngineName, port: number): boolean
-  local ufw = if engine == "podman" and noctalia.fileExists(UFW) then noctalia.readFile(UFW) else nil
-
-  return ufw ~= nil and tailnet.isBlocked(M.preferences(), ufw) and not permissions.isVideoAllowed(port)
+  return engine == "podman"
+    and operator.isFirewallOn(operator.ufw())
+    and tailnet.isBlocked(M.preferences())
+    and not permissions.isVideoAllowed(port)
 end
 
 return table.freeze(M)

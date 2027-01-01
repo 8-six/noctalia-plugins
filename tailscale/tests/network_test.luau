@@ -163,6 +163,7 @@ testing.check("an account without a name has its nickname", accounts[2].name, "w
 testing.check("no accounts without an answer", network.accounts(nil), {})
 
 local refusal = "Access denied: prefs write access denied\n\nUse 'sudo tailscale down'."
+testing.check("a warning is no reason", network.problem("Warning: netfilter=off; x\n\nno network\n").line, "no network")
 testing.check("a refusal is one to allow", network.problem(refusal).cause, "denied")
 testing.check("so is that of an account", network.problem("Failed to switch: Access denied").cause, "denied")
 testing.check("another problem has its first line", network.problem("\nno such host\nmore").line, "no such host")

@@ -16,4 +16,11 @@ function M.run(command: { string }, ms: number?): CommandResult
   end)
 end
 
+-- What `tailscale debug prefs` says, as it is.
+function M.preferences(): any
+  local result = M.run({ "tailscale", "debug", "prefs" })
+
+  return if result.exitCode == 0 then (noctalia.json.decode(result.stdout)) else nil
+end
+
 return table.freeze(M)

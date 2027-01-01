@@ -102,9 +102,7 @@ check(
   "taken"
 )
 
-check("ufw is in the way", tailnet.isBlocked({ NetfilterMode = 1 }, "# ufw\nENABLED=yes\n"), true)
-check("Tailscale goes before ufw", tailnet.isBlocked({ NetfilterMode = 2 }, "ENABLED=yes"), false)
-check("ufw is off", tailnet.isBlocked({ NetfilterMode = 1 }, "ENABLED=no"), false)
-check("no ufw", tailnet.isBlocked({ NetfilterMode = 1 }, nil), false)
+check("ufw is in the way", tailnet.isBlocked({ NetfilterMode = 1 }), true)
+check("Tailscale goes before ufw", tailnet.isBlocked({ NetfilterMode = 2 }), false)
 
 testing.finish()

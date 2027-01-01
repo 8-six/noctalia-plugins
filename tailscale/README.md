@@ -15,7 +15,9 @@ Your tailnet in the shell: connect and disconnect, pick an exit node, send files
 ## Requirements
 
 `tailscale`. When it refuses a change, the panel offers to allow your user: polkit asks for the password once, for each
-account of Tailscale. The panel starts the service in the same way. `ssh` and `xdg-open` are for the terminal of a device
+account of Tailscale. The panel logs in and starts the service in the same way. On Vanilla OS with ufw, both also set
+`--netfilter-mode=off`, so that ufw filters what comes from the tailnet, unless the computer is an exit node or a subnet
+router. `ssh` and `xdg-open` are for the terminal of a device
 and for the login.
 
 ## Usage

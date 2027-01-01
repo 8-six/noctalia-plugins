@@ -18,6 +18,7 @@ local permissions = require("./service/permissions.luau")
 local plan = require("./lib/plan.luau")
 local registry = require("./service/registry.luau")
 local room = require("./lib/room.luau")
+local tailscale = require("./service/tailscale.luau")
 
 local OPEN_MS, CLOSED_MS = 2000, 10000 -- between two questions to the room, by whether the panel shows the answer
 local UPDATE_MS = 30 * 60 * 1000 -- between two questions to the registry, which only an open panel asks
@@ -308,7 +309,7 @@ local FIXES: { [string]: ((own: options.Options) -> ())? } = {
     engine.ready(task, own.engine)
   end,
   operator = function()
-    permissions.allowServe(task)
+    permissions.allowServe(task, tailscale.preferences())
   end,
   firewall = function(own)
     local record = opening.record()

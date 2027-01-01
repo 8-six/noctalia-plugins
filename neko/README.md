@@ -55,7 +55,7 @@ The plugin runs as you. It asks through polkit, which shows the command, only fo
 | --- | --- |
 | You open a room and Docker is off | `systemctl start docker` |
 | You open a room and Docker refuses your user | `chown` of its socket to you, until Docker restarts. Who may use Docker has the rights of an administrator, as in the `docker` group. |
-| You open a room and Tailscale refuses to serve it | `tailscale set --operator` with your user, which lasts |
+| You open a room and Tailscale refuses to serve it | `tailscale set --operator` with your user, which lasts. On Vanilla OS with ufw also `--netfilter-mode=off`, so that ufw filters the tailnet |
 | You click **Allow** under the firewall | `ufw allow in on tailscale0` for the port of the video |
 
 Podman needs none of the first two.
