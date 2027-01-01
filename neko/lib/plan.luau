@@ -22,6 +22,8 @@ local ENCODERS = { new = "nvautogpuh264enc", old = "nvh264enc", since = 590 }
 local FRAME_RATE = 30
 
 -- From https://neko.m1k1o.net/docs/v3/installation/examples#nvidia, with the frame rate of the screen.
+-- The rate control stays out: GStreamer 1.24 and 1.26 name it differently, and a name that the encoder does not know leaves
+-- the screen black. Without it the rate varies, up to the maximum.
 local PIPELINE = table.concat({
   "ximagesrc display-name={display} show-pointer=true use-damage=false",
   "video/x-raw,framerate=RATE/1",
@@ -30,7 +32,7 @@ local PIPELINE = table.concat({
   "queue",
   "video/x-raw(memory:CUDAMemory),format=NV12",
   "ENCODER name=encoder preset=2 gop-size=RATE spatial-aq=true temporal-aq=true"
-    .. " bitrate=4096 vbv-buffer-size=4096 rc-mode=6",
+    .. " bitrate=4096 max-bitrate=4096 vbv-buffer-size=4096",
   "h264parse config-interval=-1",
   "video/x-h264,stream-format=byte-stream",
   "appsink name=appsink",

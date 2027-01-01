@@ -2,7 +2,7 @@
 # draw what it publishes. One of the two engines is needed. pkexec, tailscale and nvidia-smi are used when they are there.
 id = "8-six/neko"
 name = "Neko"
-version = "0.3.1"
+version = "0.3.2"
 plugin_api = 63
 author = "8-six"
 license = "MIT"

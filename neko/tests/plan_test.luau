@@ -83,6 +83,12 @@ check("without a GPU, Neko chooses the video", plain.capture, nil)
 local drawn = plan.settings(room("firefox", "podman", own, "nvh264enc")).capture.video.pipeline
 check("the video has the rate of the screen", string.find(drawn, "framerate=60/1", 1, true) ~= nil, true)
 check("and the encoder", string.find(drawn, " nvh264enc name=encoder", 1, true) ~= nil, true)
+check("and a limit of the rate", string.find(drawn, " max-bitrate=4096 ", 1, true) ~= nil, true)
+check(
+  "and no option that only one version has",
+  string.find(drawn, "rc%-mode") or string.find(drawn, "rate%-control"),
+  nil
+)
 check("and the words of Neko as they are", string.find(drawn, "memory:CUDAMemory),format=NV12", 1, true) ~= nil, true)
 check("and the name that Neko fills in", string.find(drawn, "display-name={display}", 1, true) ~= nil, true)
 
