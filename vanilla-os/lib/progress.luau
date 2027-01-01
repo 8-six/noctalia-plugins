@@ -22,21 +22,9 @@ export type System = {
 local DAY = 86400
 local MAX_LINES = 80
 local LOG_LINE = "^%d+%-%d+%-%d+ %d+ (%d%d:%d%d:%d%d): (.*)$"
-local ERRORS = {
-  "^%s*[Ee]rror%f[%W]",
-  "^%s*ERR",
-  "^E: ",
-  "^Err:",
-  "^W: Failed",
-  "^Problem",
-  "^>>> ",
-  "^no known ",
-  ":err%(",
-  "[Cc]ould not ",
-  "[Uu]nable to ",
-  "[Ff]ailed to ",
-}
-local HEADING = "==> ([^\n]-) <==\n"
+local ERROR_STARTS =
+  { "^%s*[Ee]rror%f[%W]", "^%s*ERR", "^E: ", "^Err:", "^W: Failed", "^Problem", "^>>> ", "^no known " }
+local ERROR_WORDS = { ":err(", "could not ", "unable to ", "failed to " }
 local LAYER = "^(%x+) %[([%d.]+) ?(%a*)/([%d.]+) ?(%a+)%]"
 local SYNC = "^Syncing <?(%S+)%s+(%d+)/(%d+)"
 local UNITS: { [string]: number } = { b = 1, kb = 1e3, mb = 1e6, gb = 1e9, tb = 1e12 }
@@ -46,21 +34,19 @@ local LAST_STAGES = { 2, 3, 5, math.huge }
 
 local M = { STEPS = table.freeze({ "prepare", "download", "write", "finish" }) }
 
--- What `tail --verbose` prints of several files, by path. The first line of each may be cut.
-function M.byPath(output: string): { [string]: string? }
-  local contents: { [string]: string? } = {}
-  local at, last, path = string.find(output, HEADING)
+-- Of a text that the shell has cleaned.
+function M.lines(text: string): { string }
+  local lines = string.split(text, "\n")
 
-  while at and last and path do
-    local nextAt, nextLast, nextPath = string.find(output, HEADING, last + 1)
-    contents[path] = string.sub(output, last + 1, (nextAt or 0) - 1)
-    at, last, path = nextAt, nextLast, nextPath
+  if lines[#lines] == "" then
+    table.remove(lines)
   end
 
-  return contents
+  return lines
 end
 
--- Lines as a terminal shows them in the end: without colors, and after a return only what replaced the line.
+-- Lines as a terminal shows them in the end: without colors, and after a return only what replaced the line. Only for
+-- what is known to be short.
 function M.clean(output: string): { string }
   local lines: { string } = {}
 
@@ -81,11 +67,6 @@ function M.clean(output: string): { string }
   end
 
   return lines
-end
-
--- Whether a log of ABRoot is of an update, and not of a check.
-function M.hasStages(log: string): boolean
-  return string.find(log, "%[Stage %d+%]") ~= nil
 end
 
 function M.last(lines: { string }, count: number): { string }
@@ -165,11 +146,11 @@ local function stepOf(stage: number): number
 end
 
 -- The last operation in a log, and when each of its steps started. nil when the log has none.
-local function operation(content: string): ({ Line }?, { number })
+local function operation(log: { string }): ({ Line }?, { number })
   local lines: { Line }? = nil
   local starts: { number } = {}
 
-  for _, raw in M.clean(content) do
+  for _, raw in log do
     local time, words = string.match(raw, LOG_LINE)
     local stage = if words then tonumber(string.match(words, "^%[Stage (%d+)%]")) else nil
 
@@ -191,10 +172,9 @@ local function operation(content: string): ({ Line }?, { number })
   return lines, starts
 end
 
--- `output` is of the command, and empty for an update that VSO started. `log` is ABRoot's.
-function M.system(output: string, log: string, isRunning: boolean): System?
+-- `printed` is of the command, and empty for an update that VSO started. `log` is ABRoot's.
+function M.system(printed: { string }, log: { string }, isRunning: boolean): System?
   local lines, starts = operation(log)
-  local printed = M.clean(output)
 
   if lines == nil then
     return nil
@@ -264,8 +244,16 @@ end
 
 -- The marks of ABRoot, Flatpak and the package managers.
 function M.isError(line: string): boolean
-  for _, mark in ERRORS do
-    if string.find(line, mark) then
+  local lower = string.lower(line)
+
+  for _, words in ERROR_WORDS do
+    if string.find(lower, words, 1, true) then
+      return true
+    end
+  end
+
+  for _, start in ERROR_STARTS do
+    if string.find(line, start) then
       return true
     end
   end

@@ -88,17 +88,15 @@ end
 -- Whether `abroot upgrade --check-only` found an update; nil when the check itself failed. The exit
 -- code is 1 both without an update and after an error, so the text decides.
 function M.hasUpdate(exitCode: number, output: string): boolean?
-  local text = plain(output)
-
-  if contains(text, UPDATE_MARK) then
+  if contains(output, UPDATE_MARK) then
     return true
-  elseif contains(text, ERROR_MARK) then
+  elseif contains(output, ERROR_MARK) then
     return nil
   elseif exitCode == 0 then
     return true
   end
 
-  return if contains(text, NO_UPDATE_MARK) then false else nil
+  return if contains(output, NO_UPDATE_MARK) then false else nil
 end
 
 -- The last error in the output of a command, or nil when it names none.

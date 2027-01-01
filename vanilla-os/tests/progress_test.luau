@@ -3,6 +3,7 @@
 local testing = require("../../.tools/testing.luau")
 
 local progress = require("../lib/progress.luau")
+local shell = require("../lib/shell.luau")
 
 local check = testing.check
 
@@ -18,15 +19,18 @@ local LOG = OLD
   .. "2026-12-31 12 23:59:52: [Stage 3] -------- ABSystemRunOperation\n"
   .. "2026-12-31 12 23:59:52: pullImageWithProgressbar:info:running...\n"
 
-check("files by path", progress.byPath("==> /a <==\nSome\n\n==> /b <==\n\n==> /c <==\nx"), {
-  ["/a"] = "Some\n\n",
-  ["/b"] = "\n",
-  ["/c"] = "x",
-})
+local function system(output: string, log: string, isRunning: boolean): progress.System?
+  return progress.system(progress.clean(output), progress.clean(log), isRunning)
+end
+
+check("files by path", shell.parts("\30/a\nSome\n\n\30/b\n\30log\nx"), { ["/a"] = "Some\n\n", ["/b"] = "", log = "x" })
+check("lines", progress.lines("a\nb\n"), { "a", "b" })
+check("no lines", progress.lines(""), {})
+check("a command", shell.command("script", "name", { "a", "b" }), { "sh", "-c", "script", "name", "a", "b" })
 check("colors and what was replaced are gone", progress.clean("\27[31ma\27[0m\r b\r\n\n  \nc  "), { " b", "c" })
 check("the end of a list", progress.last({ "a", "b", "c" }, 2), { "b", "c" })
 
-local downloading = progress.system(BARS, LOG, true)
+local downloading = system(BARS, LOG, true)
 assert(downloading, "an operation")
 check("the step", progress.STEPS[downloading.step], "download")
 check("the steps before it", downloading.seconds, { 2 })
@@ -36,7 +40,7 @@ check("only the last operation, and its layers", #downloading.lines, 5)
 check("the last of a layer", downloading.lines[4].text, "aaaaaaaaaaaa [0.6 GB/1.2 GB]")
 check("a line", downloading.lines[3], { time = "23:59:52", text = "pullImageWithProgressbar:info:running..." })
 
-local writing = progress.system(BARS .. SYNC, LOG .. "2027-01-01 1 00:01:00: [Stage 4] -------- x\n", true)
+local writing = system(BARS .. SYNC, LOG .. "2027-01-01 1 00:01:00: [Stage 4] -------- x\n", true)
 assert(writing, "an operation")
 check("past midnight", writing.seconds, { 2, 68 })
 check("the files", writing.copy, { files = 12, total = 30 })
@@ -45,11 +49,11 @@ check("the bar of the files", writing.lines[#writing.lines].text, "Syncing <lib/
 check("since midnight", progress.since(86399, "00:00:03"), 4)
 check("how far", progress.share(writing), 0.4)
 
-local ended = progress.system("", LOG .. "2027-01-01 1 00:01:00: [Stage 9] x\n2027-01-01 1 00:01:05: end\n", false)
+local ended = system("", LOG .. "2027-01-01 1 00:01:00: [Stage 9] x\n2027-01-01 1 00:01:05: end\n", false)
 assert(ended, "an operation")
 check("all steps", ended.seconds, { 2, 68, 0, 5 })
 check("nothing goes on", ended.startedAt, nil)
-check("no operation", progress.system("", "2026-12-31 12 10:00:00: NewLogFile:info:running...\n", true), nil)
+check("no operation", system("", "2026-12-31 12 10:00:00: NewLogFile:info:running...\n", true), nil)
 
 local id, count = progress.app({ "Updating org.a.A/x86_64/stable", "Updating app/org.b.B/x86_64/stable" })
 check("the app", id, "org.b.B")

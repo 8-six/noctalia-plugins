@@ -2,7 +2,7 @@
 # fake SCENARIO: puts the pretended system into a state. `check` answers and update results follow it.
 set -euo pipefail
 
-scenario=${1:?usage: fake current|available|offline|downloading|installing|ready|failing|previous|unsupported}
+scenario=${1:?usage: fake current|available|offline|downloading|installing|ready|failing|heavy|previous|unsupported}
 state=/run/abroot
 mkdir -p "$state" /run/fake
 [[ ! -s $state/operation.lock ]] || kill "$(<"$state/operation.lock")" 2>/dev/null || true

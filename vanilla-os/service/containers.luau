@@ -100,7 +100,7 @@ local function finish(current: container.Container, result: jobs.Result)
   current.endedAt = noctalia.nowMs()
 
   if found then
-    log.warn(`the update of {current.id} ended with {result.exitCode}: {noctalia.string.trim(result.output)}`)
+    log.warn(`the update of {current.id} ended with {result.exitCode}: {found.line}`)
 
     if current.subsystem then
       notices.other("subsystem", found, current.subsystem.name)

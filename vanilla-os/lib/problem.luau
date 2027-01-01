@@ -43,7 +43,8 @@ local SIGNS: { Sign } = {
       "manifest unknown",
       "resource is denied",
       "unexpected http status",
-      "404 +not found",
+      "404 not found",
+      "404  not found",
       "internal server error",
       "bad gateway",
       "service unavailable",
@@ -58,11 +59,14 @@ local SIGNS: { Sign } = {
     words = {
       "connect to",
       "connection failed",
-      "connection re[fs]",
+      "connection ref",
+      "connection res",
       "no such host",
       "resolve",
       "unreachable",
-      "time[d ]*out",
+      "timeout",
+      "time out",
+      "timed out",
       "dial tcp",
       "unexpected eof",
       "unavailable repositories",
@@ -89,22 +93,25 @@ function M.new(cause: Cause): Problem
   return { cause = cause, line = "" }
 end
 
+-- `output` is short: of a command that prints little, or what lib/shell.luau leaves.
 function M.of(output: string): Problem
   local lines = progress.clean(output)
   local errors: { string } = {}
+  local lower: { string } = {}
 
   -- The other lines have names of packages, which can be any word.
   for _, line in lines do
     if progress.isError(line) then
       table.insert(errors, line)
+      table.insert(lower, string.lower(line))
     end
   end
 
   for _, sign in SIGNS do
-    for _, line in errors do
+    for i, line in lower do
       for _, pattern in sign.words do
-        if string.find(string.lower(line), pattern) then
-          return { cause = sign.cause, line = words(line) }
+        if string.find(line, pattern) then
+          return { cause = sign.cause, line = words(errors[i]) }
         end
       end
     end

@@ -12,6 +12,7 @@ local log = require("../lib/log.luau")
 local notices = require("./notices.luau")
 local problem = require("../lib/problem.luau")
 local progress = require("../lib/progress.luau")
+local shell = require("../lib/shell.luau")
 local snapshot = require("../lib/snapshot.luau")
 local store = require("./store.luau")
 
@@ -173,7 +174,8 @@ function M.check(app: App)
     return
   end
 
-  app.isChecking = noctalia.runAsync(abrootCommand("upgrade", "--check-only"), function(result)
+  local command = shell.command(shell.CHECK, "sh", abrootCommand("upgrade", "--check-only"))
+  app.isChecking = noctalia.runAsync(command, function(result)
     local answer = if result.timedOut then nil else abroot.hasUpdate(result.exitCode, result.stdout)
     app.isChecking, app.checkProblem = false, nil
 
@@ -184,7 +186,7 @@ function M.check(app: App)
     else
       app.problem = nil
       app.memory.hasUpdate, app.memory.checkedAt = answer, noctalia.nowMs()
-      app.memory.changes = changes.of(progress.clean(result.stdout))
+      app.memory.changes = changes.of(progress.lines(result.stdout))
       store.save(app.memory)
       publishChanges(app)
     end
@@ -321,17 +323,15 @@ local function takeResults(app: App)
   end
 end
 
--- What ABRoot's log says about an update that has no output here.
-local function toldByLog(): problem.Problem
-  for _, path in files.logs() do
-    local content = noctalia.readFile(path) or ""
+-- Fails with what ABRoot's log says about an update that has no output here.
+local function failByLog(app: App)
+  local paths = files.logs()
+  table.insert(paths, 1, "--")
 
-    if progress.hasStages(content) then
-      return problem.of(content)
-    end
-  end
-
-  return problem.new("unknown")
+  noctalia.runAsync(shell.command(shell.READ, "sh", paths), function(result)
+    fail(app, problem.of(shell.parts(result.stdout).log or ""))
+    M.publish(app)
+  end, COMMAND_TIMEOUT_MS)
 end
 
 -- An update that VSO started leaves no result here. One that was installing and is gone without
@@ -340,7 +340,7 @@ local function noticeLostUpdate(app: App, before: files.Files)
   local hasEnded = before.isRunning and not app.files.isRunning
 
   if hasEnded and before.isFinalizing and app.files.finishedAt == nil and not app.isUpdating then
-    fail(app, toldByLog())
+    failByLog(app)
   end
 end
 

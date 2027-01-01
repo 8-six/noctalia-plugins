@@ -1,12 +1,12 @@
 --!strict
--- What an update of the system changes, from the list that `abroot upgrade --check-only` prints.
+-- What an update of the system changes, from the list that `abroot upgrade --check-only` prints, as
+-- lib/shell.luau passes it on: a package has its name, the version before and the one after, with tabs between.
 
 export type Kind = "upgraded" | "added" | "removed" | "downgraded"
 export type Change = { kind: Kind, name: string, before: string, after: string }
 
 local KINDS: { [string]: Kind? } =
   { Added = "added", Upgraded = "upgraded", Downgraded = "downgraded", Removed = "removed" }
-local ENTRY = "(%S+)%s+'([^']*)' %-> '([^']*)'"
 
 local M = { KINDS = table.freeze({ "upgraded", "added", "removed", "downgraded" }) :: { Kind } }
 
@@ -15,13 +15,12 @@ function M.of(lines: { string }): { Change }
   local kind: Kind? = nil
 
   for _, line in lines do
-    local heading = string.match(line, "^(%a+):$")
-    local name, before, after = string.match(line, ENTRY)
+    local words = string.split(line, "\t")
 
-    if heading then
-      kind = KINDS[heading]
-    elseif kind and name and before and after then
-      table.insert(list, { kind = kind, name = name, before = before, after = after })
+    if kind and #words == 3 then
+      table.insert(list, { kind = kind, name = words[1], before = words[2], after = words[3] })
+    elseif string.sub(line, -1) == ":" then
+      kind = KINDS[string.sub(line, 1, -2)]
     end
   end
 

@@ -19,6 +19,7 @@ export type State = {
 
 local JOB = "flatpak"
 local ICON_SIZE = 48 -- twice what the panel draws
+local ICON_SECONDS = 0.005
 local HOUR_MS = 3600000
 local RETRY_MS = 900000
 local CHECK_TIMEOUT_MS = 60000
@@ -128,18 +129,18 @@ function M.update(state: State, refs: { string })
 end
 
 -- The first look reads the whole icon theme, which can take longer than a callback may. So it has a tick
--- to itself, and is marked before in case it is cut short.
+-- to itself, and is marked before in case it is cut short. The others go on in the next tick when they are slow too.
 local function findIcons(state: State, apps: flatpak.Apps)
   local hasNew = false
+  local startedAt = os.clock()
 
   for _, app in apps.list do
     if state.icons[app.id] == nil then
-      local isFirst = next(state.icons) == nil
       state.icons[app.id] = ""
       state.icons[app.id] = noctalia.appIconPath(app.id, ICON_SIZE) or ""
       hasNew = true
 
-      if isFirst then
+      if os.clock() - startedAt > ICON_SECONDS then
         break
       end
     end
@@ -172,7 +173,7 @@ function M.tick(state: State)
   apps.updating = nil
 
   if found then
-    log.warn(`flatpak update ended with {result.exitCode}: {noctalia.string.trim(result.output)}`)
+    log.warn(`flatpak update ended with {result.exitCode}: {found.line}`)
     notices.other("apps", found)
   end
 

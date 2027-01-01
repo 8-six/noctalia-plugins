@@ -3,13 +3,12 @@
 -- when the shell restarts, and leave their output and exit code in files of the plugin's data.
 
 local log = require("../lib/log.luau")
+local shell = require("../lib/shell.luau")
 
+-- `output` has only the lines that tell how it went.
 export type Result = { exitCode: number, output: string }
 
-local OUTPUT, EXIT, PID = ".out", ".exit", ".pid"
-
--- $0 is the path the files start with, "$@" the command. The exit code appears whole or not at all.
-local SCRIPT = [[echo $$ >"$0.pid"; "$@" >"$0.out" 2>&1; echo $? >"$0.tmp"; mv "$0.tmp" "$0.exit"; rm "$0.pid"]]
+local OUTPUT, END, EXIT, PID = ".out", ".end", ".exit", ".pid"
 
 local M = {}
 
@@ -38,10 +37,8 @@ function M.start(name: string, command: { string }): boolean
   end
 
   noctalia.removeFile(path .. EXIT)
-  local argv = { "sh", "-c", SCRIPT, path }
-  table.move(command, 1, #command, #argv + 1, argv)
 
-  return noctalia.runAsync(argv)
+  return noctalia.runAsync(shell.command(shell.JOB, path, command))
 end
 
 -- Where a job writes what it prints, also after it has ended.
@@ -60,7 +57,8 @@ function M.isRunning(name: string): boolean
   return path ~= nil and command ~= nil and string.find(command, path, 1, true) ~= nil
 end
 
--- The result of a job that has ended, once: reading it removes it. nil while it runs.
+-- The result of a job that has ended, once: reading it removes it, before anything that could fail each time. nil while
+-- it runs.
 function M.take(name: string): Result?
   local path = base(name)
 
@@ -69,10 +67,9 @@ function M.take(name: string): Result?
   end
 
   local exitCode = noctalia.readFile(path .. EXIT)
-  local output = noctalia.readFile(path .. OUTPUT)
   noctalia.removeFile(path .. EXIT)
 
-  return { exitCode = tonumber(exitCode or "") or -1, output = output or "" }
+  return { exitCode = tonumber(exitCode or "") or -1, output = noctalia.readFile(path .. END) or "" }
 end
 
 return table.freeze(M)
