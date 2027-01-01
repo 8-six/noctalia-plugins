@@ -111,3 +111,16 @@ icon = "key"
 description = "The right 1Password SSH key, name and signature for each GitHub account, organization and domain."
 plugin_api = 63
 tags = ["bar", "development", "panel", "service", "utility"]
+
+[[plugin]]
+id = "8-six/claude-usage"
+name = "Claude usage"
+version = "0.1.0"
+updated_at = 1798831994
+added_at = 1798831994
+author = "8-six"
+license = "MIT"
+icon = "sparkles"
+description = "The limits of your Claude plans in the bar, and the tokens, cost and sessions of Claude Code for each account."
+plugin_api = 63
+tags = ["bar", "development", "panel", "service"]
