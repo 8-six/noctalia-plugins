@@ -1,5 +1,5 @@
 --!strict
--- [[widget]] One or two card values in the bar, in the style of the shell's own system monitor.
+-- [[widget]] The values of some cards in the bar, in the style of the shell's own system monitor.
 -- Click opens the card, middle click refreshes it and right click opens it in full.
 
 local alarm = require("./ui/alarm.luau")
@@ -121,7 +121,8 @@ end
 local function parts(): { Part }
   local list: { Part } = {}
 
-  for i, index in seriesIndexes do
+  for i in view.cards do
+    local index = seriesIndexes[view.settingOf[i]] or 1
     local state = viewer.state(view, i)
     list[i] = { value = headline.of(state, index), state = state }
   end
@@ -181,14 +182,18 @@ local function oldRows(list: { Part }): { TooltipRow }
   return {}
 end
 
+-- All of them, or those of the card in the settings: several widgets would repeat the same count.
+local function ownAlerts(): types.Alerts?
+  return if references[1] == ""
+    then alerts
+    else alertlib.about(alerts, if view.config then view.config.cards else {}, view.cards)
+end
+
 local function alertRows(): { TooltipRow }
   local rows: { TooltipRow } = {}
+  local known = ownAlerts()
 
-  if alerts == nil then
-    return rows
-  end
-
-  for _, alert in alerts.list do
+  for _, alert in if known then known.list else {} do
     if alert.state == "firing" and #rows < MOST_ALERTS then
       table.insert(rows, { key = alert.name, value = text.age(alert.since) })
     end
@@ -215,7 +220,10 @@ local function tooltip(list: { Part }): { TooltipRow }
     local card = view.cards[i]
 
     if not card then
-      table.insert(rows, { key = title, value = noctalia.tr("widget.not_found", { card = references[i] }) })
+      table.insert(
+        rows,
+        { key = title, value = noctalia.tr("widget.not_found", { card = references[view.settingOf[i]] }) }
+      )
       continue
     end
 
@@ -252,8 +260,10 @@ local function paint()
   local list = parts()
   local children: { UiNode } = {}
 
-  if viewer.setting("show_alerts", true) and alertlib.count(alerts, "firing") > 0 then
-    table.insert(children, bell(alerts :: types.Alerts))
+  local known = ownAlerts()
+
+  if known and viewer.setting("show_alerts", true) and alertlib.count(known, "firing") > 0 then
+    table.insert(children, bell(known))
   elseif viewer.setting("show_glyph", true) then
     local color = palette.severity(worstSeverity(list), "on_surface_variant")
     table.insert(children, ui.glyph({ name = viewer.setting("glyph", "chart-line"), size = ICON, color = color }))

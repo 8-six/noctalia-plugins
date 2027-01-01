@@ -187,7 +187,7 @@ end
 
 -- What the card does outside the panel: its value in the bar, and a notification at its limit.
 local function choices(self: Panel, card: types.Card, isShort: boolean): { UiNode }
-  local isPinned = self.config ~= nil and self.config.layout.bar == card.id
+  local isPinned = self.config ~= nil and table.find(self.config.layout.bar or {}, card.id) ~= nil
   local buttons = {
     toggle(
       "pin",

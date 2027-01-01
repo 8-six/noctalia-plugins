@@ -156,16 +156,7 @@ function onIpc(event: string, payload: any)
   end
 end
 
-local function start()
-  if migrate.run() then
-    log.info("brought connections and cards from 8-six/noctalia-grafana")
-  end
-
-  lastSettings = ownSettings()
-  load("start")
-  cache.load(app)
-  cache.trim(app)
-
+local function listen()
   for _, source in keys.CMD_SOURCES do
     commands.listen(app, source)
   end
@@ -175,7 +166,19 @@ local function start()
       syncer.all(app, false)
     end
   end)
+end
 
+local function start()
+  if migrate.run() then
+    log.info("brought connections and cards from 8-six/noctalia-grafana")
+  end
+
+  -- First, because the widgets answer at once to what this publishes.
+  listen()
+  lastSettings = ownSettings()
+  load("start")
+  cache.load(app)
+  cache.trim(app)
   turns.rest(app.turns, TICK_MS)
 end
 

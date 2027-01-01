@@ -43,6 +43,7 @@ export type Watch = {
 
 export type App = {
   version: string,
+  startedAt: number,
   config: types.Config,
   warning: string?,
   isReadOnly: boolean,
@@ -73,6 +74,7 @@ local M = {}
 function M.new(version: string, queue: turns.Turns): App
   return {
     version = version,
+    startedAt = noctalia.nowMs(),
     config = store.defaults(),
     isReadOnly = false,
     runtime = {},
@@ -195,6 +197,7 @@ function M.publishConfig(app: App)
     warning = app.warning,
     defaultBackend = secrets.defaultBackend(),
     rev = noctalia.nowMs(),
+    startedAt = app.startedAt,
   }
   noctalia.state.set(keys.CONFIG, config)
   M.publishStatus(app)

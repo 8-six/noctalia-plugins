@@ -9,9 +9,10 @@ local types = require("./types.luau")
 
 export type Viewer = {
   id: string, -- one per widget instance
-  isBar: boolean, -- without a card in its settings, it shows the one the user chose in the panel
+  isBar: boolean, -- without a card in its settings, it shows those the user chose in the panel
   references: { string }, -- card ids or titles, as in the settings
-  cards: { types.Card }, -- cards[i] is references[i]; a missing card leaves false
+  cards: { types.Card }, -- a missing card leaves false
+  settingOf: { number }, -- cards[i] comes from references[settingOf[i]]
   config: types.PublishedConfig?,
   states: cardstates.CardStates,
   lastBeat: number,
@@ -42,18 +43,36 @@ function M.beat(self: Viewer, isRefresh: boolean?)
   noctalia.state.set(keys.HEARTBEAT, { id = self.id, cards = ids, refresh = isRefresh, t = self.lastBeat })
 end
 
-local function resolve(self: Viewer)
+-- The ids or titles of the cards, and which setting each comes from.
+local function wantedOf(self: Viewer): ({ string }, { number })
+  local wanted: { string }, settingOf: { number } = {}, {}
+
+  for i, reference in self.references do
+    local pinned = if self.isBar and reference == "" and self.config then self.config.layout.bar else nil
+
+    for _, id in pinned or { reference } do
+      table.insert(wanted, id)
+      table.insert(settingOf, i)
+    end
+  end
+
+  return wanted, settingOf
+end
+
+-- Finds the cards again; says whether they are others.
+local function resolve(self: Viewer): boolean
   local before = {}
 
   for i, card in self.cards do
     before[i] = if card then card.id else ""
   end
 
-  local hasChanged = false
+  local wanted, settingOf = wantedOf(self)
+  local hasChanged = #wanted ~= #before
+  self.cards, self.settingOf = {}, settingOf
 
-  for i, reference in self.references do
-    local pinned = if self.isBar and reference == "" and self.config then self.config.layout.bar else nil
-    local card = cardlib.resolve(self.config, pinned or reference)
+  for i, reference in wanted do
+    local card = cardlib.resolve(self.config, reference)
     hasChanged = hasChanged or before[i] ~= (if card then card.id else "")
     self.cards[i] = card or (false :: any)
 
@@ -62,8 +81,17 @@ local function resolve(self: Viewer)
     end
   end
 
-  if hasChanged then
+  return hasChanged
+end
+
+-- A service that has just started, for the first time or again, knows of no widget.
+local function follow(self: Viewer, config: types.PublishedConfig?)
+  local isNewService = config ~= nil and (self.config == nil or self.config.startedAt ~= config.startedAt)
+  self.config = config
+
+  if resolve(self) or isNewService then
     M.beat(self)
+    noctalia.setUpdateInterval(RETRY_MS) -- and then as `tick` says
   end
 end
 
@@ -73,16 +101,15 @@ function M.new(kind: string, references: { string }, onChange: () -> ()): Viewer
     isBar = kind == "bar",
     references = references,
     cards = {},
-    config = noctalia.state.get(keys.CONFIG),
+    settingOf = {},
     states = cardstates.new(onChange),
     lastBeat = 0,
     onChange = onChange,
   }
-  resolve(self)
+  follow(self, noctalia.state.get(keys.CONFIG))
 
   noctalia.state.watch(keys.CONFIG, function(config)
-    self.config = config
-    resolve(self)
+    follow(self, config)
     self.onChange()
   end)
 
@@ -94,7 +121,7 @@ function M.state(self: Viewer, index: number): types.CardState?
   return if card then self.states.byId[card.id] else nil
 end
 
--- Heartbeats share one key, so one can overwrite another; a card still without data asks again soon.
+-- A card still without data asks again soon.
 local function isMissing(self: Viewer): boolean
   for _, card in self.cards do
     local state = if card then self.states.byId[card.id] else nil

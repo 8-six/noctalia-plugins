@@ -105,6 +105,18 @@ local function columnCount(value: any, fallback: number): number
   return math.clamp(math.floor(tonumber(value) or fallback), 1, MAX_COLUMNS)
 end
 
+-- There was room for one card before.
+local function pinned(value: any): { string }?
+  local ids = if type(value) == "string" then { value } else util.asTable(value)
+  local list: { string } = {}
+
+  for _, id in ids do
+    table.insert(list, tostring(id))
+  end
+
+  return if #list > 0 then list else nil
+end
+
 local function normalize(raw: any): Config
   local cards: { types.Card } = {}
 
@@ -124,7 +136,7 @@ local function normalize(raw: any): Config
       order = normalizeOrder(cards, layout.order),
       places = bento.normalize(layout.places),
       widePlaces = bento.normalize(layout.widePlaces),
-      bar = util.asText(layout.bar),
+      bar = pinned(layout.bar),
     },
   }
 end

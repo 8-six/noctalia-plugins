@@ -416,7 +416,7 @@
     },
     "card": {
       "label": "Card",
-      "description": "Card id (c-…) or title. Empty uses the card chosen in the panel, or the first one."
+      "description": "Card id (c-…) or title. Empty shows the cards marked “In the bar” in the panel, or the first one."
     },
     "series": {
       "label": "Series",
@@ -604,7 +604,7 @@
     },
     "show_alerts": {
       "label": "Show alerts",
-      "description": "A bell and how many alerts are firing replace the icon."
+      "description": "A bell and how many alerts are firing replace the icon. With a card set, only its own alerts count."
     }
   },
   "detail": {

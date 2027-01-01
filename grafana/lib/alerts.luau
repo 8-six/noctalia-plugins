@@ -230,6 +230,26 @@ function M.byCard(alerts: types.Alerts?, cards: { Card }): { [string]: Alert? }
   return found
 end
 
+-- Only the alerts that watch one of these cards.
+function M.about(alerts: types.Alerts?, all: { Card }, cards: { Card }): types.Alerts?
+  if alerts == nil then
+    return nil
+  end
+
+  local some = table.clone(alerts)
+  some.list = {}
+
+  for _, alert in alerts.list do
+    local card = M.cardOf(alert, all)
+
+    if card and table.find(cards, card) then
+      table.insert(some.list, alert)
+    end
+  end
+
+  return some
+end
+
 -- Where Grafana shows it. Older versions do not give the id of the rule, so the list is searched by its name.
 function M.link(alert: Alert, base: string): string
   local root = string.gsub(base, "/+$", "")

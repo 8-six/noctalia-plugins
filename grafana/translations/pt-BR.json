@@ -416,7 +416,7 @@
     },
     "card": {
       "label": "Cartão",
-      "description": "Id do cartão (c-…) ou título. Vazio usa o cartão escolhido no painel, ou o primeiro."
+      "description": "Id do cartão (c-…) ou título. Vazio mostra os cartões marcados “Na barra” no painel, ou o primeiro."
     },
     "series": {
       "label": "Série",
@@ -604,7 +604,7 @@
     },
     "show_alerts": {
       "label": "Mostrar alertas",
-      "description": "Um sino e quantos alertas estão disparando ficam no lugar do ícone."
+      "description": "Um sino e quantos alertas estão disparando ficam no lugar do ícone. Com um cartão definido, só contam os dele."
     }
   },
   "detail": {

@@ -150,7 +150,25 @@ function M.preview(app: App, args: any, reply: ReplyFn)
   end)
 end
 
--- Shows the card in the bar widgets that name none, or gives them back the first one: { id, isOn }.
+-- Puts the card among those of the bar, or takes it out. Says whether it was there.
+local function setInBar(app: App, id: string, isOn: boolean): boolean
+  local list = app.config.layout.bar or {}
+  local index = table.find(list, id)
+
+  if index then
+    table.remove(list, index)
+  end
+
+  if isOn then
+    table.insert(list, id)
+  end
+
+  app.config.layout.bar = if #list > 0 then list else nil
+
+  return index ~= nil
+end
+
+-- Shows the card in the bar widgets that name none, after those already there, or takes it out: { id, isOn }.
 function M.pin(app: App, args: any, reply: ReplyFn)
   local card = cardlib.find(app.config.cards, args.id)
 
@@ -159,7 +177,7 @@ function M.pin(app: App, args: any, reply: ReplyFn)
     return
   end
 
-  app.config.layout.bar = if args.isOn then card.id else nil
+  setInBar(app, card.id, args.isOn == true)
   reply({ ok = apps.save(app) })
 end
 
@@ -179,9 +197,8 @@ function M.delete(app: App, args: any, reply: ReplyFn)
   end
 
   table.remove(app.config.cards, table.find(app.config.cards, card))
-  local isInBar = app.config.layout.bar == card.id
+  local isInBar = setInBar(app, card.id, false)
   app.trash = { card = card, index = index, isInBar = isInBar, at = noctalia.nowMs() }
-  app.config.layout.bar = if isInBar then nil else app.config.layout.bar
   app.runtime[card.id], app.isPast[card.id] = nil, nil
   app.subscribers[card.id] = nil
   cache.remove(card.id)
@@ -202,7 +219,11 @@ function M.restore(app: App, args: any, reply: ReplyFn)
   local order = app.config.layout.order
   table.insert(app.config.cards, trash.card)
   table.insert(order, math.min(trash.index or math.huge, #order + 1), trash.card.id)
-  app.config.layout.bar = if trash.isInBar then trash.card.id else app.config.layout.bar
+
+  if trash.isInBar then
+    setInBar(app, trash.card.id, true)
+  end
+
   apps.schedule(app, trash.card.id)
   apps.save(app)
   reply({ ok = true, cards = { trash.card.id } })

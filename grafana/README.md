@@ -136,10 +136,10 @@ Bar widget:
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
-| `card`, `card2` | `string` | empty | Id (`c-…`) or title of the card. An empty `card` is the one of **In the bar**, or the first; `card2` adds a second value. |
+| `card`, `card2` | `string` | empty | Id (`c-…`) or title of the card. An empty `card` shows all those marked **In the bar**, or the first; `card2` adds one more value. |
 | `series`, `series2` | `int` | `1` | Which series of the card to show. |
 | `display` | `select` | `blocks` | `blocks` or `graph`, a sparkline. |
-| `show_alerts` | `bool` | `true` | A bell with the count takes the place of the icon while something fires. |
+| `show_alerts` | `bool` | `true` | A bell with the count takes the place of the icon while something fires: any alert, or only those of `card` when it is set. |
 | `show_glyph`, `glyph` | `bool`, `glyph` | `true`, `chart-line` | The icon before the values. |
 | `label` | `string` | empty | Short text before the value, on horizontal bars. |
 | `show_unit` | `bool` | `true` | The unit after the value. |

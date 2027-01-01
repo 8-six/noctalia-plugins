@@ -149,7 +149,7 @@ export type Layout = {
   order: { string },
   places: bento.Places?, -- once the user arranged the cards freely
   widePlaces: bento.Places?,
-  bar: string?, -- the card of the bar widgets that name none
+  bar: { string }?, -- the cards of the bar widgets that name none
 }
 
 export type Config = {
@@ -168,6 +168,7 @@ export type PublishedConfig = {
   warning: string?,
   defaultBackend: SecretStore,
   rev: number,
+  startedAt: number, -- when the service did
 }
 
 export type AlertState = "firing" | "pending"
