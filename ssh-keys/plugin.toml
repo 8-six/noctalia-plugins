@@ -1,0 +1,207 @@
+# The service keeps the accounts, writes the files for git and ssh and asks the agent of 1Password for its public keys.
+# The panel edits them, and the widget opens it.
+id = "8-six/ssh-keys"
+name = "SSH keys"
+version = "0.1.0"
+plugin_api = 63
+author = "8-six"
+license = "MIT"
+icon = "key"
+description = "The right 1Password SSH key, name and signature for each GitHub organization, domain and server."
+tags = ["bar", "development", "panel", "service", "utility"]
+dependencies = ["1password", "git", "ssh", "ssh-add", "ssh-keygen", "xdg-open"]
+
+[[setting]]
+key = "agent_socket"
+type = "string"
+label_key = "settings.agent_socket.label"
+description_key = "settings.agent_socket.description"
+default = "~/.1password/agent.sock"
+
+[[setting]]
+key = "history_button"
+type = "bool"
+label_key = "settings.history_button.label"
+description_key = "settings.history_button.description"
+default = true
+
+[[setting]]
+key = "uses_in_cards"
+type = "int"
+label_key = "settings.uses_in_cards.label"
+description_key = "settings.uses_in_cards.description"
+default = 2
+min = 0
+max = 6
+
+[[setting]]
+key = "times_in_cards"
+type = "bool"
+label_key = "settings.times_in_cards.label"
+description_key = "settings.times_in_cards.description"
+default = true
+
+[[setting]]
+key = "last_use"
+type = "bool"
+label_key = "settings.last_use.label"
+description_key = "settings.last_use.description"
+default = false
+
+[[setting]]
+key = "recent_uses"
+type = "int"
+label_key = "settings.recent_uses.label"
+description_key = "settings.recent_uses.description"
+default = 0
+min = 0
+max = 8
+
+[[setting]]
+key = "open_card"
+type = "select"
+label_key = "settings.open_card.label"
+description_key = "settings.open_card.description"
+default = "last"
+options = [
+  { value = "last", label_key = "settings.open_card.last" },
+  { value = "first", label_key = "settings.open_card.first" },
+  { value = "none", label_key = "settings.open_card.none" },
+]
+
+[[setting]]
+key = "show_servers"
+type = "bool"
+label_key = "settings.show_servers.label"
+description_key = "settings.show_servers.description"
+default = true
+
+[[setting]]
+key = "card_fill"
+type = "select"
+label_key = "settings.card_fill.label"
+description_key = "settings.card_fill.description"
+default = "tinted"
+options = [
+  { value = "tinted", label_key = "settings.card_fill.tinted" },
+  { value = "outline", label_key = "settings.card_fill.outline" },
+  { value = "plain", label_key = "settings.card_fill.plain" },
+]
+
+[[setting]]
+key = "color_last_use"
+type = "color"
+label_key = "settings.color_last_use.label"
+description_key = "settings.color_last_use.description"
+default = "primary"
+visible_when = { key = "last_use", values = ["true"] }
+
+[[setting]]
+key = "color_servers"
+type = "color"
+label_key = "settings.color_servers.label"
+description_key = "settings.color_servers.description"
+default = "on_surface_variant"
+
+[[setting]]
+key = "glyph_login"
+type = "glyph"
+label_key = "settings.glyph_login.label"
+default = "key"
+advanced = true
+
+[[setting]]
+key = "glyph_signature"
+type = "glyph"
+label_key = "settings.glyph_signature.label"
+default = "writing-sign"
+advanced = true
+
+[[setting]]
+key = "glyph_organization"
+type = "glyph"
+label_key = "settings.glyph_organization.label"
+default = "building"
+advanced = true
+
+[[setting]]
+key = "glyph_repository"
+type = "glyph"
+label_key = "settings.glyph_repository.label"
+default = "git-branch"
+advanced = true
+
+[[setting]]
+key = "glyph_host"
+type = "glyph"
+label_key = "settings.glyph_host.label"
+default = "world"
+advanced = true
+
+[[setting]]
+key = "glyph_server"
+type = "glyph"
+label_key = "settings.glyph_server.label"
+default = "server"
+advanced = true
+
+[[setting]]
+key = "glyph_history"
+type = "glyph"
+label_key = "settings.glyph_history.label"
+default = "history"
+advanced = true
+
+[[setting]]
+key = "glyph_no_rule"
+type = "glyph"
+label_key = "settings.glyph_no_rule.label"
+default = "shield-lock"
+advanced = true
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "status"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key = "glyph"
+  type = "glyph"
+  label_key = "settings.glyph.label"
+  description_key = "settings.glyph.description"
+  default = "key"
+
+  [[widget.setting]]
+  key = "color"
+  type = "color"
+  label_key = "settings.color.label"
+  description_key = "settings.color.description"
+  default = "on_surface"
+
+  [[widget.setting]]
+  key = "color_problem"
+  type = "color"
+  label_key = "settings.color_problem.label"
+  description_key = "settings.color_problem.description"
+  default = "error"
+
+  [[widget.setting]]
+  key = "always_show"
+  type = "bool"
+  label_key = "settings.always_show.label"
+  description_key = "settings.always_show.description"
+  default = true
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 420
+height = "content"
+max_height = 1000
+placement = "attached"
+position = "auto"
+open_near_click = true
+capture_keys = ["alt+Left"]

@@ -1,0 +1,8 @@
+#!/bin/sh
+# The agent of 1Password, with six keys or with none.
+[ ! -e ~/.1password/empty ] || { echo 'The agent has no identities.'; exit 1; }
+letters='A B C D E F'
+for name in 'GitHub personal' 'Acme auth' 'Acme signing' 'Norte auth' 'Norte signing' 'Lab'; do
+  letter=${letters%% *} letters=${letters#* }
+  printf 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI%043d %s\n' 0 "$name" | sed "/AAAAI/s/0\{43\}/$(printf '%043d' 0 | tr 0 "$letter")/"
+done

@@ -6,6 +6,7 @@ Personal plugins for [Noctalia](https://github.com/noctalia-dev/noctalia), laid 
 | Plugin | What it does |
 | --- | --- |
 | [`8-six/grafana`](grafana/) | Grafana dashboards and alerts in the shell, read-only: cards, bar and desktop widgets, launcher |
+| [`8-six/ssh-keys`](ssh-keys/) | The right 1Password SSH key, name and signature for each GitHub organization, domain and server |
 | [`8-six/tailscale`](tailscale/) | Your tailnet: connect, pick an exit node, send files, and see how your devices are reached |
 | [`8-six/vanilla-os`](vanilla-os/) | System, Flatpak, apt and apx updates of Vanilla OS: check, install, restart and go back |
 | [`8-six/neko`](neko/) | A browser to share, in Podman or Docker: start it, invite people through Tailscale and see who is watching |

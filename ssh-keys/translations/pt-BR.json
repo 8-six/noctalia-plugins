@@ -1,0 +1,324 @@
+{
+  "title": "Chaves SSH",
+  "off": "Desligado",
+  "back": "Voltar",
+  "header": {
+    "history": "Recentes",
+    "find": "Consultar um endereço",
+    "test": "Testar todas",
+    "account": "Nova conta",
+    "choices": "Configurar"
+  },
+  "accounts": {
+    "title": "Contas"
+  },
+  "servers": {
+    "title": "Servidores",
+    "none": "Nenhum",
+    "count": {
+      "one": "{count} endereço",
+      "other": "{count} endereços"
+    }
+  },
+  "keys": {
+    "title": "Chaves"
+  },
+  "key": {
+    "login": "Autentica",
+    "signature": "Assina",
+    "both": "Autentica e assina",
+    "copy": "Copiar chave",
+    "copied": "Copiado",
+    "missing": "Fora do 1Password",
+    "pick": "Escolha uma chave"
+  },
+  "signs": {
+    "same": "A mesma chave",
+    "none": "Não assinar"
+  },
+  "places": {
+    "title": "Vale em"
+  },
+  "place": {
+    "host": "Domínio",
+    "organization": "Organização",
+    "repository": "Repositório",
+    "open": "Abrir no navegador"
+  },
+  "button": {
+    "test": "Testar",
+    "test_all": "Testar de novo",
+    "place": "Destino",
+    "edit": "Editar",
+    "save": "Salvar",
+    "keep": "Manter",
+    "remove": "Remover",
+    "remove_name": "Remover {name}",
+    "account": "Nova conta",
+    "server": "Novo servidor",
+    "clone": "Clone",
+    "app": "Abrir 1Password",
+    "trust": "Conferir o host no terminal",
+    "github": "Abrir GitHub",
+    "again": "Tentar de novo"
+  },
+  "use": {
+    "fetch": "Fetch",
+    "push": "Push",
+    "commit": "Commit",
+    "tag": "Tag",
+    "connect": "Conexão",
+    "no_rule": "sem regra",
+    "make_rule": "Criar regra"
+  },
+  "recent": {
+    "title": "Recentes",
+    "all": "Ver todos",
+    "everyone": "Todos",
+    "clear": "Limpar",
+    "none": "Nenhum uso ainda",
+    "off": "O registro está desligado"
+  },
+  "time": {
+    "now": "agora",
+    "minutes": "{count} min",
+    "hours": "{count} h",
+    "today": "Hoje",
+    "yesterday": "Ontem",
+    "days": {
+      "one": "{count} dia",
+      "other": "{count} dias"
+    }
+  },
+  "first": {
+    "title": "Nenhuma conta",
+    "keys": {
+      "one": "{count} chave no 1Password",
+      "other": "{count} chaves no 1Password"
+    }
+  },
+  "find": {
+    "title": "Consultar",
+    "hint": "Organização, domínio ou URL",
+    "invalid": "Endereço inválido",
+    "none": "Sem regra",
+    "almost": "A regra {rule} difere nas maiúsculas",
+    "use": "Usar {account} em {place}"
+  },
+  "policy": {
+    "title": "Repositório sem regra",
+    "pick": "Escolha uma conta",
+    "leave": {
+      "title": "Não mexer",
+      "detail": "Usa a sua configuração"
+    },
+    "account": {
+      "title": "Usar conta",
+      "detail": "Usa a conta padrão"
+    },
+    "block": {
+      "title": "Bloquear",
+      "detail": "O commit é bloqueado"
+    }
+  },
+  "choices": {
+    "title": "Configurar",
+    "https": {
+      "title": "Trocar HTTPS por SSH",
+      "detail": "Nos destinos das contas"
+    },
+    "commits": {
+      "title": "Assinar commits",
+      "detail": "Com a chave de cada conta"
+    },
+    "tags": {
+      "title": "Assinar tags",
+      "detail": "Com a chave de cada conta"
+    },
+    "uses": {
+      "title": "Registrar usos",
+      "detail": "Só neste computador"
+    },
+    "on": {
+      "title": "Ativo no git e no SSH",
+      "detail": "Desligado, vale a sua configuração"
+    },
+    "forwards": {
+      "title": "Encaminhar o agente",
+      "detail": "Só em servidores de confiança"
+    }
+  },
+  "files": {
+    "title": "Arquivos",
+    "one": "1 linha",
+    "none": "Nenhuma linha"
+  },
+  "account": {
+    "title": "Conta",
+    "new": "Nova conta",
+    "edit": "Editar conta",
+    "name": "Nome",
+    "name_hint": "Trabalho",
+    "author": "Autor dos commits",
+    "author_hint": "Ana Souza",
+    "mail": "E-mail dos commits",
+    "mail_hint": "ana@example.com",
+    "place": "Novo destino"
+  },
+  "look": {
+    "title": "Aparência",
+    "letters": "Letras",
+    "glyph": "Ícone",
+    "glyph_hint": "Nome do Tabler"
+  },
+  "color": {
+    "primary": "Primária",
+    "secondary": "Secundária",
+    "tertiary": "Terciária",
+    "own": "Outra cor"
+  },
+  "server": {
+    "title": "Servidor",
+    "new": "Novo servidor",
+    "edit": "Editar servidor",
+    "key": "Chave",
+    "hosts": "Endereços",
+    "hosts_hint": "*.lab.example, 10.0.*",
+    "user": "Usuário",
+    "user_hint": "deploy",
+    "port": "Porta",
+    "port_hint": "22",
+    "jump": "Passar por",
+    "jump_hint": "Opcional"
+  },
+  "missing": {
+    "name": "Falta o nome",
+    "author": "Falta um nome com letras",
+    "mail": "E-mail inválido",
+    "key": "Escolha uma chave",
+    "places": "Falta um destino",
+    "hosts": "Endereço inválido",
+    "user": "Usuário inválido",
+    "port": "1 a 65535",
+    "jump": "Endereço inválido"
+  },
+  "test": {
+    "title": "Teste",
+    "none": "Nada para testar",
+    "none_detail": "Padrões como *.lab.example não têm endereço",
+    "twin": "Cadastrada em outra conta",
+    "ok": "OK",
+    "waiting": "Na fila",
+    "running": "Testando",
+    "denied": "Chave não aceita",
+    "host": "Host desconhecido",
+    "offline": "Sem resposta",
+    "agent": "Não autorizada no 1Password",
+    "failed": "Falhou"
+  },
+  "trouble": {
+    "file": "Um arquivo não pôde ser alterado",
+    "off": "O 1Password não responde",
+    "off_detail": "Abra-o e ligue o agente SSH em Configurações → Desenvolvedor.",
+    "empty": "Nenhuma chave no agente",
+    "empty_detail": "Por padrão só vale o cofre Pessoal. Os outros entram em ~/.config/1Password/ssh/agent.toml.",
+    "git_missing": "O git não está instalado",
+    "git_missing_detail": "As regras das contas precisam dele.",
+    "git_old": "Este git é antigo demais",
+    "git_old_detail": "As regras das contas precisam do 2.36 ou mais novo.",
+    "missing": "O ssh-add não está instalado",
+    "missing_detail": "Ele vem com o OpenSSH."
+  },
+  "settings": {
+    "agent_socket": {
+      "label": "Agente do 1Password",
+      "description": "O socket do agente SSH."
+    },
+    "history_button": {
+      "label": "Botão de recentes",
+      "description": "No topo do painel."
+    },
+    "uses_in_cards": {
+      "label": "Usos no cartão aberto",
+      "description": "Os últimos daquela conta. 0 não mostra nenhum."
+    },
+    "times_in_cards": {
+      "label": "Hora do último uso",
+      "description": "No fim de cada cartão."
+    },
+    "last_use": {
+      "label": "Último uso no topo",
+      "description": "Um bloco grande acima dos cartões."
+    },
+    "recent_uses": {
+      "label": "Recentes no fim",
+      "description": "Quantos abaixo dos cartões. 0 não mostra nenhum."
+    },
+    "open_card": {
+      "label": "Cartão aberto",
+      "description": "Ao abrir o painel.",
+      "last": "Último usado",
+      "first": "Primeiro",
+      "none": "Nenhum"
+    },
+    "show_servers": {
+      "label": "Servidores",
+      "description": "O cartão deles no painel."
+    },
+    "card_fill": {
+      "label": "Cartões",
+      "description": "Como usam a cor da conta.",
+      "tinted": "Coloridos",
+      "outline": "Contorno",
+      "plain": "Lisos"
+    },
+    "color_last_use": {
+      "label": "Cor do último uso",
+      "description": "Do bloco grande."
+    },
+    "color_servers": {
+      "label": "Cor dos servidores",
+      "description": "Cada conta tem a sua no painel."
+    },
+    "glyph_login": {
+      "label": "Ícone de autenticação"
+    },
+    "glyph_signature": {
+      "label": "Ícone de assinatura"
+    },
+    "glyph_organization": {
+      "label": "Ícone de organização"
+    },
+    "glyph_repository": {
+      "label": "Ícone de repositório"
+    },
+    "glyph_host": {
+      "label": "Ícone de domínio"
+    },
+    "glyph_server": {
+      "label": "Ícone de servidor"
+    },
+    "glyph_history": {
+      "label": "Ícone de recentes"
+    },
+    "glyph_no_rule": {
+      "label": "Ícone de sem regra"
+    },
+    "glyph": {
+      "label": "Ícone",
+      "description": "Na barra."
+    },
+    "color": {
+      "label": "Cor",
+      "description": "Quando tudo funciona."
+    },
+    "color_problem": {
+      "label": "Cor de problema",
+      "description": "Quando o 1Password não responde."
+    },
+    "always_show": {
+      "label": "Mostrar sempre",
+      "description": "Desligado, só aparece com um problema."
+    }
+  }
+}

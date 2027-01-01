@@ -1,0 +1,12 @@
+#!/bin/sh
+# Answers like GitHub, a server of its own, and a host that nobody knows.
+sleep 0.6
+case "$*" in
+  *personal.github*) echo "Hi ana-dev! You've successfully authenticated, but GitHub does not provide shell access." ;;
+  *acme.github*) echo "Hi ana-acme! You've successfully authenticated, but GitHub does not provide shell access." ;;
+  *norte.github*) echo "Hi ana-dev! You've successfully authenticated, but GitHub does not provide shell access." ;;
+  *norte.git.norte*) echo 'Host key verification failed.' >&2; exit 255 ;;
+  *web1*) exit 0 ;;
+  *) echo 'Permission denied (publickey).' >&2; exit 255 ;;
+esac
+exit 1
