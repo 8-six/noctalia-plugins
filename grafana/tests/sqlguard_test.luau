@@ -21,6 +21,8 @@ local READS = {
   'SELECT "update", t.delete, `into` FROM t',
   "SELECT updated_at, deleted FROM t",
   "SELECT 'it''s; fine' FROM t ; \n",
+  "SELECT a--b, c - -d FROM t -- delete",
+  "SELECT 'a\\\\', `drop` FROM t",
 }
 
 for _, sql in READS do
@@ -39,6 +41,8 @@ local WRITES = {
   "/*! DELETE FROM run */",
   "SELECT 1 /*! INTO OUTFILE 'x' */",
   "SELECT 1 /* a */ INTO b",
+  "SELECT updated, 1 FROM t FOR\tUpdate",
+  "SELECT 'open', t.delete, delete",
 }
 
 for _, sql in WRITES do

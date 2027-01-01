@@ -2,19 +2,23 @@
 -- Refuses SQL that could write. It reads words, not grammar, so a refusal is certain only of what it names: the
 -- account of the data source is what really keeps a database from changes.
 
+local turns = require("../shared/turns.luau")
+
 export type Problem = "sql_write" | "sql_several"
 
 type Mode = { hasBackslash: boolean }
+type Search = { sql: string, places: { [string]: number? } }
 
 local READS: { [string]: boolean? } =
   { select = true, with = true, show = true, explain = true, describe = true, desc = true }
 -- Also inside a statement that begins as a read: a CTE that deletes, EXPLAIN ANALYZE, SELECT ... INTO, FOR UPDATE.
-local WRITES: { [string]: boolean? } =
-  { insert = true, update = true, delete = true, merge = true, truncate = true, drop = true, alter = true, into = true }
+local WRITES = table.freeze({ "insert", "update", "delete", "merge", "truncate", "drop", "alter", "into" })
 local SQL_TYPES =
   table.freeze({ "postgres", "mysql", "mssql", "sqlite", "clickhouse", "oracle", "duckdb", "snowflake" })
 -- Databases disagree on whether a backslash escapes a quote, so both readings have to be clean.
 local MODES: { Mode } = { { hasBackslash = false }, { hasBackslash = true } }
+local QUOTES: { [string]: boolean? } = { ["'"] = true, ['"'] = true, ["`"] = true }
+local MARKS = table.freeze({ "'", '"', "`", "--", "/*" }) -- where a text, a quoted name or a comment may begin
 
 local M = {}
 
@@ -31,73 +35,120 @@ function M.isSql(datasourceType: string?): boolean
   return false
 end
 
--- The place after the quote that ends the text begun at `start`.
-local function afterQuote(sql: string, start: number, mode: Mode): number
-  local quote = string.sub(sql, start, start)
-  local at = start + 1
+-- The host looks at the clock at every step of a pattern and of a loop, and a query may be long: a variable with all of
+-- its options takes many pages. So plain searches, which have no steps, lead from one mark to the next.
+local function search(sql: string): Search
+  return { sql = sql, places = {} }
+end
 
-  while at <= #sql do
-    local character = string.sub(sql, at, at)
+-- Where `mark` comes next, from `at` on. It remembers, because one that is far away is asked for again and again.
+local function place(self: Search, mark: string, at: number): number
+  local known = self.places[mark]
 
-    if character == "\\" and mode.hasBackslash then
-      at += 1
-    elseif character == quote then
-      return at + 1
-    end
-
-    at += 1
+  if known == nil or known < at then
+    known = string.find(self.sql, mark, at, true) or math.huge
+    self.places[mark] = known
   end
 
-  return at
+  return known :: number
+end
+
+-- The place after the quote that ends the text begun at `start`.
+local function afterQuote(self: Search, start: number, mode: Mode): number
+  local quote = string.sub(self.sql, start, start)
+  local at = start + 1
+
+  while mode.hasBackslash and place(self, "\\", at) < place(self, quote, at) do
+    at = place(self, "\\", at) + 2
+  end
+
+  return math.min(place(self, quote, at), #self.sql) + 1
 end
 
 -- The place after a comment that begins here, or nil. What MySQL runs (`/*!`) and a `--` that it subtracts stay.
-local function afterComment(sql: string, start: number): number?
-  local ending = if string.find(sql, "^%-%-%s", start)
+local function afterComment(self: Search, start: number): number?
+  local ending = if string.find(self.sql, "^%-%-%s", start)
     then "\n"
-    elseif string.find(sql, "^/%*[^!]", start) then "*/"
+    elseif string.find(self.sql, "^/%*[^!]", start) then "*/"
     else nil
 
   if ending == nil then
     return nil
   end
 
-  local _, last = string.find(sql, ending, start + 2, true)
-
-  return (last or #sql) + 1
+  return math.min(place(self, ending, start + 2) + #ending - 1, #self.sql) + 1
 end
 
 -- The statement without its texts, quoted names and comments.
 local function bare(sql: string, mode: Mode): string
+  local self = search(sql)
   local parts: { string } = {}
-  local at = 1
+  local copied, at = 0, 1 -- how much of `sql` is in `parts`, and where to look on
 
-  while at <= #sql do
-    local character = string.sub(sql, at, at)
-    local isQuote = character == "'" or character == '"' or character == "`"
-    local following = if isQuote then afterQuote(sql, at, mode) else afterComment(sql, at)
+  while true do
+    local first = math.huge
 
-    table.insert(parts, if following then " " else character)
-    at = following or at + 1
+    for _, mark in MARKS do
+      first = math.min(first, place(self, mark, at))
+    end
+
+    if first == math.huge then
+      break
+    end
+
+    local isQuote = QUOTES[string.sub(sql, first, first)]
+    local following = if isQuote then afterQuote(self, first, mode) else afterComment(self, first)
+
+    if following then
+      table.insert(parts, string.sub(sql, copied + 1, first - 1))
+      table.insert(parts, " ")
+      copied = following - 1
+    end
+
+    at = following or first + 1
+    turns.breathe()
   end
+
+  table.insert(parts, string.sub(sql, copied + 1))
 
   return table.concat(parts)
 end
 
+-- Is this word in the statement by itself? `t.update` is a column. Both are in lower case.
+local function hasWord(statement: string, word: string): boolean
+  local first = string.find(statement, word, 1, true)
+
+  while first do
+    local after = first + #word
+    local isPart = string.find(statement, "^[%w_]", after) ~= nil
+      or first > 1 and string.find(statement, "^[%w_%.]", first - 1) ~= nil
+
+    if not isPart then
+      return true
+    end
+
+    first = string.find(statement, word, after, true)
+    turns.breathe()
+  end
+
+  return false
+end
+
 local function problemIn(statement: string): Problem?
-  if string.find(statement, ";%s*[^%s;]") then
+  local ending = string.find(statement, ";", 1, true)
+
+  if ending and string.find(statement, "[^%s;]", ending) then
     return "sql_several"
   end
 
-  local first = string.match(statement, "^[%s%(]*(%a+)") or ""
+  local lower = string.lower(statement)
 
-  if not READS[string.lower(first)] then
+  if not READS[string.match(lower, "^[%s%(]*(%a+)") or ""] then
     return "sql_write"
   end
 
-  for before, word in string.gmatch(` {statement}`, "([^%w_])([%a_][%w_]*)") do
-    -- `t.update` is a column.
-    if before ~= "." and word and WRITES[string.lower(word)] then
+  for _, word in WRITES do
+    if hasWord(lower, word) then
       return "sql_write"
     end
   end
@@ -107,7 +158,11 @@ end
 
 -- What is wrong with the statement, or nil when it only reads.
 function M.problem(sql: string): Problem?
-  for _, mode in MODES do
+  -- Without a backslash both read the same.
+  local last = if string.find(sql, "\\", 1, true) then #MODES else 1
+
+  for i = 1, last do
+    local mode = MODES[i]
     local problem = problemIn(bare(sql, mode))
 
     if problem then

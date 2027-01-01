@@ -2,7 +2,7 @@
 """Writes the plugin's config.json (and password file) for a scenario.
 
 default   cards of every type, one broken and one slow
-heavy     answers of several megabytes that come late
+heavy     answers of several megabytes that come late, and SQL of hundreds of kilobytes
 crowd     many cards, all of them with more series than they draw
 showcase  the cards of the README pictures: they fill the screen without scrolling
 first     nothing configured
@@ -37,6 +37,17 @@ CARDS = [
     ("broken", panel(10, "timeseries", "Broken query", "broken"), {}),
     ("slow", panel(11, "stat", "Slow query", "slow"), {}),
 ]
+
+
+def sql(pid, kind, title):
+    """A query that names thousands of values, as a variable with all of its options does."""
+    sums = ", ".join(f"sum(t.updated_{n}) AS total_{n}" for n in range(3000))
+    shops = ",".join(f"'shop {n}''s \\\\ {pid}'" for n in range(8000))
+    text = f"SELECT month, {sums} FROM sales t WHERE shop IN ({shops}) GROUP BY 1"
+    target = {"refId": "A", "rawSql": text, "format": "table", "rawQuery": True}
+    return {**panel(pid, kind, title, ""), "datasource": {"uid": "pg", "type": "postgres"}, "targets": [target]}
+
+
 HEAVY = [
     ("latency", panel(1, "timeseries", "Latency p95", "latency", "ms", LATENCY), {}),
     ("load", panel(2, "gauge", "CPU load", "load", "percent", WARN), {}),
@@ -44,6 +55,8 @@ HEAVY = [
     ("long", panel(4, "stat", "Samples of a year", "long", "short"), {}),
     ("rows", panel(5, "table", "Long table", "rows"), {"span": 2}),
     ("bars", panel(6, "bargauge", "Load of every host", "wide", "percent", WARN), {}),
+    ("sales", sql(7, "barchart", "Sales of every shop"), {}),
+    ("sums", sql(8, "table", "Sums of every shop"), {}),
 ]
 CROWD = [
     (f"wide{n}", panel(n, "timeseries", f"Hosts of cluster {n}", "wide", "percent"), {"span": 2 if n % 3 == 1 else 1})
