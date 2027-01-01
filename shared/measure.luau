@@ -1,8 +1,8 @@
 --!strict
 -- About how high a tree gets. The host tells nobody, and a panel has to know when it does not fit the screen.
 
-local shell = require("../shared/shell.luau")
-local tokens = require("../shared/tokens.luau")
+local shell = require("./shell.luau")
+local tokens = require("./tokens.luau")
 
 local LINE = 1.4 -- of the size of the letters
 
