@@ -33,7 +33,8 @@ the plugin, and has a button that removes it.
 
 ## Usage
 
-Add `status` in **Settings → Bar**. The icon has the color of the theme while something is captured or open. A click opens
+Add `status` in **Settings → Bar**. The icon has the color of the theme while something is captured or open, and
+blinks while a tool downloads or a capture starts. A click opens
 the panel, with the last requests, the browsers and the tools. The command opens a page of it: `browsers`, `host`,
 `converter`, `proxies`, `ports`, `containers` or `tools`.
 

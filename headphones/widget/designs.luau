@@ -2,12 +2,13 @@
 -- The designs of the bar widget: an icon with the charge of the emptiest side.
 
 local label = require("../shared/label.luau")
+local pulse = require("../shared/pulse.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 
 export type Design = "cell" | "number"
 -- `level` is nil when nobody knows it, or when the settings hide it.
-export type Look = { glyph: string, isOn: boolean, level: number?, isLow: boolean }
+export type Look = { glyph: string, isOn: boolean, level: number?, isLow: boolean, blink: pulse.Pulse }
 
 -- As the designs of the Monitor widget.
 local ICON, MARK = 15, 12
@@ -28,9 +29,9 @@ function M.absent(mark: string): UiNode
 end
 
 local function icon(look: Look): UiNode
-  local color = if look.isOn then "primary" else "on_surface_variant"
+  local color = if look.isOn or look.blink.isBusy then "primary" else "on_surface_variant"
 
-  return ui.glyph({ key = "icon", name = look.glyph, size = ICON, color = color })
+  return pulse.glyph(look.blink, look.glyph, ICON, color)
 end
 
 local function number(look: Look, level: number): UiNode

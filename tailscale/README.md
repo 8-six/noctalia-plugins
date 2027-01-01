@@ -23,7 +23,7 @@ and for the login.
 ## Usage
 
 Add `status` in **Settings → Bar**. The icon is faint while the tailnet is off, and has a color while your traffic leaves
-by an exit node: red when that node is offline. A click opens the panel, as does:
+by an exit node: red when that node is offline. It blinks while the connection changes. A click opens the panel, as does:
 
 ```sh
 noctalia msg panel-toggle 8-six/tailscale:panel

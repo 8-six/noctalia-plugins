@@ -25,7 +25,7 @@ shows who is watching.
 ## Usage
 
 Add `status` in **Settings → Bar**. The cat is faint while no room is open, and has the number of people beside it while
-one is. A click opens the panel, as does:
+one is. It blinks while a room opens or closes. A click opens the panel, as does:
 
 ```sh
 noctalia msg panel-toggle 8-six/neko:panel

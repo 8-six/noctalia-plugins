@@ -1,6 +1,6 @@
 --!strict
 -- [[widget]] The values of some cards in the bar, in the style of the shell's own system monitor.
--- Click opens the card, middle click refreshes it and right click opens it in full.
+-- It blinks until the first value is here. Click opens the card, middle click refreshes it and right click opens it in full.
 
 local alarm = require("./ui/alarm.luau")
 local alertlib = require("./lib/alerts.luau")
@@ -12,6 +12,7 @@ local keys = require("./lib/keys.luau")
 local looks = require("./lib/look.luau")
 local meter = require("./ui/meter.luau")
 local palette = require("./ui/palette.luau")
+local pulse = require("./shared/pulse.luau")
 local style = require("./ui/style.luau")
 local text = require("./ui/text.luau")
 local thresholds = require("./lib/thresholds.luau")
@@ -26,6 +27,7 @@ local BLOCKS, BLOCKS_WIDTH, BLOCK_HEIGHT = 6, 40, 10
 local SPARK_WIDTH, SPARK_HEIGHT = 40, 16
 local VERTICAL_FONT = style.TYPE.mini
 local HOVER_INTERVAL_MS = 5000
+local RESTING_MS = 1000 -- until the viewer says how long
 local MOST_ALERTS = 3 -- in the tooltip
 -- A tooltip has room for a few words.
 local FAILURES: { [string]: string? } = {
@@ -48,6 +50,8 @@ end
 local isGraph = viewer.setting("display", "blocks") == "graph"
 local look = looks.read()
 local isHovered = false
+local blink = pulse.new(RESTING_MS)
+local nextTickAt = 0
 local alerts: types.Alerts? = noctalia.state.get(keys.ALERTS)
 local view: viewer.Viewer
 
@@ -103,6 +107,8 @@ local function cell(part: Part, index: number, isVertical: boolean): UiNode
     end
   elseif state and state.status == "error" then
     content, color = "!", "error"
+  else
+    color = pulse.color(blink, color)
   end
 
   local children = if value and not isVertical then readout(value, index) else {}
@@ -128,6 +134,17 @@ local function parts(): { Part }
   end
 
   return list
+end
+
+-- For a value that never came, and not for each refresh.
+local function isWaiting(list: { Part }): boolean
+  for i, part in list do
+    if view.cards[i] and part.value == nil and (part.state == nil or part.state.status ~= "error") then
+      return true
+    end
+  end
+
+  return view.config == nil
 end
 
 local function worstSeverity(list: { Part }): number
@@ -261,12 +278,13 @@ local function paint()
   local children: { UiNode } = {}
 
   local known = ownAlerts()
+  pulse.set(blink, isWaiting(list))
 
   if known and viewer.setting("show_alerts", true) and alertlib.count(known, "firing") > 0 then
     table.insert(children, bell(known))
   elseif viewer.setting("show_glyph", true) then
-    local color = palette.severity(worstSeverity(list), "on_surface_variant")
-    table.insert(children, ui.glyph({ name = viewer.setting("glyph", "chart-line"), size = ICON, color = color }))
+    local color = palette.severity(worstSeverity(list), if blink.isBusy then "primary" else "on_surface_variant")
+    table.insert(children, pulse.glyph(blink, viewer.setting("glyph", "chart-line"), ICON, color))
   end
 
   local label = viewer.setting("label", "")
@@ -288,10 +306,17 @@ local function paint()
 end
 
 function update()
-  style.follow()
-  look = looks.read()
-  local wait = viewer.tick(view)
-  noctalia.setUpdateInterval(if isHovered then math.min(wait, HOVER_INTERVAL_MS) else wait)
+  local now = noctalia.nowMs()
+
+  if now >= nextTickAt or not pulse.isMoving(blink) then
+    style.follow()
+    look = looks.read()
+    local wait = viewer.tick(view)
+    wait = if isHovered then math.min(wait, HOVER_INTERVAL_MS) else wait
+    nextTickAt = now + wait
+    pulse.set(blink, blink.isBusy, wait)
+  end
+
   paint()
 end
 

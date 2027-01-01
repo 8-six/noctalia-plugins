@@ -24,8 +24,8 @@ There is nothing to build, install or download. The panel names a tool that is m
 
 ## Usage
 
-Add `status` in **Settings → Bar**. It shows the mode of noise control and the charge of the emptiest side, and hides
-while no headphones are connected. It stays, with a warning, while a tool is missing. A middle click goes from cancelling
+Add `status` in **Settings → Bar**. It shows the mode of noise control and the charge of the emptiest side, blinks
+while headphones connect, and hides while none are here. It stays, with a warning, while a tool is missing. A middle click goes from cancelling
 to transparency to normal. Click it for the panel, or run:
 
 ```sh

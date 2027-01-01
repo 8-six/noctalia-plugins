@@ -22,8 +22,8 @@ Vanilla OS with ABRoot 2. Everything the plugin runs is part of it: `abroot`, `v
 ## Usage
 
 Add `status` in **Settings → Bar**. The icon, with the number of updates, is there while something needs you: an update
-is available, being installed or ready, it failed, you are in the previous version, or an app has an update. Click it
-for the panel, or run:
+is available, being installed or ready, it failed, you are in the previous version, or an app has an update. It blinks
+while an update runs. Click it for the panel, or run:
 
 ```sh
 noctalia msg panel-toggle 8-six/vanilla-os:panel
