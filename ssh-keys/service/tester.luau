@@ -1,5 +1,6 @@
 --!strict
--- Logs in with the keys, one after the other: 1Password asks for each.
+-- Logs in with the key of an account, on one host after the other: 1Password asks for each. Its window may close the
+-- panel, so the results stay, and a notification says them.
 
 local address = require("../lib/address.luau")
 local answer = require("../lib/answer.luau")
@@ -8,16 +9,21 @@ local client = require("../lib/client.luau")
 local commands = require("../shared/command.luau")
 local flow = require("../shared/flow.luau")
 local session = require("./session.luau")
+local storage = require("../shared/storage.luau")
 local written = require("../lib/written.luau")
 
+local FILE = "tests.json"
 local TEST_MS = 60000 -- time to answer 1Password
 local CONNECT = { "-o", "BatchMode=yes", "-o", "ConnectTimeout=10" }
-
-local isRunning = false
+local KINDS = { "ok", "denied", "host", "offline", "agent", "failed" }
 
 local M = {}
 
-local function ofAccount(one: book.Account): { client.Test }
+local function now(): number
+  return noctalia.nowMs() // 1000
+end
+
+local function testsOf(one: book.Account): { client.Test }
   local tests: { client.Test } = {}
   local isListed: { [string]: boolean? } = {}
 
@@ -28,11 +34,11 @@ local function ofAccount(one: book.Account): { client.Test }
       isListed[alias] = true
       local test: client.Test = {
         key = alias,
-        kind = "account",
         id = one.id,
         host = address.text({ host = place.host, path = "", user = "", port = place.port }),
         target = `{place.user}@{alias}`,
         state = "waiting",
+        at = now(),
       }
       table.insert(tests, test)
     end
@@ -41,43 +47,38 @@ local function ofAccount(one: book.Account): { client.Test }
   return tests
 end
 
-local function ofHost(one: book.Server, host: string): client.Test
-  return { key = `server:{host}`, kind = "server", id = one.id, host = host, target = host, state = "waiting" }
+-- Keeps the ones of the other accounts.
+local function put(id: string, tests: { client.Test })
+  local kept: { client.Test } = {}
+
+  for _, test in session.state.tests do
+    if test.id ~= id then
+      table.insert(kept, test)
+    end
+  end
+
+  table.move(tests, 1, #tests, #kept + 1, kept)
+  session.state.tests = kept
 end
 
--- A pattern is of many, so only names can be tried.
-local function ofServer(one: book.Server): { client.Test }
-  local tests: { client.Test } = {}
+-- What was true before is shown until the next test. What no account has any more is not.
+function M.load()
+  local saved = storage.read(FILE)
+  local found: { client.Test } = {}
 
-  for _, host in one.hosts do
-    if not string.find(host, "[%*%?!]") then
-      table.insert(tests, ofHost(one, host))
+  for _, one in session.state.book.accounts do
+    for _, test in testsOf(one) do
+      for _, old in if type(saved) == "table" then saved else {} do
+        if type(old) == "table" and old.key == test.key and table.find(KINDS, old.state) then
+          test.state, test.at = old.state, tonumber(old.at) or 0
+          test.login = if type(old.login) == "string" then old.login else nil
+          table.insert(found, test)
+        end
+      end
     end
   end
 
-  return tests
-end
-
-local function wanted(kind: string?, id: string?): { client.Test }
-  local shown, tests = session.state.book, {} :: { client.Test }
-
-  local function add(more: { client.Test })
-    table.move(more, 1, #more, #tests + 1, tests)
-  end
-
-  for _, one in if kind == "server" then {} else shown.accounts do
-    if id == nil or one.id == id then
-      add(ofAccount(one))
-    end
-  end
-
-  for _, one in if kind == "account" then {} else shown.servers do
-    if id == nil or one.id == id then
-      add(ofServer(one))
-    end
-  end
-
-  return tests
+  session.state.tests = found
 end
 
 local function command(test: client.Test): { string }
@@ -90,7 +91,7 @@ local function command(test: client.Test): { string }
     table.move({ "-F", `{paths.folder}/{written.SSH}` }, 1, 2, #words + 1, words)
   end
 
-  table.move(if test.kind == "account" then { "-T", test.target } else { test.target, "true" }, 1, 2, #words + 1, words)
+  table.move({ "-T", test.target }, 1, 2, #words + 1, words)
 
   return words
 end
@@ -103,17 +104,35 @@ local function try(test: client.Test)
   local found = if result.timedOut
     then { kind = "agent" } :: answer.Answer
     else answer.of(`{result.stdout}\n{result.stderr}`, result.exitCode)
-  test.state, test.login = found.kind, found.login
+  test.state, test.login, test.at = found.kind, found.login, now()
   session.publish()
 end
 
-local function run(tests: { client.Test })
-  if isRunning or #tests == 0 then
+local function tell(one: book.Account, tests: { client.Test })
+  local lines: { string } = {}
+  local isFine = true
+
+  for _, test in tests do
+    local isGood = test.state == "ok" and client.twin(session.state, test) == nil
+    local said = noctalia.tr(if test.state == "ok" and not isGood then "test.twin" else `test.{test.state}`)
+    isFine = isFine and isGood
+    table.insert(lines, `{test.host}: {if isGood and test.login then test.login else said}`)
+  end
+
+  local notify = if isFine then noctalia.notify else noctalia.notifyError
+  notify(noctalia.tr(if isFine then "test.good" else "test.bad", { name = one.name }), table.concat(lines, "\n"))
+end
+
+-- `onDone` runs once the site has said who the account is.
+function M.test(id: string, onDone: () -> ())
+  local one: book.Account? = book.find(session.state.book.accounts, id)
+
+  if one == nil or client.isTesting(session.state.tests) then
     return
   end
 
-  isRunning = true
-  session.state.tests = tests
+  local tests = testsOf(one)
+  put(id, tests)
   session.publish()
 
   flow.run(function()
@@ -121,21 +140,14 @@ local function run(tests: { client.Test })
       try(test)
     end
 
-    isRunning = false
+    storage.write(FILE, session.state.tests)
+
+    if not session.isPanelOpen then
+      tell(one, tests)
+    end
+
+    onDone()
   end)
-end
-
-function M.test(kind: string?, id: string?)
-  run(wanted(kind, id))
-end
-
-function M.testHost(host: string)
-  local found = address.parse(host)
-  local one = if found then book.serverFor(session.state.book, found.host) else nil
-
-  if found and one then
-    run({ ofHost(one, found.host) })
-  end
 end
 
 -- ssh shows the fingerprint of the host, and the user says yes to it.
@@ -147,11 +159,25 @@ function M.trust(key: string)
   end
 end
 
--- What a change made old.
-function M.forget()
-  if not isRunning then
-    session.state.tests = {}
+-- After a change of an account, or its end: another key makes all of them old, and a host that is gone its own.
+function M.sift(id: string, isSameKey: boolean)
+  if client.isTesting(session.state.tests) then
+    return
   end
+
+  local one: book.Account? = book.find(session.state.book.accounts, id)
+  local kept: { client.Test } = {}
+
+  for _, test in if one and isSameKey then testsOf(one) else {} do
+    for _, old in session.state.tests do
+      if old.key == test.key then
+        table.insert(kept, old)
+      end
+    end
+  end
+
+  put(id, kept)
+  storage.write(FILE, session.state.tests)
 end
 
 return table.freeze(M)

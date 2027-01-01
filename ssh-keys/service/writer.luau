@@ -2,6 +2,7 @@
 -- Writes the files for git and ssh in the folder of the plugin, and one line in each file of the user that includes
 -- them. Nothing else of the user is written.
 
+local client = require("../lib/client.luau")
 local log = require("../lib/log.luau")
 local session = require("./session.luau")
 local written = require("../lib/written.luau")
@@ -120,6 +121,10 @@ local function linkBoth(folder: string, isWanted: boolean)
 
     table.insert(session.state.links, { path = one.path, isLinked = isWanted and err == nil })
   end
+
+  table.sort(session.state.links, function(a: client.Link, b: client.Link): boolean
+    return a.path < b.path
+  end)
 end
 
 local function apply()
@@ -149,7 +154,7 @@ local function apply()
     end
   end
 
-  linkBoth(paths.folder, book.choices.isOn and #book.accounts + #book.servers > 0)
+  linkBoth(paths.folder, book.choices.isOn and #book.accounts > 0)
   sweep(paths.folder, files)
 end
 

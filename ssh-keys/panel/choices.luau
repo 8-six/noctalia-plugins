@@ -77,15 +77,38 @@ local function switches(view: views.View): UiNode
   return style.card("switches", nodes)
 end
 
+local function history(view: views.View): UiNode
+  return style.card("history", {
+    blocks.list("history", {
+      {
+        key = "recent",
+        look = rows.look("history"),
+        title = noctalia.tr("recent.title"),
+        ending = ui.glyph({ key = "arrow", name = "chevron-right", size = 16, color = rows.QUIET }),
+        onClick = function()
+          view.handlers.show("recent")
+        end,
+      },
+    }, view.inside),
+  })
+end
+
 local function files(view: views.View): UiNode
   local list: { blocks.Row } = {}
 
   for i, link in view.state.links do
     list[i] = {
       key = link.path,
-      look = { glyph = if i == 1 then "terminal-2" else "git-branch", color = rows.QUIET },
+      look = {
+        glyph = if string.find(link.path, "ssh", 1, true) then "terminal-2" else "git-branch",
+        color = rows.QUIET,
+      },
       title = link.path,
       value = noctalia.tr(if link.isLinked then "files.one" else "files.none"),
+      tooltip = noctalia.tr("files.show"),
+      onClick = function()
+        view.handlers.reveal(link.path)
+      end,
     }
   end
 
@@ -97,6 +120,7 @@ function M.draw(view: views.View): { UiNode }
     header.page(noctalia.tr("choices.title"), view.handlers.back),
     policy(view),
     switches(view),
+    history(view),
     files(view),
   }
 end

@@ -16,7 +16,7 @@ local function chosen(key: string, default: string): string
 end
 
 local function colorOf(state: client.State?, trouble: string?): string
-  local isIdle = state == nil or not state.book.choices.isOn or #state.book.accounts + #state.book.servers == 0
+  local isIdle = state == nil or not state.book.choices.isOn or #state.book.accounts == 0
 
   if trouble and not isIdle then
     return chosen("color_problem", "error")

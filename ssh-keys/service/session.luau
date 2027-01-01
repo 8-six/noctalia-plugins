@@ -21,6 +21,7 @@ local M = {
     visible = {},
     uses = {},
     tests = {},
+    profiles = {},
     problem = nil,
     links = {},
     author = "",

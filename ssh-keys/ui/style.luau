@@ -6,16 +6,14 @@ local shell = require("../shared/shell.luau")
 local tokens = require("../shared/tokens.luau")
 
 export type Config = {
-  hasHistoryButton: boolean,
   usesInCards: number,
   hasTimes: boolean,
   hasLastUse: boolean,
   recentUses: number,
   openCard: "last" | "first" | "none",
-  hasServers: boolean,
   cardFill: "tinted" | "outline" | "plain",
   lastUseColor: string,
-  serversColor: string,
+  hasPhotos: boolean,
 }
 
 local BRIGHT = 0.5 -- the lightness from which a color takes dark text
@@ -47,16 +45,14 @@ local M = {
 }
 
 local config: Config = {
-  hasHistoryButton = true,
-  usesInCards = 2,
-  hasTimes = true,
+  usesInCards = 0,
+  hasTimes = false,
   hasLastUse = false,
   recentUses = 0,
   openCard = "last",
-  hasServers = true,
   cardFill = "tinted",
   lastUseColor = "primary",
-  serversColor = "on_surface_variant",
+  hasPhotos = true,
 }
 
 local function color(key: string, default: string): string
@@ -68,16 +64,14 @@ end
 function M.follow()
   shell.follow()
   config = {
-    hasHistoryButton = noctalia.getConfig("history_button") ~= false,
-    usesInCards = tonumber(noctalia.getConfig("uses_in_cards")) or 2,
-    hasTimes = noctalia.getConfig("times_in_cards") ~= false,
+    usesInCards = tonumber(noctalia.getConfig("uses_in_cards")) or 0,
+    hasTimes = noctalia.getConfig("times_in_cards") == true,
     hasLastUse = noctalia.getConfig("last_use") == true,
     recentUses = tonumber(noctalia.getConfig("recent_uses")) or 0,
     openCard = noctalia.getConfig("open_card") or "last",
-    hasServers = noctalia.getConfig("show_servers") ~= false,
     cardFill = noctalia.getConfig("card_fill") or "tinted",
     lastUseColor = color("color_last_use", "primary"),
-    serversColor = color("color_servers", "on_surface_variant"),
+    hasPhotos = noctalia.getConfig("show_photos") ~= false,
   }
 end
 

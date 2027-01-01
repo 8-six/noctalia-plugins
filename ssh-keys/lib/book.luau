@@ -1,5 +1,5 @@
 --!strict
--- The accounts, the servers and the choices of the user, and which of them an address belongs to.
+-- The accounts and the choices of the user, and which of them an address belongs to.
 
 local address = require("./address.luau")
 
@@ -17,16 +17,7 @@ export type Account = {
   color: string, -- a role of the theme, or #rrggbb
   glyph: string, -- "" for the letters
   letters: string, -- "" for the first ones of the name
-}
-
-export type Server = {
-  id: string,
-  hosts: { string }, -- patterns of ssh
-  user: string,
-  port: number?,
-  key: string,
-  jump: string,
-  forwards: boolean, -- the agent
+  hidesPhoto: boolean, -- the one of the profile on GitHub
 }
 
 export type Policy = "leave" | "block" | "account"
@@ -42,12 +33,11 @@ export type Choices = {
 }
 
 -- `keys` are all that were seen, so that a key has its name while 1Password is closed.
-export type Book = { accounts: { Account }, servers: { Server }, keys: { Key }, choices: Choices }
-export type Problem = "name" | "author" | "mail" | "key" | "places" | "hosts" | "user" | "port" | "jump"
+export type Book = { accounts: { Account }, keys: { Key }, choices: Choices }
+export type Problem = "name" | "author" | "mail" | "key" | "places"
 
 local SAME, NONE = "same", "none"
 local COLORS = { "secondary", "primary", "tertiary" }
-local PATTERN, USER, JUMP = "^!?[%w_%*%?][%w_%.%-%*%?:]*$", "^[%w_][%w_%.%-]*$", "^[%w_%[][%w_%.%-@:,%[%]]*$"
 local COLOR, GLYPH = "^#%x%x%x%x%x%x$", "^[%w%-]+$"
 local MOST_PORT = 65535
 
@@ -56,7 +46,6 @@ local M = { SAME = SAME, NONE = NONE, COLORS = COLORS }
 function M.empty(): Book
   return {
     accounts = {},
-    servers = {},
     keys = {},
     choices = {
       isOn = true,
@@ -124,33 +113,7 @@ local function account(raw: any, position: number): Account?
     color = if isColor then color else COLORS[(position - 1) % #COLORS + 1],
     glyph = if string.find(glyph, GLYPH) then glyph else "",
     letters = line(saved.letters),
-  }
-end
-
-local function server(raw: any): Server?
-  local saved = list(raw) :: any
-  local id, hosts = line(saved.id), {} :: { string }
-
-  for _, host in list(saved.hosts) do
-    if type(host) == "string" and string.find(host, PATTERN) then
-      table.insert(hosts, host)
-    end
-  end
-
-  if not string.find(id, "^[%w%-]+$") or #hosts == 0 then
-    return nil
-  end
-
-  local user, jump = line(saved.user), line(saved.jump)
-
-  return {
-    id = id,
-    hosts = hosts,
-    user = if string.find(user, USER) then user else "",
-    port = port(saved.port),
-    key = line(saved.key),
-    jump = if string.find(jump, JUMP) then jump else "",
-    forwards = saved.forwards == true,
+    hidesPhoto = saved.hidesPhoto == true,
   }
 end
 
@@ -182,6 +145,22 @@ local function choices(raw: any): Choices
   return found
 end
 
+local function byName(a: { name: string }, b: { name: string }): boolean
+  return string.lower(a.name) < string.lower(b.name)
+end
+
+-- Everything that the panel lists, from A to Z.
+function M.sort(book: Book)
+  table.sort(book.accounts, byName :: any)
+  table.sort(book.keys, byName :: any)
+
+  for _, one in book.accounts do
+    table.sort(one.places, function(a: address.Address, b: address.Address): boolean
+      return string.lower(address.text(a)) < string.lower(address.text(b))
+    end)
+  end
+end
+
 -- Only what can be used of a file that anyone may have edited.
 function M.normalize(raw: any): Book
   local saved, book = list(raw) :: any, M.empty()
@@ -190,15 +169,12 @@ function M.normalize(raw: any): Book
     table.insert(book.accounts, account(item, i) :: any)
   end
 
-  for _, item in list(saved.servers) do
-    table.insert(book.servers, server(item) :: any)
-  end
-
   for _, item in list(saved.keys) do
     table.insert(book.keys, key(item) :: any)
   end
 
   book.choices = choices(saved.choices)
+  M.sort(book)
 
   return book
 end
@@ -259,35 +235,6 @@ function M.accountProblem(one: Account): Problem?
   return if one.key == "" then "key" elseif #one.places == 0 then "places" else nil
 end
 
-function M.hosts(words: string): { string }?
-  local hosts: { string } = {}
-
-  for word in string.gmatch(words, "[^%s,]+") do
-    if not string.find(word, PATTERN) then
-      return nil
-    end
-
-    table.insert(hosts, word)
-  end
-
-  return if #hosts > 0 then hosts else nil
-end
-
--- `portWords` is what was typed, since a record only holds a port that is one.
-function M.serverProblem(one: Server, portWords: string): Problem?
-  if #one.hosts == 0 then
-    return "hosts"
-  elseif one.user ~= "" and not string.find(one.user, USER) then
-    return "user"
-  elseif portWords ~= "" and port(portWords) == nil then
-    return "port"
-  elseif one.jump ~= "" and not string.find(one.jump, JUMP) then
-    return "jump"
-  end
-
-  return if one.key == "" then "key" else nil
-end
-
 -- git compares with the letters as they are, so a rule has its path in two ways: as it was written, and in small letters.
 local function covers(place: address.Address, found: address.Address): boolean
   if place.host ~= found.host or place.port ~= found.port then
@@ -318,79 +265,6 @@ function M.accountFor(book: Book, found: address.Address): (Account?, address.Ad
   end
 
   return best, rule
-end
-
--- A rule that only the size of the letters keeps from counting.
-function M.almost(book: Book, found: address.Address): address.Address?
-  for _, one in book.accounts do
-    for _, place in one.places do
-      local small = table.clone(place)
-      small.path = string.lower(place.path)
-
-      if covers(small, { host = found.host, path = string.lower(found.path), user = "", port = found.port }) then
-        return place
-      end
-    end
-  end
-
-  return nil
-end
-
--- As ssh reads `*` and `?`.
-function M.matches(pattern: string, host: string): boolean
-  local escaped = string.gsub(string.lower(pattern), "[%.%-]", "%%%0")
-  escaped = string.gsub(string.gsub(escaped, "%*", ".*"), "%?", ".")
-
-  return string.find(string.lower(host), `^{escaped}$`) ~= nil
-end
-
-local function accepts(one: Server, host: string): boolean
-  local isFound = false
-
-  for _, pattern in one.hosts do
-    local denied = string.match(pattern, "^!(.+)$")
-
-    if denied and M.matches(denied, host) then
-      return false
-    end
-
-    isFound = isFound or denied == nil and M.matches(pattern, host)
-  end
-
-  return isFound
-end
-
--- The names come before the patterns, and a long one before a short one: ssh takes the first that fits.
-function M.sortedServers(book: Book): { Server }
-  local sorted = table.clone(book.servers)
-
-  local function weight(one: Server): number
-    local least = math.huge
-
-    for _, pattern in one.hosts do
-      least = math.min(least, #pattern + (if string.find(pattern, "[%*%?]") then 0 else 1000))
-    end
-
-    return least
-  end
-
-  table.sort(sorted, function(a: Server, b: Server): boolean
-    local first, second = weight(a), weight(b)
-
-    return if first == second then a.id < b.id else first > second
-  end)
-
-  return sorted
-end
-
-function M.serverFor(book: Book, host: string): Server?
-  for _, one in M.sortedServers(book) do
-    if accepts(one, host) then
-      return one
-    end
-  end
-
-  return nil
 end
 
 return table.freeze(M)

@@ -9,6 +9,7 @@ local flow = require("./shared/flow.luau")
 local history = require("./service/history.luau")
 local keys = require("./lib/keys.luau")
 local log = require("./lib/log.luau")
+local profiles = require("./service/profiles.luau")
 local session = require("./service/session.luau")
 local tester = require("./service/tester.luau")
 local writer = require("./service/writer.luau")
@@ -16,16 +17,16 @@ local writer = require("./service/writer.luau")
 -- What the panel sent is checked like a file, because both come from outside.
 local function change(edit: (raw: any) -> ())
   local raw = table.clone(session.state.book) :: any
-  raw.accounts, raw.servers = table.clone(raw.accounts), table.clone(raw.servers)
+  raw.accounts = table.clone(raw.accounts)
   raw.choices = table.clone(raw.choices)
   edit(raw)
 
   session.state.book = book.normalize(raw)
   session.save()
-  tester.forget()
   history.read(true)
   session.publish()
   flow.run(writer.apply)
+  profiles.follow()
 end
 
 local function put(list: { any }, item: any)
@@ -50,24 +51,19 @@ end
 
 local COMMANDS: { [string]: ((value: any) -> ())? } = {
   save_account = function(value)
+    local before: book.Account? = book.find(session.state.book.accounts, value.id)
     change(function(raw)
       put(raw.accounts, value)
     end)
+    tester.sift(value.id, before ~= nil and before.key == value.key)
+    session.publish()
   end,
   remove_account = function(value)
     change(function(raw)
       remove(raw.accounts, value)
     end)
-  end,
-  save_server = function(value)
-    change(function(raw)
-      put(raw.servers, value)
-    end)
-  end,
-  remove_server = function(value)
-    change(function(raw)
-      remove(raw.servers, value)
-    end)
+    tester.sift(value, false)
+    session.publish()
   end,
   choose = function(value)
     change(function(raw)
@@ -75,9 +71,8 @@ local COMMANDS: { [string]: ((value: any) -> ())? } = {
     end)
   end,
   test = function(value)
-    tester.test(if value then value.kind else nil, if value then value.id else nil)
+    tester.test(value, profiles.follow)
   end,
-  test_host = tester.testHost,
   trust = tester.trust,
   open_app = function()
     noctalia.runAsync({ "1password" })
@@ -104,9 +99,7 @@ local function onPanel(isOpen: boolean?)
   if session.isPanelOpen then
     agent.ask()
     flow.run(writer.askGit)
-  else
-    tester.forget()
-    session.publish()
+    profiles.follow()
   end
 end
 
@@ -119,6 +112,7 @@ function onResume()
 end
 
 function onConfigChanged()
+  profiles.follow()
   agent.ask()
   flow.run(writer.apply)
 end
@@ -130,9 +124,9 @@ function onExit(_signal: string, reason: string)
   end
 end
 
--- `noctalia msg plugin 8-six/ssh-keys:service all test` or `refresh`.
+-- `noctalia msg plugin 8-six/ssh-keys:service all refresh`.
 function onIpc(event: string)
-  if event == "test" or event == "refresh" then
+  if event == "refresh" then
     client.send(event, nil)
   else
     log.warn(`unknown event {event}`)
@@ -140,6 +134,8 @@ function onIpc(event: string)
 end
 
 session.load()
+tester.load()
+profiles.load()
 session.publish()
 noctalia.state.watch(keys.COMMAND, onCommand)
 noctalia.state.watch(keys.PANEL_OPEN, onPanel)

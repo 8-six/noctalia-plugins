@@ -25,12 +25,6 @@ local function isUsed(book: bookLib.Book, blob: string): boolean
     end
   end
 
-  for _, one in book.servers do
-    if one.key == blob then
-      return true
-    end
-  end
-
   return false
 end
 

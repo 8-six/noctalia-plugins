@@ -4,6 +4,7 @@
 local address = require("../lib/address.luau")
 local book = require("../lib/book.luau")
 local client = require("../lib/client.luau")
+local profiles = require("../lib/profiles.luau")
 local uses = require("../lib/uses.luau")
 
 local MINUTE, HOUR, DAY = 60, 3600, 86400
@@ -90,10 +91,6 @@ end
 function M.usedKey(shown: book.Book, use: uses.Use): string
   if use.kind == "none" then
     return noctalia.tr("use.no_rule")
-  elseif use.kind == "server" then
-    local one: book.Server? = book.find(shown.servers, use.id)
-
-    return if one then M.keyName(shown, one.key) else ""
   end
 
   local one: book.Account? = book.find(shown.accounts, use.id)
@@ -107,12 +104,18 @@ function M.usedKey(shown: book.Book, use: uses.Use): string
   return M.keyName(shown, if isSigned then book.signer(one) or one.key else one.key)
 end
 
-function M.place(place: address.Address): string
-  return noctalia.tr(({ "place.host", "place.organization" })[address.depth(place) + 1] or "place.repository")
-end
+-- "host", "user", "organization", "owner" while nobody said which of the two, "repository" or "group".
+function M.kindOf(known: profiles.Profiles, place: address.Address): string
+  local depth = address.depth(place)
 
-function M.hosts(one: book.Server): string
-  return table.concat(one.hosts, ", ")
+  if depth ~= 1 then
+    return if depth == 0 then "host" elseif depth == 2 then "repository" else "group"
+  end
+
+  local name = profiles.nameOf(place)
+  local profile = if name then known[name] else nil
+
+  return if profile and profile.kind ~= "none" then profile.kind else "owner"
 end
 
 -- What is wrong with 1Password or with the files, in a few words, or nil.

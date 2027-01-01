@@ -5,7 +5,8 @@ local label = require("../shared/label.luau")
 local lit = require("../shared/lit.luau")
 local style = require("./style.luau")
 
-export type Look = { glyph: string?, letters: string?, color: string }
+-- `photo` is a file, and comes before the icon and the letters.
+export type Look = { glyph: string?, letters: string?, photo: string?, color: string }
 
 export type Row = {
   key: string,
@@ -21,21 +22,32 @@ export type Row = {
 
 export type Choice = { key: string, look: Look, name: string?, isOn: boolean, onClick: () -> () }
 export type Pill = { value: string, name: string }
-export type StageButton = { key: string, glyph: string, words: string, onClick: () -> () }
 type Stage = { key: string, width: number, look: Look, title: string, detail: string, onClick: (() -> ())? }
 
 local GAP, STAGE = style.GAP.block, 16
 local MARK, LARGE = 32, 44
 local GLYPH_SHARE, SMALL_GLYPH = 0.54, 16
-local BUTTON, BUTTON_GLYPH = 36, 16
 local PILL, TRACK = 28, 3
 local ROW, TALL, ROW_PADDING = 32, 46, 6
-local VALUE, LETTER, ENDING = 130, 7.5, 24 -- the most a value takes, and about what a letter of it does
+local VALUE, LETTER, ENDING = 180, 7.5, 24 -- the most a value takes, and about what a letter of it does
 
 local M = { MARK = MARK }
 
--- A circle with an icon, or with the letters of an account.
+-- A circle with the picture or the letters of an account, or with an icon.
 function M.mark(look: Look, size: number): UiNode
+  if look.photo then
+    return ui.image({
+      key = "photo",
+      path = look.photo,
+      width = size,
+      height = size,
+      radius = style.round(size),
+      fit = "cover",
+      border = look.color,
+      borderWidth = 1,
+    })
+  end
+
   local letters = look.letters
   local hasLetters = letters ~= nil and look.glyph == nil
 
@@ -95,10 +107,17 @@ end
 -- The large block that says what goes on. Without a color it waits for something.
 function M.stage(stage: Stage, color: string?, below: { UiNode }): UiNode
   local ink = if color then style.ink(color) else nil
-  local look = if ink then { glyph = stage.look.glyph, letters = stage.look.letters, color = ink } else stage.look
+  local look = if ink
+    then {
+      glyph = stage.look.glyph,
+      letters = stage.look.letters,
+      photo = stage.look.photo,
+      color = ink,
+    }
+    else stage.look
   local mark = M.mark(look, LARGE)
 
-  if ink and mark.children[1].type == "label" then
+  if ink and mark.type == "column" and mark.children[1].type == "label" then
     mark.children[1].props.color = ink
   end
 
@@ -118,40 +137,6 @@ function M.stage(stage: Stage, color: string?, below: { UiNode }): UiNode
     align = "start",
     onClick = stage.onClick,
   }, children)
-end
-
--- The buttons on a large block of this color; the first one is the main one.
-function M.stageButtons(width: number, color: string, buttons: { StageButton }): UiNode
-  local each = (width - 2 * STAGE - (#buttons - 1) * style.SPACE.sm) / #buttons
-  local dark = style.ink(color)
-  local nodes: { UiNode } = {}
-
-  for i, button in buttons do
-    local isStrong = i == 1
-    local ink = if isStrong then color else dark
-    local node = ui.row({
-      key = button.key,
-      width = each,
-      height = style.text(BUTTON),
-      gap = style.GAP.icon,
-      radius = style.round(BUTTON),
-      fill = if isStrong then dark else style.tint(dark, 0.14),
-      align = "center",
-      justify = "center",
-      onClick = button.onClick,
-    }, {
-      ui.glyph({ key = "glyph", name = button.glyph, size = BUTTON_GLYPH, color = ink }),
-      label.value(button.words, {
-        key = "words",
-        fontWeight = "semibold",
-        color = ink,
-        maxWidth = each - BUTTON_GLYPH - 4 * style.GAP.icon,
-      }),
-    })
-    nodes[i] = lit.on(`stage:{button.key}`, node, { fill = style.tint(dark, if isStrong then 0.85 else 0.24) })
-  end
-
-  return ui.row({ key = "buttons", gap = style.SPACE.sm }, nodes)
 end
 
 -- One of a few on a common track.

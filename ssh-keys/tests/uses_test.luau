@@ -20,7 +20,7 @@ local log = table.concat({
   line("111", "account", "acme", "fetch", "git@acme.github.com.noctalia", "'acme/app.git'"),
   line("120", "account", "acme", "commit", "git@github.com:acme/app.git", "app"),
   line("130", "account", "acme", "tag", "", "folder"),
-  line("140", "server", "lab", "connect", "deploy@db.lab.example", ""),
+  line("140", "account", "acme", "test", "git@acme.github.com.noctalia", ""),
   line("150", "none", "-", "fetch", "git@github.com", "'other/site.git'"),
   line("160", "none", "-", "fetch", "git@github.com", "'ana-dev/new.git'"),
   "",
@@ -36,12 +36,11 @@ check("a remote without a rule", read[1], {
   name = "other/site",
   remote = "git@github.com:other/site",
 })
-check("a server", read[2].name, "db.lab.example")
+check("a test has the host", read[2].name, "github.com")
 check("a folder without a remote", read[3].name, "folder")
 check("a commit has the name of the remote", read[4].name, "acme/app")
 check("the later of two alike", read[5].at, 111)
-check("of an account", #uses.of(read, "account", "acme"), 3)
-check("of all servers", #uses.of(read, "server"), 1)
+check("of an account", #uses.of(read, "acme"), 4)
 check("no more than wanted", #uses.read(log, shown, 2), 2)
 check("a short file stays", uses.shortened("a\nb\n", 2), nil)
 check("a long one keeps its end", uses.shortened("a\nb\nc\nd\ne\n", 2), "d\ne\n")

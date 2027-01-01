@@ -3,30 +3,19 @@
   "off": "Turned off",
   "back": "Back",
   "header": {
-    "history": "Recent",
-    "find": "Find the key of an address",
-    "test": "Test all keys",
     "account": "New account",
     "choices": "Options"
   },
   "accounts": {
     "title": "Accounts"
   },
-  "servers": {
-    "title": "Servers",
-    "none": "None",
-    "count": {
-      "one": "{count} address",
-      "other": "{count} addresses"
-    }
-  },
   "keys": {
     "title": "Keys"
   },
   "key": {
-    "login": "Login",
-    "signature": "Signature",
-    "both": "Login and signature",
+    "login": "Auth",
+    "signature": "Sign",
+    "both": "Auth and sign",
     "copy": "Copy public key",
     "copied": "Copied",
     "missing": "Not in 1Password",
@@ -41,13 +30,16 @@
   },
   "place": {
     "host": "Domain",
+    "user": "Account",
     "organization": "Organization",
+    "owner": "Owner",
     "repository": "Repository",
+    "group": "Group",
     "open": "Open in the browser"
   },
   "button": {
     "test": "Test",
-    "test_all": "Test again",
+    "testing": "Testing",
     "place": "Address",
     "edit": "Edit",
     "save": "Save",
@@ -55,8 +47,6 @@
     "remove": "Remove",
     "remove_name": "Remove {name}",
     "account": "New account",
-    "server": "New server",
-    "clone": "Clone",
     "app": "Open 1Password",
     "trust": "Check the host in a terminal",
     "github": "Open GitHub",
@@ -68,6 +58,7 @@
     "commit": "Commit",
     "tag": "Tag",
     "connect": "Connection",
+    "test": "Test",
     "no_rule": "no rule",
     "make_rule": "Make a rule"
   },
@@ -97,13 +88,12 @@
       "other": "{count} keys in 1Password"
     }
   },
-  "find": {
-    "title": "Find a key",
-    "hint": "Organization, domain or URL",
+  "address": {
+    "title": "New address",
+    "hint": "Account, organization, domain or URL",
     "invalid": "Not an address",
-    "none": "No rule",
-    "almost": "The rule {rule} differs in capital letters",
-    "use": "Use {account} for {place}"
+    "taken": "{account} has {place}",
+    "add": "Add {place}"
   },
   "policy": {
     "title": "Repositories without a rule",
@@ -143,15 +133,16 @@
       "title": "Active in git and SSH",
       "detail": "Off, your own configuration is used"
     },
-    "forwards": {
-      "title": "Forward the agent",
-      "detail": "Only for servers that you trust"
+    "photo": {
+      "title": "Photo of the profile",
+      "detail": "From GitHub, instead of the letters"
     }
   },
   "files": {
     "title": "Files",
     "one": "1 line",
-    "none": "No line"
+    "none": "No line",
+    "show": "Show in the file manager"
   },
   "account": {
     "title": "Account",
@@ -177,44 +168,25 @@
     "tertiary": "Tertiary",
     "own": "Another color"
   },
-  "server": {
-    "title": "Server",
-    "new": "New server",
-    "edit": "Edit server",
-    "key": "Key",
-    "hosts": "Addresses",
-    "hosts_hint": "*.lab.example, 10.0.*",
-    "user": "User",
-    "user_hint": "deploy",
-    "port": "Port",
-    "port_hint": "22",
-    "jump": "Jump through",
-    "jump_hint": "Optional"
-  },
   "missing": {
     "name": "Needs a name",
     "author": "Needs a name with letters",
     "mail": "Not an e-mail address",
     "key": "Choose a key",
-    "places": "Needs an address",
-    "hosts": "Not an address",
-    "user": "Not a user name",
-    "port": "1 to 65535",
-    "jump": "Not an address"
+    "places": "Needs an address"
   },
   "test": {
-    "title": "Test",
-    "none": "Nothing to test",
-    "none_detail": "Patterns such as *.lab.example have no address",
     "twin": "The server knows another account",
     "ok": "OK",
     "waiting": "Waiting",
-    "running": "Testing",
+    "running": "Waiting for 1Password",
     "denied": "Key not accepted",
     "host": "Unknown host",
     "offline": "No answer",
     "agent": "Not allowed in 1Password",
-    "failed": "Failed"
+    "failed": "Failed",
+    "good": "{name} works",
+    "bad": "{name} does not work"
   },
   "trouble": {
     "file": "A file could not be changed",
@@ -234,9 +206,9 @@
       "label": "1Password agent",
       "description": "The socket of its SSH agent."
     },
-    "history_button": {
-      "label": "Button for recent uses",
-      "description": "At the top of the panel."
+    "show_photos": {
+      "label": "Profile photos",
+      "description": "Asks GitHub for the public profile of each account."
     },
     "uses_in_cards": {
       "label": "Uses in an open card",
@@ -261,10 +233,6 @@
       "first": "First",
       "none": "None"
     },
-    "show_servers": {
-      "label": "Servers",
-      "description": "Their card in the panel."
-    },
     "card_fill": {
       "label": "Cards",
       "description": "How they take the color of the account.",
@@ -276,15 +244,14 @@
       "label": "Color of the last use",
       "description": "Of the large block."
     },
-    "color_servers": {
-      "label": "Color of the servers",
-      "description": "Each account has its own in the panel."
-    },
     "glyph_login": {
-      "label": "Login icon"
+      "label": "Auth icon"
     },
     "glyph_signature": {
-      "label": "Signature icon"
+      "label": "Sign icon"
+    },
+    "glyph_user": {
+      "label": "Account icon"
     },
     "glyph_organization": {
       "label": "Organization icon"
@@ -294,9 +261,6 @@
     },
     "glyph_host": {
       "label": "Domain icon"
-    },
-    "glyph_server": {
-      "label": "Server icon"
     },
     "glyph_history": {
       "label": "Recent uses icon"

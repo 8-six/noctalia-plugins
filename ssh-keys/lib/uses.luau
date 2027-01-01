@@ -4,29 +4,32 @@
 local address = require("./address.luau")
 local book = require("./book.luau")
 
-export type What = "fetch" | "push" | "commit" | "tag" | "connect"
+export type What = "fetch" | "push" | "commit" | "tag" | "connect" | "test"
 
 export type Use = {
   at: number, -- seconds
-  kind: "account" | "server" | "none",
+  kind: "account" | "none",
   id: string,
   what: What,
-  name: string, -- of the repository or the server
+  name: string, -- of the repository, or of the host
   remote: string, -- to make a rule from; "" for the others
 }
 
 local FIELDS = 6
-local WHATS: { [string]: boolean? } = { fetch = true, push = true, commit = true, tag = true, connect = true }
+local WHATS: { [string]: boolean? } =
+  { fetch = true, push = true, commit = true, tag = true, connect = true, test = true }
 
 local M = {}
 
-local function nameOf(kind: string, what: string, to: string, path: string): (string, string)
+local function nameOf(kind: string, id: string, what: string, to: string, path: string): (string, string)
   if what == "commit" or what == "tag" then
     local found = address.parse(to)
 
     return if found and found.path ~= "" then found.path else path, ""
   elseif path == "" then
-    return string.match(to, "@([^@]*)$") or to, ""
+    local host = string.match(to, "@([^@]*)$") or to
+
+    return string.match(host, `^{string.gsub(id, "%-", "%%-")}%.(.*)%.noctalia$`) or host, ""
   end
 
   local plain = string.gsub(path, "^'(.*)'$", "%1")
@@ -41,11 +44,11 @@ local function parse(line: string): Use?
 
   if #fields ~= FIELDS or at == nil or not WHATS[what] then
     return nil
-  elseif kind ~= "account" and kind ~= "server" and kind ~= "none" then
+  elseif kind ~= "account" and kind ~= "none" then
     return nil
   end
 
-  local name, remote = nameOf(kind, what, fields[5], fields[6])
+  local name, remote = nameOf(kind, id, what, fields[5], fields[6])
 
   return { at = at, kind = kind :: any, id = id, what = what :: any, name = name, remote = remote }
 end
@@ -79,8 +82,6 @@ end
 function M.isKnown(use: Use, shown: book.Book): boolean
   if use.kind == "account" then
     return book.find(shown.accounts, use.id) ~= nil
-  elseif use.kind == "server" then
-    return book.find(shown.servers, use.id) ~= nil
   end
 
   local found = address.parse(use.remote)
@@ -88,12 +89,12 @@ function M.isKnown(use: Use, shown: book.Book): boolean
   return found ~= nil and book.accountFor(shown, found) == nil
 end
 
--- Of one account, or of all the servers.
-function M.of(uses: { Use }, kind: string, id: string?): { Use }
+-- Of one account.
+function M.of(uses: { Use }, id: string): { Use }
   local found: { Use } = {}
 
   for _, use in uses do
-    if use.kind == kind and (id == nil or use.id == id) then
+    if use.kind == "account" and use.id == id then
       table.insert(found, use)
     end
   end

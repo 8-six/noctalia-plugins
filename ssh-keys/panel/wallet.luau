@@ -1,14 +1,16 @@
 --!strict
--- The main page: a card for each account and one for the servers, of which one is open.
+-- The main page: a card for each account, of which one is open.
 
 local address = require("../lib/address.luau")
 local blocks = require("../ui/blocks.luau")
 local book = require("../lib/book.luau")
+local client = require("../lib/client.luau")
 local form = require("../ui/form.luau")
 local label = require("../shared/label.luau")
 local lit = require("../shared/lit.luau")
 local rows = require("./rows.luau")
 local style = require("../ui/style.luau")
+local tests = require("./tested.luau")
 local text = require("../ui/text.luau")
 local uses = require("../lib/uses.luau")
 local views = require("./view.luau")
@@ -62,9 +64,10 @@ local function heading(view: views.View, pass: Pass, isOpen: boolean): UiNode
     children,
     ui.glyph({
       key = "arrow",
-      name = if isOpen then "chevron-up" else "chevron-down",
+      name = "chevron-down",
       size = ARROW,
       color = rows.QUIET,
+      rotation = view.turn(pass.id, isOpen),
     })
   )
 
@@ -100,8 +103,14 @@ local function card(view: views.View, pass: Pass): UiNode
   return if isOpen then node else lit.on(`pass:{pass.id}`, node, look)
 end
 
+-- The one of Noctalia fades out at its ends, and is hard to see on a color.
+local function line(key: string, width: number, color: string): UiNode
+  return ui.box({ key = key, width = width, height = 1, fill = style.tint(color, 0.35) })
+end
+
 -- Below a line, what this card was used for.
-local function used(view: views.View, children: { UiNode }, found: { uses.Use })
+local function used(view: views.View, children: { UiNode }, one: book.Account)
+  local found = uses.of(view.state.uses, one.id)
   local most = math.min(#found, style.config().usesInCards)
   local list: { blocks.Row } = {}
 
@@ -116,20 +125,14 @@ local function used(view: views.View, children: { UiNode }, found: { uses.Use })
   end
 
   if most > 0 then
-    table.insert(
-      children,
-      ui.column({ key = "line", width = view.inside, align = "stretch" }, { ui.separator({ key = "line" }) })
-    )
+    table.insert(children, line("uses_start", view.inside, one.color))
     table.insert(children, blocks.list("uses", list, view.inside))
   end
 end
 
-local function buttons(view: views.View, nodes: { UiNode }): UiNode
-  return ui.row({ key = "buttons", width = view.inside, gap = style.GAP.icon }, nodes)
-end
-
-local function account(view: views.View, one: book.Account): { UiNode }
-  local handlers, signer = view.handlers, book.signer(one)
+-- The keys from A to Z. One key that does both is one row.
+local function keys(view: views.View, one: book.Account): UiNode
+  local signer = book.signer(one)
   local isShared = signer == one.key
   local role = noctalia.tr(if isShared then "key.both" else "key.login")
   local list: { blocks.Row } = { rows.key(view, `login:{one.id}`, rows.look("login"), one.key, role) }
@@ -137,84 +140,67 @@ local function account(view: views.View, one: book.Account): { UiNode }
   if signer and not isShared then
     local look = rows.look("signature")
     table.insert(list, rows.key(view, `signature:{one.id}`, look, signer, noctalia.tr("key.signature")))
+
+    if string.lower(list[2].title) < string.lower(list[1].title) then
+      list[1], list[2] = list[2], list[1]
+    end
   end
+
+  return blocks.list(`keys:{one.id}`, list, view.inside)
+end
+
+local function places(view: views.View, one: book.Account): UiNode
+  local list: { blocks.Row } = {}
 
   for i, place in one.places do
-    table.insert(list, {
+    list[i] = {
       key = `place{i}`,
-      look = rows.placeLook(place),
+      look = rows.placeLook(view.state, place),
       title = address.text(place),
-      value = text.place(place),
+      value = rows.placeKind(view.state, place),
       tooltip = noctalia.tr("place.open"),
       onClick = function()
-        handlers.open(`https://{place.host}/{place.path}`)
+        view.handlers.open(`https://{place.host}/{place.path}`)
       end,
-    })
+    }
   end
 
-  local children: { UiNode } = { blocks.list(`account:{one.id}`, list, view.inside) }
-  used(view, children, uses.of(view.state.uses, "account", one.id))
+  return blocks.list(`places:{one.id}`, list, view.inside)
+end
+
+local function account(view: views.View, one: book.Account): { UiNode }
+  local handlers = view.handlers
+  local isBusy = client.isTesting(client.testsOf(view.state, one.id))
+  local test = form.side(
+    "test",
+    if isBusy then "fingerprint" else "plug-connected",
+    noctalia.tr(if isBusy then "button.testing" else "button.test"),
+    function()
+      handlers.send("test", one.id)
+    end
+  )
+  test.props.enabled = not client.isTesting(view.state.tests)
+  local children: { UiNode } = { keys(view, one), line("keys_end", view.inside, one.color), places(view, one) }
+  used(view, children, one)
+  local tested = tests.draw(view, one.id)
+
+  if tested then
+    table.insert(children, line("tests_start", view.inside, one.color))
+    table.insert(children, tested)
+  end
+
   table.insert(
     children,
-    buttons(view, {
-      form.side("test", "plug-connected", noctalia.tr("button.test"), function()
-        handlers.test("account", one.id)
-      end),
+    ui.row({ key = "buttons", width = view.inside, gap = style.GAP.icon }, {
+      test,
       form.side("add", "plus", noctalia.tr("button.place"), function()
-        handlers.search("", one.id)
+        handlers.addAddress("", one.id)
       end),
       form.side("edit", "pencil", noctalia.tr("button.edit"), function()
         handlers.editAccount(one.id)
       end),
     })
   )
-
-  return children
-end
-
-local function servers(view: views.View): { UiNode }
-  local handlers, shown = view.handlers, view.state.book
-  local children: { UiNode } = {}
-  local list: { blocks.Row } = {}
-
-  for i, one in shown.servers do
-    local isGone = rows.isGone(view, one.key)
-    list[i] = {
-      key = one.id,
-      look = rows.look("server"),
-      title = text.hosts(one),
-      value = if isGone then noctalia.tr("key.missing") else text.keyName(shown, one.key),
-      valueColor = if isGone then "error" else nil,
-      tooltip = noctalia.tr("button.edit"),
-      onClick = function()
-        handlers.editServer(one.id)
-      end,
-    }
-  end
-
-  if #list > 0 then
-    table.insert(children, blocks.list("servers", list, view.inside))
-  end
-
-  used(view, children, uses.of(view.state.uses, "server"))
-  local actions: { UiNode } = {}
-
-  if #list > 0 then
-    table.insert(
-      actions,
-      form.side("test", "plug-connected", noctalia.tr("button.test"), function()
-        handlers.test("server")
-      end)
-    )
-  end
-
-  table.insert(
-    actions,
-    form.side("add", "plus", noctalia.tr("button.server"), function()
-      handlers.editServer()
-    end)
-  )
-  table.insert(children, buttons(view, actions))
 
   return children
 end
@@ -226,33 +212,14 @@ local function passes(view: views.View): { Pass }
   for i, one in state.book.accounts do
     list[i] = {
       id = one.id,
-      look = rows.ofAccount(one),
+      look = rows.ofAccount(state, one),
       title = one.name,
       detail = one.mail,
-      last = uses.of(state.uses, "account", one.id)[1],
+      last = uses.of(state.uses, one.id)[1],
       inside = function()
         return account(view, one)
       end,
     }
-  end
-
-  if style.config().hasServers then
-    local count = 0
-
-    for _, one in state.book.servers do
-      count += #one.hosts
-    end
-
-    table.insert(list, {
-      id = views.SERVERS,
-      look = rows.look("server", style.config().serversColor),
-      title = noctalia.tr("servers.title"),
-      detail = if count == 0 then noctalia.tr("servers.none") else noctalia.trp("servers.count", count),
-      last = uses.of(state.uses, "server")[1],
-      inside = function()
-        return servers(view)
-      end,
-    })
   end
 
   return list
@@ -264,7 +231,7 @@ local function lastUse(view: views.View, use: uses.Use): UiNode
   return blocks.stage({
     key = "last",
     width = view.width,
-    look = rows.useLook(shown, use),
+    look = rows.useLook(view.state, use),
     title = use.name,
     detail = `{text.what(use)} · {text.usedKey(shown, use)} · {text.age(use.at)}`,
     onClick = function()
@@ -313,9 +280,6 @@ function M.first(view: views.View): { UiNode }
           form.side("account", "plus", noctalia.tr("button.account"), function()
             handlers.editAccount()
           end),
-          form.side("server", "server", noctalia.tr("button.server"), function()
-            handlers.editServer()
-          end),
         }),
       }
     ),
@@ -335,7 +299,7 @@ function M.draw(view: views.View): { UiNode }
   local config, state = style.config(), view.state
   local children: { UiNode } = {}
 
-  if #state.book.accounts == 0 and #state.book.servers == 0 then
+  if #state.book.accounts == 0 then
     return M.first(view)
   end
 

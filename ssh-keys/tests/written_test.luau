@@ -14,7 +14,7 @@ end
 
 local shown = sample.book()
 local files = written.files(shown, PATHS)
-local git, ssh = files["git/config"], files["ssh/config"]
+local git = files["git/config"]
 
 check("an organization ends with a slash", has(git, 'insteadOf = "git@github.com:ana-dev/"'), true)
 check("so a longer name is not it", has(git, 'insteadOf = "git@github.com:ana-dev"'), false)
@@ -25,13 +25,12 @@ check("both spellings", has(git, '"git@github.com:acme/"') and has(git, '"git@gi
 check("quotes in a name", has(files["git/acme"], [[name = "Ana \"Work\" Souza"]]), true)
 check("the key that signs", has(files["git/acme"], `key::ssh-ed25519 {sample.BLOB}three`), true)
 check("nobody is blocked at first", has(git, "useConfigOnly"), false)
-check("a server before its pattern", string.match(ssh, "Host (web1.*)Host %*%.lab") ~= nil, true)
 check("the key of an account", files["keys/acme.pub"], `ssh-ed25519 {sample.BLOB}two two key\n`)
 
 shown.choices.policy = "block"
 shown.choices.rewritesHttps = false
 shown.choices.recordsUses = false
-shown.accounts[1].signs = "none"
+shown.accounts[2].signs = "none"
 files = written.files(shown, PATHS)
 
 check("a commit without a rule is blocked", has(files["git/config"], "useConfigOnly = true"), true)

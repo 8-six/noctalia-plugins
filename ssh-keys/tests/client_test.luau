@@ -10,12 +10,12 @@ local check = testing.check
 local function test(id: string, login: string?, host: string?): client.Test
   return {
     key = id,
-    kind = "account",
     id = id,
     host = host or "github.com",
     target = "",
     state = "ok",
     login = login,
+    at = 0,
   }
 end
 
@@ -27,6 +27,7 @@ local function twin(one: client.Test, other: client.Test): string?
     visible = {},
     uses = {},
     tests = { one, other },
+    profiles = {},
     links = {},
     author = "",
     mail = "",

@@ -126,9 +126,9 @@ local function places(view: views.View, draft: views.AccountDraft, problem: stri
   for i, place in one.places do
     list[i] = {
       key = `place{i}`,
-      look = rows.placeLook(place),
+      look = rows.placeLook(view.state, place),
       title = address.text(place),
-      value = text.place(place),
+      value = rows.placeKind(view.state, place),
       ending = drop(`drop{i}`, function()
         table.remove(one.places, i)
         draw()
@@ -137,7 +137,7 @@ local function places(view: views.View, draft: views.AccountDraft, problem: stri
   end
 
   local wrong = if draft.placeProblem
-    then noctalia.tr("find.invalid")
+    then noctalia.tr("address.invalid")
     elseif problem == "places" then noctalia.tr("missing.places")
     else nil
   local children: { UiNode } = {}
@@ -151,7 +151,7 @@ local function places(view: views.View, draft: views.AccountDraft, problem: stri
     form.field(
       "place",
       noctalia.tr("account.place"),
-      form.input(`{draft.serial}:place{draft.cleared}`, draft.place, noctalia.tr("find.hint"), function(words)
+      form.input(`{draft.serial}:place{draft.cleared}`, draft.place, noctalia.tr("address.hint"), function(words)
         draft.place = words
       end, function()
         addPlace(draft)
@@ -232,10 +232,9 @@ end
 local function look(view: views.View, draft: views.AccountDraft): UiNode
   local one, draw = draft.account, view.handlers.draw
   local wide = view.inside - LETTERS - style.GAP.block
-
-  return form.card("look", noctalia.tr("look.title"), nil, nil, {
+  local children: { UiNode } = {
     ui.row({ key = "what", width = view.inside, gap = style.GAP.block, align = "center" }, {
-      blocks.mark(rows.ofAccount(one), 44),
+      blocks.mark(rows.ofAccount(view.state, one), 44),
       colors(view, draft),
     }),
     ui.row({ key = "words", gap = style.GAP.block, align = "start" }, {
@@ -259,7 +258,19 @@ local function look(view: views.View, draft: views.AccountDraft): UiNode
         wide
       ),
     }),
-  })
+  }
+
+  if style.config().hasPhotos then
+    table.insert(
+      children,
+      form.switch("photo", not one.hidesPhoto, view.inside, function(isOn)
+        one.hidesPhoto = not isOn
+        draw()
+      end)
+    )
+  end
+
+  return form.card("look", noctalia.tr("look.title"), nil, nil, children)
 end
 
 local function save(view: views.View, draft: views.AccountDraft)
@@ -280,7 +291,7 @@ local function save(view: views.View, draft: views.AccountDraft)
 end
 
 -- The first click asks, and the second one does it.
-function M.leaving(view: views.View, draft: any, name: string, onRemove: () -> ()): UiNode?
+local function leaving(view: views.View, draft: views.AccountDraft, name: string, onRemove: () -> ()): UiNode?
   if not draft.isLeaving then
     return nil
   end
@@ -307,7 +318,7 @@ function M.leaving(view: views.View, draft: any, name: string, onRemove: () -> (
   })
 end
 
-function M.trash(view: views.View, draft: any): { UiNode }
+local function trash(view: views.View, draft: views.AccountDraft): { UiNode }
   if draft.isNew then
     return {}
   end
@@ -324,10 +335,10 @@ function M.draw(view: views.View, draft: views.AccountDraft): { UiNode }
   local one = draft.account
   local problem = if draft.isChecked then book.accountProblem(one) else nil
   local title = if draft.isNew then noctalia.tr("account.new") else noctalia.tr("account.edit")
-  local children: { UiNode } = { header.page(title, view.handlers.back, M.trash(view, draft)) }
+  local children: { UiNode } = { header.page(title, view.handlers.back, trash(view, draft)) }
   table.insert(
     children,
-    M.leaving(view, draft, one.name, function()
+    leaving(view, draft, one.name, function()
       view.handlers.send("remove_account", one.id)
     end) :: any
   )

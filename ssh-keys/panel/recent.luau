@@ -22,10 +22,6 @@ local function pills(view: views.View): { blocks.Pill }
     table.insert(list, { value = one.id, name = one.name })
   end
 
-  if #view.state.book.servers > 0 then
-    table.insert(list, { value = views.SERVERS, name = noctalia.tr("servers.title") })
-  end
-
   return list
 end
 
@@ -52,11 +48,9 @@ end
 local function chosen(view: views.View): { uses.Use }
   if view.who == views.ALL then
     return view.state.uses
-  elseif view.who == views.SERVERS then
-    return uses.of(view.state.uses, "server")
   end
 
-  return uses.of(view.state.uses, "account", view.who)
+  return uses.of(view.state.uses, view.who)
 end
 
 function M.draw(view: views.View): { UiNode }

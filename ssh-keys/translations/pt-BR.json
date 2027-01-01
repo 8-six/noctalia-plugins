@@ -3,22 +3,11 @@
   "off": "Desligado",
   "back": "Voltar",
   "header": {
-    "history": "Recentes",
-    "find": "Consultar um endereço",
-    "test": "Testar todas",
     "account": "Nova conta",
     "choices": "Configurar"
   },
   "accounts": {
     "title": "Contas"
-  },
-  "servers": {
-    "title": "Servidores",
-    "none": "Nenhum",
-    "count": {
-      "one": "{count} endereço",
-      "other": "{count} endereços"
-    }
   },
   "keys": {
     "title": "Chaves"
@@ -41,13 +30,16 @@
   },
   "place": {
     "host": "Domínio",
+    "user": "Conta",
     "organization": "Organização",
+    "owner": "Dono",
     "repository": "Repositório",
+    "group": "Grupo",
     "open": "Abrir no navegador"
   },
   "button": {
     "test": "Testar",
-    "test_all": "Testar de novo",
+    "testing": "Testando",
     "place": "Destino",
     "edit": "Editar",
     "save": "Salvar",
@@ -55,8 +47,6 @@
     "remove": "Remover",
     "remove_name": "Remover {name}",
     "account": "Nova conta",
-    "server": "Novo servidor",
-    "clone": "Clone",
     "app": "Abrir 1Password",
     "trust": "Conferir o host no terminal",
     "github": "Abrir GitHub",
@@ -68,6 +58,7 @@
     "commit": "Commit",
     "tag": "Tag",
     "connect": "Conexão",
+    "test": "Teste",
     "no_rule": "sem regra",
     "make_rule": "Criar regra"
   },
@@ -97,13 +88,12 @@
       "other": "{count} chaves no 1Password"
     }
   },
-  "find": {
-    "title": "Consultar",
-    "hint": "Organização, domínio ou URL",
+  "address": {
+    "title": "Novo destino",
+    "hint": "Conta, organização, domínio ou URL",
     "invalid": "Endereço inválido",
-    "none": "Sem regra",
-    "almost": "A regra {rule} difere nas maiúsculas",
-    "use": "Usar {account} em {place}"
+    "taken": "{account} já tem {place}",
+    "add": "Adicionar {place}"
   },
   "policy": {
     "title": "Repositório sem regra",
@@ -143,15 +133,16 @@
       "title": "Ativo no git e no SSH",
       "detail": "Desligado, vale a sua configuração"
     },
-    "forwards": {
-      "title": "Encaminhar o agente",
-      "detail": "Só em servidores de confiança"
+    "photo": {
+      "title": "Foto do perfil",
+      "detail": "Do GitHub, no lugar das letras"
     }
   },
   "files": {
     "title": "Arquivos",
     "one": "1 linha",
-    "none": "Nenhuma linha"
+    "none": "Nenhuma linha",
+    "show": "Mostrar na pasta"
   },
   "account": {
     "title": "Conta",
@@ -177,44 +168,25 @@
     "tertiary": "Terciária",
     "own": "Outra cor"
   },
-  "server": {
-    "title": "Servidor",
-    "new": "Novo servidor",
-    "edit": "Editar servidor",
-    "key": "Chave",
-    "hosts": "Endereços",
-    "hosts_hint": "*.lab.example, 10.0.*",
-    "user": "Usuário",
-    "user_hint": "deploy",
-    "port": "Porta",
-    "port_hint": "22",
-    "jump": "Passar por",
-    "jump_hint": "Opcional"
-  },
   "missing": {
     "name": "Falta o nome",
     "author": "Falta um nome com letras",
     "mail": "E-mail inválido",
     "key": "Escolha uma chave",
-    "places": "Falta um destino",
-    "hosts": "Endereço inválido",
-    "user": "Usuário inválido",
-    "port": "1 a 65535",
-    "jump": "Endereço inválido"
+    "places": "Falta um destino"
   },
   "test": {
-    "title": "Teste",
-    "none": "Nada para testar",
-    "none_detail": "Padrões como *.lab.example não têm endereço",
     "twin": "Cadastrada em outra conta",
     "ok": "OK",
     "waiting": "Na fila",
-    "running": "Testando",
+    "running": "Aguardando o 1Password",
     "denied": "Chave não aceita",
     "host": "Host desconhecido",
     "offline": "Sem resposta",
     "agent": "Não autorizada no 1Password",
-    "failed": "Falhou"
+    "failed": "Falhou",
+    "good": "{name} funciona",
+    "bad": "{name} não funciona"
   },
   "trouble": {
     "file": "Um arquivo não pôde ser alterado",
@@ -234,9 +206,9 @@
       "label": "Agente do 1Password",
       "description": "O socket do agente SSH."
     },
-    "history_button": {
-      "label": "Botão de recentes",
-      "description": "No topo do painel."
+    "show_photos": {
+      "label": "Fotos de perfil",
+      "description": "Consulta no GitHub o perfil público de cada conta."
     },
     "uses_in_cards": {
       "label": "Usos no cartão aberto",
@@ -261,10 +233,6 @@
       "first": "Primeiro",
       "none": "Nenhum"
     },
-    "show_servers": {
-      "label": "Servidores",
-      "description": "O cartão deles no painel."
-    },
     "card_fill": {
       "label": "Cartões",
       "description": "Como usam a cor da conta.",
@@ -276,15 +244,14 @@
       "label": "Cor do último uso",
       "description": "Do bloco grande."
     },
-    "color_servers": {
-      "label": "Cor dos servidores",
-      "description": "Cada conta tem a sua no painel."
-    },
     "glyph_login": {
       "label": "Ícone de autenticação"
     },
     "glyph_signature": {
       "label": "Ícone de assinatura"
+    },
+    "glyph_user": {
+      "label": "Ícone de conta"
     },
     "glyph_organization": {
       "label": "Ícone de organização"
@@ -294,9 +261,6 @@
     },
     "glyph_host": {
       "label": "Ícone de domínio"
-    },
-    "glyph_server": {
-      "label": "Ícone de servidor"
     },
     "glyph_history": {
       "label": "Ícone de recentes"

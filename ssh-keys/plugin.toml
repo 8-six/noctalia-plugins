@@ -2,14 +2,14 @@
 # The panel edits them, and the widget opens it.
 id = "8-six/ssh-keys"
 name = "SSH keys"
-version = "0.1.0"
+version = "0.2.0"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
 icon = "key"
-description = "The right 1Password SSH key, name and signature for each GitHub organization, domain and server."
+description = "The right 1Password SSH key, name and signature for each GitHub account, organization and domain."
 tags = ["bar", "development", "panel", "service", "utility"]
-dependencies = ["1password", "git", "ssh", "ssh-add", "ssh-keygen", "xdg-open"]
+dependencies = ["1password", "gdbus", "git", "ssh", "ssh-add", "ssh-keygen", "xdg-open"]
 
 [[setting]]
 key = "agent_socket"
@@ -19,10 +19,10 @@ description_key = "settings.agent_socket.description"
 default = "~/.1password/agent.sock"
 
 [[setting]]
-key = "history_button"
+key = "show_photos"
 type = "bool"
-label_key = "settings.history_button.label"
-description_key = "settings.history_button.description"
+label_key = "settings.show_photos.label"
+description_key = "settings.show_photos.description"
 default = true
 
 [[setting]]
@@ -30,7 +30,7 @@ key = "uses_in_cards"
 type = "int"
 label_key = "settings.uses_in_cards.label"
 description_key = "settings.uses_in_cards.description"
-default = 2
+default = 0
 min = 0
 max = 6
 
@@ -39,7 +39,7 @@ key = "times_in_cards"
 type = "bool"
 label_key = "settings.times_in_cards.label"
 description_key = "settings.times_in_cards.description"
-default = true
+default = false
 
 [[setting]]
 key = "last_use"
@@ -70,13 +70,6 @@ options = [
 ]
 
 [[setting]]
-key = "show_servers"
-type = "bool"
-label_key = "settings.show_servers.label"
-description_key = "settings.show_servers.description"
-default = true
-
-[[setting]]
 key = "card_fill"
 type = "select"
 label_key = "settings.card_fill.label"
@@ -97,13 +90,6 @@ default = "primary"
 visible_when = { key = "last_use", values = ["true"] }
 
 [[setting]]
-key = "color_servers"
-type = "color"
-label_key = "settings.color_servers.label"
-description_key = "settings.color_servers.description"
-default = "on_surface_variant"
-
-[[setting]]
 key = "glyph_login"
 type = "glyph"
 label_key = "settings.glyph_login.label"
@@ -115,6 +101,13 @@ key = "glyph_signature"
 type = "glyph"
 label_key = "settings.glyph_signature.label"
 default = "writing-sign"
+advanced = true
+
+[[setting]]
+key = "glyph_user"
+type = "glyph"
+label_key = "settings.glyph_user.label"
+default = "user"
 advanced = true
 
 [[setting]]
@@ -136,13 +129,6 @@ key = "glyph_host"
 type = "glyph"
 label_key = "settings.glyph_host.label"
 default = "world"
-advanced = true
-
-[[setting]]
-key = "glyph_server"
-type = "glyph"
-label_key = "settings.glyph_server.label"
-default = "server"
 advanced = true
 
 [[setting]]

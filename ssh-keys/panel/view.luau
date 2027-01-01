@@ -5,7 +5,7 @@ local address = require("../lib/address.luau")
 local book = require("../lib/book.luau")
 local client = require("../lib/client.luau")
 
-export type Page = "find" | "recent" | "tests" | "choices" | "account" | "server"
+export type Page = "address" | "recent" | "choices" | "account"
 
 -- A record while it is edited. `serial` tells its fields from those of the one before.
 export type AccountDraft = {
@@ -19,16 +19,6 @@ export type AccountDraft = {
   isLeaving: boolean, -- asked to remove it, and not confirmed yet
 }
 
-export type ServerDraft = {
-  serial: number,
-  server: book.Server,
-  isNew: boolean,
-  hosts: string,
-  port: string,
-  isChecked: boolean,
-  isLeaving: boolean,
-}
-
 export type Handlers = {
   send: (op: client.Op, value: any) -> (),
   draw: () -> (),
@@ -36,13 +26,12 @@ export type Handlers = {
   show: (page: Page) -> (),
   back: () -> (),
   type: (words: string) -> (), -- in the field of the address
-  search: (words: string, target: string?) -> (), -- opens its page
+  addAddress: (words: string, target: string?) -> (), -- opens its page
   copy: (key: string, words: string) -> (),
   open: (url: string) -> (),
+  reveal: (path: string) -> (), -- in the file manager
   filter: (who: string) -> (),
-  test: (kind: string?, id: string?) -> (),
   editAccount: (id: string?, place: address.Address?) -> (),
-  editServer: (id: string?, host: string?) -> (),
 }
 
 export type View = {
@@ -55,10 +44,10 @@ export type View = {
   queryKey: string, -- of the field, new when its words come from elsewhere
   scope: number?, -- how many names of the path a new rule takes
   target: string?, -- the account of a new rule
-  who: string, -- in the history: "all", "servers" or an account
+  who: string, -- in the history: "all" or an account
   account: AccountDraft?,
-  server: ServerDraft?,
+  turn: (id: string, isOpen: boolean) -> number, -- of the arrow of a card, in degrees
   handlers: Handlers,
 }
 
-return table.freeze({ SERVERS = "servers", ALL = "all" })
+return table.freeze({ ALL = "all" })

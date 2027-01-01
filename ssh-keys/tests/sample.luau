@@ -1,5 +1,5 @@
 --!strict
--- Accounts and servers for the tests.
+-- Accounts for the tests.
 
 local book = require("../lib/book.luau")
 
@@ -14,7 +14,7 @@ return table.freeze({
 
   book = function(): book.Book
     return book.normalize({
-      keys = { key("one"), key("two"), key("three"), key("lab") },
+      keys = { key("one"), key("two"), key("three") },
       accounts = {
         {
           id = "personal",
@@ -34,10 +34,6 @@ return table.freeze({
           signs = `{BLOB}three`,
           places = { { host = "github.com", path = "Acme" }, { host = "git.acme.example", path = "", port = 2222 } },
         },
-      },
-      servers = {
-        { id = "lab", hosts = { "*.lab.example", "!old.lab.example", "10.0.*" }, user = "deploy", key = `{BLOB}lab` },
-        { id = "web", hosts = { "web1.lab.example" }, user = "root", port = 2200, key = `{BLOB}lab` },
       },
     })
   end,

@@ -1,5 +1,5 @@
 --!strict
--- The files for git and ssh, made from the accounts and the servers. The user's own files only get a line that
+-- The files for git and ssh, made from the accounts. The user's own files only get a line that
 -- includes them.
 
 local address = require("./address.luau")
@@ -18,7 +18,6 @@ local NOBODY = "," -- a name that git refuses, also when the user has one of the
 -- ssh runs it while it reads its configuration, and it always fails, so that nothing of the configuration hangs on it. It
 -- finds the repository in the arguments of ssh. What else runs on a server may have a password in it, so it is left out.
 local RECORD_SCRIPT = [==[#!/bin/sh
-[ -z "$NOCTALIA_SSH_TEST" ] || exit 1
 umask 077
 words=$(tr '\n\0' ' \n' <"/proc/$PPID/cmdline" 2>/dev/null) || exit 1
 first=1 skip= to= what= path=
@@ -42,6 +41,7 @@ while IFS= read -r word; do
 done <<END
 $words
 END
+[ -z "$NOCTALIA_SSH_TEST" ] || what=test
 [ "$1" != none ] || [ -n "$what" ] || exit 1
 printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$1" "$2" "${what:-connect}" "$to" "$path" >>"${0%/*}/../uses.log"
 exit 1
@@ -320,38 +320,6 @@ local function accountHosts(shown: book.Book, paths: Paths): { string }
   return lines
 end
 
-local function serverHosts(shown: book.Book, paths: Paths): { string }
-  local lines: { string } = {}
-
-  for _, one in book.sortedServers(shown) do
-    if shown.choices.recordsUses then
-      table.insert(lines, record(paths, one.hosts, "server", one.id))
-    end
-
-    table.insert(lines, `Host {table.concat(one.hosts, " ")}`)
-
-    if one.user ~= "" then
-      table.insert(lines, `  User {one.user}`)
-    end
-
-    if one.port then
-      table.insert(lines, `  Port {one.port}`)
-    end
-
-    if one.jump ~= "" then
-      table.insert(lines, `  ProxyJump {one.jump}`)
-    end
-
-    if one.forwards then
-      table.insert(lines, `  ForwardAgent "{paths.socket}"`)
-    end
-
-    append(lines, login(paths, `server-{one.id}`))
-  end
-
-  return lines
-end
-
 -- Where a remote goes that no rule changed.
 local function plainHosts(shown: book.Book): { string }
   local hosts = table.clone(KNOWN)
@@ -370,7 +338,6 @@ end
 local function sshFile(shown: book.Book, paths: Paths): string
   local lines = { HEAD }
   append(lines, accountHosts(shown, paths))
-  append(lines, serverHosts(shown, paths))
 
   if shown.choices.recordsUses then
     table.insert(lines, record(paths, plainHosts(shown), "none", "-"))
@@ -407,10 +374,6 @@ function M.files(shown: book.Book, paths: Paths): Files
   for _, one in shown.accounts do
     files[accountFile(one)] = identity(shown, one, paths.folder)
     addKey(one.id, one.key)
-  end
-
-  for _, one in shown.servers do
-    addKey(`server-{one.id}`, one.key)
   end
 
   return files

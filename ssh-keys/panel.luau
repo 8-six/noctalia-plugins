@@ -2,22 +2,21 @@
 -- [[panel]] The accounts as a wallet of cards, and a page for each thing to do with them.
 
 local accountPage = require("./panel/account.luau")
+local addressPage = require("./panel/address.luau")
 local book = require("./lib/book.luau")
 local choices = require("./panel/choices.luau")
 local client = require("./lib/client.luau")
 local clock = require("./shared/clock.luau")
-local find = require("./panel/find.luau")
 local header = require("./shared/header.luau")
 local keys = require("./lib/keys.luau")
 local lit = require("./shared/lit.luau")
 local measure = require("./ui/measure.luau")
 local mirror = require("./shared/mirror.luau")
+local motion = require("./shared/motion.luau")
 local notice = require("./panel/notice.luau")
 local recent = require("./panel/recent.luau")
 local screen = require("./shared/screen.luau")
-local serverPage = require("./panel/server.luau")
 local style = require("./ui/style.luau")
-local tests = require("./panel/tests.luau")
 local text = require("./ui/text.luau")
 local tokens = require("./shared/tokens.luau")
 local views = require("./panel/view.luau")
@@ -26,13 +25,23 @@ local wallet = require("./panel/wallet.luau")
 local WIDTH = 420 - 2 * tokens.PANEL_PADDING -- of the manifest
 local LEAVES = 96 + 2 * tokens.PANEL_PADDING -- of the screen, for the bar and the margins
 local COPIED_MS = 1500
+local OPEN_TURN = 180 -- of an arrow that points down
 
 local isOpen, isPlaced = false, false
+local animator = motion.new()
 local pages: { views.Page } = {} -- the last one is shown, and back goes to the one before
 local serial = 0
 local view: views.View
 
 local draw: () -> ()
+
+local function fileUrl(path: string): string
+  local escaped = string.gsub(path, "[^%w/%._~%-]", function(letter)
+    return string.format("%%%02X", string.byte(letter))
+  end)
+
+  return `file://{escaped}`
+end
 
 local function newSerial(): number
   serial += 1
@@ -71,10 +80,10 @@ local handlers: views.Handlers = {
     view.query, view.scope = words, nil
     draw()
   end,
-  search = function(words, target)
+  addAddress = function(words, target)
     view.query, view.scope = words, nil
     view.queryKey, view.target = tostring(newSerial()), target
-    push("find")
+    push("address")
     draw()
   end,
   copy = function(key, words)
@@ -91,13 +100,28 @@ local handlers: views.Handlers = {
   open = function(url)
     noctalia.runAsync({ "xdg-open", url })
   end,
+  -- xdg-open cannot point at a file, so the file manager is asked first.
+  reveal = function(path)
+    local full = noctalia.expandPath(path)
+    local folder = string.match(full, "^(.*)/[^/]*$") or "/"
+
+    noctalia.runAsync({
+      "gdbus",
+      "call",
+      "--session",
+      "--dest=org.freedesktop.FileManager1",
+      "--object-path=/org/freedesktop/FileManager1",
+      "--method=org.freedesktop.FileManager1.ShowItems",
+      string.format("['%s']", fileUrl(full)),
+      "''",
+    }, function(result)
+      if result.exitCode ~= 0 then
+        noctalia.runAsync({ "xdg-open", folder })
+      end
+    end)
+  end,
   filter = function(who)
     view.who = who
-    draw()
-  end,
-  test = function(kind, id)
-    client.send("test", { kind = kind, id = id })
-    push("tests")
     draw()
   end,
   editAccount = function(id, place)
@@ -117,6 +141,7 @@ local handlers: views.Handlers = {
         color = colors[#state.book.accounts % #colors + 1],
         glyph = "",
         letters = "",
+        hidesPhoto = false,
       }
     account.places = table.clone(account.places)
     table.insert(account.places, place :: any)
@@ -133,47 +158,17 @@ local handlers: views.Handlers = {
     push("account")
     draw()
   end,
-  editServer = function(id, host)
-    local known: book.Server? = book.find(view.state.book.servers, id)
-    local server: book.Server = if known
-      then table.clone(known)
-      else { id = "", hosts = {}, user = "", key = "", jump = "", forwards = false }
-    view.server = {
-      serial = newSerial(),
-      server = server,
-      isNew = known == nil,
-      hosts = host or table.concat(server.hosts, ", "),
-      port = tostring(server.port or ""),
-      isChecked = false,
-      isLeaving = false,
-    }
-    push("server")
-    draw()
-  end,
 }
 
 local function home(): UiNode
   local state = view.state
-  local hasAny = #state.book.accounts + #state.book.servers > 0
   local buttons: { UiNode } = {}
 
   local function add(key: string, glyph: string, onClick: () -> ())
     table.insert(buttons, header.button(key, glyph, noctalia.tr(`header.{key}`), onClick))
   end
 
-  if hasAny then
-    if style.config().hasHistoryButton then
-      add("history", style.glyph("history", "history"), function()
-        handlers.show("recent")
-      end)
-    end
-
-    add("find", "search", function()
-      handlers.search("")
-    end)
-    add("test", "plug-connected", function()
-      handlers.test()
-    end)
+  if #state.book.accounts > 0 then
     add("account", "plus", function()
       handlers.editAccount()
     end)
@@ -191,18 +186,14 @@ end
 local function content(): { UiNode }
   local page = pages[#pages]
 
-  if page == "find" then
-    return find.draw(view)
+  if page == "address" then
+    return addressPage.draw(view)
   elseif page == "recent" then
     return recent.draw(view)
-  elseif page == "tests" then
-    return tests.draw(view)
   elseif page == "choices" then
     return choices.draw(view)
   elseif page == "account" and view.account then
     return accountPage.draw(view, view.account)
-  elseif page == "server" and view.server then
-    return serverPage.draw(view, view.server)
   end
 
   local children = wallet.draw(view)
@@ -256,7 +247,7 @@ local function place(state: client.State)
 
   for _, use in if wanted == "last" then state.uses else {} do
     if use.kind ~= "none" then
-      opened = if use.kind == "server" then views.SERVERS else use.id
+      opened = use.id
       break
     end
   end
@@ -276,6 +267,7 @@ function draw()
     end
 
     panel.render(fitted())
+    panel.setNeedsFrameTick(motion.isActive(animator))
   end
 end
 
@@ -288,16 +280,22 @@ function onOpen()
     query = "",
     queryKey = tostring(newSerial()),
     who = views.ALL,
+    turn = function(id, isOpened)
+      return motion.value(animator, id, if isOpened then OPEN_TURN else 0, motion.SPATIAL)
+    end,
     handlers = handlers,
   }
   noctalia.state.set(keys.PANEL_OPEN, true)
   style.follow()
   lit.clear()
+  motion.forget(animator, "")
+  motion.readShell(animator)
   draw()
 end
 
 function onClose()
   isOpen = false
+  panel.setNeedsFrameTick(false)
   noctalia.state.set(keys.PANEL_OPEN, false)
 end
 
@@ -308,6 +306,12 @@ end
 function onConfigChanged()
   style.follow()
   draw()
+end
+
+function onFrameTick(deltaMs: string)
+  if motion.tick(animator, tonumber(deltaMs) or 0) then
+    draw()
+  end
 end
 
 function update()

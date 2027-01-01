@@ -4,6 +4,7 @@
 local address = require("../lib/address.luau")
 local blocks = require("../ui/blocks.luau")
 local book = require("../lib/book.luau")
+local client = require("../lib/client.luau")
 local style = require("../ui/style.luau")
 local text = require("../ui/text.luau")
 local uses = require("../lib/uses.luau")
@@ -11,17 +12,17 @@ local views = require("./view.luau")
 
 local QUIET = "on_surface_variant"
 local COPY = 14
-local GLYPHS = { "host", "organization" }
 local DEFAULTS: { [string]: string } = {
   host = "world",
+  user = "user",
   organization = "building",
   repository = "git-branch",
   login = "key",
   signature = "writing-sign",
-  server = "server",
   no_rule = "shield-lock",
   history = "history",
 }
+local LIKE: { [string]: string? } = { owner = "user", group = "organization" } -- kinds without an icon of their own
 
 local M = { QUIET = QUIET }
 
@@ -29,16 +30,23 @@ function M.look(name: string, color: string?): blocks.Look
   return { glyph = style.glyph(name, DEFAULTS[name]), color = color or QUIET }
 end
 
-function M.ofAccount(one: book.Account): blocks.Look
+function M.ofAccount(state: client.State, one: book.Account): blocks.Look
   return {
+    photo = if style.config().hasPhotos then client.photo(state, one) else nil,
     glyph = if one.glyph ~= "" then one.glyph else nil,
     letters = text.letters(one),
     color = one.color,
   }
 end
 
-function M.placeLook(place: address.Address): blocks.Look
-  return M.look(GLYPHS[address.depth(place) + 1] or "repository")
+function M.placeLook(state: client.State, place: address.Address): blocks.Look
+  local kind = text.kindOf(state.profiles, place)
+
+  return M.look(LIKE[kind] or kind)
+end
+
+function M.placeKind(state: client.State, place: address.Address): string
+  return noctalia.tr(`place.{text.kindOf(state.profiles, place)}`)
 end
 
 -- A key that 1Password had once.
@@ -76,14 +84,10 @@ function M.key(view: views.View, id: string, look: blocks.Look, blob: string, va
   }
 end
 
-function M.useLook(shown: book.Book, use: uses.Use): blocks.Look
-  local one: book.Account? = if use.kind == "account" then book.find(shown.accounts, use.id) else nil
+function M.useLook(state: client.State, use: uses.Use): blocks.Look
+  local one: book.Account? = if use.kind == "account" then book.find(state.book.accounts, use.id) else nil
 
-  if one then
-    return M.ofAccount(one)
-  end
-
-  return if use.kind == "server" then M.look("server", style.config().serversColor) else M.look("no_rule")
+  return if one then M.ofAccount(state, one) else M.look("no_rule")
 end
 
 -- One use on two lines. What had no rule offers to make one.
@@ -92,7 +96,7 @@ function M.use(view: views.View, key: string, use: uses.Use, when: string): bloc
 
   return {
     key = key,
-    look = M.useLook(view.state.book, use),
+    look = M.useLook(view.state, use),
     title = use.name,
     detail = `{text.what(use)} · {text.usedKey(view.state.book, use)}`,
     value = if isFree then noctalia.tr("use.make_rule") else when,
@@ -100,7 +104,7 @@ function M.use(view: views.View, key: string, use: uses.Use, when: string): bloc
     tooltip = if isFree then when else nil,
     onClick = if isFree
       then function()
-        view.handlers.search(use.remote)
+        view.handlers.addAddress(use.remote)
       end
       else nil,
   }

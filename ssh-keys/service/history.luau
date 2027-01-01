@@ -28,7 +28,7 @@ local function shorten(file: string, content: string)
   end
 end
 
--- True when there is something new to show. An account or a server that changed also changes what is known.
+-- True when there is something new to show. An account that changed also changes what is known.
 function M.read(isForced: boolean): boolean
   local file = path()
   local info = if file and noctalia.fileExists(file) then noctalia.fileInfo(file) else nil
