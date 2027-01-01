@@ -11,8 +11,8 @@
 [[plugin]]
 id = "8-six/grafana"
 name = "Grafana"
-version = "3.0.0"
-updated_at = 1798735347
+version = "3.1.0"
+updated_at = 1798816430
 added_at = 1798070909
 author = "8-six"
 license = "MIT"
@@ -24,8 +24,8 @@ tags = ["bar", "desktop", "launcher", "panel", "service", "development", "networ
 [[plugin]]
 id = "8-six/vanilla-os"
 name = "Vanilla OS"
-version = "0.10.0"
-updated_at = 1798737013
+version = "0.10.1"
+updated_at = 1798816430
 added_at = 1798125026
 author = "8-six"
 license = "MIT"
@@ -37,8 +37,8 @@ tags = ["bar", "launcher", "panel", "service", "system", "utility"]
 [[plugin]]
 id = "8-six/headphones"
 name = "Headphones"
-version = "0.10.0"
-updated_at = 1798730405
+version = "0.10.1"
+updated_at = 1798816430
 added_at = 1798132389
 author = "8-six"
 license = "MIT"
@@ -50,8 +50,8 @@ tags = ["audio", "bar", "hardware", "launcher", "panel", "service"]
 [[plugin]]
 id = "8-six/monitor"
 name = "Monitor"
-version = "0.12.0"
-updated_at = 1798737013
+version = "0.13.0"
+updated_at = 1798816430
 added_at = 1798400735
 author = "8-six"
 license = "MIT"
@@ -63,8 +63,8 @@ tags = ["bar", "launcher", "panel", "service", "system"]
 [[plugin]]
 id = "8-six/devtools"
 name = "Devtools"
-version = "0.1.0"
-updated_at = 1798741545
+version = "0.1.1"
+updated_at = 1798816430
 added_at = 1798741545
 author = "8-six"
 license = "MIT"
@@ -76,8 +76,8 @@ tags = ["bar", "network", "panel", "service", "utility"]
 [[plugin]]
 id = "8-six/neko"
 name = "Neko"
-version = "0.3.0"
-updated_at = 1798730337
+version = "0.3.1"
+updated_at = 1798816430
 added_at = 1798687903
 author = "8-six"
 license = "MIT"
@@ -89,8 +89,8 @@ tags = ["bar", "launcher", "network", "panel", "service", "utility"]
 [[plugin]]
 id = "8-six/tailscale"
 name = "Tailscale"
-version = "0.2.0"
-updated_at = 1798729646
+version = "0.2.1"
+updated_at = 1798816430
 added_at = 1798718075
 author = "8-six"
 license = "MIT"
