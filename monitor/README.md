@@ -3,7 +3,7 @@
 Shows the processor, memory and GPU in the bar, and opens the processes under a tile for each resource. You can end them from
 there, or choose another of the four panels.
 
-![The panel, open from the bar, with the two designs of the widget](docs/panel.webp)
+![The panel, open from the bar, with two designs of the widget](docs/panel.webp)
 
 ## Plugin
 
@@ -20,7 +20,8 @@ there, or choose another of the four panels.
 
 ## Usage
 
-Add `status` in **Settings → Bar**. What is at 90% or more turns red. In a vertical bar, every design shows numbers instead.
+Add `status` in **Settings → Bar**. What is at 90% or more turns red. Its settings have the resources, the size and the place of their meters, and hold for
+one widget, so that two can differ.
 Click it for the panel, or open any of them with a command:
 
 ```sh
@@ -126,7 +127,17 @@ minute. Each warning comes once, and again only after the value has dropped.
 | `warn_disk` | `int` | `90` | Warns when a disk is this full, in %. `0` turns it off. |
 | `warn_memory` | `int` | `0` | The same for the memory. |
 | `warn_celsius` | `int` | `0` | The same for the temperature of the processor, in °C. |
-| `design` | `select` | `blocks` | Of the bar widget: `blocks`, or `underline` for a bar under each icon. |
+| `design` | `select` | `blocks` | Of the bar widget, as all below: `blocks`, a `bar` or only the `number`. |
+| `position` | `select` | `auto` | Where the meter is, from the icon: `right`, `left`, `below` or `above`. `auto` is to the right, and below in a vertical bar. |
+| `direction` | `select` | `across` | Where the meter fills to: `across`, or `up`. It shrinks when it does not fit across the bar. |
+| `blocks` | `int` | `6` | How many blocks a meter has, from 2 to 30. |
+| `block_length`, `block_thickness` | `int` | `5`, `10` | The size of a block in pixels, in the direction the meter fills and in the other. |
+| `block_gap` | `int` | `2` | The pixels between two blocks. |
+| `bar_length`, `bar_thickness` | `int` | `28`, `4` | The size of a bar in pixels. |
+| `show_number` | `bool` | `false` | Shows the percentage too. |
+| `show_icon`, `icon_size` | `bool`, `int` | `true`, `15` | The icon of each resource. |
+| `spacing` | `int` | `14` | The pixels between two resources. |
+| `show_processor`, `show_memory`, `show_graphics`, `show_disk` | `bool` | `true`, and `false` for the disk | Which resources to show. |
 
 ## Notes
 

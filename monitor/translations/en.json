@@ -54,9 +54,81 @@
     },
     "design": {
       "label": "Design",
-      "description": "How the bar shows the processor, the memory and the GPU.",
+      "description": "What stands for each resource.",
       "blocks": "Blocks",
-      "underline": "Icon and bar"
+      "bar": "Bar",
+      "number": "Number"
+    },
+    "position": {
+      "label": "Position",
+      "description": "Where the meter is, from the icon. Automatic is to the right, and below in a bar at the side.",
+      "auto": "Automatic",
+      "right": "Right",
+      "left": "Left",
+      "below": "Below",
+      "above": "Above"
+    },
+    "direction": {
+      "label": "Direction",
+      "description": "Where the meter fills to. It shrinks when it does not fit across the bar.",
+      "across": "To the right",
+      "up": "Up"
+    },
+    "blocks": {
+      "label": "Blocks",
+      "description": "How many each meter has."
+    },
+    "block_length": {
+      "label": "Block length",
+      "description": "In pixels, in the direction the meter fills."
+    },
+    "block_thickness": {
+      "label": "Block thickness",
+      "description": "In pixels, in the other direction."
+    },
+    "block_gap": {
+      "label": "Space between blocks",
+      "description": "In pixels."
+    },
+    "bar_length": {
+      "label": "Bar length",
+      "description": "In pixels, in the direction it fills."
+    },
+    "bar_thickness": {
+      "label": "Bar thickness",
+      "description": "In pixels."
+    },
+    "show_number": {
+      "label": "Number",
+      "description": "Shows the percentage too."
+    },
+    "show_icon": {
+      "label": "Icon",
+      "description": "Shows which resource it is."
+    },
+    "icon_size": {
+      "label": "Icon size",
+      "description": "In pixels."
+    },
+    "spacing": {
+      "label": "Space between resources",
+      "description": "In pixels."
+    },
+    "show_processor": {
+      "label": "Processor",
+      "description": "Shows its use."
+    },
+    "show_memory": {
+      "label": "Memory",
+      "description": "Shows how full it is."
+    },
+    "show_graphics": {
+      "label": "GPU",
+      "description": "Shows its use, on a computer that tells it."
+    },
+    "show_disk": {
+      "label": "Disk",
+      "description": "Shows how full the main disk is."
     },
     "layout": {
       "label": "Panel",

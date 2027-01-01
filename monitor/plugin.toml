@@ -168,8 +168,158 @@ entry = "widget.luau"
   default = "blocks"
   options = [
     { value = "blocks", label_key = "settings.design.blocks" },
-    { value = "underline", label_key = "settings.design.underline" },
+    { value = "bar", label_key = "settings.design.bar" },
+    { value = "number", label_key = "settings.design.number" },
   ]
+
+  [[widget.setting]]
+  key = "position"
+  type = "select"
+  label_key = "settings.position.label"
+  description_key = "settings.position.description"
+  default = "auto"
+  options = [
+    { value = "auto", label_key = "settings.position.auto" },
+    { value = "right", label_key = "settings.position.right" },
+    { value = "left", label_key = "settings.position.left" },
+    { value = "below", label_key = "settings.position.below" },
+    { value = "above", label_key = "settings.position.above" },
+  ]
+  visible_when = { key = "design", values = ["blocks", "bar"] }
+
+  [[widget.setting]]
+  key = "direction"
+  type = "select"
+  label_key = "settings.direction.label"
+  description_key = "settings.direction.description"
+  default = "across"
+  options = [
+    { value = "across", label_key = "settings.direction.across" },
+    { value = "up", label_key = "settings.direction.up" },
+  ]
+  visible_when = { key = "design", values = ["blocks", "bar"] }
+
+  [[widget.setting]]
+  key = "blocks"
+  type = "int"
+  label_key = "settings.blocks.label"
+  description_key = "settings.blocks.description"
+  default = 6
+  min = 2
+  max = 30
+  visible_when = { key = "design", values = ["blocks"] }
+
+  [[widget.setting]]
+  key = "block_length"
+  type = "int"
+  label_key = "settings.block_length.label"
+  description_key = "settings.block_length.description"
+  default = 5
+  min = 1
+  max = 40
+  visible_when = { key = "design", values = ["blocks"] }
+
+  [[widget.setting]]
+  key = "block_thickness"
+  type = "int"
+  label_key = "settings.block_thickness.label"
+  description_key = "settings.block_thickness.description"
+  default = 10
+  min = 1
+  max = 30
+  visible_when = { key = "design", values = ["blocks"] }
+
+  [[widget.setting]]
+  key = "block_gap"
+  type = "int"
+  label_key = "settings.block_gap.label"
+  description_key = "settings.block_gap.description"
+  default = 2
+  min = 0
+  max = 12
+  visible_when = { key = "design", values = ["blocks"] }
+
+  [[widget.setting]]
+  key = "bar_length"
+  type = "int"
+  label_key = "settings.bar_length.label"
+  description_key = "settings.bar_length.description"
+  default = 28
+  min = 6
+  max = 300
+  visible_when = { key = "design", values = ["bar"] }
+
+  [[widget.setting]]
+  key = "bar_thickness"
+  type = "int"
+  label_key = "settings.bar_thickness.label"
+  description_key = "settings.bar_thickness.description"
+  default = 4
+  min = 1
+  max = 30
+  visible_when = { key = "design", values = ["bar"] }
+
+  [[widget.setting]]
+  key = "show_number"
+  type = "bool"
+  label_key = "settings.show_number.label"
+  description_key = "settings.show_number.description"
+  default = false
+  visible_when = { key = "design", values = ["blocks", "bar"] }
+
+  [[widget.setting]]
+  key = "show_icon"
+  type = "bool"
+  label_key = "settings.show_icon.label"
+  description_key = "settings.show_icon.description"
+  default = true
+
+  [[widget.setting]]
+  key = "icon_size"
+  type = "int"
+  label_key = "settings.icon_size.label"
+  description_key = "settings.icon_size.description"
+  default = 15
+  min = 8
+  max = 32
+  visible_when = { key = "show_icon", values = ["true"] }
+
+  [[widget.setting]]
+  key = "spacing"
+  type = "int"
+  label_key = "settings.spacing.label"
+  description_key = "settings.spacing.description"
+  default = 14
+  min = 0
+  max = 60
+
+  [[widget.setting]]
+  key = "show_processor"
+  type = "bool"
+  label_key = "settings.show_processor.label"
+  description_key = "settings.show_processor.description"
+  default = true
+
+  [[widget.setting]]
+  key = "show_memory"
+  type = "bool"
+  label_key = "settings.show_memory.label"
+  description_key = "settings.show_memory.description"
+  default = true
+
+  [[widget.setting]]
+  key = "show_graphics"
+  type = "bool"
+  label_key = "settings.show_graphics.label"
+  description_key = "settings.show_graphics.description"
+  default = true
+
+  [[widget.setting]]
+  key = "show_disk"
+  type = "bool"
+  label_key = "settings.show_disk.label"
+  description_key = "settings.show_disk.description"
+  default = false
 
 [[launcher_provider]]
 id = "launcher"

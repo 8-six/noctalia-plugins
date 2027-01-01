@@ -1,11 +1,12 @@
 --!strict
--- [[widget]] Processor, memory and GPU at a glance. A click opens the panel of the settings.
+-- [[widget]] Processor, memory, GPU and disk at a glance. A click opens the panel of the settings.
 
 local client = require("./lib/client.luau")
 local designs = require("./widget/designs.luau")
 local format = require("./lib/format.luau")
 local keys = require("./lib/keys.luau")
 local mirror = require("./shared/mirror.luau")
+local options = require("./widget/options.luau")
 local sample = require("./lib/sample.luau")
 local style = require("./ui/style.luau")
 
@@ -23,22 +24,27 @@ local function tooltip(current: sample.Sample): { TooltipRow }
   }
 end
 
+local own: options.Options
+
 local function draw()
   local snapshot = client.snapshot()
   local current = if snapshot then snapshot.sample else nil
-  barWidget.setVisible(current ~= nil)
+  local node = if current then designs.draw(own, current, barWidget.isVertical()) else nil
+  barWidget.setVisible(node ~= nil)
 
-  if current == nil then
-    return
+  if current and node then
+    barWidget.render(node)
+    barWidget.setTooltip(tooltip(current))
   end
+end
 
-  local design = noctalia.getConfig("design") :: designs.Design -- a select of the manifest
-  barWidget.render(if barWidget.isVertical() then designs.drawVertical(current) else designs.draw(design, current))
-  barWidget.setTooltip(tooltip(current))
+local function follow()
+  style.follow()
+  own = options.read(noctalia.getConfig, barWidget.isVertical())
 end
 
 function onConfigChanged()
-  style.follow()
+  follow()
   draw()
 end
 
@@ -46,6 +52,6 @@ function onClick()
   noctalia.togglePanel(keys.PANEL_PREFIX .. tostring(noctalia.getConfig("layout") or "focus"))
 end
 
-style.follow()
+follow()
 mirror.watch(keys.SNAPSHOT, draw)
 draw()

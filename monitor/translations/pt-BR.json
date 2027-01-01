@@ -54,9 +54,81 @@
     },
     "design": {
       "label": "Visual",
-      "description": "Como a barra mostra o processador, a memória e a GPU.",
+      "description": "O que representa cada recurso.",
       "blocks": "Blocos",
-      "underline": "Ícone e barra"
+      "bar": "Barra",
+      "number": "Número"
+    },
+    "position": {
+      "label": "Posição",
+      "description": "Onde o medidor fica, a partir do ícone. Automática é à direita, e embaixo em uma barra lateral.",
+      "auto": "Automática",
+      "right": "À direita",
+      "left": "À esquerda",
+      "below": "Embaixo",
+      "above": "Em cima"
+    },
+    "direction": {
+      "label": "Direção",
+      "description": "Para onde o medidor enche. Ele encolhe quando não cabe na espessura da barra.",
+      "across": "Para a direita",
+      "up": "Para cima"
+    },
+    "blocks": {
+      "label": "Blocos",
+      "description": "Quantos cada medidor tem."
+    },
+    "block_length": {
+      "label": "Comprimento do bloco",
+      "description": "Em pixels, na direção em que o medidor enche."
+    },
+    "block_thickness": {
+      "label": "Espessura do bloco",
+      "description": "Em pixels, na outra direção."
+    },
+    "block_gap": {
+      "label": "Espaço entre blocos",
+      "description": "Em pixels."
+    },
+    "bar_length": {
+      "label": "Comprimento da barra",
+      "description": "Em pixels, na direção em que ela enche."
+    },
+    "bar_thickness": {
+      "label": "Espessura da barra",
+      "description": "Em pixels."
+    },
+    "show_number": {
+      "label": "Número",
+      "description": "Mostra também a porcentagem."
+    },
+    "show_icon": {
+      "label": "Ícone",
+      "description": "Mostra qual é o recurso."
+    },
+    "icon_size": {
+      "label": "Tamanho do ícone",
+      "description": "Em pixels."
+    },
+    "spacing": {
+      "label": "Espaço entre recursos",
+      "description": "Em pixels."
+    },
+    "show_processor": {
+      "label": "Processador",
+      "description": "Mostra o uso dele."
+    },
+    "show_memory": {
+      "label": "Memória",
+      "description": "Mostra quanto está ocupada."
+    },
+    "show_graphics": {
+      "label": "GPU",
+      "description": "Mostra o uso dela, em um computador que o informa."
+    },
+    "show_disk": {
+      "label": "Disco",
+      "description": "Mostra quanto do disco principal está ocupado."
     },
     "layout": {
       "label": "Painel",

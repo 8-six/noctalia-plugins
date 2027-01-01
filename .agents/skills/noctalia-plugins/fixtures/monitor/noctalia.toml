@@ -11,4 +11,5 @@ type = "8-six/monitor:status"
 
 [widget.monitor_underline]
 type = "8-six/monitor:status"
-design = "underline"
+design = "bar"
+position = "below"
