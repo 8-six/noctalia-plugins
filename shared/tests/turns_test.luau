@@ -61,6 +61,29 @@ check("a long turn leaves the next job for later", starved, false)
 turns.run(queue)
 check("which is the next update", starved, true)
 
+local walked, updates = 0, 0
+turns.add(queue, function()
+  for i = 1, 30 do
+    local startedAt = os.clock()
+
+    while os.clock() - startedAt < 0.001 do
+      continue
+    end
+
+    walked = i
+    turns.breathe()
+  end
+end)
+
+while turns.run(queue) do
+  updates += 1
+end
+
+check("a long job does all of its work", walked, 30)
+check("in several updates", updates > 2, true)
+
+turns.breathe()
+
 turns.rest(queue, 500)
 check("another usual interval", intervals[#intervals], 500)
 

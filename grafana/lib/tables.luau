@@ -161,7 +161,7 @@ function M.build(spec: Spec, source: frames.Table, separator: string): types.Tab
     ranks = ranks,
     rows = table.move(rows, 1, math.min(#rows, MAX_ROWS), 1, {}),
     colors = colors,
-    total = #source.raw,
+    total = source.total or #source.raw,
   }
 end
 

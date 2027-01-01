@@ -2,6 +2,7 @@
 -- The values of stats, gauges, bars and donuts.
 
 local frames = require("./frames.luau")
+local turns = require("../shared/turns.luau")
 local types = require("./types.luau")
 
 type Spec = types.Spec
@@ -63,6 +64,8 @@ local function fromColumns(spec: Spec, source: frames.Table): { ItemModel }
     for r, row in source.raw do
       values[r] = tonumber(row[c])
     end
+
+    turns.breathe()
 
     table.insert(items, {
       name = override.displayName or name,

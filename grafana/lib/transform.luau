@@ -2,16 +2,19 @@
 -- The Grafana transformations a card can redo by itself, applied to tables.
 
 local frames = require("./frames.luau")
+local turns = require("../shared/turns.luau")
 local types = require("./types.luau")
 local util = require("./util.luau")
 
 type Table = frames.Table
 type Transform = types.Transform
 
+local BREATHE_ROWS = 64 -- between two looks at the clock
+
 local M = {}
 
 function M.pick(source: Table, kept: { number }, names: { [string]: string? }): Table
-  local result: Table = { columns = {}, numeric = {}, isTime = {}, rows = {}, raw = {} }
+  local result: Table = { columns = {}, numeric = {}, isTime = {}, rows = {}, raw = {}, total = source.total }
 
   for i, c in kept do
     local name = source.columns[c]
@@ -27,6 +30,10 @@ function M.pick(source: Table, kept: { number }, names: { [string]: string? }): 
     end
 
     result.rows[r], result.raw[r] = row, raw
+
+    if r % BREATHE_ROWS == 0 then
+      turns.breathe()
+    end
   end
 
   return result
@@ -57,6 +64,7 @@ local function toMatrix(source: Table, options: any): Table
   local rowNumbers: { [string]: number? }, columnNumbers: { [string]: number? } = {}, {}
 
   for r, cells in source.rows do
+    turns.breathe()
     local rowName, columnName = cells[rowAt], cells[columnAt]
     local row = rowNumbers[rowName] or #result.rows + 1
     local column = columnNumbers[columnName] or #result.columns + 1
@@ -79,6 +87,8 @@ local function toMatrix(source: Table, options: any): Table
     for c = 1, #result.columns do
       cells[c] = cells[c] or ""
     end
+
+    turns.breathe()
   end
 
   return result

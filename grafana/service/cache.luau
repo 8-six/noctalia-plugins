@@ -4,6 +4,7 @@
 local apps = require("./app.luau")
 local log = require("../lib/log.luau")
 local models = require("../lib/model.luau")
+local turns = require("../shared/turns.luau")
 local util = require("../lib/util.luau")
 
 type App = apps.App
@@ -65,24 +66,30 @@ function M.remove(id: string)
   end
 end
 
--- Gives every card without data its cached model, marked as stale.
+local function loadCard(app: App, id: string)
+  local runtime = apps.runtimeOf(app, id)
+  local path = pathOf(id)
+
+  if path == nil or runtime.model or not noctalia.fileExists(path) then
+    return
+  end
+
+  local text = noctalia.readFile(path)
+  local cached = util.asTable(if text then noctalia.json.decode(text) else nil)
+
+  if models.isCurrent(cached.model) then
+    runtime.model, runtime.fetchedAt = cached.model, tonumber(cached.fetchedAt)
+    runtime.isStale, runtime.status = true, "ok"
+    apps.publishCard(app, id)
+  end
+end
+
+-- Gives every card without data its cached model, marked as stale: one per turn, before the first query.
 function M.load(app: App)
   for _, card in app.config.cards do
-    local runtime = apps.runtimeOf(app, card.id)
-    local path = pathOf(card.id)
-
-    if path == nil or runtime.model or not noctalia.fileExists(path) then
-      continue
-    end
-
-    local text = noctalia.readFile(path)
-    local cached = util.asTable(if text then noctalia.json.decode(text) else nil)
-
-    if models.isCurrent(cached.model) then
-      runtime.model, runtime.fetchedAt = cached.model, tonumber(cached.fetchedAt)
-      runtime.isStale, runtime.status = true, "ok"
-      apps.publishCard(app, card.id)
-    end
+    turns.add(app.turns, function()
+      loadCard(app, card.id)
+    end)
   end
 end
 

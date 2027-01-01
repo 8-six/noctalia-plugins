@@ -44,7 +44,7 @@ after, and judge what each frame looks like.
   here, and return: what must stay runs in the background.
 
 `nox up grafana <scenario>` takes `first` (nothing configured), `empty`, `badauth`, `legacy` (data of the old plugin
-to migrate), `showcase` (the cards of the README pictures) or `data`. Without one, it has a card of every type. A new
+to migrate), `heavy` (answers of megabytes that come late), `crowd` (many cards with many series), `showcase` (the cards of the README pictures) or `data`. Without one, it has a card of every type. A new
 branch of the plugin that needs its own data gets a scenario here.
 
 ## Real services

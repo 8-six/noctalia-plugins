@@ -5,6 +5,7 @@
 
 local interpolate = require("./interpolate.luau")
 local sqlguard = require("./sqlguard.luau")
+local turns = require("../shared/turns.luau")
 local types = require("./types.luau")
 local util = require("./util.luau")
 
@@ -24,6 +25,7 @@ local MAX_DEPTH = 20
 local QUERY_FIELDS = table.freeze({ "rawSql", "query", "expr", "rawQuery" })
 local REFERENCE_PATTERNS = table.freeze({ "%${([%w_]+)", "%[%[([%w_]+)", "%$([%w_]+)" })
 local TEMP_REF = "tempvar"
+local BREATHE_EVERY = 1024 -- values between two looks at the clock
 
 local M = {}
 
@@ -283,7 +285,11 @@ function M.options(kind: string, data: any): { string }
   local options, seen = {}, {}
 
   for _, list in lists do
-    for _, value in list do
+    for i, value in list do
+      if i % BREATHE_EVERY == 0 then
+        turns.breathe()
+      end
+
       local text = optionText(value)
 
       if text and not seen[text] then

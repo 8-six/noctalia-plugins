@@ -42,7 +42,9 @@ export type Panel = {
   fullWidth: number, -- as in plugin.toml, without the padding
   width: number, -- what the screen has room for
   isOpen: boolean,
-  isDirty: boolean, -- draw on the next frame
+  isDirty: boolean,
+  drawnAt: number, -- when the current frame began, by os.clock
+  isBehind: boolean, -- it left cards for the next one -- draw on the next frame
   view: string,
   shownView: string?,
   config: types.PublishedConfig?,
@@ -365,6 +367,8 @@ function M.new(source: Source, isExpanded: boolean, width: number): Panel
     width = width - PADDING,
     isOpen = false,
     isDirty = false,
+    drawnAt = 0,
+    isBehind = false,
     view = "grid",
     config = noctalia.state.get(keys.CONFIG),
     status = noctalia.state.get(keys.STATUS),

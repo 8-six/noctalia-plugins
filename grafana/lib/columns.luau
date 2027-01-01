@@ -3,6 +3,7 @@
 -- stacked. The categories come from a table's first text column, or from the times of the series.
 
 local frames = require("./frames.luau")
+local turns = require("../shared/turns.luau")
 local types = require("./types.luau")
 
 type Spec = types.Spec
@@ -12,6 +13,7 @@ type ColumnGroup = types.ColumnGroup
 local MAX_CATEGORIES = 62 -- two months of days
 local MAX_GROUPS = 12
 local DAY_MS = 86400000
+local BREATHE_EVERY = 1024 -- values between two looks at the clock
 
 local M = {}
 
@@ -87,24 +89,48 @@ function M.fromTable(spec: Spec, source: frames.Table): ColumnsModel
   return { names = categoryNames(source, category, first), groups = groups, isStacked = spec.isStacked == true }
 end
 
-function M.fromSeries(spec: Spec, series: { frames.Series }): ColumnsModel
+-- The last times of all the series, in order.
+local function lastTimes(series: { frames.Series }): { number }
   local seen: { [number]: boolean } = {}
   local times: { number } = {}
 
   for _, entry in series do
-    for _, time in entry.times do
+    for i, time in entry.times do
       if not seen[time] then
         seen[time] = true
         table.insert(times, time)
       end
+
+      if i % BREATHE_EVERY == 0 then
+        turns.breathe()
+      end
     end
+  end
+
+  if #times > MAX_CATEGORIES then
+    local first = frames.nth(times, #times - MAX_CATEGORIES + 1)
+    local last: { number } = {}
+
+    for i, time in times do
+      if time >= first then
+        table.insert(last, time)
+      end
+
+      if i % BREATHE_EVERY == 0 then
+        turns.breathe()
+      end
+    end
+
+    times = last
   end
 
   table.sort(times)
 
-  if #times > MAX_CATEGORIES then
-    times = table.move(times, #times - MAX_CATEGORIES + 1, #times, 1, {})
-  end
+  return times
+end
+
+function M.fromSeries(spec: Spec, series: { frames.Series }): ColumnsModel
+  local times = lastTimes(series)
 
   local groups: { ColumnGroup } = {}
 
@@ -115,6 +141,10 @@ function M.fromSeries(spec: Spec, series: { frames.Series }): ColumnsModel
 
     for j, time in source.times do
       byTime[time] = source.values[j]
+
+      if j % BREATHE_EVERY == 0 then
+        turns.breathe()
+      end
     end
 
     for j, time in times do

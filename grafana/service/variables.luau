@@ -31,6 +31,7 @@ type OnOptions = (options: { string }?, reason: string?) -> ()
 local TTL_MS = 10 * 60 * 1000
 local TIMEOUT_MS = 20000
 local STEP_MS, STEP_TEXT = 60000, "1m"
+local MAX_OFFERED = 500 -- a longer list goes to every panel and nobody reads it
 
 local M = {}
 
@@ -228,7 +229,7 @@ function M.foundOptions(vars: types.VarMap): { [string]: { string }? }?
 
   for name, var in vars do
     if var.type == "query" and var.options and #var.options > 0 then
-      found[name] = var.options
+      found[name] = table.move(var.options, 1, math.min(#var.options, MAX_OFFERED), 1, {})
     end
   end
 

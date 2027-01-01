@@ -2,6 +2,8 @@
 """Writes the plugin's config.json (and password file) for a scenario.
 
 default   cards of every type, one broken and one slow
+heavy     answers of several megabytes that come late
+crowd     many cards, all of them with more series than they draw
 showcase  the cards of the README pictures: they fill the screen without scrolling
 first     nothing configured
 empty     a connection and no cards
@@ -34,6 +36,18 @@ CARDS = [
     ("total", panel(16, "barchart", "Signups per day", "signups"), {}),
     ("broken", panel(10, "timeseries", "Broken query", "broken"), {}),
     ("slow", panel(11, "stat", "Slow query", "slow"), {}),
+]
+HEAVY = [
+    ("latency", panel(1, "timeseries", "Latency p95", "latency", "ms", LATENCY), {}),
+    ("load", panel(2, "gauge", "CPU load", "load", "percent", WARN), {}),
+    ("wide", panel(3, "timeseries", "CPU of every host", "wide", "percent"), {"span": 2}),
+    ("long", panel(4, "stat", "Samples of a year", "long", "short"), {}),
+    ("rows", panel(5, "table", "Long table", "rows"), {"span": 2}),
+    ("bars", panel(6, "bargauge", "Load of every host", "wide", "percent", WARN), {}),
+]
+CROWD = [
+    (f"wide{n}", panel(n, "timeseries", f"Hosts of cluster {n}", "wide", "percent"), {"span": 2 if n % 3 == 1 else 1})
+    for n in range(1, 15)
 ]
 SHOWCASE = {"latency", "load", "queue", "energy", "reqs", "uptime", "status"}
 
@@ -98,8 +112,9 @@ def main():
     data.mkdir(parents=True, exist_ok=True)
     if scenario == "first":
         return
-    wanted = SHOWCASE if scenario == "showcase" else {c[0] for c in CARDS}
-    cards = [] if scenario == "empty" else [card(*c) for c in CARDS if c[0] in wanted]
+    known = {"heavy": HEAVY, "crowd": CROWD}.get(scenario, CARDS)
+    wanted = SHOWCASE if scenario == "showcase" else {c[0] for c in known}
+    cards = [] if scenario == "empty" else [card(*c) for c in known if c[0] in wanted]
     connection = {
         "id": "g-local",
         "name": "Local Grafana",

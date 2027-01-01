@@ -422,7 +422,8 @@ local function backOf(self: Panel, screen: Screen): () -> ()
 end
 
 local function draw(self: Panel, known: { [string]: Screen? })
-  self.isDirty = false
+  self.isDirty, self.isBehind = false, false
+  self.drawnAt = os.clock()
   local content = screenOf(self, known).draw()
   -- A screen whose card is gone sends the panel back to the grid.
   local screen = screenOf(self, known)
@@ -468,6 +469,10 @@ local function draw(self: Panel, known: { [string]: Screen? })
     gap = headerGap(self),
     align = "stretch",
   }, parts))
+
+  if self.isBehind then
+    context.invalidate(self)
+  end
 end
 
 local function heartbeat(self: Panel)
@@ -595,7 +600,13 @@ end
 
 local function watchService(self: Panel)
   noctalia.state.watch(keys.CONFIG, function(config)
+    local isNewService = self.config == nil or self.config.startedAt ~= config.startedAt
     self.config = config
+
+    if self.isOpen and isNewService then
+      heartbeat(self)
+    end
+
     context.mark(self)
     followCards(self)
     context.invalidate(self)
@@ -686,6 +697,7 @@ function M.new(source: context.Source, isExpanded: boolean, width: number): App
   local known = screens(self, actions)
   local seconds, theme = 0, palette.stamp()
   context.mark(self)
+  followCards(self) -- here and not on opening: reading many models takes longer than that may
   watchService(self)
   lit.start(function()
     context.invalidate(self)

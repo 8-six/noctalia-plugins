@@ -88,4 +88,30 @@ check("valueAt", frames.valueAt(holed, 8), 2)
 check("valueAt in hole", frames.valueAt(holed, 4), nil)
 check("resample drops outside", #frames.resample(series({ -5, 500 }, { 1, 1 }), 0, 100, 10), 0)
 
+-- More samples than columns: the distance between columns is not a hole.
+local dense: any = { name = "dense", refId = "A", times = {}, values = {} }
+
+for i = 1, 3000 do
+  dense.times[i], dense.values[i] = i * 1000, i
+end
+
+check("dense data is one line", #frames.resample(dense, 0, 3000000, 100), 1)
+
+for i = 1200, 1500 do
+  dense.values[i] = nil
+end
+
+check("but for a real hole", #frames.resample(dense, 0, 3000000, 100), 2)
+
+local uneven: any = { name = "uneven", refId = "A", times = {}, values = {} }
+
+for i = 1, 100 do
+  uneven.times[i], uneven.values[i] = i * 10000 + i // 6 * 40000, i
+end
+
+check("many holes", #frames.resample(uneven, 0, 1700000, 240) > 8, true)
+check("no more lines than asked", #frames.resample(uneven, 0, 1700000, 240, 4) <= 4, true)
+check("the nth value", frames.nth({ 5, 1, 4, 1, 3 }, 3), 3)
+check("the last one", frames.nth({ 5, 1, 4, 1, 3 }, 5), 5)
+
 testing.finish()

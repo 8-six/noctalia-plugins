@@ -48,6 +48,7 @@ type Step = {
 -- The host ends a request at 30 seconds without saying why. A little less names the reason.
 local QUERY_TIMEOUT_MS = 28000
 local RESPONSE_TTL_MS = 60000
+local MAX_KEPT_BYTES = 1024 * 1024 -- a larger answer is asked again
 local FULL_SPAN = 2
 local WIDE: Size = table.freeze({ width = 760, buckets = 240 })
 local NARROW: Size = table.freeze({ width = 380, buckets = 120 })
@@ -112,7 +113,7 @@ local function runQuery(
     app.sharedQueries[key] = nil
     forgetOldResponses(app)
 
-    if response.ok and options.maxAgeMs > 0 then
+    if response.ok and options.maxAgeMs > 0 and (response.bytes or 0) <= MAX_KEPT_BYTES then
       app.responses[key] = { at = noctalia.nowMs(), data = response }
     end
 

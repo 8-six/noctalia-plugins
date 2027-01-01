@@ -97,6 +97,47 @@ def number(i, seed, base):
     return max(0, round(wave(i * 9, seed, base, base * 0.45)))
 
 
+# Answers of several megabytes, which take their time: (seconds, answer). Made once, when asked for first.
+def many(count, points):
+    """As many series as a real dashboard, each with more samples than a card draws."""
+
+    def made(start, end):
+        frames = []
+        for n in range(count):
+            times = [int(start + (end - start) * i / points) for i in range(points)]
+            values = [round(wave(i % POINTS, n, 50 + n, 9), 6) for i in range(points)]
+            labels = {"instance": f"10.0.{n // 250}.{n % 250}:9100", "job": "node"}
+            field = {"name": "Value", "type": "number", "labels": labels}
+            frames.append(
+                {"schema": {"fields": [{"name": "Time", "type": "time"}, field]}, "data": {"values": [times, values]}}
+            )
+        return frames
+
+    return made
+
+
+def long_table(count):
+    columns = [(n, t) for n, t in [("id", "number"), ("day", "string"), ("who", "string"), ("note", "string")]]
+    return lambda start, end: [
+        frame_table(columns, [[i, f"{i % 28 + 1:02d}/12", f"user-{i}", f'text "{i}" [a] {{b}}'] for i in range(count)])
+    ]
+
+
+HEAVY = {
+    "wide": (4, many(60, 1500)),
+    "long": (9, many(1, 150000)),
+    "rows": (6, long_table(40000)),
+}
+made = {}
+
+
+def heavy(text, start, end):
+    seconds, make = HEAVY[text]
+    time.sleep(seconds)
+    made[text] = made.get(text) or make(start, end)
+    return made[text]
+
+
 # Tables, as a SQL source answers: (columns, rows).
 TABLES = {
     "services": lambda: (
@@ -132,6 +173,8 @@ def answer(query, start, end):
         text = "requests"
     if text.lower().startswith("select"):  # typed SQL: anything that groups by status or lists months
         text = "months" if query.get("format") == "table" else "energy"
+    if text in HEAVY:
+        return {"status": 200, "frames": heavy(text, start, end)}
     if text in TABLES:
         return {"status": 200, "frames": [frame_table(*TABLES[text]())]}
     data = QUERIES.get(text, QUERIES["latency"])()

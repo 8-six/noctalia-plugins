@@ -1,6 +1,7 @@
 --!strict
 -- /api/ds/query answers (data frames) to plain series and tables, plus the math on them.
 
+local turns = require("../shared/turns.luau")
 local types = require("./types.luau")
 local util = require("./util.luau")
 
@@ -18,6 +19,7 @@ export type Table = {
   isTime: { boolean },
   rows: { { string } },
   raw: { { any } }, -- raw[row][column] may be nil
+  total: number?, -- of the rows, when the answer had more
 }
 
 -- Text for every cell is slow to make, and charts rarely need it: a table is built when asked for.
@@ -36,9 +38,11 @@ type Summary = {
 }
 
 type Frame = { name: string?, refId: string, fields: { any }, columns: { any } }
-type Point = { bucket: number, value: number, time: number }
+type Point = { bucket: number, value: number, from: number, to: number } -- the times of its samples
 
-local MAX_ROWS = 200
+local MAX_ROWS = 5000
+local BREATHE_ROWS, BREATHE_VALUES = 64, 1024 -- between two looks at the clock
+local STEP_SAMPLES = 1000
 local DAY_MS = 86400000
 local GAP_STEPS = 2.5 -- a hole wider than this many typical steps is a real gap
 local GENERIC_NAMES: { [string]: boolean } = { Value = true, value = true, ["Value #A"] = true, [""] = true }
@@ -107,24 +111,34 @@ local function toNumber(value: any): number?
   return if type(value) == "string" then tonumber(value) else nil
 end
 
+-- Nearly always numbers already: then the column stays as it came, without a copy.
+local function numbers(column: { any }, count: number): { number? }
+  for i = 1, count do
+    local value = column[i]
+
+    if value ~= nil and type(value) ~= "number" then
+      column[i] = toNumber(value)
+    end
+
+    if i % BREATHE_VALUES == 0 then
+      turns.breathe()
+    end
+  end
+
+  return column
+end
+
 local function addSeries(out: Parsed, frame: Frame, timeColumn: number, numberColumns: { number })
   local times = util.asTable(frame.columns[timeColumn])
 
   for _, index in numberColumns do
     local field = frame.fields[index]
-    local column = util.asTable(frame.columns[index])
-    local values = table.create(#times) :: { number? }
-
-    for i = 1, #times do
-      values[i] = toNumber(column[i])
-    end
-
     table.insert(out.series, {
       name = displayName(frame.name, field, #numberColumns),
       refId = frame.refId,
       unit = util.asText(util.asTable(field.config).unit),
       times = times,
-      values = values,
+      values = numbers(util.asTable(frame.columns[index]), #times),
     })
   end
 end
@@ -170,7 +184,13 @@ local function buildTable(frame: Frame): Table
     end
 
     result.rows[r], result.raw[r] = row, raw
+
+    if r % BREATHE_ROWS == 0 then
+      turns.breathe()
+    end
   end
+
+  result.total = count
 
   return result
 end
@@ -253,6 +273,7 @@ function M.parse(response: any): Parsed
 
     for _, frame in util.asTable(result.frames) do
       readFrame(out, refId, frame)
+      turns.breathe()
     end
   end
 
@@ -286,6 +307,7 @@ function M.seriesFromTable(source: Table): { Series }
     end
 
     table.insert(list, { name = name, refId = "A", times = times, values = values })
+    turns.breathe()
   end
 
   return list
@@ -298,6 +320,10 @@ function M.summarize(values: { number? }, count: number): Summary?
 
   for i = 1, count do
     local value = values[i]
+
+    if i % BREATHE_VALUES == 0 then
+      turns.breathe()
+    end
 
     if value == nil then
       continue
@@ -319,17 +345,56 @@ function M.summarize(values: { number? }, count: number): Summary?
   return summary
 end
 
-local function median(values: { number? }): number
-  local sorted: { number } = {}
+-- The value that sorting would leave at `place`. It moves the others around, and is made in turns, which `table.sort`
+-- cannot be.
+function M.nth(values: { number }, place: number): number
+  local low, high = 1, #values
 
-  for _, value in values :: { number } do
-    table.insert(sorted, value)
+  while low < high do
+    local pivot = values[(low + high) // 2]
+    local left, right = low, high
+
+    while left <= right do
+      while values[left] < pivot do
+        left += 1
+      end
+
+      while values[right] > pivot do
+        right -= 1
+      end
+
+      if left <= right then
+        values[left], values[right] = values[right], values[left]
+        left, right = left + 1, right - 1
+      end
+
+      if left % BREATHE_VALUES == 0 then
+        turns.breathe()
+      end
+    end
+
+    if place <= right then
+      high = right
+    elseif place >= left then
+      low = left
+    else
+      break
+    end
   end
 
-  table.sort(sorted)
-  local middle = (#sorted + 1) / 2
+  return values[place]
+end
 
-  return (sorted[math.floor(middle)] + sorted[math.ceil(middle)]) / 2
+local function median(values: { number? }): number
+  local present: { number } = {}
+
+  for _, value in values :: { number } do
+    table.insert(present, value)
+  end
+
+  local middle = (#present + 1) / 2
+
+  return (M.nth(present, math.floor(middle)) + M.nth(present, math.ceil(middle))) / 2
 end
 
 local REDUCERS: { [string]: ((Summary) -> number)? } = {
@@ -387,16 +452,16 @@ function M.reduce(values: { number? }, count: number, calculation: string?): num
   return if reducer then reducer(summary) else summary.last
 end
 
--- The usual distance between samples; a median resists holes.
+-- The usual distance between samples; a median resists holes, and a part of a long list tells it as well.
 local function typicalStep(times: { number }): number
   if #times < 2 then
     return 0
   end
 
-  local steps = table.create(#times - 1) :: { number }
+  local steps: { number } = {}
 
-  for i = 2, #times do
-    steps[i - 1] = times[i] - times[i - 1]
+  for i = 2, #times, math.max(1, #times // STEP_SAMPLES) do
+    table.insert(steps, times[i] - times[i - 1])
   end
 
   table.sort(steps)
@@ -413,6 +478,10 @@ local function average(series: Series, fromMs: number, toMs: number, buckets: nu
   for i, time in series.times do
     local value = series.values[i]
 
+    if i % BREATHE_VALUES == 0 then
+      turns.breathe()
+    end
+
     if value == nil or time < fromMs or time > toMs then
       continue
     end
@@ -423,31 +492,25 @@ local function average(series: Series, fromMs: number, toMs: number, buckets: nu
     if point and point.bucket == bucket then
       count += 1
       point.value += (value - point.value) / count
-      point.time = time
+      point.to = time
     else
       count = 1
-      table.insert(points, { bucket = bucket, value = value, time = time })
+      table.insert(points, { bucket = bucket, value = value, from = time, to = time })
     end
   end
 
   return points
 end
 
--- Fits the series into `buckets` equal columns: averages dense data, draws a line between sparse
--- samples and leaves a hole where data is really missing.
-function M.resample(series: Series, fromMs: number, toMs: number, buckets: number): { types.Segment }
-  if toMs <= fromMs then
-    return {}
-  end
-
-  local maxHole = typicalStep(series.times) * GAP_STEPS
+-- Lines through the points, apart where more than `maxHole` has no sample. Columns side by side are always together.
+local function join(points: { Point }, maxHole: number): { types.Segment }
   local segments: { types.Segment } = {}
   local previous: Point? = nil
 
-  for _, point in average(series, fromMs, toMs, buckets) do
+  for _, point in points do
     local segment = segments[#segments]
 
-    if previous and segment and point.time - previous.time <= maxHole then
+    if previous and segment and (point.bucket - previous.bucket == 1 or point.from - previous.to <= maxHole) then
       local distance = point.bucket - previous.bucket
 
       for step = 1, distance do
@@ -458,6 +521,26 @@ function M.resample(series: Series, fromMs: number, toMs: number, buckets: numbe
     end
 
     previous = point
+  end
+
+  return segments
+end
+
+-- Fits the series into `buckets` equal columns: averages dense data, draws a line between sparse
+-- samples and leaves a hole where data is really missing. Samples without a rhythm would be all holes: with more than
+-- `most` lines, only the wider ones stay.
+function M.resample(series: Series, fromMs: number, toMs: number, buckets: number, most: number?): { types.Segment }
+  if toMs <= fromMs then
+    return {}
+  end
+
+  local points = average(series, fromMs, toMs, buckets)
+  local maxHole = math.max(1, typicalStep(series.times) * GAP_STEPS)
+  local segments = join(points, maxHole)
+
+  while #segments > (most or math.huge) do
+    maxHole *= 2
+    segments = join(points, maxHole)
   end
 
   return segments

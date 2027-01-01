@@ -8,6 +8,7 @@ local frames = require("./frames.luau")
 local items = require("./items.luau")
 local tables = require("./tables.luau")
 local transform = require("./transform.luau")
+local turns = require("../shared/turns.luau")
 local types = require("./types.luau")
 local util = require("./util.luau")
 
@@ -20,8 +21,10 @@ export type Options = { buckets: number, separator: string }
 
 type Sources = { series: { SeriesModel }, parsed: frames.Parsed, table: frames.LazyTable? }
 
-local VERSION = 5 -- bump when the shape changes: an older cached model is discarded
+local VERSION = 6 -- bump when the shape changes: an older cached model is discarded
 local MAX_SERIES = 24
+local MAX_POINTS = 2400 -- of all the series of a card: every frame of an animation sends them again
+local MAX_LINES = 96 -- the same: a series is a line, and one more after each hole
 local ITEM_KINDS: { [string]: boolean } = { stat = true, gauge = true, bargauge = true, piechart = true }
 
 local M = { VERSION = VERSION }
@@ -58,16 +61,18 @@ local function buildSeries(
   buckets: number
 ): { SeriesModel }
   local list: { SeriesModel } = {}
+  local shown = math.min(#parsed.series, MAX_SERIES)
 
-  for i = 1, math.min(#parsed.series, MAX_SERIES) do
+  for i = 1, shown do
     local series = parsed.series[i]
+    turns.breathe()
     local override: types.FieldOverride = spec.overrides[series.name] or {}
     local summary = frames.summarize(series.values, #series.times)
     table.insert(list, {
       name = override.displayName or series.name,
       color = override.color,
       unit = override.unit or spec.unit or series.unit,
-      segments = frames.resample(series, fromMs, toMs, buckets),
+      segments = frames.resample(series, fromMs, toMs, buckets, MAX_LINES // shown),
       first = if summary then summary.first else nil,
       last = if summary then summary.last else nil,
       min = if summary then summary.min else nil,
@@ -169,14 +174,16 @@ function M.build(
 ): Model
   local spec = effective.spec
   local parsed = transformed(spec, answer)
-  local model = empty(effective, fromMs, toMs, options.buckets)
+  local shown = math.clamp(#parsed.series, 1, MAX_SERIES)
+  local buckets = math.min(options.buckets, MAX_POINTS // shown)
+  local model = empty(effective, fromMs, toMs, buckets)
   model.errors, model.notices = parsed.errors, parsed.notices
 
   if spec.transformations > 0 then
     table.insert(model.notices, "transformations")
   end
 
-  local series = buildSeries(spec, parsed, fromMs, toMs, options.buckets)
+  local series = buildSeries(spec, parsed, fromMs, toMs, buckets)
 
   if #parsed.series > MAX_SERIES then
     model.hiddenSeries = #parsed.series - MAX_SERIES
@@ -191,6 +198,7 @@ function M.build(
     model.kind = "barchart"
   end
 
+  turns.breathe()
   fill(model, spec, { series = series, parsed = parsed, table = parsed.tables[1] }, options.separator)
 
   return model

@@ -3,6 +3,7 @@
 -- Authentication, a queue per connection, deadlines, a size limit and error kinds.
 -- An answer that arrives after its deadline is dropped.
 
+local json = require("../lib/json.luau")
 local turns = require("../shared/turns.luau")
 local types = require("../lib/types.luau")
 local util = require("../lib/util.luau")
@@ -18,7 +19,7 @@ export type Options = {
 
 -- error: refused (it could write), transport, timeout, offline, cancelled, auth, forbidden, notfound, server, client,
 -- too_big, bad_json, secret_missing or internal.
-export type Response = { ok: boolean, status: number, data: any?, error: string?, message: string? }
+export type Response = { ok: boolean, status: number, data: any?, error: string?, message: string?, bytes: number? }
 
 export type OnResponse = (Response) -> ()
 
@@ -42,7 +43,7 @@ type Job = {
 
 local QUERY_PATH = "/api/ds/query"
 local MAX_PARALLEL = 4
-local MAX_BYTES = 8 * 1024 * 1024
+local MAX_BYTES = 16 * 1024 * 1024 -- four of them, and what they decode to, have 128 MB
 local DEFAULT_TIMEOUT_MS = 15000
 local MESSAGE_BYTES = 160
 local STATUS_ERRORS: { [number]: string? } = { [401] = "auth", [403] = "forbidden", [404] = "notfound" }
@@ -82,7 +83,7 @@ local function readResponse(raw: HttpResponse): Response
     return failure("too_big", status)
   end
 
-  local data = if body ~= "" then noctalia.json.decode(body) else nil
+  local data = if body ~= "" then json.decode(body) else nil
 
   if status < 200 or status >= 300 then
     local kind = STATUS_ERRORS[status] or (if status >= 500 then "server" else "client")
@@ -94,7 +95,7 @@ local function readResponse(raw: HttpResponse): Response
     return failure("bad_json", status)
   end
 
-  return { ok = true, status = status, data = data }
+  return { ok = true, status = status, data = data, bytes = #body }
 end
 
 local function buildRequest(job: Job): HttpRequest
@@ -156,7 +157,8 @@ local function start(client: Client, job: Job)
     local response: Response
 
     local function onError(message: string)
-      local failed = failure("internal", nil, message)
+      local isFull = string.find(message, "not enough memory", 1, true) ~= nil
+      local failed = failure(if isFull then "too_big" else "internal", nil, message)
 
       if client.active[job.id] then
         finish(client, job, failed)

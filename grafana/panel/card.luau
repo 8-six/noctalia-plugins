@@ -61,6 +61,7 @@ local CONNECTION_ERRORS: { [string]: boolean } = {
   no_connection = true,
 }
 
+local REDRAW_SECONDS, DRAW_SECONDS = 0.004, 0.008 -- after that, a card waits for the next frame
 local MARK_FILL = 0.08 -- of a card with an alert
 local PUSHED_OPACITY = 0.35 -- a card that will go to the next row
 
@@ -473,6 +474,22 @@ local function signatureOf(self: Panel, card: Card, slot: Slot, hover: number, g
   }
 end
 
+-- A frame has 25 ms, and a chart with many lines takes a few. When many cards change at once, those that come late wait
+-- for the next frame as they were. One that was never drawn goes before the movement of the others.
+local function isLate(self: Panel, hasNode: boolean): boolean
+  return os.clock() - self.drawnAt > (if hasNode then REDRAW_SECONDS else DRAW_SECONDS)
+end
+
+local function blank(slot: Slot): UiNode
+  return ui.column({
+    key = "frame",
+    width = slot.width,
+    height = slot.height,
+    radius = style.radius(style.RADIUS.xl),
+    fill = style.cardFill(),
+  }, {})
+end
+
 -- A card whose inputs did not change and that nothing animates keeps its last node.
 local function memoized(self: Panel, card: Card, slot: Slot, actions: Actions, hover: number, glow: number): UiNode
   local known = memos[self]
@@ -489,6 +506,11 @@ local function memoized(self: Panel, card: Card, slot: Slot, actions: Actions, h
 
   if memo and isStill and isSame(memo.signature, signature) then
     return memo.node
+  end
+
+  if isLate(self, memo ~= nil) then
+    self.isBehind = true
+    return if memo then memo.node else blank(slot)
   end
 
   local node = frame(self, card, slot, actions, hover, glow)
