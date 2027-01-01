@@ -98,3 +98,16 @@ icon = "grid-dots"
 description = "Your tailnet in the shell: connect, pick an exit node, and see, ping and copy the address of your devices."
 plugin_api = 63
 tags = ["bar", "launcher", "network", "panel", "service", "utility"]
+
+[[plugin]]
+id = "8-six/ssh-keys"
+name = "SSH keys"
+version = "0.1.0"
+updated_at = 1798823194
+added_at = 1798823194
+author = "8-six"
+license = "MIT"
+icon = "key"
+description = "The right 1Password SSH key, name and signature for each GitHub organization, domain and server."
+plugin_api = 63
+tags = ["bar", "development", "panel", "service", "utility"]
