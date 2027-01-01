@@ -2,7 +2,7 @@
 # launcher draw what it publishes. pkexec is used when Tailscale refuses a change.
 id = "8-six/tailscale"
 name = "Tailscale"
-version = "0.2.0"
+version = "0.2.1"
 plugin_api = 63
 author = "8-six"
 license = "MIT"

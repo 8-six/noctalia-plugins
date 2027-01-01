@@ -2,7 +2,7 @@
 # Flatpak, certutil and curl-impersonate are used when they are there.
 id = "8-six/devtools"
 name = "Devtools"
-version = "0.1.0"
+version = "0.1.1"
 plugin_api = 63
 author = "8-six"
 license = "MIT"
