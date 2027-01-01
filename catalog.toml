@@ -76,8 +76,8 @@ tags = ["bar", "network", "panel", "service", "utility"]
 [[plugin]]
 id = "8-six/neko"
 name = "Neko"
-version = "0.3.1"
-updated_at = 1798816430
+version = "0.3.2"
+updated_at = 1798818689
 added_at = 1798687903
 author = "8-six"
 license = "MIT"
