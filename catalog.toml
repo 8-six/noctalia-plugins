@@ -11,51 +11,90 @@
 [[plugin]]
 id = "8-six/grafana"
 name = "Grafana"
-version = "2.11.0"
-updated_at = 1798435965
+version = "3.0.0"
+updated_at = 1798735347
 added_at = 1798070909
 author = "8-six"
 license = "MIT"
 icon = "chart-area-line"
-description = "Grafana dashboards in your shell: live cards, bar and desktop widgets, offline cache and sync."
+description = "Grafana dashboards and alerts in your shell, read-only: live cards, bar and desktop widgets, offline cache."
 plugin_api = 63
 tags = ["bar", "desktop", "launcher", "panel", "service", "development", "network", "system"]
 
 [[plugin]]
 id = "8-six/vanilla-os"
 name = "Vanilla OS"
-version = "0.8.0"
-updated_at = 1798435965
+version = "0.10.0"
+updated_at = 1798737013
 added_at = 1798125026
 author = "8-six"
 license = "MIT"
 icon = "versions"
-description = "System, Flatpak and apt updates of Vanilla OS in your shell: check, install, restart and go back."
+description = "System, Flatpak, apt and apx updates of Vanilla OS in your shell: check, install, restart and go back."
 plugin_api = 63
 tags = ["bar", "launcher", "panel", "service", "system", "utility"]
 
 [[plugin]]
 id = "8-six/headphones"
 name = "Headphones"
-version = "0.7.0"
-updated_at = 1798435965
+version = "0.10.0"
+updated_at = 1798730405
 added_at = 1798132389
 author = "8-six"
 license = "MIT"
 icon = "headphones"
 description = "Noise cancelling, equalizer, buttons and battery of the QCY H3 Pro and the SOUNDPEATS Capsule3 Pro+."
 plugin_api = 63
-tags = ["audio", "bar", "hardware", "panel", "service"]
+tags = ["audio", "bar", "hardware", "launcher", "panel", "service"]
 
 [[plugin]]
 id = "8-six/monitor"
 name = "Monitor"
-version = "0.9.0"
-updated_at = 1798435965
+version = "0.12.0"
+updated_at = 1798737013
 added_at = 1798400735
 author = "8-six"
 license = "MIT"
 icon = "activity"
-description = "System monitor that opens from the bar: processor, memory, network, graphics, disks and processes."
+description = "System monitor that opens from the bar: processor, memory, network, graphics, disks and processes, with warnings."
 plugin_api = 63
-tags = ["bar", "panel", "service", "system"]
+tags = ["bar", "launcher", "panel", "service", "system"]
+
+[[plugin]]
+id = "8-six/devtools"
+name = "Devtools"
+version = "0.1.0"
+updated_at = 1798741545
+added_at = 1798741545
+author = "8-six"
+license = "MIT"
+icon = "tools"
+description = "Capture the traffic of a browser, open clean profiles, talk to servers, and look at hosts, ports and containers."
+plugin_api = 63
+tags = ["bar", "network", "panel", "service", "utility"]
+
+[[plugin]]
+id = "8-six/neko"
+name = "Neko"
+version = "0.3.0"
+updated_at = 1798730337
+added_at = 1798687903
+author = "8-six"
+license = "MIT"
+icon = "cat"
+description = "A browser to share, from your shell: start it, send the invitation and see who is watching."
+plugin_api = 63
+tags = ["bar", "launcher", "network", "panel", "service", "utility"]
+
+[[plugin]]
+id = "8-six/tailscale"
+name = "Tailscale"
+version = "0.2.0"
+updated_at = 1798729646
+added_at = 1798718075
+author = "8-six"
+license = "MIT"
+icon = "grid-dots"
+description = "Your tailnet in the shell: connect, pick an exit node, and see, ping and copy the address of your devices."
+plugin_api = 63
+tags = ["bar", "launcher", "network", "panel", "service", "utility"]
