@@ -31,7 +31,7 @@ DOWNLOADS = [
 SCENARIOS = {
     "closed": {"open": False},
     "saved": {"open": False, "volumes": ["neko-firefox", "neko-google-chrome"]},
-    "first": {"open": False, "images": False},  # downloads for some seconds
+    "first": {"open": False, "images": False, "people": PEOPLE},  # downloads for some seconds
     "lost": {"open": False, "lost": True},
     "open": {"people": PEOPLE},
     "empty": {},
@@ -137,7 +137,12 @@ class Room(http.server.BaseHTTPRequestHandler):
             lines.append(f'neko_webrtc_connection_state{{session_id="{person}"}} 5')
         self.send_response(200)
         self.end_headers()
-        self.wfile.write(("# numbers\n" + "\n".join(lines) + "\n").encode())
+        # Most of what Neko counts is about other things, and grows with each track of each session.
+        others = [
+            f'neko_capture_pipelines_active{{codec_name="vp8",codec_type="video",submodule="streamsink",video_id="{i}"}} 0'
+            for i in range(500)
+        ]
+        self.wfile.write(("# numbers\n" + "\n".join(others + lines) + "\n").encode())
 
     def log_message(self, *args: object) -> None:
         pass

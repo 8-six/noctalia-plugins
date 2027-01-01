@@ -205,6 +205,19 @@ local function notifyEnd(work: room.Work)
   end
 end
 
+-- What the work left, before anything else is asked: the room may take long to answer, or give no answer at all.
+local function settle()
+  local record = opening.record()
+
+  if record then
+    local found = room.of(record) :: room.Room
+    found.people, found.startedAt = current.people, current.startedAt
+    replace(found)
+  else
+    off(false)
+  end
+end
+
 -- One at a time: they all change the same container.
 local function run(work: room.Work, image: images.Image?, body: () -> ())
   if current.work then
@@ -228,6 +241,7 @@ local function run(work: room.Work, image: images.Image?, body: () -> ())
 
     current.work, current.workImage, current.step = nil, nil, nil
     failures, nextUpdateAt = 0, 0
+    settle()
 
     if not wasCancelled then
       notifyEnd(work)

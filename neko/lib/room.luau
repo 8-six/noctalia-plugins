@@ -91,7 +91,10 @@ export type Room = {
   closesAt: number?, -- in milliseconds, while nobody is there
 }
 
-local CONNECTED = 5 -- of neko_webrtc_connection_state
+local SENT, STATE = '\nneko_webrtc_bytes_sent{session_id="', '\nneko_webrtc_connection_state{session_id="'
+local ICE = ',transport="ice"'
+local STARTED = "\nprocess_start_time_seconds "
+local CONNECTED = 5 -- of STATE
 local MAX_LINES = 80
 local MINUTE_MS = 60000
 
@@ -143,33 +146,55 @@ function M.localUrl(record: Record): string
   return `http://localhost:{record.httpPort}`
 end
 
+-- Calls back with the session and the number of each line that starts with `start`. The host counts each step of a
+-- pattern, and there are many lines about other things.
+local function each(metrics: string, start: string, onLine: (id: string, value: number, labels: string) -> ())
+  local at = string.find(metrics, start, 1, true)
+
+  while at do
+    local last = (string.find(metrics, "\n", at + 1, true) or 0) - 1
+    local id, labels, value = string.match(string.sub(metrics, at + #start, last), '^([^"]+)"([^}]*)} (%S+)$')
+    local number = tonumber(value)
+
+    if id and labels and number then
+      onLine(id, number, labels)
+    end
+
+    at = if last > 0 then string.find(metrics, start, last, true) else nil
+  end
+end
+
 -- Reads the numbers of the room, in the format of Prometheus. False when they are not of Neko.
 function M.count(room: Room, metrics: string): boolean
   local people: { Person } = {}
   local sent: { [string]: number } = {}
 
-  for id, bytes in string.gmatch(metrics, 'neko_webrtc_bytes_sent{session_id="([^"]+)",transport="ice"} (%S+)') do
-    sent[id] = tonumber(bytes) or 0
+  if not string.find(metrics, "\nneko_", 1, true) then
+    return false
   end
 
-  for id, state in string.gmatch(metrics, 'neko_webrtc_connection_state{session_id="([^"]+)"} (%S+)') do
-    if tonumber(state) == CONNECTED then
+  each(metrics, SENT, function(id, bytes, labels)
+    if labels == ICE then
+      sent[id] = bytes
+    end
+  end)
+
+  each(metrics, STATE, function(id, state)
+    if state == CONNECTED then
       -- Neko puts a random word behind the name that somebody chose.
       local name = string.match(id, "^(.+)%-[^%-]+$") or id
       table.insert(people, { id = id, name = name, sent = sent[id] or 0, speed = 0 })
     end
-  end
-
-  if not string.find(metrics, "\nneko_", 1, true) then
-    return false
-  end
+  end)
 
   table.sort(people, function(a, b)
     return string.lower(a.id) < string.lower(b.id)
   end)
 
   room.people = people
-  room.startedAt = tonumber(string.match(metrics, "\nprocess_start_time_seconds (%S+)"))
+
+  local _, started = string.find(metrics, STARTED, 1, true)
+  room.startedAt = if started then tonumber(string.match(metrics, "^%S+", started + 1)) else nil
 
   return true
 end
